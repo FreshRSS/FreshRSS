@@ -116,10 +116,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
-	/**
-	 * Test sanitization against potential port mismatches after normalizing.
-	 * URLs are parsed differently in both normalizeProxyOptions and getCurlResolveInfo.
-	 */
+	/** An ambiguous feed proxy must be rejected by sanitization, before the port check of `getCurlResolveInfo()`. */
 	#[DataProvider('provideAmbiguousFeedProxies')]
 	public function test_feedProxyIsNotAmbiguousForAllowlistCheck(string $proxy): void {
 		putenv('INTERNAL_HOST_ALLOWLIST=127.0.0.1:80');

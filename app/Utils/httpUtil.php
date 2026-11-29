@@ -144,7 +144,7 @@ final class FreshRSS_http_Util {
 					fn($header) => is_string($header) && !preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
 			}
 			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
-			// to reject e.g. 'http://example.net/://decoy', 'localhost:9050/path/to.sock' and '127.0.0.1?:6379'
+			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
 			// Credentials must be percent-encoded.
 			if ($k === CURLOPT_PROXY && (!is_string($curl_params[$k]) || preg_match(self::PROXY_INVALID_CHARS, $curl_params[$k]) === 1)) {
 				unset($curl_params[$k], $curl_params[CURLOPT_PROXYTYPE]);
@@ -155,11 +155,10 @@ final class FreshRSS_http_Util {
 
 	/**
 	 * Make the proxy options explicit, so that the SSRF checks use the same proxy address as cURL will connect to:
-	 * `CURLOPT_PROXY` becomes `[user[:pass]@]host:port`, without scheme (which goes to `CURLOPT_PROXYTYPE`).
-	 * The port is the one of `CURLOPT_PROXY`, else `CURLOPT_PROXYPORT`, else documented port defaults of cURL,
-	 * which versions 8.21.0-8.23.x do not follow, hence made explicit.
-	 * `CURLOPT_PROXYPORT` is removed, as the port is then part of `CURLOPT_PROXY`.
-	 * A scheme in `CURLOPT_PROXY` is only expected in the system config, as `sanitizeCurlParams()` rejects it for feeds.
+	 * `CURLOPT_PROXY` becomes `[user[:pass]@]host:port`, scheme moved to `CURLOPT_PROXYTYPE`, and `CURLOPT_PROXYPORT` removed.
+	 * The port is the explicit one, else `CURLOPT_PROXYPORT`, else the documented port defaults of cURL
+	 * (443 for https, 1080 otherwise), which versions 8.21.0-8.23.x do not follow, hence made explicit.
+	 * A scheme is only accepted in the system config, as `sanitizeCurlParams()` rejects it for feeds.
 	 * @param array<mixed> $curl_options
 	 * @return array<int,mixed>
 	 */
@@ -383,16 +382,15 @@ final class FreshRSS_http_Util {
 		}
 
 		// Fill in default port for website URLs if missing.
-		// Not intended for HTTP and HTTPS proxy URLs, see: https://github.com/curl/curl/issues/23681.
+		// Not for proxy URLs: their default port varies by cURL version
+		// (https://github.com/curl/curl/issues/23681), so the proxy port must have been made explicit by `normalizeProxyOptions()`.
 		$port = parse_url($url)['port'] ?? match ($scheme) {
 			'http' => 80,
 			'https' => 443,
 			default => null,
 		};
 		if (!is_int($port)) {
-			// Default proxy ports vary by cURL version, so the port must be made explicit by passing
-			// proxy options through `FreshRSS_http_Util::normalizeProxyOptions(...)` first.
-			return false;
+			return false;	// Missing or ambiguous proxy port
 		}
 		if (in_array('*', $internal_host_allowlist, true)) {
 			return [];	// Disables SSRF checks entirely (unsafe)
