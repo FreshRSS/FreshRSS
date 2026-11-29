@@ -224,27 +224,20 @@ class Minz_Configuration {
 		$tmp_filename = $this->config_filename . '.tmp.php';
 		$back_filename = $this->config_filename . '.bak.php';
 
-		$content = "<?php\nreturn " . var_export($this->data, true) . ';';
+		// Make sure an interrupted save cannot leave the configuration truncated
 		$tmp_file = @fopen($tmp_filename, 'wb');
 		if ($tmp_file === false) {
 			return false;
 		}
-		$written = fwrite($tmp_file, $content);
-		if ($written === false || $written !== strlen($content) || !fflush($tmp_file) || !fsync($tmp_file)) {
-			fclose($tmp_file);
-			@unlink($tmp_filename);
-			return false;
-		}
+		$content = "<?php\nreturn " . var_export($this->data, true) . ';';
+		$saved = fwrite($tmp_file, $content) === strlen($content) && fflush($tmp_file) && fsync($tmp_file);
 		fclose($tmp_file);
 
-		// An empty config file means a previous save was interrupted: keep the last good backup.
-		$current_size = @filesize($this->config_filename);
-		if ($current_size !== false && $current_size > 0 && !@copy($this->config_filename, $back_filename)) {
-			@unlink($tmp_filename);
-			return false;
-		}
+		// An empty configuration file means a previous save was interrupted
+		$saved = $saved && (@filesize($this->config_filename) > 0 ? @copy($this->config_filename, $back_filename) : true)
+			&& @rename($tmp_filename, $this->config_filename);
 
-		if (!@rename($tmp_filename, $this->config_filename)) {
+		if (!$saved) {
 			@unlink($tmp_filename);
 			return false;
 		}
