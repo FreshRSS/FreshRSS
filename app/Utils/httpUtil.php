@@ -261,8 +261,8 @@ final class FreshRSS_http_Util {
 			}
 		}
 		$httpCharsetNormalized = \SimplePie\Misc::encoding($httpCharset);
-		if (in_array($httpCharsetNormalized, ['windows-1252', 'US-ASCII'], true)) {
-			// Default charset for HTTP, do nothing
+		if ($httpCharsetNormalized === 'US-ASCII') {
+			// Do nothing
 			return $html;
 		}
 		if (substr($html, 0, 3) === "\xEF\xBB\xBF" || // UTF-8 BOM
