@@ -145,9 +145,13 @@ function jsonChartDoughnut(labels, data) {
 }
 
 function jsonChartBarWithAverage(labelBarChart, dataBarChart, labelAverage, dataAverage, xAxisLabels = '') {
+	const averageData = Array.isArray(dataBarChart)
+		? dataBarChart.map(() => dataAverage)
+		: { '-30': dataAverage, '-1': dataAverage };
 	return {
 		type: 'bar',
 		data: {
+			labels: xAxisLabels,
 			datasets: [
 				{
 					// bar chart layout
@@ -164,10 +168,7 @@ function jsonChartBarWithAverage(labelBarChart, dataBarChart, labelAverage, data
 					type: 'line',
 					label: labelAverage, // Todo: i18n
 					borderColor: 'rgb(192,216,0)',
-					data: {
-						'-30': dataAverage,
-						'-1': dataAverage,
-					},
+					data: averageData,
 					order: 1,
 				},
 			],
@@ -180,9 +181,9 @@ function jsonChartBarWithAverage(labelBarChart, dataBarChart, labelAverage, data
 				},
 				x: {
 					ticks: {
-						callback: function (val) {
+						callback: function (val, index) {
 							if (xAxisLabels.length > 0) {
-								return xAxisLabels[val];
+								return xAxisLabels[index] ?? val;
 							} else {
 								return val;
 							}

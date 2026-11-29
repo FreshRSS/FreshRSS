@@ -89,14 +89,16 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 		$count = $this->initEntryCountArray();
 		$midnight = mktime(0, 0, 0) ?: 0;
 		$oldest = $midnight - (self::ENTRY_COUNT_PERIOD * 86400);
+		$endOfDay = $midnight + 86400;
 
-		// Get stats per day for the last 30 days
-		$sqlDay = $this->sqlFloor("(date - $midnight) / 86400");
+		// Get stats per day for the last 30 days, including today.
+		// The reference is the oldest timestamp so that the division is always positive (and thus floors correctly with integer division).
+		$sqlDay = $this->sqlFloor("(date - $oldest) / 86400");
 		$sql = <<<SQL
 			SELECT {$sqlDay} AS day,
 			COUNT(*) as count
 			FROM `_entry`
-			WHERE date >= {$oldest} AND date < {$midnight}
+			WHERE date >= {$oldest} AND date < {$endOfDay}
 			GROUP BY day
 			ORDER BY day ASC
 			SQL;
@@ -108,7 +110,8 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 		foreach ($res as $value) {
 			$count[(int)($value['day'])] = (int)($value['count']);
 		}
-		return $count;
+		// Return a list so that JSON encoding produces an array and not an object.
+		return array_values($count);
 	}
 
 	/**
@@ -116,7 +119,7 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 	 * @return array<int,int>
 	 */
 	protected function initEntryCountArray(): array {
-		return $this->initStatsArray(-self::ENTRY_COUNT_PERIOD, -1);
+		return $this->initStatsArray(0, self::ENTRY_COUNT_PERIOD);
 	}
 
 	/**
@@ -141,9 +144,22 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 	 */
 	public function calculateEntryRepartitionPerFeedPerMonth(?int $feed = null): array {
 		$monthRepartition = $this->calculateEntryRepartitionPerFeedPerPeriod('%m', $feed);
-		// cut out the 0th month (Jan=1, Dec=12)
-		\array_splice($monthRepartition, 0, 1);
-		return $monthRepartition;
+		return $this->normalizeMonthRepartition($monthRepartition);
+	}
+
+	/**
+	 * Normalize a month repartition so that it always contains 12 entries indexed from 0 (January) to 11 (December).
+	 * @param array<int,int> $repartition
+	 * @return array<int,int>
+	 */
+	protected function normalizeMonthRepartition(array $repartition): array {
+		$months = array_fill(0, 12, 0);
+		foreach ($repartition as $month => $count) {
+			if ($month >= 1 && $month <= 12) {
+				$months[$month - 1] = $count;
+			}
+		}
+		return $months;
 	}
 
 	/**
