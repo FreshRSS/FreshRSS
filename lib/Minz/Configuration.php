@@ -224,13 +224,22 @@ class Minz_Configuration {
 		$tmp_filename = $this->config_filename . '.tmp.php';
 		$back_filename = $this->config_filename . '.bak.php';
 
-		if (!file_put_contents($tmp_filename,
-			"<?php\nreturn " . var_export($this->data, true) . ';', LOCK_EX)) {
+		$content = "<?php\nreturn " . var_export($this->data, true) . ';';
+		$tmp_file = @fopen($tmp_filename, 'wb');
+		if ($tmp_file === false) {
+			return false;
+		}
+		$written = fwrite($tmp_file, $content);
+		if ($written === false || $written !== strlen($content) || !fflush($tmp_file) || !fsync($tmp_file)) {
+			fclose($tmp_file);
 			@unlink($tmp_filename);
 			return false;
 		}
+		fclose($tmp_file);
 
-		if (!copy($this->config_filename, $back_filename)) {
+		// An empty config file means a previous save was interrupted: keep the last good backup.
+		$current_size = @filesize($this->config_filename);
+		if ($current_size !== false && $current_size > 0 && !@copy($this->config_filename, $back_filename)) {
 			@unlink($tmp_filename);
 			return false;
 		}
