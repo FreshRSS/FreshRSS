@@ -123,6 +123,7 @@ People are sorted by name so please keep this order.
 * [Fabio Lovato](https://github.com/loviuz): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:loviuz)
 * [Fake4d](https://github.com/Fake4d): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Fake4d)
 * [Federico Scodelaro](https://github.com/pudymody): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:pudymody), [Web](https://federicoscodelaro.com/)
+* [Filippo Giunchedi](https://github.com/filippog): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:filippog)
 * [FireFingers21](https://github.com/firefingers21): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:firefingers21)
 * [flo0627](https://github.com/flo0627): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:flo0627)
 * [FollowTheWizard](https://github.com/FollowTheWizard): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:FollowTheWizard)
