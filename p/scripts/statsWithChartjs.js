@@ -145,9 +145,6 @@ function jsonChartDoughnut(labels, data) {
 }
 
 function jsonChartBarWithAverage(labelBarChart, dataBarChart, labelAverage, dataAverage, xAxisLabels = '') {
-	const averageData = Array.isArray(dataBarChart)
-		? dataBarChart.map(() => dataAverage)
-		: { '-30': dataAverage, '-1': dataAverage };
 	return {
 		type: 'bar',
 		data: {
@@ -168,7 +165,7 @@ function jsonChartBarWithAverage(labelBarChart, dataBarChart, labelAverage, data
 					type: 'line',
 					label: labelAverage, // Todo: i18n
 					borderColor: 'rgb(192,216,0)',
-					data: averageData,
+					data: dataBarChart.map(() => dataAverage),
 					order: 1,
 				},
 			],
