@@ -101,6 +101,17 @@ See also our [Docker documentation for migrating the database](https://github.co
 
 ## Backing up selected content
 
+### Settings only
+
+For a settings-only backup, save the following files and keep their original paths.
+
+- `./data/config.php` for the installation's settings.
+- `./data/users/<username>/config.php` for each user's settings.
+
+Keep these copies private, as configuration files can contain credentials.
+To keep subscriptions as well, [export the feed list](#feed-list-export) for each user.
+Use the [full backup](#full-installation-backup) to preserve the complete installation, including its databases.
+
 ### Feed list export
 
 You can export your feed list in OPML format either from the web interface, or from the [command-line interface](https://github.com/FreshRSS/FreshRSS/blob/edge/cli/README.md).
