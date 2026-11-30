@@ -38,6 +38,8 @@ class FreshRSS_View extends Minz_View {
 	public array $tagsForEntries;
 	public bool $excludeMutedFeeds;
 	public bool $includeSensitiveCurlParams = false;
+	/** @var array<int,FreshRSS_Tag> */
+	public array $opmlLabels = [];
 
 	// Search
 	/** @var array<int,FreshRSS_Tag> where the key is the label ID */

@@ -439,6 +439,26 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		return $this->searches;
 	}
 
+	/**
+	 * @param array<int,int> $feedIds Feed IDs in the source account mapped to IDs in the destination account.
+	 * @param array<int,int> $categoryIds Category IDs in the source account mapped to IDs in the destination account.
+	 */
+	public function toStringWithRemappedSubscriptionIds(array $feedIds, array $categoryIds): string {
+		$search = clone $this;
+		$search->remapSubscriptionIds($feedIds, $categoryIds);
+		return $search->__toString();
+	}
+
+	/**
+	 * @param array<int,int> $feedIds
+	 * @param array<int,int> $categoryIds
+	 */
+	private function remapSubscriptionIds(array $feedIds, array $categoryIds): void {
+		foreach ($this->searches as $search) {
+			$search->remapSubscriptionIds($feedIds, $categoryIds);
+		}
+	}
+
 	/** @return 'AND'|'OR'|'AND NOT'|'OR NOT' depending on how this BooleanSearch should be combined */
 	public function operator(): string {
 		return $this->operator;

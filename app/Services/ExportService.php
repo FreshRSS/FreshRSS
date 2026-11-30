@@ -36,7 +36,7 @@ class FreshRSS_Export_Service {
 		$this->category_dao = FreshRSS_Factory::createCategoryDao($this->username);
 		$this->feed_dao = FreshRSS_Factory::createFeedDao($this->username);
 		$this->entry_dao = FreshRSS_Factory::createEntryDao($this->username);
-		$this->tag_dao = FreshRSS_Factory::createTagDao();
+		$this->tag_dao = FreshRSS_Factory::createTagDao($this->username);
 	}
 
 	/**
@@ -50,6 +50,7 @@ class FreshRSS_Export_Service {
 		$view->categories = $this->category_dao->listSortedCategories(prePopulateFeeds: true, details: true);
 		$view->excludeMutedFeeds = false;
 		$view->includeSensitiveCurlParams = true;
+		$view->opmlLabels = $this->tag_dao->listTags();
 
 		return [
 			"feeds_{$day}.opml.xml",
