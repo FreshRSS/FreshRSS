@@ -742,12 +742,12 @@ final class GReaderAPI {
 
 		// Note: This section must be streamed to avoid memory issues with large responses
 		echo <<<TXT
-{
-	"id": "user/-/state/com.google/reading-list",
-	"updated": $time,
-	"items": [
+			{
+				"id": "user/-/state/com.google/reading-list",
+				"updated": $time,
+				"items": [
 
-TXT;
+			TXT;
 		foreach ($items as $item) {
 			if (!is_array($item) || empty($item)) {
 				continue;
@@ -762,19 +762,19 @@ TXT;
 		}
 		echo <<<'TXT'
 
-	]
-TXT;
+				]
+			TXT;
 		if ($nbItems >= $count && $lastEntryId > 0) {
 			echo <<<TXT
-,
-	"continuation": "$lastEntryId"
-TXT;
+				,
+					"continuation": "$lastEntryId"
+				TXT;
 		}
 		echo <<<'TXT'
 
-}
+			}
 
-TXT;
+			TXT;
 		exit();
 	}
 
@@ -844,10 +844,10 @@ TXT;
 
 		// Note: This section must be streamed to avoid memory issues with large responses
 		echo <<<'TXT'
-{
-	"itemRefs": [
+			{
+				"itemRefs": [
 
-TXT;
+			TXT;
 		foreach ($ids as $entryId) {
 			if ($nbItems > 0) {
 				echo ",\n";
@@ -857,22 +857,22 @@ TXT;
 		}
 		echo <<<'TXT'
 
-	]
-TXT;
+				]
+			TXT;
 		if (count($ids) >= $count) {
 			$entryId = end($ids);
 			if ($entryId != false) {
 				echo <<<TXT
-,
-	"continuation": "$entryId"
-TXT;
+					,
+						"continuation": "$entryId"
+					TXT;
 			}
 		}
 		echo <<<'TXT'
 
-}
+			}
 
-TXT;
+			TXT;
 		exit();
 	}
 
@@ -899,12 +899,12 @@ TXT;
 
 		// Note: This section must be streamed to avoid memory issues with large responses
 		echo <<<TXT
-{
-	"id": "user/-/state/com.google/reading-list",
-	"updated": $time,
-	"items": [
+			{
+				"id": "user/-/state/com.google/reading-list",
+				"updated": $time,
+				"items": [
 
-TXT;
+			TXT;
 		foreach ($items as $item) {
 			if (!is_array($item) || empty($item)) {
 				continue;
@@ -918,10 +918,10 @@ TXT;
 		}
 		echo <<<'TXT'
 
-	]
-}
+				]
+			}
 
-TXT;
+			TXT;
 		exit();
 	}
 
