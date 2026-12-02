@@ -178,6 +178,7 @@ test-all: composer-test npm-test typos-test ## Run all tests
 test-all-php-versions: ## Run the test suite with every supported PHP version (Docker)
 	@set -eu; \
 	i=0; \
+	pg_password=$$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'); \
 	$(DOCKER) rm --force freshrss-tests-db >/dev/null 2>&1 || true; \
 	$(DOCKER) network create freshrss-tests-db-network >/dev/null 2>&1 || true; \
 	cleanup() { $(DOCKER) rm --force freshrss-tests-db >/dev/null 2>&1 || true; $(DOCKER) network rm freshrss-tests-db-network >/dev/null 2>&1 || true; }; \
@@ -185,9 +186,9 @@ test-all-php-versions: ## Run the test suite with every supported PHP version (D
 	$(DOCKER) run --detach --rm \
 		--name freshrss-tests-db \
 		--network freshrss-tests-db-network \
-		--env POSTGRES_HOST_AUTH_METHOD=trust \
+		--env POSTGRES_PASSWORD=$$pg_password \
 		$(TESTS_PGSQL_IMAGE) >/dev/null; \
-	until $(DOCKER) exec freshrss-tests-db pg_isready >/dev/null 2>&1; do \
+	until $(DOCKER) exec freshrss-tests-db pg_isready -U postgres >/dev/null 2>&1; do \
 		i=$$((i + 1)); [ $$i -lt 30 ] || { echo 'PostgreSQL database did not become ready in time.' >&2; exit 1; }; \
 		sleep 1; \
 	done; \
@@ -199,7 +200,7 @@ test-all-php-versions: ## Run the test suite with every supported PHP version (D
 			--file Docker/Dockerfile-tests . ; \
 		$(DOCKER) run --rm \
 			--network freshrss-tests-db-network \
-			--env FRESHRSS_TEST_PGSQL_DSN='pgsql:host=freshrss-tests-db;dbname=postgres;user=postgres' \
+			--env FRESHRSS_TEST_PGSQL_DSN="pgsql:host=freshrss-tests-db;dbname=postgres;user=postgres;password=$$pg_password" \
 			--volume $(shell pwd):/var/www/FreshRSS:z \
 			--workdir /var/www/FreshRSS \
 			docker.io/freshrss/tests:php$$v \
