@@ -153,6 +153,27 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		$entry->_id(1700000000000001.0);
 	}
 
+	/** The charset of the page is only declared in its HTML, not over HTTP */
+	public function test_getContentByParsing_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
+		$url = 'https://example.net/article.html';
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_pathEntries('#content');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Summary', $url);
+		$entry->_feed($feed);
+
+		// Page as cached after download, with “日本語” in Shift_JIS
+		$cacheFile = $feed->cacheFilename($url . '#' . $feed->pathEntries());
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html; charset=shift_jis"><title>T</title></head>' .
+			'<body><div id="content"><p>' . "\x93\xFA\x96\x7B\x8C\xEA" . '</p></div></body></html>'));
+		try {
+			$content = $entry->getContentByParsing();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertStringContainsString('<p>日本語</p>', $content);
+	}
+
 	/** @return array<string,array{string,string,string|null}> Content, expected, delimiter (null for the legacy markers) */
 	public static function provideFullContent(): array {
 		$start = '<!-- FULLCONTENT start //-->';

@@ -998,6 +998,10 @@ class FreshRSS_Entry extends Minz_Model {
 		$html = $response['body'];
 		if ($html !== '') {
 			$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+			if (PHP_VERSION_ID >= 80400) {
+				// Serialise as UTF-8, also when a legacy charset is only declared in the HTML. The polyfill for PHP < 8.4 already does
+				$doc->charset = 'UTF-8';	// @phpstan-ignore property.notFound (native property, not in the polyfill)
+			}
 
 			// Account for HTTP redirections
 			$url = $response['effective_url'] ?: $url;
