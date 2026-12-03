@@ -612,6 +612,23 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			$entry->_id(uTimeString());
 			$entry->_tags($tags);
 
+			$enclosures = [];
+			foreach (is_array($item['enclosure'] ?? null) ? $item['enclosure'] : [] as $media) {
+				if (is_array($media) && is_string($media['href'] ?? null) && \SimplePie\Misc::is_remote_uri($media['href'])) {
+					$enclosure = ['url' => $media['href']];
+					if (is_string($media['type'] ?? null) && $media['type'] !== '') {
+						$enclosure['type'] = $media['type'];
+					}
+					if (is_numeric($media['length'] ?? null)) {
+						$enclosure['length'] = (int)$media['length'];
+					}
+					$enclosures[] = $enclosure;
+				}
+			}
+			if ($enclosures !== []) {
+				$entry->_attribute('enclosures', $enclosures);
+			}
+
 			if (isset($newGuids[$entry->guid()])) {
 				continue;	//Skip subsequent articles with same GUID
 			}
