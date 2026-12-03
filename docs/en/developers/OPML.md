@@ -104,6 +104,15 @@ A number of [cURL options](https://curl.se/libcurl/c/curl_easy_setopt.html) are 
 
 * `frss:opmlUrl`: If non-empty, indicates that this outline (category) should be dynamically populated from a remote OPML at the specified URL.
 
+### User labels
+
+The account export includes a `<frss:labels>` element in `<head>` when the account has labels.
+Its text is a JSON list of objects with a `name` string and a `filters` array of auto-labelling queries. The list includes labels with no rules.
+Feed and category outlines include `frss:id` so the importer can translate references in these queries to the receiving account.
+Saved searches used in the rules are expanded during export. References to feeds or categories that are absent from the import do not match any subscription.
+
+Importing an OPML file creates missing labels and preserves existing labels of the same name. Use an article export to transfer article labels.
+
 ### Example
 
 ```xml

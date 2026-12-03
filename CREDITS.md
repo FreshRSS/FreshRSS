@@ -55,6 +55,7 @@ People are sorted by name so please keep this order.
 * [Benjamin Bouvier](https://github.com/bnjbvr): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:bnjbvr), [Web](https://bouvier.cc/)
 * [Benjamin Reich](https://github.com/b-reich): [contributions](https://github.com/FreshRSS/FreshRSS/commits/edge?author=b-reich), [Web](https://benjaminreich.de/)
 * [bluewhale235](https://github.com/BuleWhale): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:BuleWhale)
+* [Boulea7](https://github.com/Boulea7): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Boulea7)
 * [Bowen](https://github.com/bowencool): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:bowencool), [Web](https://blog.bowen.cool/)
 * [bpatath](https://github.com/bpatath): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:bpatath)
 * [Brewal Bouvet](https://github.com/Jucgshu): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Jucgshu)

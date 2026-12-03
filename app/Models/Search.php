@@ -530,6 +530,37 @@ class FreshRSS_Search implements \Stringable {
 	}
 
 	/**
+	 * @param array<int,int> $feedIds Feed IDs in the source account mapped to IDs in the destination account.
+	 * @param array<int,int> $categoryIds Category IDs in the source account mapped to IDs in the destination account.
+	 */
+	public function remapSubscriptionIds(array $feedIds, array $categoryIds): void {
+		$this->feed_ids = self::remapIds($this->feed_ids, $feedIds);
+		$this->not_feed_ids = self::remapIds($this->not_feed_ids, $feedIds);
+		$this->category_ids = self::remapIds($this->category_ids, $categoryIds);
+		$this->not_category_ids = self::remapIds($this->not_category_ids, $categoryIds);
+	}
+
+	/**
+	 * @param list<int>|null $ids
+	 * @param array<int,int> $idMap
+	 * @return list<int>|null
+	 */
+	private static function remapIds(?array $ids, array $idMap): ?array {
+		if ($ids === null) {
+			return null;
+		}
+
+		// An empty list still represents an explicit restriction to no IDs.
+		$mapped = [];
+		foreach ($ids as $id) {
+			if (isset($idMap[$id])) {
+				$mapped[] = $idMap[$id];
+			}
+		}
+		return $mapped;
+	}
+
+	/**
 	 * Return the minimum visibility (priority) level needed for this search,
 	 * or null if it does not require any specific visibility level.
 	 * For instance, if the search includes some feed IDs then it will return PRIORITY_HIDDEN,

@@ -16,7 +16,7 @@ class FreshRSS_Import_Service {
 	/**
 	 * Initialize the service for the given user.
 	 */
-	public function __construct(?string $username = null) {
+	public function __construct(private readonly ?string $username = null) {
 		$this->catDAO = FreshRSS_Factory::createCategoryDao($username);
 		$this->feedDAO = FreshRSS_Factory::createFeedDao($username);
 	}
@@ -44,12 +44,29 @@ class FreshRSS_Import_Service {
 		$opml_array = [];
 		try {
 			$libopml = new \marienfressinaud\LibOpml\LibOpml(strict: false);
-			/** @var array{body:array<array<mixed>>} $opml_array */
+			/** @var array{body:array<array<mixed>>,head:array<string,mixed>,namespaces:array<string,string>} $opml_array */
 			$opml_array = $libopml->parseString($opml_file);
 		} catch (\marienfressinaud\LibOpml\Exception $e) {
 			self::log($e->getMessage());
 			$this->lastStatus = false;
 			return;
+		}
+
+		$labels = [];
+		$idAttribute = null;
+		if ($trusted_source && !$dry_run && $forced_category === null) {
+			$prefix = array_search(FreshRSS_Export_Service::FRSS_NAMESPACE, $opml_array['namespaces'], true);
+			if ($prefix !== false && is_string($opml_array['head'][$prefix . ':labels'] ?? null)) {
+				$labels = json_decode($opml_array['head'][$prefix . ':labels'], true);
+				if (!is_array($labels) || !array_is_list($labels)) {
+					self::log('Invalid labels in OPML metadata');
+					$this->lastStatus = false;
+					$labels = [];
+				}
+				if ($labels !== []) {
+					$idAttribute = $prefix . ':id';
+				}
+			}
 		}
 
 		$this->catDAO->checkDefault();
@@ -86,6 +103,8 @@ class FreshRSS_Import_Service {
 		// Process the OPML outlines to get a list of categories and a list of
 		// feeds elements indexed by their categories names.
 		[$categories_elements, $categories_to_feeds] = $this->loadFromOutlines($opml_array['body'], '');
+		$feedIds = [];
+		$categoryIds = [];
 
 		foreach ($categories_to_feeds as $category_name => $feeds_elements) {
 			$category_element = $categories_elements[$category_name] ?? null;
@@ -120,6 +139,8 @@ class FreshRSS_Import_Service {
 				// Category can be null if the feeds weren't in a category
 				// outline, or if we weren't able to create the category.
 				$category = $default_category;
+			} elseif ($idAttribute !== null && isset($category_element[$idAttribute])) {
+				$categoryIds[(int)$category_element[$idAttribute]] = $category->id();
 			}
 
 			// Then, create the feeds one by one and attach them to the
@@ -135,12 +156,59 @@ class FreshRSS_Import_Service {
 					break;
 				}
 
-				if ($this->createFeed($feed_element, $category, $dry_run, $trusted_source) !== null) {
+				$feed = $this->createFeed($feed_element, $category, $dry_run, $trusted_source);
+				if ($feed !== null) {
 					// TODO what if the feed already exists in the database?
 					$nb_feeds++;
+					if ($idAttribute !== null && isset($feed_element[$idAttribute])) {
+						$feedIds[(int)$feed_element[$idAttribute]] = $feed->id();
+					}
 				} else {
 					$this->lastStatus = false;
 				}
+			}
+		}
+
+		if ($labels !== []) {
+			$this->importLabels($labels, $feedIds, $categoryIds);
+		}
+	}
+
+	/**
+	 * @param list<mixed> $labels
+	 * @param array<int,int> $feedIds
+	 * @param array<int,int> $categoryIds
+	 */
+	private function importLabels(array $labels, array $feedIds, array $categoryIds): void {
+		$tagDAO = FreshRSS_Factory::createTagDao($this->username);
+		foreach ($labels as $definition) {
+			if (!is_array($definition) || !is_string($definition['name'] ?? null) || trim($definition['name']) === '' ||
+				!is_array($definition['filters'] ?? null) || !is_array_values_string($definition['filters'])) {
+				self::log('Invalid label in OPML metadata');
+				$this->lastStatus = false;
+				continue;
+			}
+
+			$tag = new FreshRSS_Tag(Minz_Helper::htmlspecialchars_utf8($definition['name']));
+			if ($tagDAO->searchByName($tag->name()) !== null) {
+				continue;
+			}
+
+			try {
+				$filters = [];
+				foreach ($definition['filters'] as $filter) {
+					$search = new FreshRSS_BooleanSearch($filter, expandUserQueries: false);
+					$filters[] = $search->toStringWithRemappedSubscriptionIds($feedIds, $categoryIds);
+				}
+				$tag->_filtersAction('label', $filters);
+			} catch (Minz_BadRequestException $e) {
+				self::log($e->getMessage());
+				$this->lastStatus = false;
+				continue;
+			}
+			if ($tagDAO->addTagObject($tag) === false) {
+				self::log('Cannot create label ' . $tag->name());
+				$this->lastStatus = false;
 			}
 		}
 	}

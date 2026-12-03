@@ -5,7 +5,7 @@ declare(strict_types=1);
  * @param array<FreshRSS_Feed> $feeds
  * @return list<array<string,string|bool|int>>
  */
-function feedsToOutlines(array $feeds, bool $excludeMutedFeeds = false, bool $includeSensitiveCurlParams = false): array {
+function feedsToOutlines(array $feeds, bool $excludeMutedFeeds = false, bool $includeSensitiveCurlParams = false, bool $includeFeedIds = false): array {
 	$outlines = [];
 	foreach ($feeds as $feed) {
 		if ($feed->mute() && $excludeMutedFeeds) {
@@ -19,6 +19,9 @@ function feedsToOutlines(array $feeds, bool $excludeMutedFeeds = false, bool $in
 			'htmlUrl' => htmlspecialchars_decode($feed->website(), ENT_QUOTES),
 			'description' => htmlspecialchars_decode($feed->description(), ENT_QUOTES),
 		];
+		if ($includeFeedIds) {
+			$outline['frss:id'] = $feed->id();
+		}
 
 		switch ($feed->kind()) {
 			case FreshRSS_Feed::KIND_HTML_XPATH:
@@ -169,12 +172,27 @@ $opml_array = [
 	'body' => [],
 ];
 
+$includeLabelReferences = $this->opmlLabels !== [];
+if ($includeLabelReferences) {
+	$labels = [];
+	foreach ($this->opmlLabels as $label) {
+		$labels[] = [
+			'name' => htmlspecialchars_decode($label->name(), ENT_QUOTES),
+			'filters' => array_map(static fn(FreshRSS_BooleanSearch $filter) => $filter->toString(), $label->filtersAction('label')),
+		];
+	}
+	$opml_array['head']['frss:labels'] = json_encode($labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+}
+
 if (!empty($this->categories)) {
 	foreach ($this->categories as $cat) {
 		$outline = [
 			'text' => htmlspecialchars_decode($cat->name(), ENT_QUOTES),
-			'@outlines' => feedsToOutlines($cat->feeds(), $this->excludeMutedFeeds, $this->includeSensitiveCurlParams),
+			'@outlines' => feedsToOutlines($cat->feeds(), $this->excludeMutedFeeds, $this->includeSensitiveCurlParams, $includeLabelReferences),
 		];
+		if ($includeLabelReferences) {
+			$outline['frss:id'] = (string)$cat->id();
+		}
 
 		if ($cat->kind() === FreshRSS_Category::KIND_DYNAMIC_OPML) {
 			$outline['frss:opmlUrl'] = $cat->attributeString('opml_url');
@@ -185,7 +203,8 @@ if (!empty($this->categories)) {
 }
 
 if (!empty($this->feeds)) {
-	$opml_array['body'] = array_merge($opml_array['body'], feedsToOutlines($this->feeds, $this->excludeMutedFeeds, $this->includeSensitiveCurlParams));
+	$opml_array['body'] = array_merge($opml_array['body'],
+		feedsToOutlines($this->feeds, $this->excludeMutedFeeds, $this->includeSensitiveCurlParams, $includeLabelReferences));
 }
 
 $libopml = new \marienfressinaud\LibOpml\LibOpml(strict: false);
