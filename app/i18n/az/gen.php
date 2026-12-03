@@ -43,6 +43,7 @@ return array(
 		'open_url' => 'URL-i aç',
 		'promote' => 'Yüksəlt',
 		'purge' => 'Təmizlə',
+		'read_in_freshrss' => 'Read in FreshRSS',	// TODO
 		'refresh_opml' => 'OPML-i yenilə',
 		'remove' => 'Çıxar',
 		'rename' => 'Adını dəyiş',
@@ -203,6 +204,7 @@ return array(
 		'fi' => 'Suomi',	// IGNORE
 		'fr' => 'Français',	// IGNORE
 		'he' => 'עברית',	// IGNORE
+		'hi' => 'हिन्दी',	// IGNORE
 		'hu' => 'Magyar',	// IGNORE
 		'id' => 'Bahasa Indonesia',	// IGNORE
 		'it' => 'Italiano',	// IGNORE

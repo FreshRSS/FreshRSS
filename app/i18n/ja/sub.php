@@ -289,12 +289,12 @@ return array(
 		'subscription_tools' => '購読ツール',
 	),
 	'priority' => array(
-		'_' => '表示する場所',
-		'category' => 'カテゴリで表示する',
-		'feed' => 'Show in its feed',	// TODO
-		'hidden' => '非表示にする',
-		'important' => '重要なフィードに表示する',
-		'main_stream' => 'メインストリームで表示する',
+		'_' => '表示範囲',
+		'category' => 'カテゴリで表示',
+		'feed' => 'フィード内に表示',
+		'hidden' => '非表示',
+		'important' => '重要なフィードに表示',
+		'main_stream' => 'メインストリームで表示',
 		'use_category_setting' => array(
 			'_' => 'Use category setting',	// TODO
 			'help' => 'Category setting: %s',	// TODO

@@ -291,7 +291,7 @@ return array(
 	'priority' => array(
 		'_' => 'Görünürlük',
 		'category' => 'Kategorisinde göster',
-		'feed' => 'Show in its feed',	// TODO
+		'feed' => 'Beslemesinde göster',
 		'hidden' => 'Gösterilmesin',
 		'important' => 'Önemli beslemelerde göster',
 		'main_stream' => 'Ana akışta göster',

@@ -289,12 +289,12 @@ return array(
 		'subscription_tools' => 'Prenumeratų įrankiai',
 	),
 	'priority' => array(
-		'_' => 'Visibility',	// TODO
-		'category' => 'Show in its category',	// TODO
-		'feed' => 'Show in its feed',	// TODO
-		'hidden' => 'Do not show',	// TODO
-		'important' => 'Show in important feeds',	// TODO
-		'main_stream' => 'Show in main stream',	// TODO
+		'_' => 'Matomumas',
+		'category' => 'Rodyti savo kategorijoje',
+		'feed' => 'Rodyti savo kanale',
+		'hidden' => 'Nerodyti',
+		'important' => 'Rodyti tarp svarbių kanalų',
+		'main_stream' => 'Rodyti pagrindiniame sraute',
 		'use_category_setting' => array(
 			'_' => 'Use category setting',	// TODO
 			'help' => 'Category setting: %s',	// TODO

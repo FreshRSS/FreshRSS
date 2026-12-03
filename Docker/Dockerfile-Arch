@@ -12,6 +12,7 @@ RUN pacman -Syu --noconfirm && pacman -S --noconfirm \
 	php-sqlite php-pgsql \
 	&& pacman -Scc --noconfirm
 
+# hadolint ignore=DL3059
 RUN mkdir -p /var/www/FreshRSS /run/httpd/
 WORKDIR /var/www/FreshRSS
 

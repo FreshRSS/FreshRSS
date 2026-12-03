@@ -291,7 +291,7 @@ return array(
 	'priority' => array(
 		'_' => 'Ketampakan',
 		'category' => 'Tampilkan hanya di kategorinya saja',
-		'feed' => 'Show in its feed',	// TODO
+		'feed' => 'Tampilkan di umpannya sendiri',
 		'hidden' => 'Jangan tampilkan',
 		'important' => 'Tampilkan di umpan penting',
 		'main_stream' => 'Tampilkan di bagian utama',

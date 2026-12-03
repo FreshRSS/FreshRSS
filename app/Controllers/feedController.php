@@ -1186,6 +1186,9 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				break;
 			default:
 				$redirect_url = ['c' => 'subscription', 'a' => 'index'];
+				if (Minz_Request::paramBoolean('error')) {
+					$redirect_url['params'] = ['error' => 1];
+				}
 				if (!Minz_Request::isPost()) {
 					Minz_Request::forward($redirect_url, true);
 				}

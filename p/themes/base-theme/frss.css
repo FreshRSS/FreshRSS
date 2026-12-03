@@ -1204,7 +1204,7 @@ li.drag-hover {
 	}
 
 	100% {
-		background-color: none;
+		background-color: transparent;
 	}
 }
 
