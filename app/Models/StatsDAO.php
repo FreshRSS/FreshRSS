@@ -62,7 +62,8 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 			$join .= <<<'SQL'
 				INNER JOIN `_category` c ON c.id = f.category
 				SQL;
-			$filter = 'AND ' . FreshRSS_FeedDAO::SQL_PRIORITY . ' = 10';
+			$filter = 'AND ' . FreshRSS_FeedDAO::SQL_PRIORITY .
+				' IN (' . FreshRSS_Feed::PRIORITY_MAIN_STREAM . ', ' . FreshRSS_Category::PRIORITY_MAIN_STREAM . ')';
 		}
 		if ($feed !== null) {
 			$filter = "AND e.id_feed = {$feed}";
