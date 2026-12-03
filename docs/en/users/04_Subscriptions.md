@@ -18,6 +18,7 @@ The "Subscription management" submenu allows categories and feeds to be configur
 
 * **Title:** Name of category
 * **Display position:** Defines the order of categories. Lower numbers get priority, non-numbered items come last, and equally numbered items will sort by alphabetical order.
+* **Visibility:** Defines where the articles of the category are shown. See [Visibility](#visibility).
 
 ### Archiving
 
@@ -27,7 +28,25 @@ See [Archiving](./05_Configuration.md#archiving) for important details on when a
 
 ## Feed Settings
 
-These fields will be auto-filled when adding a feed, but they can be modified later. **Visibility** will define if the feed is displayed in the main feed, only in specific categories, or not at all.
+These fields will be auto-filled when adding a feed, but they can be modified later.
+
+### Visibility
+
+This setting defines where the articles of a feed are shown. It is available for both categories and feeds:
+
+| Visibility | Important feeds | Main stream | Its category | Its feed |
+| --- | :---: | :---: | :---: | :---: |
+| Show in important feeds | ✔ | ✔ | ✔ | ✔ |
+| Show in main stream | | ✔ | ✔ | ✔ |
+| Show in its category | | | ✔ | ✔ |
+| Show in its feed | | | | ✔ |
+| Do not show | | | | |
+
+* Categories use “Show in main stream” by default.
+* Feeds use “Use category setting” by default, so changing the visibility of a category also changes its feeds.
+* A feed with any other choice keeps its own visibility, which can be higher or lower than the one of its category.
+* A feed set to “Do not show” is also removed from the sidebar. So is a category set to “Do not show”, unless some of its feeds have another visibility.
+* Articles of a feed set to “Do not show” are still kept, and can be read by opening that feed directly.
 
 ### Archival
 
