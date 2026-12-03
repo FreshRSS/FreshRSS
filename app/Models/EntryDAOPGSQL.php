@@ -62,6 +62,22 @@ class FreshRSS_EntryDAOPGSQL extends FreshRSS_EntryDAOSQLite {
 	}
 
 	#[\Override]
+	protected function sqlInFeeds(string $sqlFeeds): string {
+		$version = $this->pdo->getAttribute(PDO::ATTR_SERVER_VERSION);
+		if (!is_string($version) || version_compare($version, '14', '<')) {
+			return parent::sqlInFeeds($sqlFeeds);	// Long lists of IDs are slow before PostgreSQL 14
+		}
+		// With outdated statistics, PostgreSQL may read the list of feeds again for each entry, so list the feeds first
+		$stm = $this->pdo->query($sqlFeeds);
+		if ($stm === false) {
+			return parent::sqlInFeeds($sqlFeeds);	// Let the caller handle the error
+		}
+		/** @var list<int> $ids */
+		$ids = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
+		return "id_feed = ANY('{" . implode(',', $ids) . "}')";
+	}
+
+	#[\Override]
 	protected function registerSqlFunctions(string $sql): void {
 		// Nothing to do for PostgreSQL
 	}
@@ -69,7 +85,7 @@ class FreshRSS_EntryDAOPGSQL extends FreshRSS_EntryDAOSQLite {
 	/** @param array{0:string,1:int,2:string} $errorInfo */
 	#[\Override]
 	protected function autoUpdateDb(array $errorInfo): bool {
-		if (self::autoUpdateCategory($errorInfo)) {
+		if (self::autoUpdateFeed($errorInfo)) {
 			return true;
 		}
 		if (isset($errorInfo[0])) {

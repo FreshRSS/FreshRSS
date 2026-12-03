@@ -96,7 +96,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		if (isset($errorInfo[0])) {
 			if ($errorInfo[0] === FreshRSS_DatabaseDAO::ER_BAD_FIELD_ERROR || $errorInfo[0] === FreshRSS_DatabaseDAOPGSQL::UNDEFINED_COLUMN) {
 				$errorLines = explode("\n", $errorInfo[2], 2);	// The relevant column name is on the first line, other lines are noise
-				if (str_contains($errorLines[0], 'f.')) {	// Coming from a feed sub-query
+				if (str_contains($errorLines[0], 'f.') || str_contains($errorLines[0], 'cache_priority')) {	// Coming from a feed sub-query
 					$feedDao = FreshRSS_Factory::createFeedDao();
 					if ($feedDao->autoUpdateDb($errorInfo)) {
 						return true;
@@ -205,7 +205,8 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->bindValue(':name2', $valuesTmp['name'], PDO::PARAM_STR) &&
 			$stm->execute()) {
-			return $stm->rowCount();
+			$affected = $stm->rowCount();
+			return $this->updateFeedsCachedPriority($id) ? $affected : false;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			/** @var array{0:string,1:int,2:string} $info */
@@ -257,12 +258,31 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			SQL;
 		$stm = $this->pdo->prepare($sql);
 		if ($stm !== false && $stm->bindValue(':id', $id, PDO::PARAM_INT) && $stm->execute()) {
-			return $stm->rowCount();
+			$affected = $stm->rowCount();
+			return $this->updateFeedsCachedPriority(null) ? $affected : false;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 			return false;
 		}
+	}
+
+	/** Update the cached visibility of the feeds of a category, or of the feeds without category if no category ID is provided */
+	private function updateFeedsCachedPriority(?int $id): bool {
+		$sql = FreshRSS_FeedDAO::SQL_UPDATE_CACHE_PRIORITY . "\n" . ($id === null ? 'WHERE category IS NULL' : 'WHERE category=:id');
+		$stm = $this->pdo->prepare($sql);
+		if ($stm !== false &&
+			($id === null || $stm->bindValue(':id', $id, PDO::PARAM_INT)) &&
+			$stm->execute()) {
+			return true;
+		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			return $this->updateFeedsCachedPriority($id);
+		}
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	/** @return Traversable<array{id:int,name:string,kind:int,lastUpdate:int,priority:int,error:int,attributes?:array<string,mixed>}> */
@@ -336,7 +356,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		if ($prePopulateFeeds) {
 			$feedFields = $details ?
 				'f.*' :
-				'f.id, f.name, f.url, f.kind, f.website, f.priority, f.error, f.attributes, f.`cache_nbEntries`, f.`cache_nbUnreads`, f.ttl';
+				'f.id, f.name, f.url, f.kind, f.website, f.priority, f.error, f.attributes, f.`cache_nbEntries`, f.`cache_nbUnreads`, f.cache_priority, f.ttl';
 			$sql = <<<SQL
 				SELECT c.id AS c_id, c.name AS c_name, c.kind AS c_kind,
 				c.priority AS c_priority, c.`lastUpdate` AS c_last_update, c.error AS c_error, c.attributes AS c_attributes,
@@ -453,15 +473,17 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 	}
 
 	public function countNotRead(int $id, int $minPriority = FreshRSS_Feed::PRIORITY_CATEGORY): int {
-		$sqlPriority = FreshRSS_FeedDAO::SQL_PRIORITY;
-		$sql = <<<SQL
+		$sql = <<<'SQL'
 			SELECT COUNT(*) AS count FROM `_entry` e
 			INNER JOIN `_feed` f ON e.id_feed=f.id
-			INNER JOIN `_category` c ON c.id = f.category
 			WHERE f.category=:id AND e.is_read=0
-			AND {$sqlPriority}>=:minPriority
+			AND f.cache_priority>=:minPriority
 			SQL;
-		return $this->fetchInt($sql, [':id' => $id, ':minPriority' => $minPriority]) ?? -1;
+		$count = $this->fetchInt($sql, [':id' => $id, ':minPriority' => $minPriority]);
+		if ($count === null && FreshRSS_Factory::createFeedDao()->addMissingCachedPriority()) {
+			return $this->countNotRead($id, $minPriority);
+		}
+		return $count ?? -1;
 	}
 
 	/** @return list<string> */

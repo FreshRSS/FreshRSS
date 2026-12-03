@@ -56,14 +56,9 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 	 * @return array{total:int,count_unreads:int,count_reads:int,count_favorites:int}|false
 	 */
 	public function calculateEntryRepartitionPerFeed(?int $feed = null, bool $only_main = false): array|false {
-		$join = '';
 		$filter = '';
 		if ($only_main) {
-			$join .= <<<'SQL'
-				INNER JOIN `_category` c ON c.id = f.category
-				SQL;
-			$filter = 'AND ' . FreshRSS_FeedDAO::SQL_PRIORITY .
-				' IN (' . FreshRSS_Feed::PRIORITY_MAIN_STREAM . ', ' . FreshRSS_Category::PRIORITY_MAIN_STREAM . ')';
+			$filter = 'AND f.cache_priority = ' . FreshRSS_Category::PRIORITY_MAIN_STREAM;
 		}
 		if ($feed !== null) {
 			$filter = "AND e.id_feed = {$feed}";
@@ -74,11 +69,13 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 			SUM(e.is_read) AS count_reads,
 			SUM(e.is_favorite) AS count_favorites
 			FROM `_entry` AS e, `_feed` AS f
-			{$join}
 			WHERE e.id_feed = f.id
 			{$filter}
 			SQL;
 		$res = $this->fetchAssoc($sql);
+		if ($res === null && FreshRSS_Factory::createFeedDao()->addMissingCachedPriority()) {
+			return $this->calculateEntryRepartitionPerFeed($feed, $only_main);
+		}
 		if (is_array($res) && !empty($res[0]) && is_array($res[0])) {
 			$dao = array_map('intval', $res[0]);
 			/** @var array{total:int,count_unreads:int,count_reads:int,count_favorites:int} $dao */
@@ -408,15 +405,13 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 	 * @return list<array{'granularity':string,'unread_count':int}>
 	 */
 	public function getMaxUnreadDates(string $field, string $granularity, int $max = 100, int $minPriority = FreshRSS_Feed::PRIORITY_HIDDEN): array {
-		$sqlPriority = FreshRSS_FeedDAO::SQL_PRIORITY;
 		$sql = <<<SQL
 			SELECT
 				{$this->sqlDateToIsoGranularity('e.' . $field, precision: $field === 'id' ? 1000000 : 1, granularity: $granularity)} AS granularity,
 				COUNT(*) AS unread_count
 			FROM `_entry` e
 			INNER JOIN `_feed` f ON e.id_feed = f.id
-			INNER JOIN `_category` c ON c.id = f.category
-			WHERE e.is_read = 0 AND {$sqlPriority} >= :min_priority
+			WHERE e.is_read = 0 AND f.cache_priority >= :min_priority
 			GROUP BY granularity
 			ORDER BY unread_count DESC, granularity DESC
 			LIMIT :max
@@ -429,6 +424,9 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 			return $res;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			if (FreshRSS_Factory::createFeedDao()->addMissingCachedPriority()) {
+				return $this->getMaxUnreadDates($field, $granularity, $max, $minPriority);
+			}
 			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 			return [];
 		}

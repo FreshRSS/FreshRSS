@@ -72,7 +72,7 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 	/** @param array{0:string,1:int,2:string} $errorInfo */
 	#[\Override]
 	protected function autoUpdateDb(array $errorInfo): bool {
-		if (self::autoUpdateCategory($errorInfo)) {
+		if (self::autoUpdateFeed($errorInfo)) {
 			return true;
 		}
 		$columns = $this->fetchColumn("PRAGMA table_info('entry')", 1);

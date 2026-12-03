@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS `_feed` (
 	"description" TEXT,
 	"lastUpdate" BIGINT DEFAULT 0,
 	"priority" SMALLINT NOT NULL DEFAULT 10,
+	"cache_priority" SMALLINT NOT NULL DEFAULT 10,	-- v1.32.0
 	"pathEntries" VARCHAR(4096) DEFAULT NULL,
 	"httpAuth" VARCHAR(1024) DEFAULT NULL,
 	"error" BIGINT DEFAULT 0,	-- Date, v1.29.0
@@ -35,6 +36,7 @@ CREATE TABLE IF NOT EXISTS `_feed` (
 );
 CREATE INDEX IF NOT EXISTS `_name_index` ON `_feed` ("name");
 CREATE INDEX IF NOT EXISTS `_priority_index` ON `_feed` ("priority");
+CREATE INDEX IF NOT EXISTS `_feed_cache_priority_index` ON `_feed` ("cache_priority");	-- v1.32.0
 
 CREATE TABLE IF NOT EXISTS `_entry` (
 	"id" BIGINT NOT NULL PRIMARY KEY,

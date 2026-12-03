@@ -3,11 +3,24 @@ declare(strict_types=1);
 
 class FreshRSS_FeedDAO extends Minz_ModelPdo {
 
-	/** SQL expression of the visibility of a feed `f` in a category `c`, following the category when the feed is set so */
-	public const SQL_PRIORITY = '(CASE WHEN f.priority = 10 THEN c.priority ELSE f.priority END)';
+	/**
+	 * SQL to refresh the cached visibility of feeds, i.e. the visibility after following the category for the feeds set to do so.
+	 * To be used each time the priority or the category of a feed changes, or the priority of a category.
+	 */
+	public const SQL_UPDATE_CACHE_PRIORITY = <<<'SQL'
+		UPDATE `_feed` SET cache_priority = CASE priority
+			WHEN 10 THEN COALESCE((SELECT c.priority FROM `_category` c WHERE c.id = `_feed`.category), 10)
+			WHEN 5 THEN 10
+			ELSE priority END
+		SQL;
 
 	public function sqlResetSequence(): bool {
 		return true;	// Nothing to do for MySQL
+	}
+
+	/** Index names are global to the database in PostgreSQL, so need a prefix there */
+	protected function sqlCachePriorityIndex(): string {
+		return 'feed_cache_priority_index';
 	}
 
 	protected function addColumn(string $name): bool {
@@ -18,6 +31,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		try {
 			if ($name === 'kind') {	//v1.20.0
 				return $this->pdo->exec('ALTER TABLE `_feed` ADD COLUMN kind SMALLINT DEFAULT 0') !== false;
+			} elseif ($name === 'cache_priority') {	//v1.32.0
+				return $this->pdo->exec('ALTER TABLE `_feed` ADD COLUMN cache_priority SMALLINT NOT NULL DEFAULT 10') !== false &&
+					$this->updateCachedPriority() !== false &&
+					$this->pdo->exec('CREATE INDEX ' . $this->sqlCachePriorityIndex() . ' ON `_feed` (cache_priority)') !== false;
 			}
 		} catch (Exception $e) {
 			Minz_Log::error(__METHOD__ . ' error: ' . $e->getMessage());
@@ -30,7 +47,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		if (isset($errorInfo[0])) {
 			if ($errorInfo[0] === FreshRSS_DatabaseDAO::ER_BAD_FIELD_ERROR || $errorInfo[0] === FreshRSS_DatabaseDAOPGSQL::UNDEFINED_COLUMN) {
 				$errorLines = explode("\n", $errorInfo[2], 2);	// The relevant column name is on the first line, other lines are noise
-				foreach (['kind'] as $column) {
+				foreach (['kind', 'cache_priority'] as $column) {
 					if (str_contains($errorLines[0], $column)) {
 						return $this->addColumn($column);
 					}
@@ -38,6 +55,19 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Add the column for the cached visibility if it is missing, e.g. after a failed query which cannot provide its error.
+	 * @return bool true if the column has just been added, false otherwise
+	 */
+	public function addMissingCachedPriority(): bool {
+		if ($this->pdo->query('SELECT cache_priority FROM `_feed` LIMIT 1') !== false) {
+			return false;
+		}
+		/** @var array{0:string,1:int,2:string} $info */
+		$info = $this->pdo->errorInfo();
+		return $this->autoUpdateDb($info);
 	}
 
 	/**
@@ -91,10 +121,15 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			if (empty($valuesTmp['id'])) {
 				// Auto-generated ID
 				$feedId = $this->pdo->lastInsertId('`_feed_id_seq`');
-				return $feedId === false ? false : (int)$feedId;
+				if ($feedId === false) {
+					return false;
+				}
+				$feedId = (int)$feedId;
+			} else {
+				$this->sqlResetSequence();
+				$feedId = $valuesTmp['id'];
 			}
-			$this->sqlResetSequence();
-			return $valuesTmp['id'];
+			return $this->updateCachedPriority($feedId) === false ? false : $feedId;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			/** @var array{0:string,1:int,2:string} $info */
@@ -205,7 +240,8 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		$values[] = $id;
 
 		if ($stm !== false && $stm->execute($values)) {
-			return true;
+			return (!isset($originalValues['priority']) && !isset($originalValues['category'])) ||
+				$this->updateCachedPriority($id) !== false;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			/** @var array{0:string,1:int,2:string} $info */
@@ -284,7 +320,8 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$stm->bindValue(':new_category', $newCat->id(), PDO::PARAM_INT) &&
 			$stm->bindValue(':old_category', $idOldCat, PDO::PARAM_INT) &&
 			$stm->execute()) {
-			return $stm->rowCount();
+			$affected = $stm->rowCount();
+			return $affected > 0 && $this->updateCachedPriority() === false ? false : $affected;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
@@ -557,6 +594,33 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			SELECT MAX(date) AS t FROM `_entry` WHERE id_feed=:id_feed
 			SQL;
 		return $this->fetchInt($sql, ['id_feed' => $feedId]) ?? 0;
+	}
+
+	/**
+	 * Update the cached visibility of one feed, or of all feeds if no feed ID is provided.
+	 * @return int|false number of lines affected or false in case of error
+	 */
+	private function updateCachedPriority(?int $id = null): int|false {
+		$sql = self::SQL_UPDATE_CACHE_PRIORITY;
+		if ($id !== null) {
+			$sql .= "\n" . <<<'SQL'
+				WHERE id=:id
+				SQL;
+		}
+		$stm = $this->pdo->prepare($sql);
+		if ($stm !== false &&
+			($id === null || $stm->bindValue(':id', $id, PDO::PARAM_INT)) &&
+			$stm->execute()) {
+			return $stm->rowCount();
+		} else {
+			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			/** @var array{0:string,1:int,2:string} $info */
+			if ($this->autoUpdateDb($info) || FreshRSS_Factory::createCategoryDao($this->current_user ?? null)->autoUpdateDb($info)) {
+				return $this->updateCachedPriority($id);
+			}
+			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+			return false;
+		}
 	}
 
 	/**

@@ -163,14 +163,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 
 	//TODO: Move the database auto-updates to DatabaseDAO
 	/** @param array{0:string,1:int,2:string} $errorInfo */
-	protected static function autoUpdateCategory(array $errorInfo): bool {
-		return str_contains($errorInfo[2] ?? '', 'c.priority') &&	// Coming from a category sub-query
-			FreshRSS_Factory::createCategoryDao()->autoUpdateDb($errorInfo);
+	protected static function autoUpdateFeed(array $errorInfo): bool {
+		return str_contains($errorInfo[2] ?? '', 'cache_priority') &&	// Coming from a feed sub-query
+			FreshRSS_Factory::createFeedDao()->autoUpdateDb($errorInfo);
 	}
 
 	/** @param array{0:string,1:int,2:string} $errorInfo */
 	protected function autoUpdateDb(array $errorInfo): bool {
-		if (self::autoUpdateCategory($errorInfo)) {
+		if (self::autoUpdateFeed($errorInfo)) {
 			return true;
 		}
 		if (isset($errorInfo[0])) {
@@ -616,25 +616,22 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				SQL;
 		}
 
-		$sqlPriority = FreshRSS_FeedDAO::SQL_PRIORITY;
 		if ($priorityMin !== null || $priorityMax !== null) {
-			$sql .= "\n" . <<<'SQL'
-				AND id_feed IN (SELECT f.id FROM `_feed` f INNER JOIN `_category` c ON c.id = f.category WHERE 1=1
+			$sqlFeeds = <<<'SQL'
+				SELECT f.id FROM `_feed` f WHERE 1=1
 				SQL;
 
 			if ($priorityMin !== null) {
-				$sql .= "\n" . <<<SQL
-					AND {$sqlPriority} >= {$priorityMin}
+				$sqlFeeds .= "\n" . <<<SQL
+					AND f.cache_priority >= {$priorityMin}
 					SQL;
 			}
 			if ($priorityMax !== null) {
-				$sql .= "\n" . <<<SQL
-					AND {$sqlPriority} < {$priorityMax}
+				$sqlFeeds .= "\n" . <<<SQL
+					AND f.cache_priority < {$priorityMax}
 					SQL;
 			}
-			$sql .= "\n" . <<<'SQL'
-				)
-				SQL;
+			$sql .= "\nAND " . $this->sqlInFeeds($sqlFeeds);
 		}
 
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
@@ -654,6 +651,11 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			return false;
 		}
 		return $affected;
+	}
+
+	/** SQL condition for the entries belonging to the feeds listed by the given query */
+	protected function sqlInFeeds(string $sqlFeeds): string {
+		return "id_feed IN ({$sqlFeeds})";
 	}
 
 	/**
@@ -676,17 +678,16 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			Minz_Log::debug('Calling markReadCat(0) is deprecated!');
 		}
 
-		$sqlPriority = FreshRSS_FeedDAO::SQL_PRIORITY;
+		$sqlInFeeds = $this->sqlInFeeds(<<<SQL
+			SELECT f.id FROM `_feed` f WHERE f.category={$id} AND f.cache_priority >= {$priorityMin} AND f.cache_priority < 20
+			SQL);
 		$sql = <<<SQL
 			UPDATE `_entry`
 			SET is_read = ?, `lastUserModified` = ?
 			WHERE is_read <> ? AND id <= ?
-			AND id_feed IN (
-			SELECT f.id FROM `_feed` f
-			INNER JOIN `_category` c
-			ON c.id = f.category WHERE f.category=? AND {$sqlPriority} >= {$priorityMin} AND {$sqlPriority} < 20)
+			AND {$sqlInFeeds}
 			SQL;
-		$values = [$is_read ? 1 : 0, time(), $is_read ? 1 : 0, $idMax, $id];
+		$values = [$is_read ? 1 : 0, time(), $is_read ? 1 : 0, $idMax];
 
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
 
@@ -1568,27 +1569,26 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		if (!$state) {
 			$state = FreshRSS_Entry::STATE_ALL;
 		}
-		$sqlPriority = FreshRSS_FeedDAO::SQL_PRIORITY;
 		$where = '';
 		$values = [];
 		switch ($type) {
 			case 'a':	// All PRIORITY_MAIN_STREAM
-				$where .= $sqlPriority . ' >= ' .
+				$where .= 'f.cache_priority >= ' .
 					min(FreshRSS_Feed::PRIORITY_MAIN_STREAM, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT) . ' ';
 				break;
 			case 'A':	// All except PRIORITY_HIDDEN
-				$where .= $sqlPriority . ' >= ' .
+				$where .= 'f.cache_priority >= ' .
 					min(FreshRSS_Feed::PRIORITY_CATEGORY, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT) . ' ';
 				break;
 			case 'Z':	// All including PRIORITY_HIDDEN
 				$where .= '1=1 ';
 				break;
 			case 'i':	// Priority important feeds
-				$where .= $sqlPriority . ' >= ' .
+				$where .= 'f.cache_priority >= ' .
 					min(FreshRSS_Feed::PRIORITY_IMPORTANT, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT) . ' ';
 				break;
 			case 's':	// Starred. Deprecated: use $state instead
-				$where .= $sqlPriority . ' > ' .
+				$where .= 'f.cache_priority > ' .
 					min(FreshRSS_Feed::PRIORITY_HIDDEN, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT) . ' ';
 				$where .= 'AND e.is_favorite=1 ';
 				break;
@@ -1596,7 +1596,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$where .= 'e.is_favorite=1 ';
 				break;
 			case 'c':	// Category
-				$where .= $sqlPriority . ' >= ' .
+				$where .= 'f.cache_priority >= ' .
 					min(FreshRSS_Feed::PRIORITY_CATEGORY, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT) . ' ';
 				$where .= 'AND f.category=? ';
 				$values[] = $id;
@@ -1660,7 +1660,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			. ($type === 'T' && in_array($sort, ['c.name', 'f.name'], true) && $secondary_sort !== 'id' ? ', ' . $orderBy2 : '')
 			. ' FROM `_entry` e ' . $useEntryIndex
 			. 'INNER JOIN `_feed` f ON f.id = e.id_feed '
-			. 'INNER JOIN `_category` c ON c.id = f.category '
+			. ($sort === 'c.name' ? 'INNER JOIN `_category` c ON c.id = f.category ' : '')
 			. ($type === 't' || $type === 'T' ? 'INNER JOIN `_entrytag` et ON et.id_entry = e.id ' : '')
 			. 'WHERE ' . $where
 			. $search
@@ -2048,15 +2048,16 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			FROM `_entry` e
 			SQL;
 		if ($minPriority !== null) {
-			$sqlPriority = FreshRSS_FeedDAO::SQL_PRIORITY;
 			$sql .= "\n" . <<<SQL
 				INNER JOIN `_feed` f ON e.id_feed = f.id
-				INNER JOIN `_category` c ON c.id = f.category
-				WHERE {$sqlPriority} > :priority
+				WHERE f.cache_priority > :priority
 				SQL;
 			$values[':priority'] = $minPriority;
 		}
 		$res = $this->fetchAssoc($sql, $values);
+		if ($res === null && FreshRSS_Factory::createFeedDao()->addMissingCachedPriority()) {
+			return $this->countAsStates($minPriority);
+		}
 		if ($res === null || !isset($res[0])) {
 			return ['all' => -1, 'unread' => -1, 'read' => -1, 'favorites' => -1];
 		}
@@ -2072,30 +2073,33 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			SQL;
 		$values = [];
 		if ($minPriority !== null) {
-			$sqlPriority = FreshRSS_FeedDAO::SQL_PRIORITY;
 			$sql .= "\n" . <<<SQL
 				INNER JOIN `_feed` f ON e.id_feed=f.id
-				INNER JOIN `_category` c ON c.id=f.category
-				WHERE {$sqlPriority} > :priority
+				WHERE f.cache_priority > :priority
 				SQL;
 			$values[':priority'] = $minPriority;
 		}
-		return $this->fetchInt($sql, $values) ?? -1;
+		$count = $this->fetchInt($sql, $values);
+		if ($count === null && FreshRSS_Factory::createFeedDao()->addMissingCachedPriority()) {
+			return $this->count($minPriority);
+		}
+		return $count ?? -1;
 	}
 
 	/** @return array{'all':int,'read':int,'unread':int} */
 	public function countUnreadReadFavorites(): array {
-		$sqlPriority = FreshRSS_FeedDAO::SQL_PRIORITY;
 		$sql = <<<SQL
 			SELECT
 				COUNT(*) AS total,
 				COUNT(CASE WHEN e.is_read = 0 THEN 1 END) AS unread
 			FROM `_entry` e
 			JOIN `_feed` f ON e.id_feed = f.id
-			INNER JOIN `_category` c ON c.id = f.category
-			WHERE e.is_favorite = 1 AND {$sqlPriority} > :priority
+			WHERE e.is_favorite = 1 AND f.cache_priority > :priority
 			SQL;
 		$res = $this->fetchAssoc($sql, [':priority' => FreshRSS_Feed::PRIORITY_HIDDEN]);
+		if ($res === null && FreshRSS_Factory::createFeedDao()->addMissingCachedPriority()) {
+			return $this->countUnreadReadFavorites();
+		}
 		if ($res === null || !isset($res[0])) {
 			return ['all' => -1, 'unread' => -1, 'read' => -1];
 		}
