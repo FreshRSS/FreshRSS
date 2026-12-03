@@ -298,7 +298,8 @@ class FreshRSS_Feed extends Minz_Model {
 	}
 
 	public function name(bool $raw = false): string {
-		return $raw || $this->name != '' ? $this->name : (preg_replace('%^https?://(www[.])?%i', '', $this->url) ?? '');
+		return $raw || $this->name != '' ? $this->name :
+			(preg_replace('%^https?://(www[.])?%i', '', $this->url(includeCredentials: false)) ?? '');
 	}
 
 	/**
