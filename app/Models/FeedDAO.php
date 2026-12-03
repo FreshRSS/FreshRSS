@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 class FreshRSS_FeedDAO extends Minz_ModelPdo {
 
+	/** SQL expression of the visibility of a feed `f` in a category `c`, following the category when the feed is set so */
+	public const SQL_PRIORITY = '(CASE WHEN f.priority = 10 THEN c.priority ELSE f.priority END)';
+
 	public function sqlResetSequence(): bool {
 		return true;	// Nothing to do for MySQL
 	}

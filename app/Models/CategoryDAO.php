@@ -31,8 +31,8 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 				return $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN `lastUpdate` BIGINT DEFAULT 0') !== false;
 			} elseif ($name === 'error') {	//v1.20.0
 				return $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN error BIGINT DEFAULT 0') !== false;
-			} elseif ($name === 'priority') {	//v1.30.0
-				return $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN priority TINYINT(2) NOT NULL DEFAULT 10') !== false;
+			} elseif ($name === 'priority') {	//v1.32.0
+				return $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN priority SMALLINT NOT NULL DEFAULT 10') !== false;
 			} elseif ('attributes' === $name) {	//v1.15.0
 				$ok = $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN attributes TEXT') !== false;
 
@@ -92,7 +92,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 	}
 
 	/** @param array{0:string,1:int,2:string} $errorInfo */
-	protected function autoUpdateDb(array $errorInfo): bool {
+	public function autoUpdateDb(array $errorInfo): bool {
 		if (isset($errorInfo[0])) {
 			if ($errorInfo[0] === FreshRSS_DatabaseDAO::ER_BAD_FIELD_ERROR || $errorInfo[0] === FreshRSS_DatabaseDAOPGSQL::UNDEFINED_COLUMN) {
 				$errorLines = explode("\n", $errorInfo[2], 2);	// The relevant column name is on the first line, other lines are noise
@@ -102,7 +102,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 						return true;
 					}
 				}
-				foreach (['kind', 'lastUpdate', 'error', 'attributes'] as $column) {
+				foreach (['kind', 'lastUpdate', 'error', 'attributes', 'priority'] as $column) {
 					if (str_contains($errorLines[0], $column)) {
 						return $this->addColumn($column);
 					}
@@ -119,12 +119,12 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		if (empty($valuesTmp['id'])) {	// Auto-generated ID
 			$sql = <<<'SQL'
 				INSERT INTO `_category`(name, kind, priority, attributes)
-				SELECT * FROM (SELECT :name1 AS name, 1*:kind AS kind, :priority AS priority, :attributes AS attributes) c2
+				SELECT * FROM (SELECT :name1 AS name, 1*:kind AS kind, 1*:priority AS priority, :attributes AS attributes) c2
 				SQL;
 		} else {
 			$sql = <<<'SQL'
 				INSERT INTO `_category`(id, name, kind, priority, attributes)
-				SELECT * FROM (SELECT 1*:id AS id, :name1 AS name, 1*:kind AS kind, :priority AS priority, :attributes AS attributes) c2
+				SELECT * FROM (SELECT 1*:id AS id, :name1 AS name, 1*:kind AS kind, 1*:priority AS priority, :attributes AS attributes) c2
 				SQL;
 		}
 		// No tag of the same name
@@ -265,15 +265,15 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		}
 	}
 
-	/** @return Traversable<array{id:int,name:string,kind:int,lastUpdate:int,error:int,attributes?:array<string,mixed>}> */
+	/** @return Traversable<array{id:int,name:string,kind:int,lastUpdate:int,priority:int,error:int,attributes?:array<string,mixed>}> */
 	public function selectAll(): Traversable {
 		$sql = <<<'SQL'
-			SELECT id, name, kind, `lastUpdate`, error, attributes FROM `_category`
+			SELECT id, name, kind, `lastUpdate`, priority, error, attributes FROM `_category`
 			SQL;
 		$stm = $this->pdo->query($sql);
 		if ($stm !== false) {
 			while (is_array($row = $stm->fetch(PDO::FETCH_ASSOC))) {
-				/** @var array{id:int,name:string,kind:int,lastUpdate:int,error:int,attributes?:array<string,mixed>} $row */
+				/** @var array{id:int,name:string,kind:int,lastUpdate:int,priority:int,error:int,attributes?:array<string,mixed>} $row */
 				yield $row;
 			}
 		} else {
@@ -453,15 +453,13 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 	}
 
 	public function countNotRead(int $id, int $minPriority = FreshRSS_Feed::PRIORITY_CATEGORY): int {
-		$sql = <<<'SQL'
-			SELECT
-			COUNT(*) AS count,
-			CASE WHEN f.priority = 10 THEN c.priority ELSE f.priority END AS priority2
-			FROM `_entry` e
+		$sqlPriority = FreshRSS_FeedDAO::SQL_PRIORITY;
+		$sql = <<<SQL
+			SELECT COUNT(*) AS count FROM `_entry` e
 			INNER JOIN `_feed` f ON e.id_feed=f.id
 			INNER JOIN `_category` c ON c.id = f.category
 			WHERE f.category=:id AND e.is_read=0
-			AND priority2>=:minPriority
+			AND {$sqlPriority}>=:minPriority
 			SQL;
 		return $this->fetchInt($sql, [':id' => $id, ':minPriority' => $minPriority]) ?? -1;
 	}
