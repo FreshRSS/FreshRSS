@@ -54,9 +54,7 @@ class Minz_Session {
 
 		session_name($name);
 
-		// A browser profile from before 1.29.0 can still send the legacy cookie (explicit path)
-		// next to the current one (default path). PHP keeps the first value, so the stale cookie
-		// would win for ever, hence delete it. See https://github.com/FreshRSS/FreshRSS/issues/9586
+		// A browser session from before FreshRSS 1.29.0
 		$hasDuplicatedCookie = self::hasDuplicatedSessionCookie($name);
 
 		// Reject an uninitialized (e.g. attacker-supplied) session ID
@@ -226,7 +224,7 @@ class Minz_Session {
 
 	/**
 	 * Whether the request carries the session cookie twice, which happens when a browser profile
-	 * still has the legacy cookie (explicit path) next to the current one (default path).
+	 * has the legacy cookie next to the current one with two different paths.
 	 */
 	protected static function hasDuplicatedSessionCookie(string $name): bool {
 		$header = $_SERVER['HTTP_COOKIE'] ?? null;
