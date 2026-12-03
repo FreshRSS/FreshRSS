@@ -612,6 +612,11 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			$entry->_id(uTimeString());
 			$entry->_tags($tags);
 
+			if (isset($newGuids[$entry->guid()])) {
+				continue;	//Skip subsequent articles with same GUID
+			}
+			$newGuids[$entry->guid()] = true;
+
 			$enclosures = [];
 			foreach (is_array($item['enclosure'] ?? null) ? $item['enclosure'] : [] as $media) {
 				if (is_array($media) && is_string($media['href'] ?? null) && \SimplePie\Misc::is_remote_uri($media['href'])) {
@@ -628,11 +633,6 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			if ($enclosures !== []) {
 				$entry->_attribute('enclosures', $enclosures);
 			}
-
-			if (isset($newGuids[$entry->guid()])) {
-				continue;	//Skip subsequent articles with same GUID
-			}
-			$newGuids[$entry->guid()] = true;
 
 			$entry = Minz_ExtensionManager::callHook(Minz_HookType::EntryBeforeInsert, $entry);
 			if (!($entry instanceof FreshRSS_Entry)) {
