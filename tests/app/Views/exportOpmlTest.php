@@ -22,8 +22,9 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 		$view = new FreshRSS_View();
 		$view->_path('helpers/export/opml.phtml');
 		$view->categories = $category === null ? [] : [$category];
+		$secret = self::SECRET;
 		$view->feeds = [
-			new FreshRSS_Feed('https://user:' . self::SECRET . '@example.org/feed.xml', validate: false),
+			new FreshRSS_Feed("https://user:{$secret}@example.org/feed.xml", validate: false),
 		];
 		$view->excludeMutedFeeds = false;
 		$view->includeSensitiveCurlParams = $includeSensitiveCurlParams;
@@ -40,7 +41,8 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 	public function testPrivateOpmlKeepsCredentials(): void {
 		$opml = self::renderOpml(includeSensitiveCurlParams: true);
 		// The private export remains mutual: full URL with credentials
-		self::assertStringContainsString('https://user:' . self::SECRET . '@example.org/feed.xml', $opml);
+		$secret = self::SECRET;
+		self::assertStringContainsString("https://user:{$secret}@example.org/feed.xml", $opml);
 	}
 
 	public function testPublicDynamicOpmlOmitsUpstreamUrl(): void {
