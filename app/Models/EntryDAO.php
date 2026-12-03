@@ -1656,6 +1656,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			. ($type === 'T' && $sort !== 'rand' ? 'DISTINCT ' : '')
 			. 'e.id'
 			. ($type === 'T' && !in_array($sort, ['id', 'rand'], true) ? ', ' . $orderBy : '')	// SELECT DISTINCT, ORDER BY expressions must appear in SELECT
+			. ($type === 'T' && $sort === 'c.name' ? ', f.name AS f_name' : '')	// Alias to avoid a duplicate column name
+			. ($type === 'T' && in_array($sort, ['c.name', 'f.name'], true) && $secondary_sort !== 'id' ? ', ' . $orderBy2 : '')
 			. ' FROM `_entry` e ' . $useEntryIndex
 			. 'INNER JOIN `_feed` f ON f.id = e.id_feed '
 			. 'INNER JOIN `_category` c ON c.id = f.category '
