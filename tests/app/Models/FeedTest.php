@@ -111,4 +111,9 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		unlink($legacyPath);
 		unlink($newPath);
 	}
+
+	public function test_name_urlFallbackDoesNotIncludeCredentials(): void {
+		$feed = new FreshRSS_Feed('https://alice:SYNTHSECRET@example.org/feed.xml', validate: false);
+		self::assertSame('example.org/feed.xml', $feed->name());
+	}
 }

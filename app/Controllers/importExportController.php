@@ -617,6 +617,23 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			}
 			$newGuids[$entry->guid()] = true;
 
+			$enclosures = [];
+			foreach (is_array($item['enclosure'] ?? null) ? $item['enclosure'] : [] as $media) {
+				if (is_array($media) && is_string($media['href'] ?? null) && \SimplePie\Misc::is_remote_uri($media['href'])) {
+					$enclosure = ['url' => $media['href']];
+					if (is_string($media['type'] ?? null) && $media['type'] !== '') {
+						$enclosure['type'] = $media['type'];
+					}
+					if (is_numeric($media['length'] ?? null)) {
+						$enclosure['length'] = (int)$media['length'];
+					}
+					$enclosures[] = $enclosure;
+				}
+			}
+			if ($enclosures !== []) {
+				$entry->_attribute('enclosures', $enclosures);
+			}
+
 			$entry = Minz_ExtensionManager::callHook(Minz_HookType::EntryBeforeInsert, $entry);
 			if (!($entry instanceof FreshRSS_Entry)) {
 				// An extension has returned a null value, there is nothing to insert.
