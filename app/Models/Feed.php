@@ -1131,6 +1131,10 @@ class FreshRSS_Feed extends Minz_Model {
 			switch ($this->kind()) {
 				case FreshRSS_Feed::KIND_HTML_XPATH:
 					$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+					if (PHP_VERSION_ID >= 80400) {
+						// Serialise as UTF-8, also when a legacy charset is only declared in the HTML. The polyfill for PHP < 8.4 already does
+						$doc->charset = 'UTF-8';	// @phpstan-ignore property.notFound (native property, not in the polyfill)
+					}
 					break;
 				case FreshRSS_Feed::KIND_XML_XPATH:
 					$doc = @Dom\XMLDocument::createFromString($html, LIBXML_NONET);
