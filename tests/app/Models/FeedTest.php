@@ -111,4 +111,31 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		unlink($legacyPath);
 		unlink($newPath);
 	}
+
+	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
+	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
+		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
+			self::markTestSkipped('Requires a native `Dom\HTMLDocument` (PHP 8.4+) to extract the content of an item');
+		}
+		Minz_Translate::init('en');
+		$feed = new FreshRSS_Feed('https://example.net/news.html', validate: false);
+		$feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH);
+		$feed->_attribute('xpath', ['item' => '//article', 'itemTitle' => './h2', 'itemContent' => './p']);
+
+		// Page as cached after download, with “日本語” in Shift_JIS
+		$cacheFile = $feed->cacheFilename();
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html; charset=shift_jis"><title>T</title></head>' .
+			'<body><article><h2>' . "\x93\xFA\x96\x7B" . '</h2><p>' . "\x93\xFA\x96\x7B\x8C\xEA" . '</p></article></body></html>'));
+		try {
+			$simplePie = $feed->loadHtmlXpath();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertNotNull($simplePie);
+		$item = $simplePie->get_item(0);
+		self::assertNotNull($item);
+		self::assertSame('日本', $item->get_title());
+		self::assertStringContainsString('<p>日本語</p>', $item->get_content() ?? '');
+	}
 }
