@@ -364,7 +364,8 @@ final class GReaderAPI {
 								FreshRSS_Category::PRIORITY_MAIN_STREAM => FreshRSS_Export_Service::PRIORITY_MAIN_STREAM,
 								FreshRSS_Category::PRIORITY_CATEGORY => FreshRSS_Export_Service::PRIORITY_CATEGORY,
 								FreshRSS_Category::PRIORITY_FEED => FreshRSS_Export_Service::PRIORITY_FEED,
-								// FreshRSS_Category::PRIORITY_HIDDEN => FreshRSS_Export_Service::PRIORITY_HIDDEN,	// Not returned by the API
+								// Listed when some of its feeds are set to be more visible than the category
+								FreshRSS_Category::PRIORITY_HIDDEN => FreshRSS_Export_Service::PRIORITY_HIDDEN,
 								default => FreshRSS_Export_Service::PRIORITY_MAIN_STREAM,
 							},
 						],
@@ -376,9 +377,9 @@ final class GReaderAPI {
 					'iconUrl' => str_replace(
 						'/api/greader.php/reader/api/0/subscription', '',	// Security if base_url is not set properly
 						htmlspecialchars_decode($feed->favicon(absolute: true), ENT_QUOTES)),
-					'frss:priority' => match ($feed->priority(follow_category: false)) {
+					// Final visibility, after following the category if the feed is set to do so
+					'frss:priority' => match ($feed->priority()) {
 						FreshRSS_Feed::PRIORITY_IMPORTANT => FreshRSS_Export_Service::PRIORITY_IMPORTANT,
-						FreshRSS_Feed::PRIORITY_USE_CATEGORY_SETTING => FreshRSS_Export_Service::PRIORITY_USE_CATEGORY_SETTING,
 						FreshRSS_Feed::PRIORITY_MAIN_STREAM => FreshRSS_Export_Service::PRIORITY_MAIN_STREAM,
 						FreshRSS_Feed::PRIORITY_CATEGORY => FreshRSS_Export_Service::PRIORITY_CATEGORY,
 						FreshRSS_Feed::PRIORITY_FEED => FreshRSS_Export_Service::PRIORITY_FEED,

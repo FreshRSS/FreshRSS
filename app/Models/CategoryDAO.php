@@ -96,7 +96,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		if (isset($errorInfo[0])) {
 			if ($errorInfo[0] === FreshRSS_DatabaseDAO::ER_BAD_FIELD_ERROR || $errorInfo[0] === FreshRSS_DatabaseDAOPGSQL::UNDEFINED_COLUMN) {
 				$errorLines = explode("\n", $errorInfo[2], 2);	// The relevant column name is on the first line, other lines are noise
-				if (str_contains($errorLines[0], 'f.') || str_contains($errorLines[0], 'cache_priority')) {	// Coming from a feed sub-query
+				if (str_contains($errorLines[0], 'f.')) {	// Coming from a feed sub-query
 					$feedDao = FreshRSS_Factory::createFeedDao();
 					if ($feedDao->autoUpdateDb($errorInfo)) {
 						return true;
@@ -113,7 +113,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 	}
 
 	/**
-	 * @param array{id?:int,name:string,kind?:int,lastUpdate?:int,error?:int|bool,attributes?:string|array<string,mixed>} $valuesTmp
+	 * @param array{id?:int,name:string,kind?:int,lastUpdate?:int,priority?:int,error?:int|bool,attributes?:string|array<string,mixed>} $valuesTmp
 	 */
 	public function addCategory(array $valuesTmp): int|false {
 		if (empty($valuesTmp['id'])) {	// Auto-generated ID
@@ -269,7 +269,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 
 	/** Update the cached visibility of the feeds of a category, or of the feeds without category if no category ID is provided */
 	private function updateFeedsCachedPriority(?int $id): bool {
-		$sql = FreshRSS_FeedDAO::SQL_UPDATE_CACHE_PRIORITY . "\n" . ($id === null ? 'WHERE category IS NULL' : 'WHERE category=:id');
+		$sql = FreshRSS_FeedDAO::sqlUpdateCachePriority() . "\n" . ($id === null ? 'WHERE category IS NULL' : 'WHERE category=:id');
 		$stm = $this->pdo->prepare($sql);
 		if ($stm !== false &&
 			($id === null || $stm->bindValue(':id', $id, PDO::PARAM_INT)) &&
@@ -278,22 +278,30 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		}
 		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 		/** @var array{0:string,1:int,2:string} $info */
-		if ($this->autoUpdateDb($info)) {
+		if (FreshRSS_Factory::createFeedDao()->addMissingCachedPriority() || $this->autoUpdateDb($info)) {
 			return $this->updateFeedsCachedPriority($id);
 		}
 		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 		return false;
 	}
 
-	/** @return Traversable<array{id:int,name:string,kind:int,lastUpdate:int,priority:int,error:int,attributes?:array<string,mixed>}> */
+	/** @return Traversable<array{id:int,name:string,kind:int,lastUpdate:int,priority?:int,error:int,attributes?:array<string,mixed>}> */
 	public function selectAll(): Traversable {
 		$sql = <<<'SQL'
 			SELECT id, name, kind, `lastUpdate`, priority, error, attributes FROM `_category`
 			SQL;
 		$stm = $this->pdo->query($sql);
+		$info = $stm === false ? $this->pdo->errorInfo() : [];
+		if (is_string($info[2] ?? null) && str_contains($info[2], 'priority')) {
+			// Database from before v1.32, such as an older backup to import: read it as it is, without adding the column.
+			// The visibility is then the default one (see `addCategory()`).
+			$stm = $this->pdo->query(<<<'SQL'
+				SELECT id, name, kind, `lastUpdate`, error, attributes FROM `_category`
+				SQL);
+		}
 		if ($stm !== false) {
 			while (is_array($row = $stm->fetch(PDO::FETCH_ASSOC))) {
-				/** @var array{id:int,name:string,kind:int,lastUpdate:int,priority:int,error:int,attributes?:array<string,mixed>} $row */
+				/** @var array{id:int,name:string,kind:int,lastUpdate:int,priority?:int,error:int,attributes?:array<string,mixed>} $row */
 				yield $row;
 			}
 		} else {
@@ -356,7 +364,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		if ($prePopulateFeeds) {
 			$feedFields = $details ?
 				'f.*' :
-				'f.id, f.name, f.url, f.kind, f.website, f.priority, f.error, f.attributes, f.`cache_nbEntries`, f.`cache_nbUnreads`, f.cache_priority, f.ttl';
+				'f.id, f.name, f.url, f.kind, f.website, f.priority, f.error, f.attributes, f.`cache_nbEntries`, f.`cache_nbUnreads`, f.ttl';
 			$sql = <<<SQL
 				SELECT c.id AS c_id, c.name AS c_name, c.kind AS c_kind,
 				c.priority AS c_priority, c.`lastUpdate` AS c_last_update, c.error AS c_error, c.attributes AS c_attributes,

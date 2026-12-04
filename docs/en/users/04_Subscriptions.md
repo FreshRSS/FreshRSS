@@ -46,6 +46,8 @@ This setting defines where the articles of a feed are shown. It is available for
 * Feeds use “Use category setting” by default, so changing the visibility of a category also changes its feeds.
 * A feed with any other choice keeps its own visibility, which can be higher or lower than the one of its category.
 * A feed set to “Do not show” is also removed from the sidebar. So is a category set to “Do not show”, unless some of its feeds have another visibility.
+* Opening a category set to “Do not show”, or searching for it with `c:`, still shows the articles of its feeds that use the category setting.
+	API clients (e.g. mobile apps) do not get these articles.
 * Articles of a feed set to “Do not show” are still kept, and can be read by opening that feed directly.
 
 ### Archival

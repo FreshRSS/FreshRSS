@@ -13,7 +13,7 @@ class FreshRSS_CategoryDAOSQLite extends FreshRSS_CategoryDAO {
 	public function autoUpdateDb(array $errorInfo): bool {
 		if (isset($errorInfo[0])) {
 			$errorLines = explode("\n", $errorInfo[2], 2);	// The relevant column name is on the first line, other lines are noise
-			if (str_contains($errorLines[0], 'f.') || str_contains($errorLines[0], 'cache_priority')) {	// Coming from a feed sub-query
+			if (str_contains($errorLines[0], 'f.')) {	// Coming from a feed sub-query
 				$feedDao = FreshRSS_Factory::createFeedDao();
 				if ($feedDao->autoUpdateDb($errorInfo)) {
 					return true;

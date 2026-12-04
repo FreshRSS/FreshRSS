@@ -28,7 +28,6 @@ class FreshRSS_Category extends Minz_Model {
 	private int $nbNotRead = -1;
 	/** @var array<int,FreshRSS_Feed>|null where the key is the feed ID */
 	private ?array $feeds = null;
-	private bool|int $hasFeedsWithError = false;
 	private int $lastUpdate = 0;
 	private int $priority = self::PRIORITY_MAIN_STREAM;
 	private bool $error = false;
@@ -41,16 +40,10 @@ class FreshRSS_Category extends Minz_Model {
 		$this->_name($name);
 		if ($feeds !== null) {
 			$this->_feeds($feeds);
-			$this->nbFeeds = 0;
-			$this->nbNotRead = 0;
 			foreach ($feeds as $feed) {
 				$feed->_category($this);
-				$this->nbFeeds++;
-				if ($feed->priority() > FreshRSS_Feed::PRIORITY_HIDDEN) {
-					$this->nbNotRead += $feed->nbNotRead();
-					$this->hasFeedsWithError |= ($feed->inError() && !$feed->mute());
-				}
 			}
+			$this->nbFeeds = count($feeds);
 		}
 	}
 
@@ -111,10 +104,10 @@ class FreshRSS_Category extends Minz_Model {
 	 * @throws Minz_PDOConnectionException
 	 */
 	public function nbNotRead(int $minPriority = FreshRSS_Feed::PRIORITY_FEED): int {
-		if ($this->nbNotRead > 0 && $minPriority === FreshRSS_Feed::PRIORITY_FEED) {
-			return $this->nbNotRead;
-		}
 		if ($this->feeds === null) {
+			if ($this->nbNotRead >= 0 && $minPriority === FreshRSS_Feed::PRIORITY_FEED) {
+				return $this->nbNotRead;
+			}
 			$catDAO = FreshRSS_Factory::createCategoryDao();
 			$nb = $catDAO->countNotRead($this->id(), $minPriority);
 			if ($minPriority === FreshRSS_Feed::PRIORITY_FEED) {
@@ -164,23 +157,28 @@ class FreshRSS_Category extends Minz_Model {
 	public function feeds(): array {
 		if ($this->feeds === null) {
 			$feedDAO = FreshRSS_Factory::createFeedDao();
-			$this->feeds = $feedDAO->listByCategory($this->id());
-			$this->nbFeeds = 0;
-			$this->nbNotRead = 0;
-			foreach ($this->feeds as $feed) {
-				$this->nbFeeds++;
-				if ($feed->priority() > FreshRSS_Feed::PRIORITY_HIDDEN) {
-					$this->nbNotRead += $feed->nbNotRead();
-					$this->hasFeedsWithError |= ($feed->inError() && !$feed->mute());
-				}
+			$feeds = $feedDAO->listByCategory($this->id());
+			foreach ($feeds as $feed) {
+				$feed->_category($this);
 			}
+			$this->feeds = $feeds;
+			$this->nbFeeds = count($feeds);
 			$this->sortFeeds();
 		}
 		return $this->feeds ?? [];
 	}
 
+	/**
+	 * Feeds follow the visibility of their category, which may be set after the feeds, and depends on the current view:
+	 * so the counts are done on demand, not when the feeds are loaded.
+	 */
 	public function hasFeedsWithError(): bool {
-		return (bool)($this->hasFeedsWithError);
+		foreach ($this->feeds ?? [] as $feed) {
+			if ($feed->priority() > FreshRSS_Feed::PRIORITY_HIDDEN && $feed->inError() && !$feed->mute()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public function _id(int $id): void {
