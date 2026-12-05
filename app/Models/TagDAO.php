@@ -73,8 +73,7 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 	public function updateTagName(int $id, string $name): int|false {
 		$name = mb_strcut(trim($name), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
 
-		// Callers treat 0 affected rows as a successful update, so report a name conflict as a failure.
-		if (($this->fetchInt('SELECT 1 FROM `_category` WHERE name=:name', [':name' => $name]) ?? 0) > 0) {
+		if ($this->fetchInt('SELECT 1 FROM `_category` WHERE name=:name', [':name' => $name]) === 1) {
 			return false;
 		}
 
