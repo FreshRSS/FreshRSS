@@ -265,17 +265,26 @@ final class FreshRSS_http_Util {
 
 	/**
 	 * Set an XML preamble to enforce the HTML content type charset received by HTTP.
+	 * Fall back to the charset declared in the HTML itself when none is given by HTTP.
 	 * @param string $html the raw downloaded HTML content
 	 * @param string $contentType an HTTP Content-Type such as 'text/html; charset=utf-8'
 	 * @return string an HTML string with Unicode BOM encoding information
 	 */
 	private static function enforceHttpEncoding(string $html, string $contentType = ''): string {
+		if (substr($html, 0, 3) === "\xEF\xBB\xBF" || // UTF-8 BOM
+			substr($html, 0, 2) === "\xFF\xFE" || // UTF-16 Little Endian BOM
+			substr($html, 0, 2) === "\xFE\xFF" || // UTF-16 Big Endian BOM
+			substr($html, 0, 4) === "\xFF\xFE\x00\x00" || // UTF-32 Little Endian BOM
+			substr($html, 0, 4) === "\x00\x00\xFE\xFF") { // UTF-32 Big Endian BOM
+			// Existing byte order mark, do nothing
+			return $html;
+		}
 		$httpCharset = preg_match('/\bcharset=([0-9a-z_-]{2,12})$/i', $contentType, $matches) === 1 ? $matches[1] : '';
 		if ($httpCharset == '') {
 			// No charset defined by HTTP
-			if (preg_match('/<meta\s[^>]*charset\s*=[\s\'"]*UTF-?8\b/i', substr($html, 0, 2048))) {
-				// Detect UTF-8 even if declared too deep in HTML for DOMDocument
-				$httpCharset = 'UTF-8';
+			if (preg_match('/<meta\s[^>]*charset\s*=[\s\'"]*([0-9a-z_-]{2,12})/i', substr($html, 0, 2048), $matches) === 1) {
+				// Detect the charset declared too deep in HTML for the HTML parser to find it (1024 bytes), also for UTF-8
+				$httpCharset = $matches[1];
 			} else {
 				// Do nothing
 				return $html;
@@ -284,14 +293,6 @@ final class FreshRSS_http_Util {
 		$httpCharsetNormalized = \SimplePie\Misc::encoding($httpCharset);
 		if ($httpCharsetNormalized === 'US-ASCII') {
 			// Do nothing
-			return $html;
-		}
-		if (substr($html, 0, 3) === "\xEF\xBB\xBF" || // UTF-8 BOM
-			substr($html, 0, 2) === "\xFF\xFE" || // UTF-16 Little Endian BOM
-			substr($html, 0, 2) === "\xFE\xFF" || // UTF-16 Big Endian BOM
-			substr($html, 0, 4) === "\xFF\xFE\x00\x00" || // UTF-32 Little Endian BOM
-			substr($html, 0, 4) === "\x00\x00\xFE\xFF") { // UTF-32 Big Endian BOM
-			// Existing byte order mark, do nothing
 			return $html;
 		}
 		if (preg_match('/^<[?]xml[^>]+encoding\b/', substr($html, 0, 64))) {
@@ -556,6 +557,10 @@ final class FreshRSS_http_Util {
 			if ($cacheMtime !== false && $cacheMtime > time() - intval($limits['cache_duration'])) {
 				$body = @file_get_contents($cachePath);
 				if ($body != false) {
+					if (in_array($type, ['html', 'xml', 'opml'], true)) {
+						// Also enforce the encoding for cached copies, e.g. FreshRSS < 1.31.1
+						$body = self::enforceHttpEncoding($body, '');
+					}
 					if (FreshRSS_Context::systemConf()->simplepie_syslog_enabled) {
 						syslog(LOG_DEBUG, 'FreshRSS uses cache for ' . \SimplePie\Misc::url_remove_credentials($url));
 					}
