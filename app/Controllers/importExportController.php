@@ -448,6 +448,9 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			if (!is_string($item['guid'] ?? null)) {
 				continue;
 			}
+			// GUIDs are stored HTML-encoded (like those from SimplePie) and are used as fallback for empty titles and links.
+			// No double-encoding, to keep matching the already-encoded GUIDs of our own exports.
+			$item['guid'] = htmlspecialchars($item['guid'], ENT_COMPAT, 'UTF-8', double_encode: false);
 			if (!is_array($item['origin'] ?? null)) {
 				$item['origin'] = [];
 			}

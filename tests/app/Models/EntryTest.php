@@ -246,4 +246,24 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		self::assertCount(0, $doc->getElementsByTagName('form'));
 		self::assertSame('p', $doc->getElementsByTagName('p')->item(0)?->nodeName);
 	}
+
+	/**
+	 * Entries from a JSON or TT-RSS import of an older FreshRSS version can have a GUID that is not HTML-encoded,
+	 * unlike those coming from feeds. The GUID is the fallback for empty titles and links in the views.
+	 */
+	public function test_guidIsHtmlEncodedWhenUsedAsLinkOrTitle(): void {
+		$encoded = 'http://example.net/?a=1&amp;b=2&quot;&gt;&lt;base/href=&quot;//example.org/&quot;&gt;';
+		foreach ([$encoded, htmlspecialchars_decode($encoded, ENT_COMPAT)] as $guid) {
+			// Legacy entries stored with their title column equal to the GUID
+			$entry = FreshRSS_Entry::fromArray(['guid' => $guid, 'title' => $guid]);
+			self::assertSame($encoded, $entry->link());
+			self::assertSame($encoded, $entry->title());
+			self::assertSame('', $entry->link(raw: true));
+			self::assertSame($guid, $entry->guid());
+
+			// Legacy entries stored with an empty title column
+			$entry = FreshRSS_Entry::fromArray(['guid' => $guid, 'title' => '']);
+			self::assertSame($encoded, $entry->title());
+		}
+	}
 }
