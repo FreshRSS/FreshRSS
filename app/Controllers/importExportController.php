@@ -448,6 +448,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			if (!is_string($item['guid'] ?? null)) {
 				continue;
 			}
+			$item['guid'] = htmlspecialchars($item['guid'], ENT_COMPAT, 'UTF-8', double_encode: false);
 			if (!is_array($item['origin'] ?? null)) {
 				$item['origin'] = [];
 			}
