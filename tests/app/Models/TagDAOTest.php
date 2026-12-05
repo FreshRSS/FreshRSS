@@ -44,6 +44,7 @@ final class TagDAOTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('Reading', $dao->searchById(1)?->name());
 
 		self::assertSame(1, $dao->updateTagName(1, 'Books'));
-		self::assertSame('Books', $dao->searchById(1)?->name());
+		$renamed = $dao->searchById(1);
+		self::assertSame('Books', $renamed->name());
 	}
 }
