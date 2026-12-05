@@ -511,4 +511,58 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			FreshRSS_http_Util::getCurlResolveInfo('socks5h://proxy.example.test:1080')
 		);
 	}
+
+	#[DataProvider('provideAcceptHeaders')]
+	public function test_acceptHeader(string $type, string $expected): void {
+		self::assertSame($expected, FreshRSS_http_Util::acceptHeader($type));
+	}
+
+	/** @return array<string,array{string,string}> */
+	public static function provideAcceptHeaders(): array {
+		return [
+			'json' => ['json', 'application/json,application/feed+json,application/javascript;q=0.9,text/javascript;q=0.8,*/*;q=0.7'],
+			'opml' => ['opml', 'text/x-opml,text/xml;q=0.9,application/xml;q=0.9,*/*;q=0.8'],
+			'xml' => ['xml', 'application/xml,application/xhtml+xml,text/xml;q=0.9,*/*;q=0.8'],
+			'ico' => ['ico', 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1'],
+			'html' => ['html', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'],
+			'any other type is HTML' => ['foo', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'],
+		];
+	}
+
+	/**
+	 * @param array<mixed> $headers
+	 * @param array<mixed> $expected
+	 */
+	#[DataProvider('provideHeadersWithAccept')]
+	public function test_headersWithAccept(array $headers, string $type, array $expected): void {
+		self::assertSame($expected, FreshRSS_http_Util::headersWithAccept($headers, $type));
+	}
+
+	/** @return array<string,array{array<mixed>,string,array<mixed>}> */
+	public static function provideHeadersWithAccept(): array {
+		$xml = FreshRSS_http_Util::acceptHeader('xml');
+		return [
+			'no header' => [[], 'xml', ['Accept: ' . $xml]],
+			'other header without Accept' => [
+				['Authorization: Bearer x'],
+				'xml',
+				['Authorization: Bearer x', 'Accept: ' . $xml],
+			],
+			'the feed sets its own Accept' => [
+				['Authorization: Bearer x', 'Accept: text/turtle'],
+				'xml',
+				['Authorization: Bearer x', 'Accept: text/turtle'],
+			],
+			'header name is case-insensitive' => [
+				['accept: text/turtle'],
+				'xml',
+				['accept: text/turtle'],
+			],
+			'non-string values are left alone' => [
+				['Authorization: Bearer x', 42],
+				'xml',
+				['Authorization: Bearer x', 42, 'Accept: ' . $xml],
+			],
+		];
+	}
 }
