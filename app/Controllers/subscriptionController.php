@@ -355,6 +355,18 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 				$feed->_attribute('defaultSort');
 			}
 
+			$priority = Minz_Request::paramIntNull('priority');
+			if (!in_array($priority, [
+				FreshRSS_Feed::PRIORITY_IMPORTANT,
+				FreshRSS_Feed::PRIORITY_USE_CATEGORY_SETTING,
+				FreshRSS_Feed::PRIORITY_MAIN_STREAM,
+				FreshRSS_Feed::PRIORITY_CATEGORY,
+				FreshRSS_Feed::PRIORITY_FEED,
+				FreshRSS_Feed::PRIORITY_HIDDEN,
+			], true)) {
+				$priority = FreshRSS_Feed::PRIORITY_USE_CATEGORY_SETTING;
+			}
+
 			$values = [
 				'name' => Minz_Request::paramString('name'),
 				'kind' => $feed->kind(),
@@ -363,7 +375,7 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 				'url' => FreshRSS_http_Util::checkUrl(Minz_Request::paramString('url')) ?: '',
 				'category' => Minz_Request::paramInt('category'),
 				'pathEntries' => Minz_Request::paramString('path_entries'),
-				'priority' => Minz_Request::paramTernary('priority') === null ? FreshRSS_Feed::PRIORITY_MAIN_STREAM : Minz_Request::paramInt('priority'),
+				'priority' => $priority,
 				'httpAuth' => $httpAuth,
 				'ttl' => $feed->ttl(true),
 				'attributes' => $feed->attributes(),

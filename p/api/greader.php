@@ -359,6 +359,15 @@ final class GReaderAPI {
 						[
 							'id' => 'user/-/label/' . htmlspecialchars_decode($cat->name(), ENT_QUOTES),
 							'label' => htmlspecialchars_decode($cat->name(), ENT_QUOTES),
+							'frss:priority' => match ($cat->priority()) {
+								FreshRSS_Category::PRIORITY_IMPORTANT => FreshRSS_Export_Service::PRIORITY_IMPORTANT,
+								FreshRSS_Category::PRIORITY_MAIN_STREAM => FreshRSS_Export_Service::PRIORITY_MAIN_STREAM,
+								FreshRSS_Category::PRIORITY_CATEGORY => FreshRSS_Export_Service::PRIORITY_CATEGORY,
+								FreshRSS_Category::PRIORITY_FEED => FreshRSS_Export_Service::PRIORITY_FEED,
+								// Listed when some of its feeds are set to be more visible than the category
+								FreshRSS_Category::PRIORITY_HIDDEN => FreshRSS_Export_Service::PRIORITY_HIDDEN,
+								default => FreshRSS_Export_Service::PRIORITY_MAIN_STREAM,
+							},
 						],
 					],
 					//'sortid' => htmlspecialchars_decode($feed->name(), ENT_QUOTES),
@@ -368,6 +377,7 @@ final class GReaderAPI {
 					'iconUrl' => str_replace(
 						'/api/greader.php/reader/api/0/subscription', '',	// Security if base_url is not set properly
 						htmlspecialchars_decode($feed->favicon(absolute: true), ENT_QUOTES)),
+					// Final visibility, after following the category if the feed is set to do so
 					'frss:priority' => match ($feed->priority()) {
 						FreshRSS_Feed::PRIORITY_IMPORTANT => FreshRSS_Export_Service::PRIORITY_IMPORTANT,
 						FreshRSS_Feed::PRIORITY_MAIN_STREAM => FreshRSS_Export_Service::PRIORITY_MAIN_STREAM,
@@ -1025,7 +1035,7 @@ final class GReaderAPI {
 			$cat = $categoryDAO->searchByName($s);
 			if ($cat != null) {
 				$categoryDAO->updateCategory($cat->id(), [
-					'name' => $dest, 'kind' => $cat->kind(), 'attributes' => $cat->attributes()
+					'name' => $dest, 'kind' => $cat->kind(), 'priority' => $cat->priority(), 'attributes' => $cat->attributes()
 				]);
 				exit('OK');
 			} else {

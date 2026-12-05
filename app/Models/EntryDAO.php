@@ -163,7 +163,16 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 
 	//TODO: Move the database auto-updates to DatabaseDAO
 	/** @param array{0:string,1:int,2:string} $errorInfo */
+	protected static function autoUpdateFeed(array $errorInfo): bool {
+		return str_contains($errorInfo[2] ?? '', 'cache_priority') &&	// Coming from a feed sub-query
+			FreshRSS_Factory::createFeedDao()->autoUpdateDb($errorInfo);
+	}
+
+	/** @param array{0:string,1:int,2:string} $errorInfo */
 	protected function autoUpdateDb(array $errorInfo): bool {
+		if (self::autoUpdateFeed($errorInfo)) {
+			return true;
+		}
 		if (isset($errorInfo[0])) {
 			if ($errorInfo[0] === FreshRSS_DatabaseDAO::ER_BAD_FIELD_ERROR || $errorInfo[0] === FreshRSS_DatabaseDAOPGSQL::UNDEFINED_COLUMN) {
 				$errorLines = explode("\n", $errorInfo[2], 2);	// The relevant column name is on the first line, other lines are noise
@@ -606,25 +615,22 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				AND is_favorite=1
 				SQL;
 		}
+
 		if ($priorityMin !== null || $priorityMax !== null) {
-			$sql .= "\n" . <<<'SQL'
-				AND id_feed IN (SELECT f.id FROM `_feed` f WHERE 1=1
+			$sqlFeeds = <<<'SQL'
+				SELECT f.id FROM `_feed` f WHERE 1=1
 				SQL;
+
 			if ($priorityMin !== null) {
-				$sql .= "\n" . <<<'SQL'
-					AND f.priority >= ?
-					SQL;
-				$values[] = $priorityMin;
+				// A search by category or feed (`c:`, `f:`) shows more feeds, as in `sqlListWhere()`
+				$sqlFeeds .= "\nAND " . self::sqlFeedsVisible($priorityMin, withHiddenCategories: $filters?->needVisibility() !== null);
 			}
 			if ($priorityMax !== null) {
-				$sql .= "\n" . <<<'SQL'
-					AND f.priority < ?
+				$sqlFeeds .= "\n" . <<<SQL
+					AND f.cache_priority < {$priorityMax}
 					SQL;
-				$values[] = $priorityMax;
 			}
-			$sql .= "\n" . <<<'SQL'
-				)
-				SQL;
+			$sql .= "\nAND " . $this->sqlInFeeds($sqlFeeds);
 		}
 
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
@@ -632,6 +638,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		$stm = $this->pdo->prepare($sql . $search);
 		if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			/** @var array{0:string,1:int,2:string} $info */
+			if ($this->autoUpdateDb($info)) {
+				return $this->markReadEntries($idMax, $onlyFavorites, $priorityMin, $priorityMax, $filters, $state, $is_read);
+			}
 			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 			return false;
 		}
@@ -640,6 +650,27 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			return false;
 		}
 		return $affected;
+	}
+
+	/**
+	 * SQL condition on the visibility of the feeds `f`.
+	 * @param bool $withHiddenCategories Also show the feeds that are hidden only because they follow their hidden category.
+	 * 	The Web UI shows them when the user asks for that category: by opening it (as in the sidebar, see `FreshRSS_Feed::priority()`),
+	 * 	or by searching for it (`c:`). The API never shows them, as for hidden feeds.
+	 */
+	protected static function sqlFeedsVisible(int $priorityMin, bool $withHiddenCategories = false): string {
+		$sql = "f.cache_priority >= {$priorityMin}";
+		if ($withHiddenCategories && $priorityMin > FreshRSS_Category::PRIORITY_HIDDEN) {
+			$useCategory = FreshRSS_Feed::PRIORITY_USE_CATEGORY_SETTING;
+			$hidden = FreshRSS_Category::PRIORITY_HIDDEN;
+			$sql = "({$sql} OR (f.priority = {$useCategory} AND f.cache_priority = {$hidden}))";
+		}
+		return $sql;
+	}
+
+	/** SQL condition for the entries belonging to the feeds listed by the given query */
+	protected function sqlInFeeds(string $sqlFeeds): string {
+		return "id_feed IN ({$sqlFeeds})";
 	}
 
 	/**
@@ -652,29 +683,39 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param int $id category ID
 	 * @param numeric-string $idMax fail safe article ID
 	 * @param int $priorityMin minimum feed priority to include
+	 * @param bool $withHiddenCategory Also the feeds that follow the category if it is hidden, as when opening it in the Web UI
 	 * @return int|false affected rows
 	 */
 	public function markReadCat(int $id, string $idMax = '0', int $priorityMin = FreshRSS_Feed::PRIORITY_CATEGORY,
-		?FreshRSS_BooleanSearch $filters = null, int $state = 0, bool $is_read = true): int|false {
+		?FreshRSS_BooleanSearch $filters = null, int $state = 0, bool $is_read = true, bool $withHiddenCategory = false): int|false {
 		FreshRSS_UserDAO::touch();
 		if ($idMax == '0') {
 			$idMax = uTimeString();
 			Minz_Log::debug('Calling markReadCat(0) is deprecated!');
 		}
 
-		$sql = <<<'SQL'
+		$sqlVisible = self::sqlFeedsVisible($priorityMin, withHiddenCategories: $withHiddenCategory);
+		$priorityImportant = FreshRSS_Feed::PRIORITY_IMPORTANT;
+		$sqlInFeeds = $this->sqlInFeeds(<<<SQL
+			SELECT f.id FROM `_feed` f WHERE f.category={$id} AND {$sqlVisible} AND f.cache_priority < {$priorityImportant}
+			SQL);
+		$sql = <<<SQL
 			UPDATE `_entry`
 			SET is_read = ?, `lastUserModified` = ?
 			WHERE is_read <> ? AND id <= ?
-			AND id_feed IN (SELECT f.id FROM `_feed` f WHERE f.category=? AND f.priority >= ? AND f.priority < ?)
+			AND {$sqlInFeeds}
 			SQL;
-		$values = [$is_read ? 1 : 0, time(), $is_read ? 1 : 0, $idMax, $id, $priorityMin, FreshRSS_Feed::PRIORITY_IMPORTANT];
+		$values = [$is_read ? 1 : 0, time(), $is_read ? 1 : 0, $idMax];
 
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
 
 		$stm = $this->pdo->prepare($sql . $search);
 		if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			/** @var array{0:string,1:int,2:string} $info */
+			if ($this->autoUpdateDb($info)) {
+				return $this->markReadCat($id, $idMax, $priorityMin, $filters, $state, $is_read, $withHiddenCategory);
+			}
 			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 			return false;
 		}
@@ -1536,45 +1577,45 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param list<string|int> $continuation_values
 	 * @param 'id'|'date'|'link'|'title' $secondary_sort
 	 * @param 'ASC'|'DESC' $secondary_sort_order
+	 * @param bool $withHiddenCategory For a category: also the feeds that follow it if it is hidden, as when opening it in the Web UI
 	 * @return array{0:list<int|string>,1:string}
 	 * @throws FreshRSS_EntriesGetter_Exception
 	 */
 	private function sqlListWhere(string $type = 'a', int $id = 0, int $state = FreshRSS_Entry::STATE_ALL, ?FreshRSS_BooleanSearch $filters = null,
 			string $id_min = '0', string $id_max = '0', string $sort = 'id', string $order = 'DESC',
 			string $continuation_id = '0', array $continuation_values = [], int $limit = 1, int $offset = 0,
-			string $secondary_sort = 'id', string $secondary_sort_order = 'DESC'): array {
+			string $secondary_sort = 'id', string $secondary_sort_order = 'DESC', bool $withHiddenCategory = false): array {
 		if (!$state) {
 			$state = FreshRSS_Entry::STATE_ALL;
 		}
 		$where = '';
 		$values = [];
+		// A search by category or feed (`c:`, `f:`) shows more feeds
+		$searchVisibility = FreshRSS_Context::$search->needVisibility();
+		$searchesFeeds = $searchVisibility !== null;
+		$searchVisibility ??= FreshRSS_Feed::PRIORITY_IMPORTANT;
 		switch ($type) {
 			case 'a':	// All PRIORITY_MAIN_STREAM
-				$where .= 'f.priority >= ' .
-					min(FreshRSS_Feed::PRIORITY_MAIN_STREAM, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT) . ' ';
+				$where .= self::sqlFeedsVisible(min(FreshRSS_Feed::PRIORITY_MAIN_STREAM, $searchVisibility), withHiddenCategories: $searchesFeeds) . ' ';
 				break;
 			case 'A':	// All except PRIORITY_HIDDEN
-				$where .= 'f.priority >= ' .
-					min(FreshRSS_Feed::PRIORITY_CATEGORY, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT) . ' ';
+				$where .= self::sqlFeedsVisible(min(FreshRSS_Feed::PRIORITY_CATEGORY, $searchVisibility), withHiddenCategories: $searchesFeeds) . ' ';
 				break;
 			case 'Z':	// All including PRIORITY_HIDDEN
 				$where .= '1=1 ';
 				break;
 			case 'i':	// Priority important feeds
-				$where .= 'f.priority >= ' .
-					min(FreshRSS_Feed::PRIORITY_IMPORTANT, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT) . ' ';
+				$where .= self::sqlFeedsVisible(min(FreshRSS_Feed::PRIORITY_IMPORTANT, $searchVisibility), withHiddenCategories: $searchesFeeds) . ' ';
 				break;
 			case 's':	// Starred. Deprecated: use $state instead
-				$where .= 'f.priority > ' .
-					min(FreshRSS_Feed::PRIORITY_HIDDEN, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT) . ' ';
+				$where .= 'f.cache_priority > ' . min(FreshRSS_Feed::PRIORITY_HIDDEN, $searchVisibility) . ' ';
 				$where .= 'AND e.is_favorite=1 ';
 				break;
 			case 'S':	// Starred
 				$where .= 'e.is_favorite=1 ';
 				break;
 			case 'c':	// Category
-				$where .= 'f.priority >= ' .
-					min(FreshRSS_Feed::PRIORITY_CATEGORY, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT) . ' ';
+				$where .= self::sqlFeedsVisible(min(FreshRSS_Feed::PRIORITY_CATEGORY, $searchVisibility), withHiddenCategories: $withHiddenCategory) . ' ';
 				$where .= 'AND f.category=? ';
 				$values[] = $id;
 				break;
@@ -1633,6 +1674,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			. ($type === 'T' && $sort !== 'rand' ? 'DISTINCT ' : '')
 			. 'e.id'
 			. ($type === 'T' && !in_array($sort, ['id', 'rand'], true) ? ', ' . $orderBy : '')	// SELECT DISTINCT, ORDER BY expressions must appear in SELECT
+			. ($type === 'T' && $sort === 'c.name' ? ', f.name AS f_name' : '')	// Alias to avoid a duplicate column name
+			. ($type === 'T' && in_array($sort, ['c.name', 'f.name'], true) && $secondary_sort !== 'id' ? ', ' . $orderBy2 : '')
 			. ' FROM `_entry` e ' . $useEntryIndex
 			. 'INNER JOIN `_feed` f ON f.id = e.id_feed '
 			. ($sort === 'c.name' ? 'INNER JOIN `_category` c ON c.id = f.category ' : '')
@@ -1660,18 +1703,19 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param list<string|int> $continuation_values
 	 * @param 'id'|'date'|'link'|'title' $secondary_sort
 	 * @param 'ASC'|'DESC' $secondary_sort_order
+	 * @param bool $withHiddenCategory For a category: also the feeds that follow it if it is hidden, as when opening it in the Web UI
 	 * @throws FreshRSS_EntriesGetter_Exception
 	 */
 	private function listWhereRaw(string $type = 'a', int $id = 0, int $state = FreshRSS_Entry::STATE_ALL, ?FreshRSS_BooleanSearch $filters = null,
 		string $id_min = '0', string $id_max = '0', string $sort = 'id', string $order = 'DESC',
 		string $continuation_id = '0', array $continuation_values = [], int $limit = 1, int $offset = 0,
-		string $secondary_sort = 'id', string $secondary_sort_order = 'DESC'): PDOStatement|false {
+		string $secondary_sort = 'id', string $secondary_sort_order = 'DESC', bool $withHiddenCategory = false): PDOStatement|false {
 		$order = in_array($order, ['ASC', 'DESC'], true) ? $order : 'DESC';
 		$secondary_sort_order = in_array($secondary_sort_order, ['ASC', 'DESC'], true) ? $secondary_sort_order : 'DESC';
 
 		[$values, $sql] = $this->sqlListWhere($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
 			continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
-			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
+			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order, withHiddenCategory: $withHiddenCategory);
 
 		$orderBy = match ($sort) {
 			'id' => 'e0.id',
@@ -1749,7 +1793,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			/** @var array{0:string,1:int,2:string} $info */
 			if ($this->autoUpdateDb($info)) {
 				return $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
-					continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset);
+					continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
+					withHiddenCategory: $withHiddenCategory);
 			}
 			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
 			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($sql));
@@ -1768,16 +1813,17 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param list<string|int> $continuation_values
 	 * @param 'id'|'date'|'link'|'title' $secondary_sort
 	 * @param 'ASC'|'DESC' $secondary_sort_order
+	 * @param bool $withHiddenCategory For a category: also the feeds that follow it if it is hidden, as when opening it in the Web UI
 	 * @return Traversable<FreshRSS_Entry>
 	 * @throws FreshRSS_EntriesGetter_Exception
 	 */
 	public function listWhere(string $type = 'a', int $id = 0, int $state = FreshRSS_Entry::STATE_ALL, ?FreshRSS_BooleanSearch $filters = null,
 			string $id_min = '0', string $id_max = '0', string $sort = 'id', string $order = 'DESC',
 			string $continuation_id = '0', array $continuation_values = [], int $limit = 1, int $offset = 0,
-			string $secondary_sort = 'id', string $secondary_sort_order = 'DESC'): Traversable {
+			string $secondary_sort = 'id', string $secondary_sort_order = 'DESC', bool $withHiddenCategory = false): Traversable {
 		$stm = $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
 			continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
-			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
+			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order, withHiddenCategory: $withHiddenCategory);
 		if ($stm !== false) {
 			while (is_array($row = $stm->fetch(PDO::FETCH_ASSOC))) {
 				/** @var array{id:string,guid:string,title:string,author:string,content:string,link:string,date:int,
@@ -1862,6 +1908,12 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			return $res;
 		}
 		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			return $this->listIdsWhere($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, order: $order,
+				continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
+				secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
+		}
 		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 		return null;
 	}
@@ -2017,13 +2069,16 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			FROM `_entry` e
 			SQL;
 		if ($minPriority !== null) {
-			$sql .= "\n" . <<<'SQL'
+			$sql .= "\n" . <<<SQL
 				INNER JOIN `_feed` f ON e.id_feed = f.id
-				WHERE f.priority > :priority
+				WHERE f.cache_priority > :priority
 				SQL;
 			$values[':priority'] = $minPriority;
 		}
 		$res = $this->fetchAssoc($sql, $values);
+		if ($res === null && FreshRSS_Factory::createFeedDao()->addMissingCachedPriority()) {
+			return $this->countAsStates($minPriority);
+		}
 		if ($res === null || !isset($res[0])) {
 			return ['all' => -1, 'unread' => -1, 'read' => -1, 'favorites' => -1];
 		}
@@ -2039,26 +2094,33 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			SQL;
 		$values = [];
 		if ($minPriority !== null) {
-			$sql .= "\n" . <<<'SQL'
+			$sql .= "\n" . <<<SQL
 				INNER JOIN `_feed` f ON e.id_feed=f.id
-				WHERE f.priority > :priority
+				WHERE f.cache_priority > :priority
 				SQL;
 			$values[':priority'] = $minPriority;
 		}
-		return $this->fetchInt($sql, $values) ?? -1;
+		$count = $this->fetchInt($sql, $values);
+		if ($count === null && FreshRSS_Factory::createFeedDao()->addMissingCachedPriority()) {
+			return $this->count($minPriority);
+		}
+		return $count ?? -1;
 	}
 
 	/** @return array{'all':int,'read':int,'unread':int} */
 	public function countUnreadReadFavorites(): array {
-		$sql = <<<'SQL'
+		$sql = <<<SQL
 			SELECT
 				COUNT(*) AS total,
 				COUNT(CASE WHEN e.is_read = 0 THEN 1 END) AS unread
 			FROM `_entry` e
 			JOIN `_feed` f ON e.id_feed = f.id
-			WHERE e.is_favorite = 1 AND f.priority > :priority
+			WHERE e.is_favorite = 1 AND f.cache_priority > :priority
 			SQL;
 		$res = $this->fetchAssoc($sql, [':priority' => FreshRSS_Feed::PRIORITY_HIDDEN]);
+		if ($res === null && FreshRSS_Factory::createFeedDao()->addMissingCachedPriority()) {
+			return $this->countUnreadReadFavorites();
+		}
 		if ($res === null || !isset($res[0])) {
 			return ['all' => -1, 'unread' => -1, 'read' => -1];
 		}

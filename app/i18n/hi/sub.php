@@ -215,14 +215,6 @@ return array(
 		'number_entries' => '%d लेख',
 		'open_feed' => 'फ़ीड %s खोलें',
 		'path_entries_conditions' => 'कंटेंट लाने की शर्तें',
-		'priority' => array(
-			'_' => 'दिखना',
-			'category' => 'अपनी श्रेणी में दिखाएं',
-			'feed' => 'अपनी फ़ीड में दिखाएं',
-			'hidden' => 'न दिखाएं',
-			'important' => 'महत्वपूर्ण फ़ीड में दिखाएं',
-			'main_stream' => 'मुख्य स्ट्रीम में दिखाएं',
-		),
 		'proxy' => 'इस फ़ीड को लाने के लिए प्रॉक्सी सेट करें',
 		'proxy_help' => 'एक प्रोटोकॉल चुनें (जैसे: SOCKS5) और प्रॉक्सी का पता डालें (जैसे: <kbd>127.0.0.1:1080</kbd> या <kbd>username:password@127.0.0.1:1080</kbd>)',
 		'reset_favicon' => 'डिफ़ॉल्ट पर रीसेट करें',
@@ -295,6 +287,18 @@ return array(
 		),
 		'subscription_management' => 'सब्सक्रिप्शन मैनेजमेंट',
 		'subscription_tools' => 'सब्सक्रिप्शन टूल',
+	),
+	'priority' => array(
+		'_' => 'दिखना',
+		'category' => 'अपनी श्रेणी में दिखाएं',
+		'feed' => 'अपनी फ़ीड में दिखाएं',
+		'hidden' => 'न दिखाएं',
+		'important' => 'महत्वपूर्ण फ़ीड में दिखाएं',
+		'main_stream' => 'मुख्य स्ट्रीम में दिखाएं',
+		'use_category_setting' => array(
+			'_' => 'Use category setting',	// TODO
+			'help' => 'Category setting: %s',	// TODO
+		),
 	),
 	'tag' => array(
 		'auto_label' => 'नए लेखों में यह लेबल जोड़ें',

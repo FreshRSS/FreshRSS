@@ -14,6 +14,12 @@ class FreshRSS_Category extends Minz_Model {
 	 */
 	public const KIND_DYNAMIC_OPML = 2;
 
+	public const PRIORITY_IMPORTANT = 20;
+	public const PRIORITY_MAIN_STREAM = 10; // default priority
+	public const PRIORITY_CATEGORY = 0;
+	public const PRIORITY_FEED = -5;
+	public const PRIORITY_HIDDEN = -10;
+
 	private int $id = 0;
 	private int $kind = 0;
 	private string $name;
@@ -22,8 +28,8 @@ class FreshRSS_Category extends Minz_Model {
 	private int $nbNotRead = -1;
 	/** @var array<int,FreshRSS_Feed>|null where the key is the feed ID */
 	private ?array $feeds = null;
-	private bool|int $hasFeedsWithError = false;
 	private int $lastUpdate = 0;
+	private int $priority = self::PRIORITY_MAIN_STREAM;
 	private bool $error = false;
 
 	/**
@@ -34,16 +40,10 @@ class FreshRSS_Category extends Minz_Model {
 		$this->_name($name);
 		if ($feeds !== null) {
 			$this->_feeds($feeds);
-			$this->nbFeeds = 0;
-			$this->nbNotRead = 0;
 			foreach ($feeds as $feed) {
 				$feed->_category($this);
-				$this->nbFeeds++;
-				if ($feed->priority() > FreshRSS_Feed::PRIORITY_HIDDEN) {
-					$this->nbNotRead += $feed->nbNotRead();
-					$this->hasFeedsWithError |= ($feed->inError() && !$feed->mute());
-				}
 			}
+			$this->nbFeeds = count($feeds);
 		}
 	}
 
@@ -60,6 +60,9 @@ class FreshRSS_Category extends Minz_Model {
 	public function lastUpdate(): int {
 		return $this->lastUpdate;
 	}
+	public function priority(): int {
+		return $this->priority;
+	}
 
 	/**
 	 * @param int|numeric-string $value
@@ -67,6 +70,10 @@ class FreshRSS_Category extends Minz_Model {
 	 */
 	public function _lastUpdate(int|string $value): void {
 		$this->lastUpdate = (int)$value;
+	}
+
+	public function _priority(int $value): void {
+		$this->priority = $value;
 	}
 
 	public function inError(): bool {
@@ -97,10 +104,10 @@ class FreshRSS_Category extends Minz_Model {
 	 * @throws Minz_PDOConnectionException
 	 */
 	public function nbNotRead(int $minPriority = FreshRSS_Feed::PRIORITY_FEED): int {
-		if ($this->nbNotRead > 0 && $minPriority === FreshRSS_Feed::PRIORITY_FEED) {
-			return $this->nbNotRead;
-		}
 		if ($this->feeds === null) {
+			if ($this->nbNotRead >= 0 && $minPriority === FreshRSS_Feed::PRIORITY_FEED) {
+				return $this->nbNotRead;
+			}
 			$catDAO = FreshRSS_Factory::createCategoryDao();
 			$nb = $catDAO->countNotRead($this->id(), $minPriority);
 			if ($minPriority === FreshRSS_Feed::PRIORITY_FEED) {
@@ -127,6 +134,21 @@ class FreshRSS_Category extends Minz_Model {
 			(FreshRSS_Context::userConf()->show_unread_count === 'all');
 	}
 
+	public function hiddenInSidebar(): bool {
+		if (FreshRSS_Context::isCurrentGet('c_' . $this->id())) {
+			return false;
+		}
+		if ($this->priority() === FreshRSS_Category::PRIORITY_HIDDEN) {
+			foreach ($this->feeds() as $feed) {
+				if (FreshRSS_Context::isCurrentGet('f_' . $feed->id()) || $feed->priority() !== FreshRSS_Feed::PRIORITY_HIDDEN) {
+					return false;
+				}
+			}
+			return true;
+		}
+		return false;
+	}
+
 	/**
 	 * @return array<int,FreshRSS_Feed> where the key is the feed ID
 	 * @throws Minz_ConfigurationNamespaceException
@@ -135,23 +157,28 @@ class FreshRSS_Category extends Minz_Model {
 	public function feeds(): array {
 		if ($this->feeds === null) {
 			$feedDAO = FreshRSS_Factory::createFeedDao();
-			$this->feeds = $feedDAO->listByCategory($this->id());
-			$this->nbFeeds = 0;
-			$this->nbNotRead = 0;
-			foreach ($this->feeds as $feed) {
-				$this->nbFeeds++;
-				if ($feed->priority() > FreshRSS_Feed::PRIORITY_HIDDEN) {
-					$this->nbNotRead += $feed->nbNotRead();
-					$this->hasFeedsWithError |= ($feed->inError() && !$feed->mute());
-				}
+			$feeds = $feedDAO->listByCategory($this->id());
+			foreach ($feeds as $feed) {
+				$feed->_category($this);
 			}
+			$this->feeds = $feeds;
+			$this->nbFeeds = count($feeds);
 			$this->sortFeeds();
 		}
 		return $this->feeds ?? [];
 	}
 
+	/**
+	 * Feeds follow the visibility of their category, which may be set after the feeds, and depends on the current view:
+	 * so the counts are done on demand, not when the feeds are loaded.
+	 */
 	public function hasFeedsWithError(): bool {
-		return (bool)($this->hasFeedsWithError);
+		foreach ($this->feeds ?? [] as $feed) {
+			if ($feed->priority() > FreshRSS_Feed::PRIORITY_HIDDEN && $feed->inError() && !$feed->mute()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public function _id(int $id): void {

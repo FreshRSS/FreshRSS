@@ -215,14 +215,6 @@ return array(
 		'number_entries' => '%d 개의 글',
 		'open_feed' => '%s 피드 열기',
 		'path_entries_conditions' => '콘텐츠 가져오기 조건',
-		'priority' => array(
-			'_' => '표시',
-			'category' => '피드가 속한 카테고리에만 표시하기',
-			'feed' => '해당 피드에 표시',
-			'hidden' => '표시하지 않음',
-			'important' => '중요 피드에서 표시',
-			'main_stream' => '메인 스트림에 표시하기',
-		),
 		'proxy' => '이 피드를 가져올 때 사용할 프록시 설정',
 		'proxy_help' => '프로토콜 선택 (예: SOCKS5) 그리고 프록시 주소 입력 (예: <kbd>127.0.0.1:1080</kbd> 혹은 <kbd>username:password@127.0.0.1:1080</kbd>)',
 		'reset_favicon' => '기본값으로 되돌리기',
@@ -295,6 +287,18 @@ return array(
 		),
 		'subscription_management' => '구독 관리',
 		'subscription_tools' => '구독 도구',
+	),
+	'priority' => array(
+		'_' => '표시',
+		'category' => '피드가 속한 카테고리에만 표시하기',
+		'feed' => '해당 피드에 표시',
+		'hidden' => '표시하지 않음',
+		'important' => '중요 피드에서 표시',
+		'main_stream' => '메인 스트림에 표시하기',
+		'use_category_setting' => array(
+			'_' => 'Use category setting',	// TODO
+			'help' => 'Category setting: %s',	// TODO
+		),
 	),
 	'tag' => array(
 		'auto_label' => '새 기사에 이 라벨 추가',

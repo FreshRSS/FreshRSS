@@ -31,6 +31,8 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 				return $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN `lastUpdate` BIGINT DEFAULT 0') !== false;
 			} elseif ($name === 'error') {	//v1.20.0
 				return $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN error BIGINT DEFAULT 0') !== false;
+			} elseif ($name === 'priority') {	//v1.32.0
+				return $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN priority SMALLINT NOT NULL DEFAULT 10') !== false;
 			} elseif ('attributes' === $name) {	//v1.15.0
 				$ok = $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN attributes TEXT') !== false;
 
@@ -90,7 +92,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 	}
 
 	/** @param array{0:string,1:int,2:string} $errorInfo */
-	protected function autoUpdateDb(array $errorInfo): bool {
+	public function autoUpdateDb(array $errorInfo): bool {
 		if (isset($errorInfo[0])) {
 			if ($errorInfo[0] === FreshRSS_DatabaseDAO::ER_BAD_FIELD_ERROR || $errorInfo[0] === FreshRSS_DatabaseDAOPGSQL::UNDEFINED_COLUMN) {
 				$errorLines = explode("\n", $errorInfo[2], 2);	// The relevant column name is on the first line, other lines are noise
@@ -100,7 +102,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 						return true;
 					}
 				}
-				foreach (['kind', 'lastUpdate', 'error', 'attributes'] as $column) {
+				foreach (['kind', 'lastUpdate', 'error', 'attributes', 'priority'] as $column) {
 					if (str_contains($errorLines[0], $column)) {
 						return $this->addColumn($column);
 					}
@@ -111,18 +113,18 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 	}
 
 	/**
-	 * @param array{id?:int,name:string,kind?:int,lastUpdate?:int,error?:int|bool,attributes?:string|array<string,mixed>} $valuesTmp
+	 * @param array{id?:int,name:string,kind?:int,lastUpdate?:int,priority?:int,error?:int|bool,attributes?:string|array<string,mixed>} $valuesTmp
 	 */
 	public function addCategory(array $valuesTmp): int|false {
 		if (empty($valuesTmp['id'])) {	// Auto-generated ID
 			$sql = <<<'SQL'
-				INSERT INTO `_category`(name, kind, attributes)
-				SELECT * FROM (SELECT :name1 AS name, 1*:kind AS kind, :attributes AS attributes) c2
+				INSERT INTO `_category`(name, kind, priority, attributes)
+				SELECT * FROM (SELECT :name1 AS name, 1*:kind AS kind, 1*:priority AS priority, :attributes AS attributes) c2
 				SQL;
 		} else {
 			$sql = <<<'SQL'
-				INSERT INTO `_category`(id, name, kind, attributes)
-				SELECT * FROM (SELECT 1*:id AS id, :name1 AS name, 1*:kind AS kind, :attributes AS attributes) c2
+				INSERT INTO `_category`(id, name, kind, priority, attributes)
+				SELECT * FROM (SELECT 1*:id AS id, :name1 AS name, 1*:kind AS kind, 1*:priority AS priority, :attributes AS attributes) c2
 				SQL;
 		}
 		// No tag of the same name
@@ -140,6 +142,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			(empty($valuesTmp['id']) || $stm->bindValue(':id', $valuesTmp['id'], PDO::PARAM_INT)) &&
 			$stm->bindValue(':name1', $valuesTmp['name'], PDO::PARAM_STR) &&
 			$stm->bindValue(':kind', $valuesTmp['kind'] ?? FreshRSS_Category::KIND_NORMAL, PDO::PARAM_INT) &&
+			$stm->bindValue(':priority', $valuesTmp['priority'] ?? FreshRSS_Category::PRIORITY_MAIN_STREAM, PDO::PARAM_INT) &&
 			$stm->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), PDO::PARAM_STR) &&
 			$stm->bindValue(':name2', $valuesTmp['name'], PDO::PARAM_STR) &&
@@ -168,6 +171,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$values = [
 				'kind' => $category->kind(),
 				'name' => $category->name(),
+				'priority' => $category->priority(),
 				'attributes' => $category->attributes(),
 			];
 			return $this->addCategory($values);
@@ -182,7 +186,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 	public function updateCategory(int $id, array $valuesTmp): int|false {
 		// No tag of the same name
 		$sql = <<<'SQL'
-			UPDATE `_category` SET name=:name, kind=:kind, attributes=:attributes WHERE id=:id
+			UPDATE `_category` SET name=:name, kind=:kind, priority=:priority, attributes=:attributes WHERE id=:id
 			AND NOT EXISTS (SELECT 1 FROM `_tag` WHERE name = :name2)
 			SQL;
 		$stm = $this->pdo->prepare($sql);
@@ -195,12 +199,14 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		if ($stm !== false &&
 			$stm->bindValue(':name', $valuesTmp['name'], PDO::PARAM_STR) &&
 			$stm->bindValue(':kind', $valuesTmp['kind'] ?? FreshRSS_Category::KIND_NORMAL, PDO::PARAM_INT) &&
+			$stm->bindValue(':priority', $valuesTmp['priority'] ?? FreshRSS_Category::PRIORITY_MAIN_STREAM, PDO::PARAM_INT) &&
 			$stm->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), PDO::PARAM_STR) &&
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->bindValue(':name2', $valuesTmp['name'], PDO::PARAM_STR) &&
 			$stm->execute()) {
-			return $stm->rowCount();
+			$affected = $stm->rowCount();
+			return $this->updateFeedsCachedPriority($id) ? $affected : false;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			/** @var array{0:string,1:int,2:string} $info */
@@ -252,7 +258,8 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			SQL;
 		$stm = $this->pdo->prepare($sql);
 		if ($stm !== false && $stm->bindValue(':id', $id, PDO::PARAM_INT) && $stm->execute()) {
-			return $stm->rowCount();
+			$affected = $stm->rowCount();
+			return $this->updateFeedsCachedPriority(null) ? $affected : false;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
@@ -260,15 +267,41 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		}
 	}
 
-	/** @return Traversable<array{id:int,name:string,kind:int,lastUpdate:int,error:int,attributes?:array<string,mixed>}> */
+	/** Update the cached visibility of the feeds of a category, or of the feeds without category if no category ID is provided */
+	private function updateFeedsCachedPriority(?int $id): bool {
+		$sql = FreshRSS_FeedDAO::sqlUpdateCachePriority() . "\n" . ($id === null ? 'WHERE category IS NULL' : 'WHERE category=:id');
+		$stm = $this->pdo->prepare($sql);
+		if ($stm !== false &&
+			($id === null || $stm->bindValue(':id', $id, PDO::PARAM_INT)) &&
+			$stm->execute()) {
+			return true;
+		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		/** @var array{0:string,1:int,2:string} $info */
+		if (FreshRSS_Factory::createFeedDao()->addMissingCachedPriority() || $this->autoUpdateDb($info)) {
+			return $this->updateFeedsCachedPriority($id);
+		}
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
+	}
+
+	/** @return Traversable<array{id:int,name:string,kind:int,lastUpdate:int,priority?:int,error:int,attributes?:array<string,mixed>}> */
 	public function selectAll(): Traversable {
 		$sql = <<<'SQL'
-			SELECT id, name, kind, `lastUpdate`, error, attributes FROM `_category`
+			SELECT id, name, kind, `lastUpdate`, priority, error, attributes FROM `_category`
 			SQL;
 		$stm = $this->pdo->query($sql);
+		$info = $stm === false ? $this->pdo->errorInfo() : [];
+		if (is_string($info[2] ?? null) && str_contains($info[2], 'priority')) {
+			// Database from before v1.32, such as an older backup to import: read it as it is, without adding the column.
+			// The visibility is then the default one (see `addCategory()`).
+			$stm = $this->pdo->query(<<<'SQL'
+				SELECT id, name, kind, `lastUpdate`, error, attributes FROM `_category`
+				SQL);
+		}
 		if ($stm !== false) {
 			while (is_array($row = $stm->fetch(PDO::FETCH_ASSOC))) {
-				/** @var array{id:int,name:string,kind:int,lastUpdate:int,error:int,attributes?:array<string,mixed>} $row */
+				/** @var array{id:int,name:string,kind:int,lastUpdate:int,priority?:int,error:int,attributes?:array<string,mixed>} $row */
 				yield $row;
 			}
 		} else {
@@ -333,7 +366,8 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 				'f.*' :
 				'f.id, f.name, f.url, f.kind, f.website, f.priority, f.error, f.attributes, f.`cache_nbEntries`, f.`cache_nbUnreads`, f.ttl';
 			$sql = <<<SQL
-				SELECT c.id AS c_id, c.name AS c_name, c.kind AS c_kind, c.`lastUpdate` AS c_last_update, c.error AS c_error, c.attributes AS c_attributes,
+				SELECT c.id AS c_id, c.name AS c_name, c.kind AS c_kind,
+				c.priority AS c_priority, c.`lastUpdate` AS c_last_update, c.error AS c_error, c.attributes AS c_attributes,
 					{$feedFields}
 				FROM `_category` c
 				LEFT OUTER JOIN `_feed` f ON f.category=c.id
@@ -451,9 +485,13 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			SELECT COUNT(*) AS count FROM `_entry` e
 			INNER JOIN `_feed` f ON e.id_feed=f.id
 			WHERE f.category=:id AND e.is_read=0
-			AND f.priority>=:minPriority
+			AND f.cache_priority>=:minPriority
 			SQL;
-		return $this->fetchInt($sql, [':id' => $id, ':minPriority' => $minPriority]) ?? -1;
+		$count = $this->fetchInt($sql, [':id' => $id, ':minPriority' => $minPriority]);
+		if ($count === null && FreshRSS_Factory::createFeedDao()->addMissingCachedPriority()) {
+			return $this->countNotRead($id, $minPriority);
+		}
+		return $count ?? -1;
 	}
 
 	/** @return list<string> */
@@ -505,6 +543,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 				);
 				$cat->_kind($previousLine['c_kind']);
 				$cat->_lastUpdate($previousLine['c_last_update'] ?? 0);
+				$cat->_priority($previousLine['c_priority'] ?? FreshRSS_Category::PRIORITY_MAIN_STREAM);
 				$cat->_error($previousLine['c_error'] ?? 0);
 				$cat->_attributes($previousLine['c_attributes'] ?? '[]');
 				$list[$cat->id()] = $cat;
@@ -525,6 +564,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			);
 			$cat->_kind($previousLine['c_kind']);
 			$cat->_lastUpdate($previousLine['c_last_update'] ?? 0);
+			$cat->_priority($previousLine['c_priority'] ?? FreshRSS_Category::PRIORITY_MAIN_STREAM);
 			$cat->_error($previousLine['c_error'] ?? 0);
 			$cat->_attributes($previousLine['c_attributes'] ?? []);
 			$list[$cat->id()] = $cat;
@@ -546,6 +586,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			);
 			$cat->_kind($dao['kind']);
 			$cat->_lastUpdate($dao['lastUpdate'] ?? 0);
+			$cat->_priority($dao['priority'] ?? FreshRSS_Category::PRIORITY_MAIN_STREAM);
 			$cat->_error($dao['error'] ?? 0);
 			$cat->_attributes($dao['attributes'] ?? '');
 			$list[$cat->id()] = $cat;
