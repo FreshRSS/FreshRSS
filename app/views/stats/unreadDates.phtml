@@ -42,9 +42,20 @@
 			</tr>
 		</thead>
 		<tbody>
+			<?php
+				// Open the date in the same feed scope as the count. There is no scope for PRIORITY_FEED alone,
+				// so it falls back to all feeds, like the default which also includes hidden feeds.
+				$minPriority = Minz_Request::paramIntNull('min_priority') ?? FreshRSS_Feed::PRIORITY_HIDDEN;
+				$get = match (true) {
+					$minPriority >= FreshRSS_Feed::PRIORITY_IMPORTANT => 'i',
+					$minPriority >= FreshRSS_Feed::PRIORITY_MAIN_STREAM => 'a',
+					$minPriority >= FreshRSS_Feed::PRIORITY_CATEGORY => 'A',
+					default => 'Z',
+				};
+			?>
 			<?php foreach ($this->unreadDates as $row): ?>
-				<tr><?php /* TODO: Make that URL show all articles, including those with PRIORITY_ARCHIVED */ ?>
-					<td><a href="<?= _url('index', 'index', 'search',
+				<tr>
+					<td><a href="<?= _url('index', 'index', 'get', $get, 'search',
 						(Minz_Request::paramString('field') === 'date' ? 'pubdate:' : 'date:') . $row['granularity']) ?>">
 						<?= htmlspecialchars($row['granularity'], ENT_NOQUOTES, 'UTF-8') ?>
 					</a></td>
