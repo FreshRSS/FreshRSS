@@ -389,6 +389,9 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 	 * @return list<array{id_entry:int|numeric-string,id_tag:int,name:string}>|null
 	 */
 	public function getTagsForEntries(array $entries): array|null {
+		if ($entries === []) {
+			return [];
+		}
 		$sql = <<<'SQL'
 		SELECT et.id_entry, et.id_tag, t.name
 		FROM `_tag` t
