@@ -231,6 +231,15 @@ class FreshRSS_Share {
 	 * Return the current url by merging url_transform and base_url.
 	 */
 	public function url(): string {
+		$baseUrl = $this->baseUrl();
+		if ($this->type === 'nextcloud-bookmarks') {
+			$baseUrl = rtrim($baseUrl, '/');
+			// The configured URL may already point to the Bookmarks app.
+			if (str_ends_with($baseUrl, '/apps/bookmarks')) {
+				$baseUrl = substr($baseUrl, 0, -strlen('/apps/bookmarks'));
+			}
+		}
+
 		$matches = [
 			'~ID~',
 			'~URL~',
@@ -239,7 +248,7 @@ class FreshRSS_Share {
 		];
 		$replaces = [
 			$this->id() ?? '',
-			$this->base_url ?? '',
+			$baseUrl,
 			$this->title(),
 			$this->link(),
 		];
