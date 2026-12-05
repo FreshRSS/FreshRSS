@@ -112,6 +112,11 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		unlink($newPath);
 	}
 
+	public function test_name_urlFallbackDoesNotIncludeCredentials(): void {
+		$feed = new FreshRSS_Feed('https://alice:SYNTHSECRET@example.org/feed.xml', validate: false);
+		self::assertSame('example.org/feed.xml', $feed->name());
+	}
+
 	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
 	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
 		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
