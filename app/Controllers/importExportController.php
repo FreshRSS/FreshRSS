@@ -620,7 +620,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			$enclosures = [];
 			foreach (is_array($item['enclosure'] ?? null) ? $item['enclosure'] : [] as $media) {
 				if (is_array($media) && is_string($media['href'] ?? null) && \SimplePie\Misc::is_remote_uri($media['href'])) {
-					$enclosure = ['url' => $media['href']];
+					$enclosure = ['url' => Minz_Helper::htmlspecialchars_utf8(htmlspecialchars_decode($media['href'], ENT_QUOTES))];
 					if (is_string($media['type'] ?? null) && $media['type'] !== '') {
 						$enclosure['type'] = $media['type'];
 					}
