@@ -117,6 +117,46 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
     }
 
     /**
+     * Character encoding of the document, used when serialising it, like the native `Dom\Document::characterSet` property.
+     */
+    trait DocumentCharset
+    {
+        /** @var string */
+        public string $characterSet = 'UTF-8';
+
+        /**
+         * Native reference: `dom_html_document_encoding_write()` in `ext/dom/html_document.c` of php-src
+         * @return string|null The canonical name of UTF-8 aliases, the given encoding when supported by `mbstring`/`iconv`, or `null` when unsupported
+         */
+        private static function matchEncoding(string $charset): ?string
+        {
+            if (preg_match('/^utf-?8$/i', $charset) === 1) {
+                return 'UTF-8';
+            }
+            if (function_exists('mb_convert_encoding')) {
+                try {
+                    if (@mb_convert_encoding('a', $charset, 'UTF-8') !== false) {
+                        return $charset;
+                    }
+                } catch (\Throwable $e) {
+                    // The label is unsupported by that build of `mbstring`
+                }
+            }
+            if (function_exists('iconv')) {
+                if (@iconv('UTF-8', $charset, 'a') !== false) {
+                    return $charset;
+                }
+                // WHATWG labels such as `x-mac-cyrillic`, natively available, may be known only as `mac-cyrillic` by iconv.
+                if (preg_match('/^x-(.+)$/i', $charset, $matches) === 1
+                    && @iconv('UTF-8', $matches[1], 'a') !== false) {
+                    return $charset;
+                }
+            }
+            return null;
+        }
+    }
+
+    /**
      * Equivalent of native `Dom\Element` (PHP 8.4+),
      * registered as the element class of `HTMLDocument` and `XMLDocument` below.
      */
@@ -141,6 +181,11 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
     final class HTMLDocument extends \DOMDocument
     {
         use CssSelectors;
+        use DocumentCharset;
+
+        /** Regular expression matching a declared encoding, e.g. `charset` inside a `<meta>` tag, or `encoding` inside an XML declaration */
+        private const ENCODING_LABEL = '#(<(?:meta\b[^>]*?[\s;]charset|\?xml\b[^>]*?\sencoding)\s*=\s*)(["\']?)([\\w.-]+)\2#i';
+
 
         public function __construct()
         {
@@ -161,12 +206,43 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
 
             // HTML standard encoding sniffing on first 1024 bytes:
             $probe = substr($source, 0, 1024);
-            // If the source itself declares an encoding, let the parser honour it, otherwise UTF-8.
-            $injectEncoding = $probe !== '' && strncmp($probe, "\xEF\xBB\xBF", 3) !== 0
-                && !preg_match('#<(?:meta|\?xml)[^>]*?(?:charset|encoding)\\s*=#i', $probe);
-            if ($injectEncoding) {
-                $source = '<?xml encoding="UTF-8">' . $source;
+            $injectEncoding = false;
+
+            $bom = '';
+            if (strncmp($probe, "\xEF\xBB\xBF", 3) === 0) {
+                $bom = 'UTF-8';    // UTF-8
+            } elseif (strncmp($probe, "\xFF\xFE\x00\x00", 4) === 0) {
+                $bom = 'UTF-32LE'; // UTF-32 Little Endian
+            } elseif (strncmp($probe, "\x00\x00\xFE\xFF", 4) === 0) {
+                $bom = 'UTF-32BE'; // UTF-32 Big Endian
+            } elseif (strncmp($probe, "\xFF\xFE", 2) === 0) {
+                $bom = 'UTF-16LE'; // UTF-16 Little Endian
+            } elseif (strncmp($probe, "\xFE\xFF", 2) === 0) {
+                $bom = 'UTF-16BE'; // UTF-16 Big Endian
             }
+
+            if ($bom === 'UTF-8') {
+                // Neutralise a potentially contradictory encoding
+                $labelFixed = (string)preg_replace(self::ENCODING_LABEL, '$1$2utf-8$2', substr($source, 0, 4096));
+                if ($labelFixed !== '') {
+                    $source = $labelFixed . substr($source, 4096);
+                }
+            } elseif ($bom === '' && $probe !== '') {
+                if (preg_match(self::ENCODING_LABEL, $probe, $matches) === 1) {
+                    // The source itself declares a legacy encoding: convert the whole document to UTF-8, like the native parser.
+                    $converted = self::convertEncoding($source, $matches[3]);
+                    if (is_string($converted)) {
+                        $declareUtf8 = (string)preg_replace(self::ENCODING_LABEL, '$1$2utf-8$2', substr($converted, 0, 4096));
+                        $source = '<?xml encoding="UTF-8"?>' . ($declareUtf8 === '' ? $converted : $declareUtf8 . substr($converted, 4096));
+                        $injectEncoding = true;
+                    }
+                } else {
+                    // If the source does not declare an encoding, let the parser treat it as UTF-8.
+                    $source = '<?xml encoding="UTF-8">' . $source;
+                    $injectEncoding = true;
+                }
+            }
+            // UTF-16/32 BOMs are left untouched: the parser decodes from the BOM
 
             try {
                 // `HTML_NO_DEFAULT_NS` is unknown to the legacy `loadHTML()`
@@ -186,7 +262,46 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
                 }
             }
 
+            // Like the native `Dom\Document::characterSet`, reflecting the encoding detected by the parser.
+            $document->characterSet = self::matchEncoding($document->encoding ?? 'UTF-8') ?? 'UTF-8';
+
             return $document;
+        }
+
+        /**
+         * Convert a document declaring a non-UTF-8 legacy encoding to UTF-8, like the native PHP 8.4+ parser does.
+         * Best-effort with the available libraries (`mbstring`, `iconv`):
+         * returns `null` when the declared charset cannot be converted, to leave the document as-is.
+         */
+        private static function convertEncoding(string $source, string $charset): ?string
+        {
+            if ($charset === '' || preg_match('/^(?:utf-?8|us-ascii|ascii)$/i', $charset) === 1) {
+                return null;
+            }
+            if (function_exists('mb_convert_encoding')) {
+                try {
+                    $converted = @mb_convert_encoding($source, 'UTF-8', $charset);
+                } catch (\Throwable $e) {
+                    $converted = null;
+                }
+                if (is_string($converted) && $converted !== '') {
+                    return $converted;
+                }
+            }
+            if (function_exists('iconv')) {
+                $converted = @iconv($charset, 'UTF-8//IGNORE', $source);
+                if (is_string($converted) && $converted !== '') {
+                    return $converted;
+                }
+                // WHATWG labels such as `x-mac-cyrillic`, natively available, may be known only as `mac-cyrillic` by iconv.
+                if (preg_match('/^x-(.+)$/i', $charset, $matches) === 1) {
+                    $converted = @iconv($matches[1], 'UTF-8//IGNORE', $source);
+                    if (is_string($converted) && $converted !== '') {
+                        return $converted;
+                    }
+                }
+            }
+            return null;
         }
 
         /**
@@ -198,16 +313,38 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
          */
         public function saveHTML(?\DOMNode $node = null): string
         {
-            if ($node === null && in_array(strtolower($this->encoding ?? 'utf-8'), ['utf-8', 'utf8'], true)) {
-                // For a whole document, the legacy serialiser only knows the charset from `<meta http-equiv="Content-Type">`,
-                // and otherwise writes non-ASCII characters as HTML entities, also inside `<script>`, where they are not decoded.
-                // Node by node, it writes UTF-8, but skips the doctype.
-                $html = '';
-                foreach ($this->childNodes as $child) {
-                    $html .= $child instanceof \DOMDocumentType ? '<!DOCTYPE ' . $child->name . '>' : parent::saveHTML($child);
+            // `$encoding` is `null` when the document was parsed as UTF-8 without any declaration
+            $encoding = $this->encoding;
+            $charset = self::matchEncoding($this->characterSet) ?? '';
+            $switch = $charset !== '' && strcasecmp($charset, $encoding ?? '') !== 0;
+            if ($switch) {
+                // Like the native `Dom\Document::characterSet`, controlling the encoding of the serialised output:
+                try {
+                    $this->encoding = $charset;
+                } catch (\Throwable $e) {
+                    $switch = false;
                 }
-            } else {
-                $html = parent::saveHTML($node);
+            }
+            try {
+                if ($node === null && in_array(strtolower($this->encoding ?? 'utf-8'), ['utf-8', 'utf8'], true)) {
+                    // For a whole document, the legacy serialiser only knows the charset from `<meta http-equiv="Content-Type">`,
+                    // and otherwise writes non-ASCII characters as HTML entities, also inside `<script>`, where they are not decoded.
+                    // Node by node, it writes UTF-8, but skips the doctype.
+                    $html = '';
+                    foreach ($this->childNodes as $child) {
+                        $html .= $child instanceof \DOMDocumentType ? '<!DOCTYPE ' . $child->name . '>' : parent::saveHTML($child);
+                    }
+                } else {
+                    $html = parent::saveHTML($node);
+                }
+            } finally {
+                if ($switch && $encoding !== null) {
+                    try {
+                        $this->encoding = $encoding;
+                    } catch (\Throwable $e) {
+                        // Best effort: e.g. libxml 2.11 errors when the original encoding was null.
+                    }
+                }
             }
             if ($html === false) {
                 return '';
@@ -242,6 +379,7 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
     final class XMLDocument extends \DOMDocument
     {
         use CssSelectors;
+        use DocumentCharset;
 
         public function __construct()
         {
@@ -273,6 +411,10 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
                 || $document->documentElement === null) {
                 throw new \DOMException('XML fragment is not well-formed', 12);
             }
+
+            // Like the native `Dom\Document::characterSet`, reflecting the encoding read by the parser
+            $document->characterSet = self::matchEncoding($document->encoding ?? 'UTF-8') ?? 'UTF-8';
+
             return $document;
         }
     }

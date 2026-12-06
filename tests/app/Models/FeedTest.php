@@ -8,11 +8,13 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 	#[\Override]
 	protected function setUp(): void {
 		FreshRSS_Context::initSystem(reload: true);
+		FreshRSS_Context::systemConf()->_attribute('simplepie_syslog_enabled', false);
 	}
 
 	#[\Override]
 	protected function tearDown(): void {
 		FreshRSS_Context::initSystem(reload: true);	// Restore the default curl_options
+		FreshRSS_Context::systemConf()->_attribute('simplepie_syslog_enabled', false);
 	}
 
 	#[DataProvider('provideStoredAndRequestedUrls')]

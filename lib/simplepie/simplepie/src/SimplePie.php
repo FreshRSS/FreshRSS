@@ -2219,7 +2219,7 @@ class SimplePie
                 $copyContentType = $file->get_header_line('content-type');
                 try {
                     $microformats = false;
-                    if (class_exists(\Dom\XPath::class) && function_exists('Mf2\parse')) {
+                    if (class_exists(\Dom\XPath::class, false) && function_exists('Mf2\parse')) {
                         // NB: Unlike with the legacy DOM API, parsing never fails (no recovery needed),
                         // and errors are swallowed by `LIBXML_NOERROR`.
                         $doc = \Dom\HTMLDocument::createFromString($file->get_body_content(), LIBXML_NOERROR);
