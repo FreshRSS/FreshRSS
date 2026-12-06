@@ -312,9 +312,22 @@ public function handleConfigureAction(): void {
 
 * The `init` method is only called for an enabled extension, but the configuration panel of a disabled extension can be opened too:
 	register what the panel needs (e.g. the translations) in `handleConfigureAction` as well.
-* A *system* extension can only be configured by an administrator, and saves its values with `setSystemConfigurationValue()`.
+* A *system* extension can only be configured by an administrator.
 * For sensitive settings, start `handleConfigureAction` with `if (FreshRSS_Auth::requestReauth()) { return; }`,
 	so that the user is asked for their password again when the administrator requires it.
+
+To save and read the values, use the methods of `Minz_Extension`:
+
+* `setUserConfigurationValue($key, $value)` saves a value for the current user, and `setSystemConfigurationValue($key, $value)` for all users (e.g. by a *system* extension).
+	The configuration is saved right away, and a `null` value removes the key.
+* `getUserConfigurationString($key)`, `getUserConfigurationInt($key)`, `getUserConfigurationBool($key)` and `getUserConfigurationArray($key)`
+	(and the same `getSystemConfiguration*()` methods) return a saved value, or `null` when it is not set or does not fit the type.
+* `removeUserConfiguration()` and `removeSystemConfiguration()` remove all the values of the extension.
+
+These values are kept under the name of the extension in the `extensions` entry of the configuration, so they cannot collide with the settings of FreshRSS or of other extensions.
+Writing attributes of the configuration directly also works
+(`FreshRSS_Context::userConf()->_attribute($key, $value)` or `FreshRSS_Context::systemConf()->_attribute($key, $value)`, followed by `->save()`),
+and many existing extensions do so, but the methods of `Minz_Extension` above are recommended.
 
 After `handleConfigureAction`, FreshRSS shows the response itself, in the same request:
 the extensions page with the form in the slider when the form was submitted from the slider (forms loaded in the slider get a hidden `slider` field),
