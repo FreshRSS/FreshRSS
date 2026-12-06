@@ -21,6 +21,9 @@ return array(
 		'title' => 'Authentifizierung',
 		'token' => 'Master-Authentifizierungs-Token',
 		'token_help' => 'Erlaubt Zugriff auf alle RSS-Ausgaben des Nutzers sowie das Aktualisieren von Feeds ohne Authentifizierung:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Authentifizierungsmethode',
 	),
 	'extensions' => array(

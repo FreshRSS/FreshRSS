@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>7文字以上必要です</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => '再認証が必要です',
 			'tip' => '今後<u>%d分間</u>は再ログインを求められません',
 			'title' => '再認証',

@@ -1097,16 +1097,142 @@ function openCategory(category_id) {
 	img.alt = '🔼';
 }
 
-function loadJs(name) {
-	if (!document.getElementById(name)) {
-		const script = document.createElement('script');
+/**
+ * @param {string} name file name in `scripts/`
+ * @param {function(boolean): void} [onLoad] called once the script is loaded (true) or failed to load (false)
+ */
+function loadJs(name, onLoad) {
+	let script = document.getElementById(name);
+	if (!script) {
+		script = document.createElement('script');
 		script.setAttribute('id', name);
 		script.setAttribute('src', '../scripts/' + name + '?' + context.mtime[name]);
 		script.setAttribute('defer', 'defer');
 		script.setAttribute('async', 'async');
+		script.addEventListener('load', () => { script.dataset.loaded = '1'; });
+		script.addEventListener('error', () => script.remove());	// To try again next time, as no other `error` event would come
 		document.head.appendChild(script);
 	}
+	if (onLoad) {
+		if (script.dataset.loaded) {
+			onLoad(true);
+		} else {
+			script.addEventListener('load', () => onLoad(true), { once: true });
+			script.addEventListener('error', () => onLoad(false), { once: true });
+		}
+	}
 }
+
+// <reauth window>
+/**
+ * Status of the reauthentication window, or null if unknown.
+ * Also updates the menu entries to exit the reauthentication, and the CSRF token of the page
+ * (it changes e.g. when the session is restored from the "keep me logged in" cookie).
+ * @param {string} [target] URL of the action requiring the reauthentication, to describe it in the dialog
+ * @returns {Promise<{secondsLeft: ?number, reason: string, csrf: string}|null>}
+ */
+async function fetch_reauth_status(target) {
+	const dialog = document.getElementById('reauth-dialog');
+	if (!dialog) {
+		return null;
+	}
+	const url = new URL(dialog.querySelector('form').action);
+	url.searchParams.set('ajax', '1');
+	if (target) {
+		url.searchParams.set('for', target);
+	}
+	const status = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+		.then(response => response.ok ? response.json() : null)
+		.catch(() => null);
+	if (status) {	// If unknown (e.g. offline), the last known state stays
+		update_reauth_window(status.secondsLeft);
+		if (typeof status.csrf === 'string' && status.csrf !== '') {
+			context.csrf = status.csrf;
+			document.querySelectorAll('input[name="_csrf"]').forEach(input => { input.value = status.csrf; });
+		}
+	}
+	return status;
+}
+
+/** Whether a reauthentication applies at all, as last known */
+let reauth_applies = false;
+
+/** Timer checking again with the server when the reauthentication window should end */
+let reauth_exit_timeout = null;
+
+/**
+ * Shows the menu entries to exit the reauthentication while it is valid,
+ * and checks again with the server when it should end (e.g. after a reauthentication in another tab).
+ * @param {?number} secondsLeft null if no reauthentication applies
+ */
+function update_reauth_window(secondsLeft) {
+	reauth_applies = typeof secondsLeft === 'number';
+	const items = document.querySelectorAll('.reauth-exit');
+	if (items.length === 0) {
+		return;
+	}
+	clearTimeout(reauth_exit_timeout);
+	reauth_exit_timeout = null;
+	const valid = reauth_applies && secondsLeft > 0;
+	items.forEach(item => { item.hidden = !valid; });
+	if (valid) {
+		const delay = Math.min(secondsLeft + 1, 86400) * 1000;	// 1 s after the end; within the limit of `setTimeout()`
+		reauth_exit_timeout = setTimeout(() => fetch_reauth_status(), delay);
+	}
+}
+
+/** Menu entries to exit the reauthentication: hidden when the window ends while the page is open */
+function init_reauth_exit() {
+	const secondsLeft = context.reauth_seconds_left;	// At the page load
+	update_reauth_window(typeof secondsLeft === 'number' ? secondsLeft - Math.round(performance.now() / 1000) : secondsLeft);
+	if (document.querySelector('.reauth-exit:not([hidden])')) {
+		// The page may be an old copy from the HTTP cache, with a window that has ended since
+		fetch_reauth_status();
+	}
+	window.addEventListener('pageshow', ev => {
+		if (ev.persisted && document.querySelector('.reauth-exit')) {
+			fetch_reauth_status();	// Restored from the back/forward cache: the state may have changed meanwhile
+		}
+	});
+}
+
+/**
+ * The link marked with `data-reauth` followed in the same tab by this click, or null
+ * (e.g. a new tab with a modifier key, the middle button, or `target`, which shows the standalone page)
+ * @param {MouseEvent} ev
+ * @returns {?HTMLAnchorElement}
+ */
+function reauth_link_of_click(ev) {
+	const a = ev.target instanceof Element ? ev.target.closest('a[data-reauth]') : null;
+	if (!a || ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey ||
+		(a.target !== '' && a.target !== '_self') || a.hasAttribute('download')) {
+		return null;
+	}
+	return a;
+}
+
+/**
+ * Links marked with `data-reauth` are handled by extra.js (`init_reauth_dialog()`),
+ * which is not loaded in the reading view: load it, then click again.
+ */
+function init_reauth_links() {
+	/* globals open_reauth_dialog */
+	document.addEventListener('click', ev => {
+		const a = reauth_link_of_click(ev);
+		if (!a || typeof open_reauth_dialog === 'function' || context.reauth_seconds_left === null) {
+			return;	// Already handled by extra.js, or no reauthentication applies
+		}
+		ev.preventDefault();
+		loadJs('extra.js', loaded => {
+			if (loaded && typeof open_reauth_dialog === 'function') {
+				a.click();
+			} else {
+				location.assign(a.href);
+			}
+		});
+	});
+}
+// </reauth window>
 
 function init_column_categories() {
 	if (context.current_view !== 'normal' && context.current_view !== 'reader') {
@@ -1253,8 +1379,9 @@ function init_shortcuts() {
 		const s = context.shortcuts;
 		let k = (ev.key.trim() || ev.code || 'Space').toUpperCase();
 
-		if ((ev.ctrlKey && k !== s.go_website) || ev.metaKey || (ev.altKey && ev.shiftKey) || ev.target.closest('input, select, textarea')) {
-			return;
+		if ((ev.ctrlKey && k !== s.go_website) || ev.metaKey || (ev.altKey && ev.shiftKey) || ev.target.closest('input, select, textarea') ||
+			document.querySelector('dialog[open]')) {
+			return;	// Not behind a modal dialog, even with the focus outside of it (e.g. after a click on its text)
 		}
 
 		// IE11
@@ -2549,6 +2676,7 @@ function init_main_beforeDOM() {
 	history.scrollRestoration = 'manual';
 	document.scrollingElement.scrollTop = 0;
 	init_shortcuts();
+	init_reauth_links();
 	if (['normal', 'reader', 'global'].indexOf(context.current_view) >= 0) {
 		init_normal();
 	}
@@ -2576,6 +2704,7 @@ function init_main_afterDOM() {
 	init_confirm_action();
 	init_nav_menu();
 	init_navigation_handler();
+	init_reauth_exit();
 	const stream = document.getElementById('stream');
 	if (stream) {
 		init_load_more(stream);

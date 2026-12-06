@@ -134,7 +134,7 @@ input, select, textarea {
 	line-height: 1;
 }
 
-input:user-invalid,
+input:user-invalid:not([data-autofill-undone]),
 select:user-invalid,
 textarea:user-invalid {
 	border-color: var(--red);
@@ -1168,9 +1168,18 @@ optgroup::before {
 }
 
 /*=== Prompt (centered) */
-.prompt input {
+.prompt input,
+.prompt .stick {
 	margin: 5px auto;
 	width: 100%;
+}
+
+.prompt .stick > input {
+	margin: 0;
+}
+
+.prompt .form-group-actions .btn {
+	margin-right: 0;	/* Aligned with the right side of the fields */
 }
 
 /*=== Navigation menu (for articles) */

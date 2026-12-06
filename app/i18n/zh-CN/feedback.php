@@ -32,6 +32,10 @@ return array(
 		'logout' => array(
 			'success' => '已登出',
 		),
+		'reauth' => array(
+			'exited' => 'Reauthentication exited: your password will be asked again for sensitive actions.',	// TODO
+			'not_saved' => 'Your changes were not saved because reauthentication is required. Please submit them again after signing in.',	// TODO
+		),
 	),
 	'conf' => array(
 		'error' => '保存配置时出错',

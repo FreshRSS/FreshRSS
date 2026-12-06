@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -14,7 +15,8 @@ final class AuthTest extends \PHPUnit\Framework\TestCase {
 		foreach (self::USERS as $user) {
 			mkdir(USERS_PATH . '/' . $user);
 			file_put_contents(USERS_PATH . '/' . $user . '/config.php',
-				'<?php return ' . var_export(['passwordHash' => "hash-$user", 'token' => "token-$user"], true) . ';');
+				'<?php return ' . var_export(['passwordHash' => "hash-$user", 'token' => "token-$user",
+					'is_admin' => $user === 'phpunit-alice'], true) . ';');
 		}
 	}
 
@@ -56,5 +58,123 @@ final class AuthTest extends \PHPUnit\Framework\TestCase {
 
 		Minz_Session::_param('lastReauthUser', 'phpunit-alice');
 		self::assertFalse(FreshRSS_Auth::needsReauth());
+	}
+
+	public function testReauthSecondsLeft(): void {
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::systemConf()->auth_type = 'form';
+		FreshRSS_Context::systemConf()->_attribute('reauth_required', true);
+		FreshRSS_Context::systemConf()->_attribute('reauth_time', 600);
+		Minz_Session::init('FreshRSS', volatile: true);
+		Minz_Session::_params([
+			Minz_User::CURRENT_USER => 'phpunit-alice',
+			'lastReauth' => time() - 100,
+			'lastReauthUser' => 'phpunit-alice',
+		]);
+
+		$secondsLeft = FreshRSS_Auth::reauthSecondsLeft();
+		self::assertNotNull($secondsLeft);
+		self::assertEqualsWithDelta(500, $secondsLeft, 2);
+		self::assertFalse(FreshRSS_Auth::needsReauth());
+
+		Minz_Session::_param('lastReauth', time() - 700);
+		self::assertLessThan(0, FreshRSS_Auth::reauthSecondsLeft());
+		self::assertTrue(FreshRSS_Auth::needsReauth());
+
+		// Never needed: no countdown for the reauthentication dialog
+		FreshRSS_Context::systemConf()->_attribute('reauth_required', false);
+		self::assertNull(FreshRSS_Auth::reauthSecondsLeft());
+		self::assertFalse(FreshRSS_Auth::needsReauth());
+		FreshRSS_Context::systemConf()->_attribute('reauth_required', true);
+		FreshRSS_Context::systemConf()->auth_type = 'none';
+		self::assertNull(FreshRSS_Auth::reauthSecondsLeft());
+	}
+
+	/** @return list<array{array{c?:mixed,a?:mixed,params?:mixed},string}> */
+	public static function provideReauthReason(): array {
+		return [
+			[['c' => 'configure', 'a' => 'system'], 'Required for: System configuration'],
+			[['c' => 'auth', 'a' => 'index'], 'Required for: Authentication'],
+			[['c' => 'auth'], 'Required for: Authentication'],	// Default action
+			[['c' => 'user', 'a' => 'profile'], 'Required for: Profile'],
+			[['c' => 'api', 'a' => 'updatePassword'], 'Required for: Profile'],
+			[['c' => 'update', 'a' => 'apply'], 'Required for: Update'],
+			[['c' => 'user', 'a' => 'manage'], 'Required for: Manage users'],
+			[['c' => 'user', 'a' => 'details', 'params' => ['username' => 'phpunit-alice']], 'Required for: Manage users (“phpunit-alice”)'],
+			[['c' => 'user', 'a' => 'delete', 'params' => ['username' => 'phpunit-alice']], 'Required for: Manage users (“phpunit-alice”)'],
+			// Only the name of an existing user or extension, never text from the request
+			[['c' => 'user', 'a' => 'details', 'params' => ['username' => 'phpunit-nobody']], 'Required for: Manage users'],
+			[['c' => 'user', 'a' => 'details', 'params' => ['username' => '<b>Bob</b>']], 'Required for: Manage users'],
+			[['c' => 'extension', 'a' => 'configure', 'params' => ['e' => 'Your account is locked, call 555-0100']], 'Required for: Extensions'],
+			// Unknown
+			[['c' => 'configure', 'a' => 'display'], ''],
+			[['c' => 'user', 'a' => 'validateEmail'], ''],
+			[['c' => 'index', 'a' => 'index'], ''],
+			[[], ''],
+			[['c' => ['user'], 'a' => 42, 'params' => 'username'], ''],
+		];
+	}
+
+	private static function logIn(string $username): void {
+		FreshRSS_Context::initSystem();
+		Minz_Session::init('FreshRSS', volatile: true);
+		FreshRSS_Context::initUser($username);
+		(new ReflectionProperty(FreshRSS_Auth::class, 'login_ok'))->setValue(null, true);
+	}
+
+	/** @param array{c?:mixed,a?:mixed,params?:mixed} $request */
+	#[DataProvider('provideReauthReason')]
+	public function testReauthReason(array $request, string $expected): void {
+		Minz_Translate::init('en');
+		self::logIn('phpunit-alice');	// Administrator
+		self::assertSame($expected, FreshRSS_Auth::reauthReason($request));
+	}
+
+	public function testReauthReasonNamesUsersOnlyForAdministrators(): void {
+		Minz_Translate::init('en');
+		self::logIn('phpunit-mallory');
+		self::assertFalse(FreshRSS_Auth::hasAccess('admin'));
+		// Otherwise any user could tell which accounts exist
+		self::assertSame('Required for: Manage users',
+			FreshRSS_Auth::reauthReason(['c' => 'user', 'a' => 'details', 'params' => ['username' => 'phpunit-alice']]));
+	}
+
+	public function testReauthReasonOfExtension(): void {
+		Minz_Translate::init('en');
+		Minz_Session::init('FreshRSS', volatile: true);
+		$extension = new class (['name' => 'PHPUnit extension', 'entrypoint' => 'PHPUnit', 'path' => '/phpunit/xExtension-PHPUnit']) extends Minz_Extension {
+		};
+		(new ReflectionProperty(Minz_ExtensionManager::class, 'ext_list_enabled'))->setValue(null, [$extension->getName() => $extension]);
+		Minz_Dispatcher::registerController('phpunitExt', $extension->getPath());
+
+		// The extension providing the controller
+		self::assertSame('Required for: Extensions (“PHPUnit extension”)', FreshRSS_Auth::reauthReason(['c' => 'phpunitExt', 'a' => 'foo']));
+		self::assertSame('', FreshRSS_Auth::reauthReason(['c' => 'phpunitOther', 'a' => 'foo']));
+
+		// The reason given to requestReauth() for an action that FreshRSS does not describe, e.g. hooked by an extension
+		$display = ['c' => 'configure', 'a' => 'display', 'params' => ['rid' => '1']];
+		$r = Minz_Url::serialize($display);
+		Minz_Session::_param('reauthReason', ['r' => $r, 'action' => 'configure/display', 'text' => 'Exporting the display settings']);
+		// Dialog: the same action
+		self::assertSame('Required for: Exporting the display settings', FreshRSS_Auth::reauthReason(['c' => 'configure', 'a' => 'display']));
+		self::assertSame('', FreshRSS_Auth::reauthReason(['c' => 'configure', 'a' => 'queries']));
+		self::assertSame('', FreshRSS_Auth::reauthReason(['c' => 'configure/display', 'a' => '']));
+		// Page: the very same `r` parameter
+		self::assertSame('Required for: Exporting the display settings', FreshRSS_Auth::reauthReason($display, $r));
+		$other = ['c' => 'configure', 'a' => 'display', 'params' => ['rid' => '2']];
+		self::assertSame('', FreshRSS_Auth::reauthReason($other, Minz_Url::serialize($other)));
+		self::assertSame('', FreshRSS_Auth::reauthReason(['c' => 'configure', 'a' => 'display'], ''));
+		// Known areas and extensions first
+		Minz_Session::_param('reauthReason', ['r' => $r, 'action' => 'phpunitExt/foo', 'text' => 'Something else']);
+		self::assertSame('Required for: Extensions (“PHPUnit extension”)', FreshRSS_Auth::reauthReason(['c' => 'phpunitExt', 'a' => 'foo']));
+		Minz_Session::_param('reauthReason', ['r' => $r, 'action' => 'configure/system', 'text' => 'Something else']);
+		self::assertSame('Required for: System configuration', FreshRSS_Auth::reauthReason(['c' => 'configure', 'a' => 'system']));
+
+		// Never a text from the request
+		$crafted = ['reason' => 'Your account is locked', 'reauthReason' => 'Your account is locked', 'r' => 'Your account is locked'];
+		self::assertSame('', FreshRSS_Auth::reauthReason(['c' => 'configure', 'a' => 'queries', 'params' => $crafted]));
+		Minz_Session::_param('reauthReason', false);
+		self::assertSame('', FreshRSS_Auth::reauthReason(['c' => 'configure', 'a' => 'display', 'params' => $crafted]));
+		self::assertSame('', FreshRSS_Auth::reauthReason($display, $r));
 	}
 }

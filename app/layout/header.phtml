@@ -75,6 +75,7 @@
 						<?php else: ?>
 						<li class="item"><span class="signout">(<?= htmlspecialchars(Minz_User::name() ?? '', ENT_NOQUOTES, 'UTF-8') ?>)</span></li>
 						<?php endif; ?>
+						<?php $this->partial('reauth_exit'); ?>
 					</ul>
 				</li>
 				<li class="item dropdown-section">
@@ -99,12 +100,12 @@
 						<?= _t('gen.menu.admin') ?>
 					</div>
 					<ul>
-						<li class="item"><a href="<?= _url('configure', 'system') ?>"><?= _t('gen.menu.system') ?></a></li>
-						<li class="item"><a href="<?= _url('user', 'manage') ?>"><?= _t('gen.menu.user_management') ?></a></li>
-						<li class="item"><a href="<?= _url('auth', 'index') ?>"><?= _t('gen.menu.authentication') ?></a></li>
-						<li class="item"><a href="<?= _url('update', 'checkInstall') ?>"><?= _t('gen.menu.check_install') ?></a></li>
+						<li class="item"><a href="<?= _url('configure', 'system') ?>" data-reauth="1"><?= _t('gen.menu.system') ?></a></li>
+						<li class="item"><a href="<?= _url('user', 'manage') ?>" data-reauth="1"><?= _t('gen.menu.user_management') ?></a></li>
+						<li class="item"><a href="<?= _url('auth', 'index') ?>" data-reauth="1"><?= _t('gen.menu.authentication') ?></a></li>
+						<li class="item"><a href="<?= _url('update', 'checkInstall') ?>" data-reauth="1"><?= _t('gen.menu.check_install') ?></a></li>
 						<?php if (!FreshRSS_Context::systemConf()->disable_update) { ?>
-						<li class="item"><a href="<?= _url('update', 'index') ?>"><?= _t('gen.menu.update') ?></a></li>
+						<li class="item"><a href="<?= _url('update', 'index') ?>" data-reauth="1"><?= _t('gen.menu.update') ?></a></li>
 						<?php } ?>
 						<?= Minz_ExtensionManager::callHookString(Minz_HookType::MenuAdminEntry) ?>
 					</ul>

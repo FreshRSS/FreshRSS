@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>Paling tidak 7 karakter</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Autentikasi ulang diperlukan',
 			'tip' => 'Anda tidak akan diminta masuk lagi selama <u>%d menit</u>',
 			'title' => 'Autentikasi ulang',

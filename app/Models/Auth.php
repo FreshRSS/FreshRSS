@@ -179,6 +179,7 @@ class FreshRSS_Auth {
 			'loginOk' => false,
 			'lastReauth' => false,
 			'lastReauthUser' => false,
+			'reauthReason' => false,
 			// 'csrf' => false, // Must be refreshed separately
 			'REMOTE_USER' => false,
 		]);
@@ -235,13 +236,18 @@ class FreshRSS_Auth {
 		return $token != '' && hash_equals($csrf, $token);
 	}
 
-	public static function needsReauth(): bool {
+	/**
+	 * Seconds left before a reauthentication is needed (negative when it is already needed),
+	 * or `null` when no reauthentication is ever needed.
+	 */
+	public static function reauthSecondsLeft(): ?int {
 		$auth_type = FreshRSS_Context::systemConf()->auth_type;
 		$reauth_required = FreshRSS_Context::systemConf()->reauth_required;
 		$reauth_time = FreshRSS_Context::systemConf()->reauth_time;
 
-		if (!$reauth_required) {
-			return false;
+		if (!$reauth_required || $auth_type === 'none' || $auth_type === 'http_auth') {
+			// TODO: http_auth not implemented - just let the user through
+			return null;
 		}
 
 		$last_reauth = Minz_Session::paramInt('lastReauth');
@@ -250,36 +256,56 @@ class FreshRSS_Auth {
 			$last_reauth = 0;
 		}
 
-		if ($auth_type !== 'none' && time() - $last_reauth > $reauth_time) {
-			if ($auth_type === 'http_auth') {
-				// TODO: not implemented - just let the user through
-				return false;
-			}
-			return true;
-		}
-		return false;
+		return $last_reauth + $reauth_time - time();
+	}
+
+	public static function needsReauth(): bool {
+		$seconds_left = self::reauthSecondsLeft();
+		return $seconds_left !== null && $seconds_left < 0;
+	}
+
+	/** Ends the reauthentication window: the password is asked again for the next sensitive action */
+	public static function endReauth(): void {
+		Minz_Session::_params([
+			'lastReauth' => 0,
+			'lastReauthUser' => false,
+		]);
 	}
 
 	/**
 	 * Return if user needs reauth and got redirected to login page.
 	 *
-	 * @param array{c?: string, a?: string, params?: array<string, mixed>}|null $redirect
+	 * @param array{c?: string, a?: string, params?: array<string, mixed>}|null $redirect Where to go after the reauthentication;
+	 * by default the current URL, without submitted form data
+	 * @param string $reason Plain text, shown for an action that FreshRSS does not describe (see `reauthReason()`)
 	 */
-	public static function requestReauth(?array $redirect = null): bool {
+	public static function requestReauth(?array $redirect = null, string $reason = ''): bool {
 		if (self::needsReauth()) {
+			$r = Minz_Url::serialize($redirect ?? Minz_Url::build());
+			// In the session, not in a parameter, so that a link cannot show a text of its own; matched by `reauthReason()`
+			$reason = trim($reason);
+			Minz_Session::_param('reauthReason', $reason === '' ? false : [
+				'r' => $r,
+				'action' => Minz_Request::controllerName() . '/' . Minz_Request::actionName(),
+				'text' => $reason,
+			]);
+
 			if (Minz_Request::paramBoolean('ajax')) {
 				// Send 403 and exit instead of redirect with Minz_Error::error()
 				header('HTTP/1.1 403 Forbidden');
 				exit();
 			}
 
-			$redirect = Minz_Url::serialize($redirect ?? Minz_Request::currentRequest());
+			if (Minz_Request::isPost()) {
+				// Only seen without JavaScript: otherwise the reauthentication dialog is shown before submitting
+				Minz_Request::setBadNotification(_t('feedback.auth.reauth.not_saved'));
+			}
 
 			Minz_Request::forward([
 				'c' => 'auth',
 				'a' => 'reauth',
 				'params' => [
-					'r' => $redirect,
+					'r' => $r,
 				],
 			], true);
 
@@ -287,6 +313,62 @@ class FreshRSS_Auth {
 		}
 
 		return false;
+	}
+
+	/**
+	 * What a reauthentication is required for, shown in the reauthentication prompt.
+	 * Never text from the request: a known area of FreshRSS (with the name of an existing user, for administrators, or extension),
+	 * the extension providing the controller, or else the reason given to `requestReauth()`.
+	 * @param array{c?:mixed,a?:mixed,params?:mixed} $request the request requiring the reauthentication, or the page shown after it
+	 * @param string|null $r the `r` parameter of the reauthentication page, which the saved reason must match;
+	 * null for the dialog, for which the action must match
+	 * @return string Plain text (to escape in HTML), or '' if unknown
+	 */
+	public static function reauthReason(array $request, ?string $r = null): string {
+		$controller = is_string($request['c'] ?? null) && $request['c'] !== '' ? $request['c'] : 'index';
+		$action = is_string($request['a'] ?? null) && $request['a'] !== '' ? $request['a'] : 'index';
+		$params = is_array($request['params'] ?? null) ? $request['params'] : [];
+		$param = static fn(string $name): string => is_string($params[$name] ?? null) ? $params[$name] : '';
+		$area = match ($controller) {
+			'auth' => $action === 'index' ? 'authentication' : '',
+			'configure' => $action === 'system' ? 'system' : '',
+			'api' => $action === 'updatePassword' ? 'user_profile' : '',
+			'update' => 'update',	// All its actions
+			'user' => match (true) {
+				$action === 'profile' => 'user_profile',
+				in_array($action, ['manage', 'details', 'create', 'update', 'delete', 'purge', 'promote', 'demote', 'enable', 'disable'], true)
+					=> 'user_management',
+				default => '',
+			},
+			'extension' => $action === 'configure' ? 'extensions' : '',
+			default => '',
+		};
+		$item = '';
+		if ($area === 'user_management') {
+			$username = $param('username');
+			// Not for other users, who could otherwise tell which accounts exist
+			if (self::hasAccess('admin') && FreshRSS_UserDAO::exists($username)) {
+				$item = $username;
+			}
+		} elseif ($area === 'extensions') {
+			$extension = Minz_ExtensionManager::findExtension(urldecode($param('e')));	// Encoded in links, as decoded by the controller
+			if ($extension !== null) {
+				$item = $extension->getName();
+			}
+		}
+		if ($area === '') {
+			$extension = Minz_ExtensionManager::findExtensionOfController($controller);
+			if ($extension !== null) {
+				return _t('gen.auth.reauth.for_item', _t('gen.menu.extensions'), $extension->getName());
+			}
+			$saved = Minz_Session::paramArray('reauthReason');
+			$matches = $r === null ? ($saved['action'] ?? null) === $controller . '/' . $action :
+				$r !== '' && ($saved['r'] ?? null) === $r;
+			$reason = $matches ? ($saved['text'] ?? '') : '';
+			return is_string($reason) && $reason !== '' ? _t('gen.auth.reauth.for', $reason) : '';
+		}
+		$area = _t('gen.menu.' . $area);
+		return $item === '' ? _t('gen.auth.reauth.for', $area) : _t('gen.auth.reauth.for_item', $area, $item);
 	}
 
 	public static function allowAnonymous(): bool {

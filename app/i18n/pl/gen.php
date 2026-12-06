@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>przynajmniej 7 znaków</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Odrzucić wpisane hasło?',
+			'exit' => 'Zakończ sesję ponownego logowania',
+			'for' => 'Wymagane dla: %s',
+			'for_item' => 'Wymagane dla: %1$s („%2$s”)',
 			'header' => 'Wymagane ponowne logowanie',
 			'tip' => 'Nie będziesz proszony o ponowne logowanie przez <u>%d minut</u>',
 			'title' => 'Ponowne logowanie',

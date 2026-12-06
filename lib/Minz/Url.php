@@ -140,7 +140,10 @@ class Minz_Url {
 
 	/** @return array{c?:string,a?:string,params?:array<string,mixed>} */
 	public static function unserialize(string $url = ''): array {
-		$result = json_decode(base64_decode($url, true) ?: '', associative: true) ?? [];
+		$result = json_decode(base64_decode($url, true) ?: '', associative: true);
+		if (!is_array($result)) {
+			return [];	// E.g. a crafted parameter containing a number
+		}
 		/** @var array{c?:string,a?:string,params?:array<string,mixed>} $result */
 		return $result;
 	}

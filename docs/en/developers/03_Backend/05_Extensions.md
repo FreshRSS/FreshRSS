@@ -218,6 +218,34 @@ Example response for a `query_icon_info` request:
 
 > ℹ️ Note: the `Minz_HookType::Simplepie*` hooks are only fired for feeds using SimplePie via pull, i.e. normal RSS/Atom feeds. This excludes WebSub (push), and the various HTML or JSON Web scraping methods.
 
+### Asking for the password again (reauthentication)
+
+Before a sensitive action (e.g. one changing credentials, or running code), call `FreshRSS_Auth::requestReauth()`,
+and stop if it returns `true`: the user is then asked for their password again, and comes back afterwards
+to the URL of the request (without submitted form data), or to the optional `redirect` given
+(an `ajax` request gets a 403 instead). It returns `false` when a recent reauthentication is still valid, or when none is required.
+
+```php
+// In an action of a controller of your extension, or in `handleConfigureAction()`
+if (FreshRSS_Auth::requestReauth()) {
+	return;
+}
+
+// In an `ActionExecute` hook for an action of FreshRSS
+if (Minz_Request::is('configure', 'display') && Minz_Request::isPost() &&
+	FreshRSS_Auth::requestReauth(reason: _t('ext.my_extension.reauth_reason'))) {
+	return false;
+}
+```
+
+The reauthentication prompt says what the password is required for: the actions of FreshRSS it knows about,
+the name of your extension for its own controllers, or else the optional `reason` (plain text) given to `requestReauth()`, which is kept in the session and never taken from a URL.
+
+For a form submitted to such an action, add `data-reauth="1"` to the `<form>` element:
+the password is then asked in a dialog before submitting, so that the user does not lose what they typed.
+Likewise for a link to a page asking for the password when it loads, e.g. in a menu (`<a href="…" data-reauth="1">`):
+the dialog is shown instead of leaving the page for the reauthentication page.
+
 ### JavaScript events
 
 ```javascript

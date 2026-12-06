@@ -32,6 +32,10 @@ return array(
 		'logout' => array(
 			'success' => 'आप डिस्कनेक्ट हो गए हैं',
 		),
+		'reauth' => array(
+			'exited' => 'Reauthentication exited: your password will be asked again for sensitive actions.',	// TODO
+			'not_saved' => 'Your changes were not saved because reauthentication is required. Please submit them again after signing in.',	// TODO
+		),
 	),
 	'conf' => array(
 		'error' => 'कॉन्फ़िगरेशन सहेजते समय एक त्रुटि हुई',
