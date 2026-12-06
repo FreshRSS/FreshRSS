@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>Ten minste 7 tekens</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Opnieuw aanmelden vereist',
 			'tip' => 'Er zal de komende <u>%d minuten</u> niet opnieuw worden gevraagd om in te loggen',
 			'title' => 'Opnieuw aanmelden',

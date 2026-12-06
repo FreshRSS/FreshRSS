@@ -134,7 +134,7 @@ input, select, textarea {
 	line-height: 1;
 }
 
-input:user-invalid,
+input:user-invalid:not([data-autofill-undone]),
 select:user-invalid,
 textarea:user-invalid {
 	border-color: var(--red);

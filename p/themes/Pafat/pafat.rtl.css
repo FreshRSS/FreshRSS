@@ -131,7 +131,7 @@ input:focus, select:focus, textarea:focus {
 	border-color: var(--border-color-grey-dark);
 }
 
-input:user-invalid, select:user-invalid {
+input:user-invalid:not([data-autofill-undone]), select:user-invalid {
 	border-color: var(--invalid-box-border-color);
 	box-shadow: 0 0 2px 2px var(--invalid-box-shadow-color) inset;
 }
@@ -737,16 +737,17 @@ a.signin {
 }
 
 .prompt .form-group.form-group-actions {
-	display: flex;
 	margin-top: 2rem;
-	align-items: center;
-	justify-content: space-between;
 }
 
-.prompt .btn.btn-important {
+.prompt .form-group-actions .btn {
 	padding-right: 1.5rem;
 	padding-left: 1.5rem;
 	font-size: 1.1rem;
+}
+
+.prompt .form-group-actions .btn-important {
+	border: 1px solid transparent;	/* Same size as the other buttons, which have a border */
 }
 
 /*=== New article notification */

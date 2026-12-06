@@ -687,13 +687,10 @@ kbd {
 }
 
 .prompt .form-group.form-group-actions {
-	display: flex;
 	margin-top: 2rem;
-	align-items: center;
-	justify-content: space-between;
 }
 
-.prompt .btn.btn-important {
+.prompt .form-group-actions .btn {
 	padding-right: 1.5rem;
 	padding-left: 1.5rem;
 	font-size: 1.1rem;
@@ -1058,6 +1055,11 @@ kbd {
 #slider {
 	background: var(--background-color-dark);
 	border-right: 1px solid var(--border-color-dark);
+}
+
+.reauth-dialog {
+	background-color: var(--background-color-dark);
+	border-color: var(--border-color-middle);
 }
 
 #slider.active:target + #close-slider {

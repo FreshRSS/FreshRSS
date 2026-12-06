@@ -136,7 +136,9 @@ class FreshRSS extends Minz_FrontController {
 		}
 		//Use prepend to insert before extensions. Added in reverse order.
 		if (!in_array(Minz_Request::controllerName(), ['index', ''], true)) {
-			FreshRSS_View::prependScript(Minz_Url::display('/scripts/extra.js?' . @filemtime(PUBLIC_PATH . '/scripts/extra.js')));
+			// Not `async` on the profile page: the listeners of `init_no_autofill()` must be in place before its fields are parsed
+			$async = !Minz_Request::is('user', 'profile');
+			FreshRSS_View::prependScript(Minz_Url::display('/scripts/extra.js?' . @filemtime(PUBLIC_PATH . '/scripts/extra.js')), defer: $async, async: $async);
 		}
 		FreshRSS_View::prependScript(Minz_Url::display('/scripts/main.js?' . @filemtime(PUBLIC_PATH . '/scripts/main.js')));
 	}
@@ -153,7 +155,10 @@ class FreshRSS extends Minz_FrontController {
 			Minz_Request::is('user', 'validateEmail') ||
 			Minz_Request::is('user', 'sendValidationEmail') ||
 			Minz_Request::is('user', 'profile') ||
+			Minz_Request::is('user', 'changePassword') ||
 			Minz_Request::is('user', 'delete') ||
+			Minz_Request::is('auth', 'reauth') ||	// Asked when saving the profile
+			Minz_Request::is('auth', 'exitReauth') ||
 			Minz_Request::is('auth', 'logout') ||
 			Minz_Request::is('feed', 'actualize') ||
 			Minz_Request::is('error', 'index')

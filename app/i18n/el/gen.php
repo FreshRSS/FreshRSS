@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>Τουλάχιστον 7 χαρακτήρες</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Απαιτείται επανασύνδεση',
 			'tip' => 'Δεν θα ζητηθεί επανασύνδεση για <u>%d λεπτά</u>',
 			'title' => 'Επανασύνδεση',

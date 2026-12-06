@@ -162,6 +162,11 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			Minz_Error::error(403);
 		}
 
+		// Only when saving, as the master token is never shown
+		if (Minz_Request::isPost() && FreshRSS_Auth::requestReauth(['c' => 'user', 'a' => 'profile'])) {
+			return;
+		}
+
 		$email_not_verified = FreshRSS_Context::userConf()->email_validation_token != '';
 		$this->view->disable_aside = false;
 		if ($email_not_verified) {
@@ -174,52 +179,6 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			$old_email = FreshRSS_Context::userConf()->mail_login;
 
 			$email = Minz_Request::paramString('email');
-
-			// Don’t update the user’s password, until the passwordPlain input is
-			// verified to match against the actual current password.
-			$newPasswordPlain = '';
-			$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
-			if ($passwordPlain !== '') {
-				$newPasswordPlain = Minz_Request::paramString('newPasswordPlain', plaintext: true, trim: false);
-				$confirmPasswordPlain = Minz_Request::paramString('confirmPasswordPlain', plaintext: true, trim: false);
-				$username = Minz_User::name();
-
-				$passwordRequirementsMet = FreshRSS_FormAuth::passwordRequirementsMet(
-					$newPasswordPlain,
-					['enforceMinLength' => true]
-				);
-
-				// Currently the only requirement is checking whether the password length is within the range of 7-72 bytes.
-				// This limit is enforced in the form using a custom JS validator as well, so no custom error message is needed so far
-				// on the server side.
-				if (!$passwordRequirementsMet || !FreshRSS_FormAuth::checkCredentials(
-					$username, FreshRSS_Context::userConf()->passwordHash, $passwordPlain
-				)) {
-					Minz_Session::_param('open', true); // Auto-expand `change password` section
-					Minz_Request::bad(
-						_t('feedback.auth.login.invalid'),
-						['c' => 'user', 'a' => 'profile']
-					);
-					return;
-				}
-
-				if ($confirmPasswordPlain !== $newPasswordPlain) {
-					Minz_Session::_param('open', true); // Auto-expand `change password` section
-					Minz_Request::bad(
-						_t('feedback.profile.passwords_dont_match'),
-						['c' => 'user', 'a' => 'profile']
-					);
-					return;
-				}
-
-				try {
-					Minz_Session::regenerateID('FreshRSS');
-				} catch (RuntimeException $e) {
-					Minz_Log::error('Session could not be regenerated during password change! ' . $e->getMessage());
-					Minz_Request::bad(_t('install.session.nok'), ['c' => 'user', 'a' => 'profile']);
-					return;
-				}
-			}
 
 			if (FreshRSS_Context::systemConf()->force_email_validation && empty($email)) {
 				Minz_Request::bad(
@@ -235,22 +194,17 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				);
 			}
 
-			$token = Minz_Request::paramString('token');
-			if ($token !== FreshRSS_Context::userConf()->token && $newPasswordPlain === '' &&
-				FreshRSS_Auth::requestReauth(['c' => 'user', 'a' => 'profile'])) {
-				return;
-			}
-
 			$ok = self::updateUser(
 				Minz_User::name(),
 				$email,
-				$newPasswordPlain,	// Empty if passwordPlain didn’t match against the current password.
+				'',	// The password is changed by `changePasswordAction()`
 				[
-					'token' => $token,
+					'token' => self::tokenFromForm(
+						Minz_Request::paramString('token'),
+						Minz_Request::paramBoolean('token_remove')
+					),
 				]
 			);
-
-			Minz_Session::_param('passwordHash', FreshRSS_Context::userConf()->passwordHash);
 
 			if ($ok) {
 				if (FreshRSS_Context::systemConf()->force_email_validation && $email !== $old_email) {
@@ -270,6 +224,68 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				Minz_Request::bad(_t('feedback.profile.error'), ['c' => 'user', 'a' => 'profile']);
 			}
 		}
+	}
+
+	/**
+	 * Changes the password of the current user.
+	 * The current password is checked instead of a reauthentication, so that it is not asked twice.
+	 */
+	public function changePasswordAction(): void {
+		$username = Minz_User::name();
+		if (!FreshRSS_Auth::hasAccess() || !Minz_Request::isPost() || $username === null) {
+			Minz_Error::error(403);
+			return;
+		}
+
+		$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
+		$newPasswordPlain = Minz_Request::paramString('newPasswordPlain', plaintext: true, trim: false);
+		$confirmPasswordPlain = Minz_Request::paramString('confirmPasswordPlain', plaintext: true, trim: false);
+
+		// Currently the only requirement is checking whether the password length is within the range of 7-72 bytes.
+		// This limit is enforced in the form using a custom JS validator as well, so no custom error message is needed so far
+		// on the server side.
+		if (!FreshRSS_FormAuth::passwordRequirementsMet($newPasswordPlain, ['enforceMinLength' => true]) ||
+			!FreshRSS_FormAuth::checkCredentials($username, FreshRSS_Context::userConf()->passwordHash, $passwordPlain)) {
+			Minz_Request::bad(_t('feedback.auth.login.invalid'), ['c' => 'user', 'a' => 'profile']);
+			return;
+		}
+
+		if ($confirmPasswordPlain !== $newPasswordPlain) {
+			Minz_Request::bad(_t('feedback.profile.passwords_dont_match'), ['c' => 'user', 'a' => 'profile']);
+			return;
+		}
+
+		try {
+			Minz_Session::regenerateID('FreshRSS');
+		} catch (RuntimeException $e) {
+			Minz_Log::error('Session could not be regenerated during password change! ' . $e->getMessage());
+			Minz_Request::bad(_t('install.session.nok'), ['c' => 'user', 'a' => 'profile']);
+			return;
+		}
+
+		$ok = self::updateUser($username, null, $newPasswordPlain);
+		Minz_Session::_param('passwordHash', FreshRSS_Context::userConf()->passwordHash);
+
+		if ($ok) {
+			Minz_Request::good(
+				_t('feedback.profile.updated'),
+				['c' => 'user', 'a' => 'profile'],
+				showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
+			);
+		} else {
+			Minz_Request::bad(_t('feedback.profile.error'), ['c' => 'user', 'a' => 'profile']);
+		}
+	}
+
+	/**
+	 * A blank field keeps the current token.
+	 * @return string|null `''` to remove the token, `null` to keep it
+	 */
+	public static function tokenFromForm(#[\SensitiveParameter] string $token, bool $remove): ?string {
+		if ($remove) {
+			return '';
+		}
+		return $token === '' ? null : $token;
 	}
 
 	public static function reauthRedirect(): bool {

@@ -53,7 +53,7 @@ input:focus, select:focus, textarea:focus {
 	border-color: #2980b9;
 }
 
-input:user-invalid, select:user-invalid {
+input:user-invalid:not([data-autofill-undone]), select:user-invalid {
 	color: #f00;
 	border-color: #f00;
 	box-shadow: none;
@@ -626,13 +626,10 @@ th {
 }
 
 .prompt .form-group.form-group-actions {
-	display: flex;
 	margin-top: 2rem;
-	align-items: center;
-	justify-content: space-between;
 }
 
-.prompt .btn.btn-important {
+.prompt .form-group-actions .btn {
 	padding-right: 1.5rem;
 	padding-left: 1.5rem;
 	font-size: 1.1rem;

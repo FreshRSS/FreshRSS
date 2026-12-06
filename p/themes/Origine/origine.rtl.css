@@ -140,7 +140,7 @@ input:focus, select:focus, textarea:focus, input[type="password"]:focus + .toggl
 	outline: none;
 }
 
-input:user-invalid, select:user-invalid {
+input:user-invalid:not([data-autofill-undone]), select:user-invalid {
 	border-color: var(--form-element-border-color-invalid);
 	box-shadow: 0 0 2px 2px var(--form-element-invalid-box-shadow-color-inset) inset;
 }
@@ -291,6 +291,7 @@ th {
 .btn:hover {
 	background-image: none;
 	background-color: var(--background-color-hover);
+	color: var(--font-color-grey);	/* Also for links styled as buttons, instead of `a:hover` */
 	text-decoration: none;
 }
 
@@ -792,13 +793,10 @@ button:hover .icon,
 }
 
 .prompt .form-group.form-group-actions {
-	display: flex;
 	margin-top: 2rem;
-	align-items: center;
-	justify-content: space-between;
 }
 
-.prompt .btn.btn-important {
+.prompt .form-group-actions .btn {
 	padding-right: 1.5rem;
 	padding-left: 1.5rem;
 	font-size: 1.1rem;

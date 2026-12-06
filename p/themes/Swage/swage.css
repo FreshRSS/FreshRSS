@@ -169,7 +169,7 @@ label {
 		outline: none;
 	}
 
-	&:user-invalid {
+	&:user-invalid:not([data-autofill-undone]) {
 		padding-left: 5px;
 		color: var(--color-text-bad);
 		border-left-color: var(--color-border-bad);

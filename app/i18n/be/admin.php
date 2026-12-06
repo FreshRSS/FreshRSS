@@ -21,6 +21,9 @@ return array(
 		'title' => 'Аўтэнтыфікацыя',
 		'token' => 'Галоўны токен аўтэнтыфікацыі',
 		'token_help' => 'Дазваляе доступ да ўсіх RSS-вывадаў карыстальніка, а таксама абнаўленне стужак без аўтэнтыфікацыі:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Спосаб аўтэнтыфікацыі',
 	),
 	'extensions' => array(

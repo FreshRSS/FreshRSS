@@ -21,6 +21,9 @@ return array(
 		'title' => 'Autentifikācija',
 		'token' => 'Galvenā autentifikācijas žetons',
 		'token_help' => 'Ļauj piekļūt visām lietotāja RSS izvadēm, kā arī atsvaidzināt barotnes bez autentifikācijas:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Autentifikācijas metode',
 	),
 	'extensions' => array(
