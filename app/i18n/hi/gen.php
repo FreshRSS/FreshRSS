@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'मेन्यू खोलें',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'अगला लेख',
 			'prev' => 'पिछला लेख',
@@ -50,6 +51,7 @@ return array(
 		'see_website' => 'वेबसाइट देखें',
 		'submit' => 'सबमिट करें',
 		'truncate' => 'सभी लेख हटाएं',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => 'अपडेट करें',
 	),
 	'auth' => array(
