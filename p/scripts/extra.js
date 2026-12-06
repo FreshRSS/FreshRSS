@@ -331,6 +331,10 @@ function init_slider(slider) {
 	if (slider.children.length > 0) {
 		const slider_scrollTop = sessionStorage.getItem('FreshRSS_slider_scrollTop');
 		if (slider_scrollTop) {
+			// After submitting a form of the slider, back to it also when the form action has no `#slider` (e.g. the settings of an extension)
+			if (location.hash === '' && slider.classList.contains('active')) {
+				location.replace('#slider');
+			}
 			slider.scrollTop = +slider_scrollTop;
 			sessionStorage.removeItem('FreshRSS_slider_scrollTop');
 		}
