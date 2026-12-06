@@ -59,13 +59,7 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			SELECT * FROM `_entry` LIMIT 1
 			SQL;
 		$stm = $this->pdo->query($sql);
-		if ($stm !== false) {
-			$res = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
-			if ($res !== false) {
-				return true;
-			}
-		}
-		return false;
+		return $stm !== false;
 	}
 
 	public function tablesAreCorrect(): bool {
