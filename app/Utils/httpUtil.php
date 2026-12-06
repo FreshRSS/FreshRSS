@@ -199,6 +199,28 @@ final class FreshRSS_http_Util {
 		return $curl_options;
 	}
 
+	/**
+	 * Whether the cURL TLS backend understands the `@SECLEVEL` suffix.
+	 *
+	 * The suffix is only used to accept weak certificates on a feed whose SSL
+	 * verification is disabled. LibreSSL and OpenSSL older than 1.1.0 reject
+	 * it, and cURL then fails the whole request with "failed setting cipher
+	 * list" instead of ignoring the option, so it must not be set there.
+	 *
+	 * @param string|null $sslVersion The cURL TLS backend name and version, as
+	 *   reported by `curl_version()['ssl_version']`, or null to read it now.
+	 */
+	public static function supportsSslSecurityLevel(?string $sslVersion = null): bool {
+		if ($sslVersion === null) {
+			$curlVersion = curl_version();
+			$sslVersion = is_array($curlVersion) ? ($curlVersion['ssl_version'] ?? '') : '';
+		}
+		if (!is_string($sslVersion) || preg_match('/^OpenSSL\/(\d+(?:\.\d+)*)/', $sslVersion, $matches) !== 1) {
+			return false;
+		}
+		return version_compare($matches[1], '1.1.0', '>=');
+	}
+
 	private static function idn_to_puny(string $url): string {
 		if (function_exists('idn_to_ascii')) {
 			$idn = parse_url($url, PHP_URL_HOST);
@@ -688,7 +710,7 @@ final class FreshRSS_http_Util {
 			if (isset($attributes['ssl_verify'])) {
 				curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, empty($attributes['ssl_verify']) ? 0 : 2);
 				curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, (bool)$attributes['ssl_verify']);
-				if (empty($attributes['ssl_verify'])) {
+				if (empty($attributes['ssl_verify']) && self::supportsSslSecurityLevel()) {
 					curl_setopt($ch, CURLOPT_SSL_CIPHER_LIST, 'DEFAULT@SECLEVEL=1');
 				}
 			}
