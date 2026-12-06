@@ -211,6 +211,7 @@ People are sorted by name so please keep this order.
 * [Kristian Salonen](https://github.com/krisu5): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:krisu5)
 * [Lars Kellogg-Stedman](https://github.com/larsks): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:larsks), [Web](https://oddbit.com/)
 * [Leepic](https://github.com/Leepic): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Leepic)
+* [Liviu Roman](https://github.com/liviuroman): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:liviuroman)
 * [LLeana](https://github.com/LleanaRuv): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:LleanaRuv)
 * [loft17](https://github.com/loft17): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:loft17)
 * [Luc Didry](https://github.com/ldidry): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ldidry), [Web](https://fiat-tux.fr/)
