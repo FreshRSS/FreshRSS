@@ -334,6 +334,10 @@ function init_slider(slider) {
 			slider.scrollTop = +slider_scrollTop;
 			sessionStorage.removeItem('FreshRSS_slider_scrollTop');
 		}
+		// Also for forms rendered with the page (e.g. after saving the settings of an extension in the slider)
+		slider.querySelectorAll('#slider-content form').forEach(f => {
+			f.insertAdjacentHTML('afterbegin', '<input type="hidden" name="slider" value="1" />');
+		});
 		slider.submitListener = () => sessionStorage.setItem('FreshRSS_slider_scrollTop', slider.scrollTop);
 		slider.addEventListener('submit', slider.submitListener);
 		slider.dispatchEvent(freshrssSliderLoadEvent);
