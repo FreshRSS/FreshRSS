@@ -7,7 +7,7 @@
 	"repositories": [
 		{
 			"type": "git",
-			"url": "https://github.com/Alkarex/simplepie.git"
+			"url": "https://github.com/FreshRSS/simplepie.git"
 		},
 		{
 			"type": "git",
@@ -22,7 +22,7 @@
 		"marienfressinaud/lib_opml": "dev-main#f0e850b6394af90b898daf0e65fcc7363457b844",
 		"phpgt/cssxpath": "dev-master#9d416ccddb048aebd92724c4f8e92f88e3bfc412",
 		"phpmailer/phpmailer": "7.4.1",
-		"simplepie/simplepie": "dev-Polyfill-DocumentCharset#933e673216ce674f1b0a263ce05a2e265462580f"
+		"simplepie/simplepie": "dev-freshrss#89f5dcabe53c3736290ca79705aca029f6700a7d"
 	},
 	"config": {
 		"sort-packages": true,
