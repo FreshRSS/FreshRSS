@@ -121,9 +121,6 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 
 	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
 	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
-		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
-			self::markTestSkipped('Requires a native `Dom\HTMLDocument` (PHP 8.4+) to extract the content of an item');
-		}
 		Minz_Translate::init('en');
 		$feed = new FreshRSS_Feed('https://example.net/news.html', validate: false);
 		$feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH);
@@ -146,21 +143,21 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('<p>日本語</p>', $item->get_content() ?? '');
 	}
 
-	/** The page declares a charset in its HTML that is not converted to UTF-8 before parsing */
+	/**
+	 * The page declares a charset in its HTML that is not converted to UTF-8 before parsing.
+	 * The native parser (PHP 8.4+) decodes `windows-1251`; the polyfill path pre-converts via `mbstring`/`iconv`
+	 */
 	public function test_loadHtmlXpath_returnsUtf8ForUnconvertedCharsetDeclaredInHtml(): void {
-		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
-			self::markTestSkipped('Requires a native `Dom\HTMLDocument` (PHP 8.4+) to extract the content of an item');
-		}
 		Minz_Translate::init('en');
 		$feed = new FreshRSS_Feed('https://example.net/news.html', validate: false);
 		$feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH);
 		$feed->_attribute('xpath', ['item' => '//article', 'itemTitle' => './h2', 'itemContent' => './p']);
 
-		// Page as cached after download, with “Привет” in x-mac-cyrillic
+		// Page as cached after download, with “Привет” in windows-1251
 		$cacheFile = $feed->cacheFilename();
 		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
-			'<meta http-equiv="Content-Type" content="text/html; charset=x-mac-cyrillic"><title>T</title></head>' .
-			'<body><article><h2>' . "\x8C\xE8\xF0" . '</h2><p>' . "\x8F\xF0\xE8\xE2\xE5\xF2" . '</p></article></body></html>'));
+			'<meta http-equiv="Content-Type" content="text/html; charset=windows-1251"><title>T</title></head>' .
+			'<body><article><h2>' . "\xCC\xE8\xF0" . '</h2><p>' . "\xCF\xF0\xE8\xE2\xE5\xF2" . '</p></article></body></html>'));
 		try {
 			$simplePie = $feed->loadHtmlXpath();
 		} finally {
