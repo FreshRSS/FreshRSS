@@ -549,7 +549,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			}
 
 			if (!$feed->lock()) {
-				Minz_Log::notice('Feed already being actualized: ' . $feed->url(false));
+				Minz_Log::warning('Feed skipped because it is already being actualized: ' . $feed->url(false));
 				continue;
 			}
 
