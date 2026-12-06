@@ -200,7 +200,7 @@ function findUsedTranslations(string $path): array {
 		if ($fileContent === false) {
 			continue;
 		}
-		preg_match_all('/_t\([\'"](?P<strings>[^\'"]+)[\'"]/', $fileContent, $matches);
+		preg_match_all('/_t\(\s*[\'"](?P<strings>[^\'"]+)[\'"]/', $fileContent, $matches);
 		$usedI18n = array_merge($usedI18n, $matches['strings']);
 		preg_match_all('/Minz_Translate::plural\(\s*[\'"](?P<string>[^\'"]+)[\'"](?P<dynamic>\s*\.)?/', $fileContent, $pluralMatches, PREG_SET_ORDER);
 		foreach ($pluralMatches as $match) {
