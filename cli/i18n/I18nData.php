@@ -286,6 +286,22 @@ class I18nData {
 	}
 
 	/**
+	 * Verify that each language directory of an extension is a language of FreshRSS, case-sensitively,
+	 * since the translations of an extension are only loaded for the language that FreshRSS uses.
+	 *
+	 * @param list<string> $freshRSSLanguages The language directories of `app/i18n`
+	 * @return list<string> Human-readable mismatches; empty when consistent.
+	 */
+	public function validateExtensionLanguages(array $freshRSSLanguages): array {
+		$issues = [];
+		foreach (array_diff($this->getAvailableLanguages(), $freshRSSLanguages) as $unknownDir) {
+			$issues[] = "Language directory `{$unknownDir}/` is not a language of FreshRSS (`app/i18n/`), "
+				. 'so it is never used. Possible causes: case mismatch (e.g. `pt-br` instead of `pt-BR`) or typo.';
+		}
+		return $issues;
+	}
+
+	/**
 	 * Return all available languages without the reference language
 	 * @return list<string>
 	 */
@@ -531,9 +547,16 @@ class I18nData {
 
 	/**
 	 * Ignore a key from a language, or revert an existing ignore on a key.
+	 * @throws Exception
 	 */
 	public function ignore(string $key, string $language, bool $revert = false): void {
-		$value = $this->data[$language][$this->getFilenamePrefix($key)][$key];
+		if (!in_array($language, $this->getAvailableLanguages(), true)) {
+			throw new Exception('The selected language does not exist.');
+		}
+		$value = $this->data[$language][$this->getFilenamePrefix($key)][$key] ?? null;
+		if ($value === null) {
+			throw new Exception('The selected key does not exist for the selected language.');
+		}
 		if ($revert) {
 			$value->unmarkAsIgnore();
 		} else {
@@ -543,8 +566,12 @@ class I18nData {
 
 	/**
 	 * Ignore all unmodified keys from a language, or revert all existing ignores on unmodified keys.
+	 * @throws Exception
 	 */
 	public function ignore_unmodified(string $language, bool $revert = false): void {
+		if (!in_array($language, $this->getAvailableLanguages(), true)) {
+			throw new Exception('The selected language does not exist.');
+		}
 		$my_language = $this->getLanguage($language);
 		foreach ($this->getReferenceLanguage() as $file => $ref_language) {
 			foreach ($ref_language as $key => $ref_value) {

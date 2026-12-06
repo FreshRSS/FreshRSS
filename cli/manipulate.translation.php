@@ -13,6 +13,7 @@ $cliOptions = new class extends CliOptionsParser {
 	public string $value;
 	public string $language;
 	public string $originLanguage;
+	public string $i18nPath;
 	public bool $revert;
 	public bool $help;
 
@@ -23,6 +24,7 @@ $cliOptions = new class extends CliOptionsParser {
 		$this->addOption('value', (new CliOption('value', 'v')));
 		$this->addOption('language', (new CliOption('language', 'l')));
 		$this->addOption('originLanguage', (new CliOption('origin-language', 'o')));
+		$this->addOption('i18nPath', (new CliOption('i18n-path', 'p')), I18N_PATH);
 		$this->addOption('revert', (new CliOption('revert', 'r'))->withValueNone());
 		$this->addOption('help', (new CliOption('help', 'h'))->withValueNone());
 		parent::__construct();
@@ -36,7 +38,10 @@ if ($cliOptions->help) {
 	manipulateHelp();
 }
 
-$data = new I18nFile();
+if (!is_dir($cliOptions->i18nPath . '/' . I18nData::REFERENCE_LANGUAGE)) {
+	fail('FreshRSS error: ' . $cliOptions->i18nPath . ' does not contain the reference language directory `' . I18nData::REFERENCE_LANGUAGE . '/`.');
+}
+$data = new I18nFile($cliOptions->i18nPath);
 $i18nData = new I18nData($data->load());
 
 switch ($cliOptions->action) {
@@ -48,6 +53,9 @@ switch ($cliOptions->action) {
 		} elseif (($cliOptions->key ?? '') !== '') {
 			$i18nData->addFile($cliOptions->key);
 		} elseif (($cliOptions->language ?? '') !== '') {
+			if ($data->isExtension() && !in_array($cliOptions->language, (new I18nFile())->getLanguages(), true)) {
+				fail('FreshRSS error: ' . $cliOptions->language . ' is not a language of FreshRSS (see ' . I18N_PATH . ').');
+			}
 			$reference = ($cliOptions->originLanguage ?? '') === '' ? null : $cliOptions->originLanguage;
 			$i18nData->addLanguage($cliOptions->language, $reference);
 		} else {
@@ -147,6 +155,9 @@ DESCRIPTION
 	-r, --revert		revert the action (only for ignore action)
 	-o, origin-language=LANG
 				select the origin language (only for add language action)
+	-p, --i18n-path=DIR	select the directory of the translations to work on,
+				e.g. the i18n directory of an extension (default: app/i18n).
+				Only the languages that exist in DIR are changed.
 
 EXAMPLES
 Example 1:	add a language. Adds a new language by duplicating the reference language.
@@ -186,6 +197,9 @@ Example 11:	add a new file to all languages
 
 Example 12:\tmove an existing key into a new location
 	php $file -a move -k my_key -n new_location
+
+Example 13:\tadd a new key to all the languages of an extension
+	php $file -a add -k ext.my_extension.my_key -v my_value -p extensions/xExtension-MyExtension/i18n
 HELP, PHP_EOL;
 	exit();
 }

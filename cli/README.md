@@ -170,7 +170,7 @@ cd /usr/share/FreshRSS
 ```sh
 cd /usr/share/FreshRSS
 
-./cli/manipulate.translation.php  --action [ --help --key --value --language --revert --origin-language ]
+./cli/manipulate.translation.php  --action [ --help --key --value --language --revert --origin-language --i18n-path ]
 # manipulate translation files.
 # -a, --action  selects the action to perform. (can be either: add, delete, exist, format, or ignore)
 # -h, --help displays the commands help file.
@@ -179,6 +179,7 @@ cd /usr/share/FreshRSS
 # -l, --language selects the language to work on.
 # -r, --revert revert the action (only used with ignore action).
 # -o, --origin-language selects the origin language (only used with add language action).
+# -p, --i18n-path selects the directory of the translations, e.g. the i18n directory of an extension (default: app/i18n).
 
 ./cli/compile.plurals.php [ --all --file app/i18n/en/plurals.php --formula 'nplurals=2; plural=(n != 1);' ]
 # Compile gettext plural formulas into PHP callables for runtime use.
@@ -187,13 +188,14 @@ cd /usr/share/FreshRSS
 # Run this command, or `make fix-all`, after editing those comments.
 # See examples: https://docs.translatehouse.org/projects/localization-guide/en/latest/l10n/pluralforms.html
 
-./cli/check.translation.php [ ---display-result --help --language fr --display-report --generate-readme ]
+./cli/check.translation.php [ ---display-result --help --language fr --display-report --generate-readme --i18n-path ./extensions/xExtension-Example/i18n ]
 # Check if translation files have missing keys or missing translations.
 # -d, --display-result display results of check.
 # -h, --help display help text and exit.
 # -l, --language set the language check.
 # -r, --display-report display completion report.
 # -g, --generate-readme generate translation progress section in readme.
+# -p, --i18n-path check the translations of that directory, e.g. the i18n directory of an extension (default: app/i18n).
 ```
 
 ## Note about cron
