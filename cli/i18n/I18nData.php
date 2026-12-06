@@ -352,7 +352,7 @@ class I18nData {
 
 	/**
 	 * Return the siblings for a specified key.
-	 * To get the siblings, we need to find all matches with the parent.
+	 * To get the siblings, we need to find all keys under the parent (starting with the parent and a dot).
 	 *
 	 * @return list<string>
 	 */
@@ -364,7 +364,7 @@ class I18nData {
 		$keys = array_keys($this->data[static::REFERENCE_LANGUAGE][$this->getFilenamePrefix($key)]);
 		$parent = $this->getParentKey($key);
 
-		return array_values(array_filter($keys, static fn(string $element) => str_contains($element, $parent)));
+		return array_values(array_filter($keys, static fn(string $element) => str_starts_with($element, $parent . '.')));
 	}
 
 	/**
@@ -393,7 +393,7 @@ class I18nData {
 	/**
 	 * Check if a key is a parent key.
 	 * To be a parent key, there must be at least one key starting with the key
-	 * under test. Of course, it cannot be itself.
+	 * under test followed by a dot (e.g. `a.b.c` is a child of `a.b`, but `a.bc` is not).
 	 */
 	private function isParent(string $key): bool {
 		if (!array_key_exists($this->getFilenamePrefix($key), $this->data[static::REFERENCE_LANGUAGE])) {
@@ -401,12 +401,7 @@ class I18nData {
 		}
 
 		$keys = array_keys($this->data[static::REFERENCE_LANGUAGE][$this->getFilenamePrefix($key)]);
-		$children = array_values(array_filter($keys, static function (string $element) use ($key) {
-			if ($element === $key) {
-				return false;
-			}
-			return str_contains($element, $key);
-		}));
+		$children = array_values(array_filter($keys, static fn(string $element) => str_starts_with($element, $key . '.')));
 
 		return count($children) !== 0;
 	}
@@ -478,11 +473,11 @@ class I18nData {
 			throw new Exception('Cannot move key to a location that already exists.');
 		}
 
-		$keyPrefix = $this->isParent($key) ? $key . '.' : $key;
+		$isParent = $this->isParent($key);
 		foreach ($this->getAvailableLanguages() as $language) {
 			foreach ($this->data[$language][$this->getFilenamePrefix($key)] as $k => $v) {
-				if (str_starts_with($k, $keyPrefix)) {
-					$this->data[$language][$this->getFilenamePrefix($newKey)][str_replace($key, $newKey, $k)] = $v;
+				if ($isParent ? str_starts_with($k, $key . '.') : $k === $key) {
+					$this->data[$language][$this->getFilenamePrefix($newKey)][$newKey . substr($k, strlen($key))] = $v;
 					unset($this->data[$language][$this->getFilenamePrefix($key)][$k]);
 				}
 			}

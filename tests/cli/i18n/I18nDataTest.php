@@ -955,4 +955,36 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('`pt-br/`', $issues[0]);
 		self::assertStringContainsString('`xx/`', $issues[1]);
 	}
+
+	/** A key that is only a prefix of another key (`k1` and `k1_more`) is not its parent */
+	public function testAddKeyWhenAnotherKeyStartsWithIt(): void {
+		$data = new I18nData([
+			'en' => ['file1.php' => ['file1.l1.k1_more' => $this->value]],
+			'fr' => ['file1.php' => ['file1.l1.k1_more' => $this->value]],
+		]);
+		$data->addKey('file1.l1.k1', 'value');
+		self::assertTrue($data->isKnown('file1.l1.k1'));
+		self::assertFalse($data->isKnown('file1.l1.k1._'));
+		self::assertTrue($data->isKnown('file1.l1.k1_more'));
+	}
+
+	public function testMoveKeyWhenAnotherKeyStartsWithIt(): void {
+		$data = new I18nData([
+			'en' => ['file1.php' => ['file1.l1.k1' => $this->value, 'file1.l1.k1_more' => $this->value]],
+		]);
+		$data->moveKey('file1.l1.k1', 'file1.l1.k2');
+		self::assertSame(['file1.l1.k1_more', 'file1.l1.k2'], array_keys($data->getData()['en']['file1.php']));
+	}
+
+	public function testRemoveKeyWhenKeyIsTheOnlyChildAndAnotherKeyStartsWithItsParent(): void {
+		$data = new I18nData([
+			'en' => ['file1.php' => [
+				'file1.l1.k1._' => $this->value,
+				'file1.l1.k1.sk1' => $this->value,
+				'file1.l1.k1_more' => $this->value,
+			]],
+		]);
+		$data->removeKey('file1.l1.k1.sk1');
+		self::assertSame(['file1.l1.k1_more', 'file1.l1.k1'], array_keys($data->getData()['en']['file1.php']));
+	}
 }
