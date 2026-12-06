@@ -53,8 +53,10 @@ switch ($cliOptions->action) {
 		} elseif (($cliOptions->key ?? '') !== '') {
 			$i18nData->addFile($cliOptions->key);
 		} elseif (($cliOptions->language ?? '') !== '') {
-			if ($data->isExtension() && !in_array($cliOptions->language, (new I18nFile())->getLanguages(), true)) {
-				fail('FreshRSS error: ' . $cliOptions->language . ' is not a language of FreshRSS (see ' . I18N_PATH . ').');
+			$issues = $data->isExtension() ?
+				$i18nData->validateExtensionLanguages((new I18nFile())->getLanguages(), [$cliOptions->language]) : [];
+			if ($issues !== []) {
+				fail('FreshRSS error: ' . implode("\n", $issues));
 			}
 			$reference = ($cliOptions->originLanguage ?? '') === '' ? null : $cliOptions->originLanguage;
 			$i18nData->addLanguage($cliOptions->language, $reference);

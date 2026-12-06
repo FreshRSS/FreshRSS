@@ -149,9 +149,7 @@ final class I18nFileTest extends \PHPUnit\Framework\TestCase {
 			$file->dump((new I18nData($file->load()))->getData());
 			self::assertSame($before, file_get_contents($path . '/pl/ext.php'));
 		} finally {
-			array_map('unlink', glob($path . '/*/*.php') ?: []);
-			array_map('rmdir', glob($path . '/*', GLOB_ONLYDIR) ?: []);
-			rmdir($path);
+			recursive_unlink($path);
 		}
 	}
 

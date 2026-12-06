@@ -47,8 +47,9 @@ $i18nData = new I18nData($i18nFile->load());
 
 if (!empty($cliOptions->language)) {
 	$languages = $cliOptions->language;
-	foreach (array_diff($languages, $i18nData->getAvailableLanguages()) as $language) {
-		fail('FreshRSS error: the language ' . $language . ' does not exist in ' . $cliOptions->i18nPath . '.');
+	$unknownLanguages = array_diff($languages, $i18nData->getAvailableLanguages());
+	if ($unknownLanguages !== []) {
+		fail('FreshRSS error: unknown language(s) in ' . $cliOptions->i18nPath . ': ' . implode(', ', $unknownLanguages) . '.');
 	}
 } else {
 	$languages = $i18nData->getAvailableLanguages();
@@ -70,7 +71,7 @@ $percentage = [];
 foreach ($languages as $language) {
 	if ($language === $i18nData::REFERENCE_LANGUAGE) {
 		// The keys of an extension are used in the code of the extension, i.e. the parent directory of its `i18n` directory
-		$usedTranslations = findUsedTranslations($isExtension ? dirname($cliOptions->i18nPath) : dirname(__DIR__));
+		$usedTranslations = findUsedTranslations($isExtension ? dirname($cliOptions->i18nPath) : FRESHRSS_PATH);
 		$referenceLanguage = $i18nData->getReferenceLanguage();
 		$pluralFamilies = loadPluralReferenceFamilies($referenceLanguage);
 		if ($pluralFamilies !== []) {

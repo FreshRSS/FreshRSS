@@ -284,7 +284,11 @@ return [
 
 `_t('ext.hello_world.greeting')` then returns the text in the language of the user, and `_t('ext.hello_world.saved', $username)` replaces `%s` (like `sprintf()`).
 
-A key must be in **every** language directory of your extension.
+A key must be in **every** language directory of your extension:
+
+* A key missing in the language of the user is shown as the key itself (e.g. `ext.hello_world.greeting_empty`): there is no fallback to English for a single key.
+* English is only used when your extension has no directory for the language of the user, so always provide `en`.
+
 The `make i18n-*` commands of FreshRSS do that with the `i18n-path` variable, e.g. to add a key (with the English text in every language, marked with `// TODO`):
 
 ```sh
@@ -293,11 +297,9 @@ make i18n-add-key key=ext.hello_world.greeting value='Greeting' i18n-path=extens
 
 See [Translations of an extension](../../internationalization.md#translations-of-an-extension) for the other commands (adding a language, checking the translations, …).
 
-
-* A key missing in the language of the user is shown as the key itself (e.g. `ext.hello_world.greeting_empty`): there is no fallback to English for a single key.
-* English is only used when your extension has no directory for the language of the user, so always provide `en`.
-* A file named like one of FreshRSS (e.g. `gen.php`) is merged with it, so an extension could also add keys there or change the texts of FreshRSS.
-	Avoid it: a changed text applies to all of FreshRSS, and the English one also replaces the translation of FreshRSS in the languages that your extension does not provide.
+Keep the keys of your extension in its own files.
+A file named like one of FreshRSS (e.g. `gen.php`) is merged with it, so an extension could also add keys there or change the texts of FreshRSS.
+Avoid it: a changed text applies to all of FreshRSS, and the English one also replaces the translation of FreshRSS in the languages that your extension does not provide.
 
 ### Writing your own configure.phtml
 

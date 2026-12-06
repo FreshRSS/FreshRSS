@@ -52,12 +52,8 @@ class I18nFile {
 	 */
 	public function load(): array {
 		$i18n = [];
-		$dirs = new DirectoryIterator($this->i18nPath);
-		foreach ($dirs as $dir) {
-			if ($dir->isDot()) {
-				continue;
-			}
-			$files = new DirectoryIterator($dir->getPathname());
+		foreach ($this->getLanguages() as $language) {
+			$files = new DirectoryIterator($this->i18nPath . DIRECTORY_SEPARATOR . $language);
 			foreach ($files as $file) {
 				if (!$file->isFile()) {
 					continue;
@@ -66,7 +62,7 @@ class I18nFile {
 					continue;
 				}
 
-				$i18n[$dir->getFilename()][$file->getFilename()] = $this->flatten($this->process($file->getPathname()), $file->getBasename('.php'));
+				$i18n[$language][$file->getFilename()] = $this->flatten($this->process($file->getPathname()), $file->getBasename('.php'));
 			}
 		}
 
