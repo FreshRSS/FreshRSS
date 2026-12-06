@@ -107,6 +107,13 @@ input[type="radio"]:hover {
 	accent-color: var(--contrast-background-color-hover);
 }
 
+/* A password field and its show/hide button share the focus border */
+.stick > input:focus:has(+ .toggle-password),
+.stick > input:focus + .toggle-password {
+	border-color: var(--contrast-border-color-hover);
+	outline: none;
+}
+
 input:disabled, select:disabled, textarea:disabled {
 	color: var(--font-color-dark);
 	border-color: var(--border-color-dark);

@@ -1168,9 +1168,18 @@ optgroup::before {
 }
 
 /*=== Prompt (centered) */
-.prompt input {
+.prompt input,
+.prompt .stick {
 	margin: 5px auto;
 	width: 100%;
+}
+
+.prompt .stick > input {
+	margin: 0;
+}
+
+.prompt .form-group-actions .btn {
+	margin-left: 0;	/* Aligned with the right side of the fields */
 }
 
 /*=== Navigation menu (for articles) */

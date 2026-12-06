@@ -182,6 +182,18 @@ label {
 	}
 }
 
+/* A show/hide password button shares the focus border of its field.
+Same border width when not focused, so that its size does not change; its field draws the border between them. */
+
+.stick > input + .toggle-password {
+	border: 2px solid transparent;
+	border-left: 0;
+}
+
+.stick > input:focus + .toggle-password {
+	border-color: var(--color-background-dark);
+}
+
 option {
 	padding: 0 .5em;
 }

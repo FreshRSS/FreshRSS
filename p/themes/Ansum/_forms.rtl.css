@@ -94,6 +94,20 @@ input:focus, select:focus, textarea:focus {
 	border-color: var(--main-first);
 }
 
+/* A field and its show/hide password button are highlighted together, like the search field of the header */
+.stick > input:focus:has(+ .toggle-password) {
+	outline: none;
+}
+
+.stick > input:focus + .toggle-password {
+	background-color: var(--main-first);
+	border-right-color: var(--main-first);
+
+	.icon {
+		filter: brightness(3);
+	}
+}
+
 input:user-invalid:not([data-autofill-undone]), select:user-invalid {
 	color: var(--alert-bg);
 	border-color: var(--alert-bg);

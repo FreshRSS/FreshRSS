@@ -53,6 +53,11 @@ input:focus, select:focus, textarea:focus {
 	border-color: #2980b9;
 }
 
+/* A password field and its show/hide button share the focus border */
+.stick > input:focus:has(+ .toggle-password) {
+	outline: none;
+}
+
 input:user-invalid:not([data-autofill-undone]), select:user-invalid {
 	color: #f00;
 	border-color: #f00;
