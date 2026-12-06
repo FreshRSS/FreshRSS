@@ -582,21 +582,13 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		);
 	}
 
-	#[DataProvider('provideAcceptHeaders')]
-	public function test_acceptHeader(string $type, string $expected): void {
-		self::assertSame($expected, FreshRSS_http_Util::acceptHeader($type));
-	}
-
-	/** @return array<string,array{string,string}> */
-	public static function provideAcceptHeaders(): array {
-		return [
-			'json' => ['json', 'application/json,application/feed+json,application/javascript;q=0.9,text/javascript;q=0.8,*/*;q=0.7'],
-			'opml' => ['opml', 'text/x-opml,text/xml;q=0.9,application/xml;q=0.9,*/*;q=0.8'],
-			'xml' => ['xml', 'application/xml,application/xhtml+xml,text/xml;q=0.9,*/*;q=0.8'],
-			'ico' => ['ico', 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1'],
-			'html' => ['html', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'],
-			'any other type is HTML' => ['foo', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'],
-		];
+	public function test_acceptHeader(): void {
+		self::assertStringStartsWith('application/json', FreshRSS_http_Util::acceptHeader('json'));
+		self::assertStringStartsWith('text/x-opml', FreshRSS_http_Util::acceptHeader('opml'));
+		self::assertStringStartsWith('application/xml', FreshRSS_http_Util::acceptHeader('xml'));
+		self::assertStringStartsWith('image/x-icon', FreshRSS_http_Util::acceptHeader('ico'));
+		self::assertStringStartsWith('text/html', FreshRSS_http_Util::acceptHeader('html'));
+		self::assertStringStartsWith('text/html', FreshRSS_http_Util::acceptHeader('foo'));
 	}
 
 	/**

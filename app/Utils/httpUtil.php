@@ -510,23 +510,20 @@ final class FreshRSS_http_Util {
 	 */
 	public static function acceptHeader(string $type): string {
 		return match ($type) {
+			'html' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+			'ico' => 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1',
 			'json' => 'application/json,application/feed+json,application/javascript;q=0.9,text/javascript;q=0.8,*/*;q=0.7',
 			'opml' => 'text/x-opml,text/xml;q=0.9,application/xml;q=0.9,*/*;q=0.8',
 			'xml' => 'application/xml,application/xhtml+xml,text/xml;q=0.9,*/*;q=0.8',
-			'ico' => 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1',
 			default => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
 		};
 	}
 
 	/**
-	 * Add the `Accept` header for a fetch type to a list of custom HTTP
-	 * headers, unless the list already sets one.
-	 *
-	 * These headers are applied after FreshRSS' default `Accept`, so they
-	 * replace it. Appending here keeps the per-type value for a feed that
-	 * sets other headers, such as `Authorization`.
-	 * @param array<mixed> $headers
-	 * @return array<mixed>
+	 * Add the `Accept` header for a fetch type to a list of custom HTTP headers, unless the list already sets one.
+	 * @param array<mixed> $headers List of custom HTTP headers
+	 * @param string $type {html,ico,json,opml,xml} Fetch type for the `Accept` header
+	 * @return array<mixed> Updated list of HTTP headers with the `Accept` header added if not already present
 	 */
 	public static function headersWithAccept(array $headers, string $type): array {
 		foreach ($headers as $header) {
@@ -599,7 +596,7 @@ final class FreshRSS_http_Util {
 			syslog(LOG_INFO, 'FreshRSS ' . $c_method . ' ' . $type . ' ' . \SimplePie\Misc::url_remove_credentials($url));
 		}
 
-		if (!empty($options) && is_array($options[CURLOPT_HTTPHEADER] ?? null)) {
+		if (is_array($options[CURLOPT_HTTPHEADER] ?? null)) {
 			$options[CURLOPT_HTTPHEADER] = self::headersWithAccept($options[CURLOPT_HTTPHEADER], $type);
 		}
 
