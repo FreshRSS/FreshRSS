@@ -174,6 +174,30 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('<p>日本語</p>', $content);
 	}
 
+	/** The page declares a charset in its HTML that is not converted to UTF-8 before parsing */
+	public function test_getContentByParsing_returnsUtf8ForUnconvertedCharsetDeclaredInHtml(): void {
+		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
+			self::markTestSkipped('Requires a native `Dom\HTMLDocument` (PHP 8.4+) to read the x-mac-cyrillic charset');
+		}
+		$url = 'https://example.net/article.html';
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_pathEntries('#content');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Summary', $url);
+		$entry->_feed($feed);
+
+		// Page as cached after download, with “Привет” in x-mac-cyrillic
+		$cacheFile = $feed->cacheFilename($url . '#' . $feed->pathEntries());
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html; charset=x-mac-cyrillic"><title>T</title></head>' .
+			'<body><div id="content"><p>' . "\x8F\xF0\xE8\xE2\xE5\xF2" . '</p></div></body></html>'));
+		try {
+			$content = $entry->getContentByParsing();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertStringContainsString('<p>Привет</p>', $content);
+	}
+
 	/** @return array<string,array{string,string,string|null}> Content, expected, delimiter (null for the legacy markers) */
 	public static function provideFullContent(): array {
 		$start = '<!-- FULLCONTENT start //-->';
