@@ -151,7 +151,8 @@ class FreshRSS_Entry extends Minz_Model {
 
 		if ($this->title === '') {
 			// used while fetching the article from feed and store it in the database
-			$title = $this->guid();
+			// The GUID of entries imported by older versions might not be HTML-encoded
+			$title = htmlspecialchars($this->guid, ENT_COMPAT, 'UTF-8', double_encode: false);
 		} else {
 			// used while fetching from the database
 			if ($this->title !== $this->guid) {
@@ -161,7 +162,8 @@ class FreshRSS_Entry extends Minz_Model {
 				$title = trim(mb_substr($content, 0, MAX_CHARS_EMPTY_FEED_TITLE, 'UTF-8'));
 
 				if ($title === '') {
-					$title = $this->guid();
+					// The GUID of entries imported by older versions might not be HTML-encoded
+					$title = htmlspecialchars($this->guid, ENT_COMPAT, 'UTF-8', double_encode: false);
 				} elseif (strlen($content) > strlen($title)) {
 					$title .= '…';
 				}
@@ -446,7 +448,8 @@ class FreshRSS_Entry extends Minz_Model {
 		if ($this->link === '' && !$raw) {
 			// Use the GUID as a fallback if it looks like a URL
 			if (filter_var($this->guid, FILTER_VALIDATE_URL, FILTER_NULL_ON_FAILURE) !== null) {
-				return $this->guid;
+				// The GUID of entries imported by older versions might not be HTML-encoded
+				return htmlspecialchars($this->guid, ENT_COMPAT, 'UTF-8', double_encode: false);
 			}
 		}
 		return $this->link;
