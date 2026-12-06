@@ -85,7 +85,7 @@
 html,
 body {
 	color: var(--color-text-dark);
-	font-family: Helvetica, Arial, sans-serif;
+	font-family: Arial, sans-serif;
 }
 
 body:not(.normal):not(.reader) nav.configure a.dropdown-toggle,
