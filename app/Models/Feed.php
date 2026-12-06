@@ -298,7 +298,8 @@ class FreshRSS_Feed extends Minz_Model {
 	}
 
 	public function name(bool $raw = false): string {
-		return $raw || $this->name != '' ? $this->name : (preg_replace('%^https?://(www[.])?%i', '', $this->url) ?? '');
+		return $raw || $this->name != '' ? $this->name :
+			(preg_replace('%^https?://(www[.])?%i', '', $this->url(includeCredentials: false)) ?? '');
 	}
 
 	/**
@@ -1222,9 +1223,7 @@ class FreshRSS_Feed extends Minz_Model {
 				if ($item['title'] != '' || $item['content'] != '' || $item['link'] != '') {
 					// HTML-encoding/escaping of the relevant fields (all except 'content')
 					foreach (['author', 'guid', 'link', 'thumbnail', 'timestamp', 'title'] as $key) {
-						if (isset($item[$key])) {
-							$item[$key] = htmlspecialchars($item[$key], ENT_COMPAT, 'UTF-8');
-						}
+						$item[$key] = htmlspecialchars($item[$key], ENT_COMPAT, 'UTF-8');
 					}
 					if (isset($item['tags'])) {
 						$item['tags'] = Minz_Helper::htmlspecialchars_utf8($item['tags']);

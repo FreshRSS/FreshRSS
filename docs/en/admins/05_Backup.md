@@ -116,9 +116,12 @@ Use the [full backup](#full-installation-backup) to preserve the complete instal
 
 You can export your feed list in OPML format either from the web interface, or from the [command-line interface](https://github.com/FreshRSS/FreshRSS/blob/edge/cli/README.md).
 
-The OPML export only includes the standard OPML parameters; it omits FreshRSS-specific attributes like refresh frequency, credentials, user agent, and XPath web scraping rules.
+In addition to the standard OPML parameters, the export includes some FreshRSS-specific per-feed settings using [OPML extensions](../developers/OPML.md),
+such as an explicit refresh interval or mute state (`frss:ttl`), Web scraping rules, and (for private exports) cURL options such as the user agent.
+Feeds using the default refresh interval have no `frss:ttl` attribute, and will use the importing user’s default interval.
+Not all feed settings are included.
 
-For a full export including these, use the SQLite export described below.
+For a full export including all settings, use the SQLite export described below.
 
 ### Exporting your data
 

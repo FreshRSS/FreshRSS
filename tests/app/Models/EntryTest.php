@@ -153,7 +153,7 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		$entry->_id(1700000000000001.0);
 	}
 
-	/** The charset of the page is only declared in its HTML, not over HTTP */
+	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
 	public function test_getContentByParsing_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
 		$url = 'https://example.net/article.html';
 		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);

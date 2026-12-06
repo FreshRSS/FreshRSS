@@ -46,7 +46,8 @@ if (PHP_INT_SIZE < 8) {	//32-bit
 		if (!ctype_xdigit($hex)) {
 			return '0';
 		}
-		return '' . hexdec($hex);
+		$dec = '' . hexdec($hex);
+		return is_numeric($dec) ? $dec : '0';
 	}
 }
 

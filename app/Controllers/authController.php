@@ -241,12 +241,18 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			} else {
 				try {
 					Minz_Session::regenerateID('FreshRSS');
-					Minz_Session::_param('lastReauth', time());
+					Minz_Session::_params([
+						'lastReauth' => time(),
+						'lastReauthUser' => $username,
+					]);
 					Minz_Request::forward($redirect, redirect: true);
 					return;
 				} catch (RuntimeException $e) {
 					Minz_Log::error("Session could not be regenerated during reauthentication! {$e->getMessage()}");
-					Minz_Session::_param('lastReauth', 0);
+					Minz_Session::_params([
+						'lastReauth' => 0,
+						'lastReauthUser' => false,
+					]);
 					self::loginFailed(500, _t('install.session.nok'));
 					return;
 				}
