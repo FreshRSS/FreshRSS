@@ -417,6 +417,37 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
 
             return $document;
         }
+
+        /**
+         * Serialises using the `characterSet` encoding.
+         * @param int $options
+         * @return string|false (TODO: Update to that native type when dropping PHP 7.4)
+         */
+        #[\ReturnTypeWillChange]
+        public function saveXML(?\DOMNode $node = null, $options = 0)
+        {
+            $encoding = $this->encoding;
+            $charset = self::matchEncoding($this->characterSet) ?? '';
+            $switch = $charset !== '' && strcasecmp($charset, $encoding ?? '') !== 0;
+            if ($switch) {
+                try {
+                    $this->encoding = $charset;
+                } catch (\Throwable $e) {
+                    $switch = false;
+                }
+            }
+            try {
+                return parent::saveXML($node, $options ?? 0);
+            } finally {
+                if ($switch && $encoding !== null) {
+                    try {
+                        $this->encoding = $encoding;
+                    } catch (\Throwable $e) {
+                        // Best effort: e.g. libxml 2.11 errors when the original encoding was null.
+                    }
+                }
+            }
+        }
     }
 
     /**
