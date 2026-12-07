@@ -171,11 +171,18 @@ The following events are available:
 	By returning `true`, you allow the original action to proceed further; `false` stops further execution of the action.
 	This hook can be used for adding extra functionality to an existing action. See also: `Minz_Request::is()`, `Minz_Request::controllerName()`, `Minz_Request::actionName()`.
 * `Minz_HookType::ApiMisc` (`function(): void`): to allow extensions to have their own API endpoint
-* `Minz_HookType::AutofillField` (`function(string $field_name): string | null`): For autofilling a field in a form, to be used for example in the authentication views.
+* `Minz_HookType::AutofillField` (`function(string $field_name): string | bool | null`): For autofilling a field in a form, to be used for example in the authentication views,
+	or to keep what was entered when an extension shows a form again in the response to its POST (e.g. after a wrong captcha).
 	If it gets called with a `username` value, you may return `demo` to autofill the username field.
+	Return plain text (FreshRSS escapes it), and `null` for the fields you don't fill in:
+	the first value other than `null` is used (by order of hook priority, then of the extensions), even an empty string.
 	Currently supported fields:
 	* `username` - in `register/formLogin/reauth`
 	* `password` - in `register/formLogin/reauth`
+	* `email` - in `register`
+	* `language` - in `register`: a language code of FreshRSS, such as `en` or `pt-BR` (ignored if not available)
+	* `timezone` - in `register`: a time zone identifier, such as `Europe/Paris` (ignored if not valid), or an empty string for the default one
+	* `accept_tos` - in `register`: `true` (or any non-empty value) ticks the box accepting the terms of service, `false` leaves it unticked
 * `Minz_HookType::BeforeLoginBtn` (`function(): string`): Allows to insert HTML before the login button. Applies to the create button on the register page as well. Example use case is inserting a captcha widget.
 * `Minz_HookType::BeforeLoginFields` (`function(): string`): Allows to insert HTML inside the login form, before the username field.
 	Applies to the register page as well (after the language and time zone fields). Example use case is offering to fill in the username and password.
