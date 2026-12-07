@@ -702,7 +702,7 @@ final class GReaderAPI {
 	 * It is not there when it no longer matches the filters, e.g. it was marked as read since.
 	 * @param iterable<array<string,mixed>> $items
 	 * @param numeric-string $continuation
-	 * @return Generator<array<string,mixed>>
+	 * @return Generator<int,array<string,mixed>>
 	 */
 	private static function skipContinuationEntry(iterable $items, string $continuation, int $count): Generator {
 		$first = true;
@@ -856,8 +856,7 @@ final class GReaderAPI {
 		}
 
 		if ($continuation !== '0') {
-			//Discard the first element if it was already sent in the previous response.
-			//It is not there when it no longer matches the filters, e.g. it was marked as read since.
+			// Discard the first element if it was already sent in the previous response
 			if (($ids[0] ?? '') === $continuation) {
 				array_shift($ids);
 			}
