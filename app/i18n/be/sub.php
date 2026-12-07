@@ -225,6 +225,7 @@ return array(
 		),
 		'proxy' => 'Проксі для атрымання гэтай стужкі',
 		'proxy_help' => 'Выберыце пратакол (напрыклад: SOCKS5) і ўвядзіце адрас проксі (напрыклад: <kbd>127.0.0.1:1080</kbd> або <kbd>username:password@127.0.0.1:1080</kbd>)',
+		'proxy_http_tunnel' => 'Use HTTP proxy tunnel (CURLOPT_HTTPPROXYTUNNEL)',	// TODO
 		'reset_favicon' => 'Скінуць да прадвызначанага',
 		'selector_preview' => array(
 			'show_raw' => 'Паказаць зыходны код',

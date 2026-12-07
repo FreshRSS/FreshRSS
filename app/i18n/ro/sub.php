@@ -225,6 +225,7 @@ return array(
 		),
 		'proxy' => 'Setează un proxy pentru preluarea acestui flux',
 		'proxy_help' => 'Selectează un protocol (de ex.: SOCKS5) și introdu adresa proxy (de ex.: <kbd>127.0.0.1:1080</kbd> sau <kbd>utilizator:parola@127.0.0.1:1080</kbd>)',
+		'proxy_http_tunnel' => 'Use HTTP proxy tunnel (CURLOPT_HTTPPROXYTUNNEL)',	// TODO
 		'reset_favicon' => 'Resetează la implicit',
 		'selector_preview' => array(
 			'show_raw' => 'Afișează codul sursă',

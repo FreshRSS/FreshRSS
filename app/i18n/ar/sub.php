@@ -225,6 +225,7 @@ return array(
 		),
 		'proxy' => 'تعيين وكيل لجلب هذه الخلاصة',
 		'proxy_help' => 'اختر بروتوكولاً (مثال: SOCKS5) وأدخل عنوان الوكيل (مثال: <kbd>127.0.0.1:1080</kbd> أو <kbd>username:password@127.0.0.1:1080</kbd>)',
+		'proxy_http_tunnel' => 'Use HTTP proxy tunnel (CURLOPT_HTTPPROXYTUNNEL)',	// TODO
 		'reset_favicon' => 'إعادة التعيين إلى الافتراضي',
 		'selector_preview' => array(
 			'show_raw' => 'إظهار الشيفرة المصدرية',

@@ -225,6 +225,7 @@ return array(
 		),
 		'proxy' => 'Налаштувати проксі для завантаження стрічки',
 		'proxy_help' => 'Оберіть протокол (наприклад, SOCKS5) і введіть адресу проксі (наприклад, <kbd>127.0.0.1:1080</kbd> чи <kbd>логін:пароль@127.0.0.1:1080</kbd>)',
+		'proxy_http_tunnel' => 'Use HTTP proxy tunnel (CURLOPT_HTTPPROXYTUNNEL)',	// TODO
 		'reset_favicon' => 'Відновити типову',
 		'selector_preview' => array(
 			'show_raw' => 'Показати початковий код',

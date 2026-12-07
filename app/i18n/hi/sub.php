@@ -225,6 +225,7 @@ return array(
 		),
 		'proxy' => 'इस फ़ीड को लाने के लिए प्रॉक्सी सेट करें',
 		'proxy_help' => 'एक प्रोटोकॉल चुनें (जैसे: SOCKS5) और प्रॉक्सी का पता डालें (जैसे: <kbd>127.0.0.1:1080</kbd> या <kbd>username:password@127.0.0.1:1080</kbd>)',
+		'proxy_http_tunnel' => 'Use HTTP proxy tunnel (CURLOPT_HTTPPROXYTUNNEL)',	// TODO
 		'reset_favicon' => 'डिफ़ॉल्ट पर रीसेट करें',
 		'selector_preview' => array(
 			'show_raw' => 'सोर्स कोड दिखाएं',
