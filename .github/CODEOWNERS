@@ -1,0 +1,36 @@
+# Code owners are automatically requested for review when someone opens a pull request that modifies code that they own
+# See https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# i18n translations
+
+/app/i18n/ @Frenzie
+/app/i18n/ar/ @A-AL-ANAZI
+/app/i18n/az/ @jamalkamaladdin
+/app/i18n/be/ @pavel-miniutka
+/app/i18n/cs/ @MayMeow
+/app/i18n/de/ @math-GH @Juice-de-Orange @cweiske
+/app/i18n/el/ @Divinelink @chrislongros
+/app/i18n/es/ @payaci
+/app/i18n/fa/ @mohammadlashkari @Deioces120
+/app/i18n/fi/ @minna-xD
+/app/i18n/fr/ @Alkarex
+/app/i18n/hi/ @imeerkhurram
+/app/i18n/hu/ @horvi28 @andris155
+/app/i18n/id/ @ihsanarifr @the7thNightmare
+/app/i18n/it/ @gabbihive @scollovati
+/app/i18n/ja/ @yuk1-kondo @akine
+/app/i18n/ko/ @CokeRoach
+/app/i18n/lt/ @georatas
+/app/i18n/lv/ @chanse-syres @Exerra
+/app/i18n/nl/ @Frenzie
+/app/i18n/oc/ @Mejans @Quenty31
+/app/i18n/pl/ @Inverle @wolfpld
+/app/i18n/pt-BR/ @jepharaujo @payaci
+/app/i18n/pt-PT/ @Ricardo-Simoes
+/app/i18n/ro/ @liviuroman
+/app/i18n/ru/ @McFev
+/app/i18n/sk/ @tiborepcek
+/app/i18n/tr/ @utkutibet @qwist1233-cpu
+/app/i18n/uk/ @nykula
+/app/i18n/zh-CN/ @yztutu @xtmd
+/app/i18n/zh-TW/ @IEEE-754
