@@ -76,4 +76,16 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($before->date(raw: true), $after->date(raw: true));
 		self::assertTrue($after->isRead());
 	}
+
+	/** Feed with no publication date at all: FreshRSS generates a fallback date, unknown to the publisher */
+	public function testRefreshDoesNotTriggerDateChangeForDatelessEntries(): void {
+		$before = $this->refresh('');
+		self::assertSame(1, FreshRSS_Factory::createEntryDao()->markRead($before->id()));
+
+		// On the next refresh, the new automatically-generated fallback date must not be seen as a publication date change
+		$after = $this->refresh('');
+		self::assertSame($before->id(), $after->id());
+		self::assertSame($before->date(raw: true), $after->date(raw: true));
+		self::assertTrue($after->isRead());
+	}
 }
