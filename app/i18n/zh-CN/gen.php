@@ -294,6 +294,7 @@ return array(
 		'email' => 'Email',	// IGNORE
 		'email-webmail-firefox-fix' => 'Email (webmail - 兼容 Firefox)',
 		'facebook' => 'Facebook',	// IGNORE
+		'firesidefolio' => 'Fireside Folio',	// IGNORE
 		'gnusocial' => 'GNU social',	// IGNORE
 		'jdh' => 'Journal du hacker',	// IGNORE
 		'lemmy' => 'Lemmy',	// IGNORE

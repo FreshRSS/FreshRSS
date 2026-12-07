@@ -302,6 +302,7 @@ return array(
 		'email' => 'ईमेल',
 		'email-webmail-firefox-fix' => 'ईमेल (वेबमेल - Firefox के लिए सुधार)',
 		'facebook' => 'Facebook',	// IGNORE
+		'firesidefolio' => 'Fireside Folio',	// IGNORE
 		'gnusocial' => 'GNU social',	// IGNORE
 		'jdh' => 'Journal du hacker',	// IGNORE
 		'lemmy' => 'Lemmy',	// IGNORE
