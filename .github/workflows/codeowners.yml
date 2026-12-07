@@ -1,0 +1,92 @@
+name: CODEOWNERS reviews and mentions
+
+# Notifies the people of the `#review` and `#mention` lines of `.github/CODEOWNERS` (see its header) of the pull requests changing their files.
+# `pull_request_target` runs the workflow of the base branch, with a token that can request reviews and comment, also on pull requests from forks.
+# Nothing of the pull request is checked out or run: its changed files and their diff come from the API.
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] nothing of the pull request is checked out or run
+    types: [ opened, reopened, ready_for_review, synchronize ]
+
+permissions: {}
+
+concurrency:
+  group: codeowners-${{ github.event.pull_request.number }}
+
+jobs:
+  notify:
+    name: notify
+    # Like GitHub's own review requests: not for drafts (only once ready for review), nor for bots
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.user.type != 'Bot' }}
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read # to read .github/CODEOWNERS
+      pull-requests: write # to read the pull request, request reviews and comment
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+    steps:
+      - name: Git checkout .github/CODEOWNERS of the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/CODEOWNERS
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: List the changed files
+        # A translation file counts only if it gets a text without `// TODO`, `// IGNORE` or `// DIRTY` that it didn't have (a text moved
+        # within the file doesn't count). A file without diff in the API (e.g. too big) counts.
+        run: |
+          gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq 'def texts(sign): [.patch | splits("\n")
+              | select(startswith(sign) and test("=>\\s*[\"\u0027]") and (test("//\\s*(TODO|IGNORE|DIRTY)"; "i") | not)) | sub(".*?=>\\s*"; "")];
+            .[] | select((.filename | contains("/i18n/") | not) or .patch == null or (texts("+") - texts("-") | length > 0)) | .filename' > files.txt
+
+      - name: List the people not to notify
+        # The author, and who was requested to review (even if removed since), reviewed, or was mentioned by this workflow
+        run: |
+          { echo "$AUTHOR"
+            gh api --paginate "repos/$REPO/issues/$PR/timeline?per_page=100" --jq '.[]
+              | if .event == "review_requested" then .requested_reviewer.login // empty
+                elif .event == "reviewed" then .user.login
+                elif .event == "commented" and .user.login == "github-actions[bot]" and (.body | startswith("<!-- codeowners -->"))
+                  then .body | scan("@([A-Za-z0-9-]+)")[0]
+                else empty end'
+          } > done.txt
+
+      - name: Find who to notify
+        # For each file, the last matching `#` line wins, with the other lines of the same pattern
+        run: |
+          grep -E '^#(review|mention) ' .github/CODEOWNERS > rules.txt
+          while read -r file; do
+            last=
+            while read -r _ pattern _; do
+              if [[ /$file == $pattern* ]]; then last=$pattern; fi
+            done < rules.txt
+            while read -r kind pattern logins; do
+              if [[ $pattern == "$last" ]]; then
+                for login in $logins; do echo "${kind#\#} ${login#@} $pattern"; done
+              fi
+            done < rules.txt
+          done < files.txt | sort -u > people.txt
+          cat people.txt
+
+      - name: Request reviews and mention
+        # One request per reviewer: GitHub refuses the whole request if one has no write access; they are mentioned instead
+        run: |
+          while read -r kind login pattern; do
+            if grep -qixF "$login" done.txt; then continue; fi
+            echo "$login" >> done.txt
+            if [ "$kind" = review ]; then
+              if gh api -X POST "repos/$REPO/pulls/$PR/requested_reviewers" -f "reviewers[]=$login" > /dev/null; then continue; fi
+              echo "::warning::Could not request a review from @$login, mentioned instead"
+            fi
+            echo "* @$login (\`$pattern\`)" >> mentions.md
+          done < people.txt
+          if [ -s mentions.md ]; then
+            { echo '<!-- codeowners -->'
+              echo "This pull request changes files that you volunteered to review (\`.github/CODEOWNERS\`):"
+              cat mentions.md
+            } | gh api "repos/$REPO/issues/$PR/comments" -F body=@- > /dev/null
+          fi
