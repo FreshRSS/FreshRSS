@@ -34,7 +34,7 @@ cd /usr/share/FreshRSS
 ./cli/prepare.php
 # Ensure the needed directories in ./data/
 
-./cli/do-install.php --default-user admin [ --auth-type form --environment production --base-url https://rss.example.net --language en --title FreshRSS --allow-anonymous --allow-anonymous-refresh --api-enabled --db-type sqlite --db-host localhost:3306 --db-user freshrss --db-password dbPassword123 --db-base freshrss --db-prefix freshrss_ ]
+./cli/do-install.php --default-user admin [ --auth-type form --environment production --base-url https://rss.example.net --language en --title FreshRSS --allow-anonymous --allow-anonymous-refresh --api-enabled --allow-robots --disable-update --db-type sqlite --db-host localhost:3306 --db-user freshrss --db-password dbPassword123 --db-base freshrss --db-prefix freshrss_ ]
 # --default-user must be alphanumeric and not longer than 38 characters. The default user of this FreshRSS instance, used as the public user for anonymous reading.
 # --auth-type can be: 'form' (default), 'http_auth' (using the Web server access control), 'none' (dangerous).
 # --environment can be: 'production' (default), 'development' (for additional log messages).
@@ -44,6 +44,8 @@ cd /usr/share/FreshRSS
 # --allow-anonymous sets whether non logged-in visitors are permitted to see the default user's feeds.
 # --allow-anonymous-refresh sets whether to permit anonymous users to start the refresh process.
 # --api-enabled sets whether the API may be used for mobile apps. API passwords must be set for individual users.
+# --allow-robots sets whether web robots (e.g. search engines) are allowed, in the HTML headers.
+# --disable-update disables the self-update from the web interface.
 # --db-type can be: 'sqlite' (default), 'mysql' (MySQL or MariaDB), 'pgsql' (PostgreSQL).
 # --db-host URL of the database server. Default is 'localhost'.
 # --db-user sets database user.
