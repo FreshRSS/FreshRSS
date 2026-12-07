@@ -1033,12 +1033,12 @@ class FreshRSS_Feed extends Minz_Model {
 		if (is_string($jsonFragments)) {
 			return $jsonFragments;
 		}
-		if ($jsonFragments instanceof Dom\NodeList && $jsonFragments->length > 0) {
+		if (($jsonFragments instanceof Dom\NodeList || $jsonFragments instanceof \DOMNodeList) && $jsonFragments->length > 0) {
 			// If the result is a list, then aggregate as a JSON array
 			$result = [];
 			foreach ($jsonFragments as $node) {
 				/** @var \DOMNode $node */
-				$json = json_decode((string)$node->textContent, true);
+				$json = json_decode($node->textContent, true);
 				if (json_last_error() === JSON_ERROR_NONE && is_array($json)) {
 					$result[] = $json;
 				}
@@ -1132,9 +1132,11 @@ class FreshRSS_Feed extends Minz_Model {
 			switch ($this->kind()) {
 				case FreshRSS_Feed::KIND_HTML_XPATH:
 					$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+					$doc->characterSet = 'UTF-8';
 					break;
 				case FreshRSS_Feed::KIND_XML_XPATH:
 					$doc = @Dom\XMLDocument::createFromString($html, LIBXML_NONET);
+					$doc->characterSet = 'UTF-8';
 					break;
 				default:
 					return null;
@@ -1168,7 +1170,7 @@ class FreshRSS_Feed extends Minz_Model {
 				$item['content'] = '';
 				if ($xPathItemContent != '') {
 					$result = $xPathEvaluate($xPathItemContent, $node);
-					if ($result instanceof Dom\NodeList) {
+					if ($result instanceof Dom\NodeList || $result instanceof \DOMNodeList) {
 						// List of nodes, serialized as HTML or XML depending on the document
 						$content = '';
 						foreach ($result as $child) {
@@ -1201,11 +1203,12 @@ class FreshRSS_Feed extends Minz_Model {
 					$itemCategories = $xPathEvaluate($xPathItemCategories, $node);
 					if (is_string($itemCategories) && $itemCategories !== '') {
 						$item['tags'] = [$itemCategories];
-					} elseif ($itemCategories instanceof Dom\NodeList && $itemCategories->length > 0) {
+					} elseif (($itemCategories instanceof Dom\NodeList || $itemCategories instanceof \DOMNodeList)
+						&& $itemCategories->length > 0) {
 						$item['tags'] = [];
 						foreach ($itemCategories as $itemCategory) {
 							/** @var \DOMNode $itemCategory */
-							$item['tags'][] = (string)$itemCategory->textContent;
+							$item['tags'][] = $itemCategory->textContent;
 						}
 					}
 				}
