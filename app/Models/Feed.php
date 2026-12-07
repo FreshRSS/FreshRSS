@@ -1136,6 +1136,7 @@ class FreshRSS_Feed extends Minz_Model {
 					break;
 				case FreshRSS_Feed::KIND_XML_XPATH:
 					$doc = @Dom\XMLDocument::createFromString($html, LIBXML_NONET);
+					$doc->characterSet = 'UTF-8';
 					break;
 				default:
 					return null;

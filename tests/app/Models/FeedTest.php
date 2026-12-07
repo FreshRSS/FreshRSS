@@ -169,4 +169,28 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('Мир', $item->get_title());
 		self::assertStringContainsString('<p>Привет</p>', $item->get_content() ?? '');
 	}
+
+	/** Same as the HTML cases, but with the legacy charset declared by the XML itself, re-encoded by `saveXML()` */
+	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInXml(): void {
+		Minz_Translate::init('en');
+		$feed = new FreshRSS_Feed('https://example.net/news.xml', validate: false);
+		$feed->_kind(FreshRSS_Feed::KIND_XML_XPATH);
+		$feed->_attribute('xpath', ['item' => '//item', 'itemTitle' => './title', 'itemContent' => './description']);
+
+		// Feed as cached after download, with “Día” in ISO-8859-1
+		$cacheFile = $feed->cacheFilename();
+		self::assertNotFalse(file_put_contents($cacheFile, '<?xml version="1.0" encoding="ISO-8859-1"?>' .
+			'<rss version="2.0"><channel><item><title>D' . "\xED" . 'a</title>' .
+			'<description>D' . "\xED" . 'a</description></item></channel></rss>'));
+		try {
+			$simplePie = $feed->loadHtmlXpath();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertNotNull($simplePie);
+		$item = $simplePie->get_item(0);
+		self::assertNotNull($item);
+		self::assertSame('Día', $item->get_title());
+		self::assertStringContainsString('Día', $item->get_content() ?? '');
+	}
 }
