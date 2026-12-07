@@ -1001,6 +1001,7 @@ class FreshRSS_Entry extends Minz_Model {
 		$html = $response['body'];
 		if ($html !== '') {
 			$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+			$doc->characterSet = 'UTF-8';
 
 			// Account for HTTP redirections
 			$url = $response['effective_url'] ?: $url;
@@ -1076,6 +1077,7 @@ class FreshRSS_Entry extends Minz_Model {
 				// Remove unwanted elements again after sanitizing, for CSS selectors to also match sanitized content
 				$modified = false;
 				$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+				$doc->characterSet = 'UTF-8';
 				$filterednodeList = $doc->querySelectorAll($path_entries_filter);
 				foreach ($filterednodeList as $filterednode) {
 					if (!($filterednode instanceof Dom\Element) || $filterednode->ownerDocument !== $doc || $filterednode->parentNode === null) {
@@ -1147,6 +1149,7 @@ class FreshRSS_Entry extends Minz_Model {
 		} elseif (trim($feed->attributeString('path_entries_filter') ?? '') !== '') {
 			$originalContent = $this->attributeString('original_content') ?? $this->content;
 			$doc = Dom\HTMLDocument::createFromString($originalContent, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+			$doc->characterSet = 'UTF-8';
 			$pathEntriesFilter = $feed->attributeString('path_entries_filter');
 			$filterednodeList = $doc->querySelectorAll($pathEntriesFilter);
 			foreach ($filterednodeList as $filterednode) {
