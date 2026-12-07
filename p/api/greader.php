@@ -701,6 +701,7 @@ final class GReaderAPI {
 	 * Discard the first item if it was already sent in the previous response, and return at most `$count` items.
 	 * It is not there when it no longer matches the filters, e.g. it was marked as read since.
 	 * @param iterable<array<string,mixed>> $items
+	 * @param numeric-string $continuation
 	 * @return Generator<array<string,mixed>>
 	 */
 	private static function skipContinuationEntry(iterable $items, string $continuation, int $count): Generator {
