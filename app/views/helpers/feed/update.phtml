@@ -878,6 +878,12 @@
 						htmlspecialchars(is_string($curlParams[CURLOPT_PROXY] ?? null) ? $curlParams[CURLOPT_PROXY] : '', ENT_COMPAT, 'UTF-8')
 					?>" placeholder="<?= _t('gen.short.by_default') ?>" />
 					<p class="help"><?= _i('help') ?> <?= _t('sub.feed.proxy_help') ?></p>
+					<label for="proxy_http_tunnel">
+						<input type="checkbox" name="proxy_http_tunnel" id="proxy_http_tunnel" value="1"<?=
+							!empty($curlParams[CURLOPT_HTTPPROXYTUNNEL]) ? ' checked="checked"' : ''
+						?> />
+						<?= _t('sub.feed.proxy_http_tunnel') ?>
+					</label>
 				</div>
 			</div>
 
