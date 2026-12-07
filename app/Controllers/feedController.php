@@ -661,11 +661,11 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					$newGuids[$entry->guid()] = true;
 					$entry->_lastSeen($mtime);
 
-					$existingEntry = $existingEntries[$entry->guid()] ?? null;
-					if ($existingEntry !== null) {
+					['hash' => $existingHash, 'date' => $existingDate] = $existingEntries[$entry->guid()] ?? ['hash' => null, 'date' => null];
+					if ($existingHash !== null) {
 						// A generated fallback date is not a change from the publisher.
-						$dateChanged = ($entry->explicitDate() ?? $existingEntry['date']) !== $existingEntry['date'];
-						if ($dateChanged || strcasecmp($existingEntry['hash'], $entry->hash()) !== 0) {
+						$dateChanged = ($entry->explicitDate() ?? $existingDate) !== $existingDate;
+						if ($dateChanged || strcasecmp($existingHash, $entry->hash()) !== 0) {
 							//This entry already exists but has been updated
 							$entry->_isUpdated(true);
 							$entry->_lastModified($mtime);
