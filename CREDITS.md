@@ -415,6 +415,7 @@ People are sorted by name so please keep this order.
 * [Yamakuni](https://github.com/Yamakuni): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Yamakuni)
 * [Yixuan Xu](https://github.com/mzl2233): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mzl2233)
 * [Yuchen Shi](https://github.com/yuchenshi): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:yuchenshi)
+* [yuki.k](https://github.com/yuk1-kondo): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:yuk1-kondo)
 * [yzqzss|一座桥在水上](https://github.com/yzqzss): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:yzqzss), [Web](https://blog.othing.xyz/)
 * [Zain Qureshi](https://github.com/ZainnQureshii): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ZainnQureshii)
 * [zanivann](https://github.com/zanivann): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:zanivann)
