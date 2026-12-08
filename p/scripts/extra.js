@@ -610,7 +610,7 @@ function init_reauth_dialog() {
 		ev.stopPropagation();	// Not a submission of the page, e.g. for `init_configuration_alert()`
 		dialogSubmit.disabled = true;
 		try {
-			// Regular reauthentication form, with `ajax`: 204 when successful, 403 when the password is wrong
+			// Regular reauthentication form, with `ajax`: 204 when successful, 403 when the password is wrong or the CSRF token is stale
 			const response = await fetch(dialogForm.action, {
 				method: 'POST',
 				body: new FormData(dialogForm),
@@ -625,8 +625,16 @@ function init_reauth_dialog() {
 					onSuccess();
 				}
 			} else if (response.status === 403) {
-				showError(error.dataset.invalid);
-				password.value = password.defaultValue;
+				// A 403 is expected for an invalid password, but the CSRF check can also reject the request,
+				const sentCsrf = dialogForm.querySelector('input[name="_csrf"]')?.value ?? '';
+				const status = await fetch_reauth_status();
+				if (!status || status.csrf !== sentCsrf) {
+					// The sent token was stale (and is now refreshed, also in the form behind the dialog)
+					showError(error.dataset.failed);
+				} else {
+					showError(error.dataset.invalid);
+					password.value = password.defaultValue;
+				}
 			} else {
 				// E.g. a redirect to the error page, as the CSRF token changed meanwhile: the next attempt uses the new one
 				await fetch_reauth_status();
