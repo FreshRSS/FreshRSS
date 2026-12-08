@@ -20,7 +20,7 @@ class FreshRSS extends Minz_FrontController {
 	 */
 	public function init(): void {
 		if (!isset($_SESSION)) {
-			Minz_Session::init('FreshRSS');
+			FreshRSS_Auth::initSession();
 		}
 
 		FreshRSS_Context::initSystem();

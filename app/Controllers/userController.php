@@ -213,7 +213,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				}
 
 				try {
-					Minz_Session::regenerateID('FreshRSS');
+					Minz_Session::regenerateID(FreshRSS_Auth::sessionName());
 				} catch (RuntimeException $e) {
 					Minz_Log::error('Session could not be regenerated during password change! ' . $e->getMessage());
 					Minz_Request::bad(_t('install.session.nok'), ['c' => 'user', 'a' => 'profile']);
@@ -530,7 +530,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 					// Rotate the session ID on this unauthenticated->authenticated
 					// transition to prevent session fixation, as on form login.
 					try {
-						Minz_Session::regenerateID('FreshRSS');
+						Minz_Session::regenerateID(FreshRSS_Auth::sessionName());
 					} catch (RuntimeException $e) {
 						Minz_Log::error('Session could not be regenerated during self-registration auto-login! ' . $e->getMessage());
 					}

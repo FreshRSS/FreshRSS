@@ -286,11 +286,71 @@ class Minz_Session {
 		return;
 	}
 
-	public static function deleteLongTermCookie(string $name): void {
+	/**
+	 * Continue in the current session a session that the browser has under another cookie name (e.g. a former name),
+	 * if that session exists and `$accept` agrees with its data, and then expire the cookie of the other name.
+	 * The other session is only read: it may belong to another application sharing the session storage,
+	 * and concurrent requests may still use it until it expires.
+	 * To be called just after `init()`; does nothing if the browser already has a cookie with the current name.
+	 * @param callable(array<mixed>):bool $accept
+	 * @return bool true if the data of the other session has been copied into the current session (which keeps its own ID)
+	 */
+	public static function importSession(string $otherName, callable $accept): bool {
+		$name = session_name();
+		$id = session_id();
+		$otherId = $_COOKIE[$otherName] ?? null;
+		if (self::$volatile || self::$locked || $name === false || $name === $otherName || isset($_COOKIE[$name]) ||
+			$id === false || $id === '' || !is_string($otherId) || !preg_match('/^[0-9a-zA-Z,-]{22,256}$/', $otherId)) {
+			return false;
+		}
+
+		$data = $_SESSION;
+		// Read the other session without writing it. With `session.use_strict_mode`, an unknown ID gives another (empty) session.
+		session_id($otherId);
+		$otherData = @session_start(['read_and_close' => true]) && session_id() === $otherId ? $_SESSION : [];
+		session_id($id);
+		$_SESSION = $data;
+		if ($otherData === [] || !$accept($otherData)) {
+			return false;
+		}
+
+		self::lock();
+		$_SESSION = array_merge($_SESSION, $otherData);
+		self::unlock();
+		if (self::hasDuplicatedSessionCookie($otherName)) {
+			self::deleteLegacyCookie($otherName);
+		}
+		self::deleteCookie($otherName);
+		return true;
+	}
+
+	/**
+	 * Move the current session to another cookie name, with a new session ID, and expire the cookie of the former name.
+	 * @throws RuntimeException if the session could not be regenerated
+	 */
+	public static function rename(string $name): void {
+		$formerName = session_name();
+		if (self::$volatile || $formerName === $name) {
+			return;
+		}
+		self::regenerateID($name);
+		if ($formerName !== false) {
+			self::deleteCookie($formerName);
+		}
+	}
+
+	/**
+	 * Expire a cookie that has been set with the same parameters as the session cookie
+	 */
+	public static function deleteCookie(string $name): void {
 		$params = session_get_cookie_params();
 		$params['expires'] = 1;
 		unset($params['lifetime']);
 		setcookie($name, '', $params);
+	}
+
+	public static function deleteLongTermCookie(string $name): void {
+		self::deleteCookie($name);
 	}
 
 	public static function setLongTermCookie(string $name, string $value, int $expire): void {

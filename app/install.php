@@ -15,7 +15,8 @@ header('Cross-Origin-Opener-Policy: same-origin');
 
 require LIB_PATH . '/lib_install.php';
 
-Minz_Session::init('FreshRSS');
+// Without suffix (see `FreshRSS_Auth::cookieName()`): the salt only exists from step 2, and the session is renamed at the end
+Minz_Session::init(FreshRSS_Auth::LEGACY_SESSION_NAME);
 
 if (isset($_GET['step']) && is_numeric($_GET['step'])) {
 	define('STEP', (int)$_GET['step']);
@@ -769,6 +770,13 @@ case 4:
 	break;
 case 5:
 	if (setupMigrations()) {
+		try {
+			// Continue the session (e.g. its language) with the cookie name of this instance
+			FreshRSS_Context::initSystem();
+			Minz_Session::rename(FreshRSS_Auth::sessionName());
+		} catch (Exception $e) {
+			Minz_Log::warning('The session could not continue after the installation: ' . $e->getMessage(), ADMIN_LOG);
+		}
 		header('Location: index.php');
 	}
 	break;
