@@ -94,6 +94,7 @@ and with newer packages in general (Apache, PHP).
 * `TZ`: (default is `UTC`) A [server timezone](https://www.php.net/timezones)
 * `CRON_MIN`: (default is disabled) Define minutes for the built-in cron job to automatically refresh feeds (see below for more advanced options)
 * `DATA_PATH`: (default is empty, defined by `./constants.local.php` or `./constants.php`) Defines the path for writable data.
+* `DISABLE_UPDATE`: (default is `1`) Disable the built-in FreshRSS update mechanism, as a Docker image is supposed to be updated as a whole instead. Set to `0` (or `false`/`off`/`no`) to re-enable the built-in updates, unless `disable_update` is set to `true` in the configuration file.
 * `ENABLE_ACCESS_LOG`: (default is `1`) Set to `0` to disable the Apache access log.
 * `FRESHRSS_ENV`: (default is `production`) Enables additional development information if set to `development` (increases the level of logging and ensures that errors are displayed) (see below for more development options)
 * `COPY_LOG_TO_SYSLOG`: (default is `On`) Copy all the logs to syslog
@@ -246,6 +247,9 @@ In the FreshRSS setup, you will then specify the name of the container (`freshrs
 
 An optional configuration file can be mounted to `/var/www/FreshRSS/data/config.custom.php` to provide custom settings before the FreshRSS setup,
 on the model of [`config.default.php`](../config.default.php).
+
+When this file is not provided, built-in FreshRSS updates are disabled by default in Docker:
+see the [`DISABLE_UPDATE` environment variable](#environment-variables).
 
 ### Provide default user settings
 
