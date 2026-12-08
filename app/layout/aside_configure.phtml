@@ -82,7 +82,7 @@
 				<li class="item<?= Minz_Request::controllerName() === 'update' && Minz_Request::actionName() === 'checkInstall' ? ' active' : '' ?>">
 					<a href="<?= _url('update', 'checkInstall') ?>" data-reauth="1"><?= _t('gen.menu.check_install') ?></a>
 				</li>
-				<?php if (!FreshRSS_Context::systemConf()->disable_update) { ?>
+				<?php if (!FreshRSS_update_Controller::updateDisabled()) { ?>
 				<li class="item<?= Minz_Request::controllerName() === 'update' && Minz_Request::actionName() === 'index' ? ' active' : '' ?>">
 					<a href="<?= _url('update', 'index') ?>" data-reauth="1"><?= _t('gen.menu.update') ?></a>
 				</li>

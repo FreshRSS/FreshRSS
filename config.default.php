@@ -243,7 +243,8 @@ return [
 	# Extensions configurations
 	'extensions' => [],
 
-	# Disable self-update,
+	# Disable self-update.
+	# The environment variable DISABLE_UPDATE can also be used (true in Docker), but a `true` value here takes precedence.
 	'disable_update' => false,
 
 	# Trusted IPs (e.g. of last proxy) that are allowed to send unsafe HTTP headers.
