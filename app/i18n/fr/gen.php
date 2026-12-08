@@ -63,10 +63,10 @@ return array(
 			'format' => '<small>7 caractères minimum</small>',
 		),
 		'reauth' => array(
-			'confirm_discard' => 'Discard the entered password?',	// TODO
-			'exit' => 'Exit reauthentication',	// TODO
-			'for' => 'Required for: %s',	// TODO
-			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
+			'confirm_discard' => ' Annuler le mot de passe saisi ?',
+			'exit' => 'Quitter la ré-authentification',
+			'for' => 'Requis pour : %s',
+			'for_item' => 'Requis pour : %1$s (“%2$s”)',
 			'header' => 'Une réauthentification est requise',
 			'tip' => 'La réauthentification sera valide pendant <u>%d minutes</u>',
 			'title' => 'Réauthentification',

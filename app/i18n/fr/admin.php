@@ -21,9 +21,9 @@ return array(
 		'title' => 'Authentification',
 		'token' => 'Jeton d’identification maître',
 		'token_help' => 'Permet d’accéder à toutes les sorties RSS de l’utilisateur et au rafraîchissement des flux sans besoin de s’authentifier :',
-		'token_not_set' => 'No token set',	// TODO
-		'token_remove' => 'Remove the token',	// TODO
-		'token_set' => 'Token set: leave blank to keep it',	// TODO
+		'token_not_set' => 'Pas de jeton défini',
+		'token_remove' => 'Supprimer le jeton',
+		'token_set' => 'Jeton défini : laissez vide pour le conserver',
 		'type' => 'Méthode d’authentification',
 	),
 	'extensions' => array(
