@@ -55,7 +55,6 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 		$view->feeds = [$feed];
 		$view->excludeMutedFeeds = false;
 		$view->includeSensitiveCurlParams = false;
-		/** @var string */
 		$opml = $view->renderToString();
 		self::assertStringContainsString('text="https://example.org/private.xml"', $opml);
 		self::assertStringNotContainsString(self::SECRET, $opml);
