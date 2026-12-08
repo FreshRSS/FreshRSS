@@ -825,6 +825,27 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 		$data->ignore('file1.l1.l2.k1', 'fr', false);
 	}
 
+	public function testIgnoreWhenLanguageDoesNotExist(): void {
+		$data = new I18nData($this->referenceData);
+		$this->expectException(Exception::class);
+		$this->expectExceptionMessage('The selected language does not exist.');
+		$data->ignore('file1.l1.l2.k1', 'fr');
+	}
+
+	public function testIgnoreWhenKeyDoesNotExist(): void {
+		$data = new I18nData($this->referenceData);
+		$this->expectException(Exception::class);
+		$this->expectExceptionMessage('The selected key does not exist for the selected language.');
+		$data->ignore('file1.l1.l2.unknown', 'en');
+	}
+
+	public function testIgnoreUnmodifiedWhenLanguageDoesNotExist(): void {
+		$data = new I18nData($this->referenceData);
+		$this->expectException(Exception::class);
+		$this->expectExceptionMessage('The selected language does not exist.');
+		$data->ignore_unmodified('fr');
+	}
+
 	public function testIgnoreUnmodified(): void {
 		$value = $this->getMockBuilder(I18nValue::class)
 			->disableOriginalConstructor()
@@ -914,5 +935,56 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 		$issues = $data->validateLanguageNames();
 		self::assertCount(1, $issues);
 		self::assertStringContainsString('gen.lang.fr', $issues[0]);
+	}
+
+	public function testValidateExtensionLanguagesPassesForLanguagesOfFreshRSS(): void {
+		$rawData = $this->referenceData;
+		$rawData['pl'] = [];
+		$rawData['pt-BR'] = [];
+		$data = new I18nData($rawData);
+		self::assertSame([], $data->validateExtensionLanguages(['en', 'fr', 'pl', 'pt-BR']));
+	}
+
+	public function testValidateExtensionLanguagesFlagsUnknownDirectories(): void {
+		$rawData = $this->referenceData;
+		$rawData['pt-br'] = [];
+		$rawData['xx'] = [];
+		$data = new I18nData($rawData);
+		$issues = $data->validateExtensionLanguages(['en', 'pl', 'pt-BR']);
+		self::assertCount(2, $issues);
+		self::assertStringContainsString('`pt-br/`', $issues[0]);
+		self::assertStringContainsString('`xx/`', $issues[1]);
+	}
+
+	/** A key that is only a prefix of another key (`k1` and `k1_more`) is not its parent */
+	public function testAddKeyWhenAnotherKeyStartsWithIt(): void {
+		$data = new I18nData([
+			'en' => ['file1.php' => ['file1.l1.k1_more' => $this->value]],
+			'fr' => ['file1.php' => ['file1.l1.k1_more' => $this->value]],
+		]);
+		$data->addKey('file1.l1.k1', 'value');
+		self::assertTrue($data->isKnown('file1.l1.k1'));
+		self::assertFalse($data->isKnown('file1.l1.k1._'));
+		self::assertTrue($data->isKnown('file1.l1.k1_more'));
+	}
+
+	public function testMoveKeyWhenAnotherKeyStartsWithIt(): void {
+		$data = new I18nData([
+			'en' => ['file1.php' => ['file1.l1.k1' => $this->value, 'file1.l1.k1_more' => $this->value]],
+		]);
+		$data->moveKey('file1.l1.k1', 'file1.l1.k2');
+		self::assertSame(['file1.l1.k1_more', 'file1.l1.k2'], array_keys($data->getData()['en']['file1.php']));
+	}
+
+	public function testRemoveKeyWhenKeyIsTheOnlyChildAndAnotherKeyStartsWithItsParent(): void {
+		$data = new I18nData([
+			'en' => ['file1.php' => [
+				'file1.l1.k1._' => $this->value,
+				'file1.l1.k1.sk1' => $this->value,
+				'file1.l1.k1_more' => $this->value,
+			]],
+		]);
+		$data->removeKey('file1.l1.k1.sk1');
+		self::assertSame(['file1.l1.k1_more', 'file1.l1.k1'], array_keys($data->getData()['en']['file1.php']));
 	}
 }
