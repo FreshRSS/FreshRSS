@@ -188,7 +188,7 @@ cd /usr/share/FreshRSS
 # Run this command, or `make fix-all`, after editing those comments.
 # See examples: https://docs.translatehouse.org/projects/localization-guide/en/latest/l10n/pluralforms.html
 
-./cli/check.translation.php [ ---display-result --help --language fr --display-report --generate-readme --i18n-path ./extensions/xExtension-Example/i18n ]
+./cli/check.translation.php [ --display-result --help --language fr --display-report --generate-readme --i18n-path ./extensions/xExtension-Example/i18n ]
 # Check if translation files have missing keys or missing translations.
 # -d, --display-result display results of check.
 # -h, --help display help text and exit.
