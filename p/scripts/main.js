@@ -2005,14 +2005,18 @@ function init_actualize() {
 		const currentGet = new URLSearchParams(window.location.search).get('get');
 		const scope = currentGet ? '&get=' + encodeURIComponent(currentGet) : '';
 		const refreshFailed = () => {
+			// Start over on the next click, like a fresh manual refresh
 			context.ajax_loading = false;
 			auto = false;
+			skipCategories = false;
+			nbCategoriesFirstRound = 0;
+			categories_processed = 0;
+			document.getElementById('actualizeProgress')?.remove();
 			badAjax(false);
 		};
 		req.open('POST', './?c=javascript&a=actualize' + scope, true);
 		req.responseType = 'json';
-		req.onerror = refreshFailed;
-		req.onload = function (e) {
+		req.onloadend = function (e) {
 			if (this.status != 200) {
 				return refreshFailed();
 			}
