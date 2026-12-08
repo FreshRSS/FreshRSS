@@ -60,11 +60,13 @@ defined('MAX_LOG_SIZE') or define('MAX_LOG_SIZE', 1048576);
 defined('MAX_CHARS_EMPTY_FEED_TITLE') or define('MAX_CHARS_EMPTY_FEED_TITLE', 75);
 
 //This directory must be writable
-$dataPath = getenv('DATA_PATH');
-if (is_string($dataPath) && $dataPath !== '') {
-	define('DATA_PATH', $dataPath);
-} else {
-	defined('DATA_PATH') or define('DATA_PATH', FRESHRSS_PATH . '/data');
+if (!defined('DATA_PATH')) {
+	$dataPath = getenv('DATA_PATH');
+	if (is_string($dataPath) && $dataPath !== '') {
+		define('DATA_PATH', $dataPath);
+	} else {
+		define('DATA_PATH', FRESHRSS_PATH . '/data');
+	}
 }
 
 defined('UPDATE_FILENAME') or define('UPDATE_FILENAME', DATA_PATH . '/update.php');
