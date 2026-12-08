@@ -30,6 +30,8 @@
 			</select>
 		</div>
 
+		<?= Minz_ExtensionManager::callHookString(Minz_HookType::BeforeLoginFields) ?>
+
 		<div class="form-group">
 			<label for="new_user_name"><?= _t('gen.auth.username') ?></label>
 			<input id="new_user_name" name="new_user_name" type="text"<?= $this->auth_autofills['username'] !== '' ? ' value="' . $this->auth_autofills['username'] . '"' : '' ?>

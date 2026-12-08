@@ -223,6 +223,9 @@ The following events are available:
 
 * `api_misc` (`function(): void`) : permet aux extensions d’avoir leur propre point d’accès API
 	sur `/api/misc.php/Nom%20Extension/` ou `/api/misc.php?ext=Nom%20Extension`.
+* `before_login_fields` (`function(): string`) : permet d’insérer du HTML dans le formulaire de connexion, avant le champ du nom d’utilisateur.
+	S’applique aussi à la page d’inscription (après les champs de la langue et du fuseau horaire).
+	Exemple d’utilisation : proposer de remplir le nom d’utilisateur et le mot de passe.
 * `check_url_before_add` (`function($url) -> Url | null`): will be executed
 	every time a URL is added. The URL itself will be passed as
 	parameter. This way a website known to have feeds which doesn’t advertise
