@@ -162,6 +162,13 @@ which suits simple installs where the code directory is writable by the Web serv
 Note that `USERS_PATH`, `CACHE_PATH` and other data sub-paths are automatically derived from `DATA_PATH`.
 
 
+#### System config: disable_update
+
+`'disable_update'`: set to `true` to disable the built-in FreshRSS update mechanism.
+
+The environment variable `DISABLE_UPDATE` can also be used,
+but only applies when `disable_update` is not set to `true` in the configuration files.
+
 ## User wide configuration
 
 Available for each user in `config.php` in `./data/users/username`. Edit there. Do not edit `./config-user.default.php` (it will be overwritten by the next system update and overruled by the user config file).
