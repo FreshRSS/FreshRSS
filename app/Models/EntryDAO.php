@@ -1894,15 +1894,15 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 
 	/**
 	 * @param array<string> $guids
-	 * @return array<string,string>
+	 * @return array<string,string> Hash info for selected entries.
 	 */
 	public function listHashForFeedGuids(int $id_feed, array $guids): array {
-		return array_map(static fn(array $entry): string => $entry['hash'], $this->listHashAndDateForFeedGuids($id_feed, $guids));
+		return array_map(static fn(array $entryInfo): string => $entryInfo['hash'], $this->listHashAndDateForFeedGuids($id_feed, $guids));
 	}
 
 	/**
 	 * @param array<string> $guids
-	 * @return array<string,array{hash:string,date:int}>
+	 * @return array<string,array{hash:string,date:int}> Hash and date info for selected entries.
 	 */
 	public function listHashAndDateForFeedGuids(int $id_feed, array $guids): array {
 		$result = [];

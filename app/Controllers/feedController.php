@@ -648,7 +648,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				$mark_updated_article_unread = $feed->attributeBoolean('mark_updated_article_unread') ?? FreshRSS_Context::userConf()->mark_updated_article_unread;
 
 				// For this feed, check existing GUIDs already in database.
-				$existingEntries = $entryDAO->listHashAndDateForFeedGuids($feed->id(), $newGuids);
+				$existingEntryInfos = $entryDAO->listHashAndDateForFeedGuids($feed->id(), $newGuids);
 				/** @var array<string,bool> $newGuids */
 				$newGuids = [];
 
@@ -661,7 +661,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					$newGuids[$entry->guid()] = true;
 					$entry->_lastSeen($mtime);
 
-					['hash' => $existingHash, 'date' => $existingDate] = $existingEntries[$entry->guid()] ?? ['hash' => null, 'date' => null];
+					['hash' => $existingHash, 'date' => $existingDate] = $existingEntryInfos[$entry->guid()] ?? ['hash' => null, 'date' => null];
 					if ($existingHash !== null) {
 						// A generated fallback date is not a change from the publisher.
 						$dateChanged = ($entry->explicitDate() ?? $existingDate) !== $existingDate;
