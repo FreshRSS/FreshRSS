@@ -73,7 +73,7 @@ You may also need additional files or subdirectories depending on your needs:
 * `configure.phtml` is the file containing the form to parameterize your extension
 * A `static/` directory containing CSS and JavaScript files that you will need for your extension (note that if you need to write a lot of CSS it may be more interesting to write a complete theme)
 * A `Controllers` directory containing additional controllers
-* An `i18n` directory containing additional translations
+* An `i18n` directory containing additional translations (see [Translations](#translations))
 * `layout` and `views` directories to define new views or to overwrite the current views
 
 In addition, it is good to have a `LICENSE` file indicating the license under which your extension is distributed and a `README` file giving a detailed description of it.
@@ -110,7 +110,7 @@ It must define some key elements to be loaded by the extension system:
 The `Minz_Extension` abstract class defines a set of methods that can be overridden to fit your needs:
 * the `install` method is called when the user enables the extension in the configuration page. It must return `true` when successful and a string containing an error message when not. Its purpose is to prepare FreshRSS for the extension (adding a table to the database, creating a folder tree, …).
 * the `uninstall` method is called when the user disables the extension in the configuration page. It must return `true` when successful and a string containing an error message when not. Its purpose is to clean FreshRSS (removing a table from the database, deleting a folder tree, …). Usually it reverts changes introduced by the `install` method.
-* the `handleConfigureAction` method is called when a user loads the extension configuration panel. It contains the logic to validate and store the submitted values defined in the `configure.phtml` file.
+* the `handleConfigureAction` method is called when a user loads the extension configuration panel, and when its form is submitted. It contains the logic to validate and store the submitted values defined in the `configure.phtml` file (see the section *Writing your own configure.phtml* below).
 
 > If your extension code is scattered in different classes, you need to load their source before using them. Of course you could include the files manually, but it’s more efficient to load them automatically. To do so, you just need to define the `autoload` method which will include them when needed. This method will be registered automatically when the extension is enabled.
 
@@ -278,8 +278,157 @@ protected array $csp_policies = [
 ```
 This will only amend the extension CSP to FreshRSS CSP.
 
+### Translations
+
+An extension provides its translations in its `i18n` directory, with a directory per language, named like the ones of FreshRSS (e.g. `en`, `pl`, `pt-BR`).
+They are loaded with `$this->registerTranslates()`, usually in the `init` method.
+
+Each file of a language directory is a top-level key, returning a PHP array: the keys of `i18n/en/ext.php` are used with `_t('ext.…')`.
+Put the keys of your extension under a key of its own in `ext.php`, e.g. `i18n/en/ext.php`:
+
+```php
+<?php
+return [
+	'hello_world' => [
+		'greeting' => 'Greeting',
+		'greeting_empty' => 'The greeting must not be empty',
+		'saved' => 'Greeting saved for %s',
+	],
+];
+```
+
+and the same keys in `i18n/pl/ext.php`:
+
+```php
+<?php
+return [
+	'hello_world' => [
+		'greeting' => 'Powitanie',
+		'greeting_empty' => 'Powitanie nie może być puste',
+		'saved' => 'Zapisano powitanie dla %s',
+	],
+];
+```
+
+`_t('ext.hello_world.greeting')` then returns the text in the language of the user, and `_t('ext.hello_world.saved', $username)` replaces `%s` (like `sprintf()`).
+
+A key must be in **every** language directory of your extension:
+
+* A key missing in the language of the user is shown as the key itself (e.g. `ext.hello_world.greeting_empty`): there is no fallback to English for a single key.
+* English is only used when your extension has no directory for the language of the user, so always provide `en`.
+
+The `make i18n-*` commands of FreshRSS do that with the `i18n-path` variable, e.g. to add a key (with the English text in every language, marked with `// TODO`):
+
+```sh
+make i18n-add-key key=ext.hello_world.greeting value='Greeting' i18n-path=extensions/xExtension-HelloWorld/i18n
+```
+
+See [Translations of an extension](../../internationalization.md#translations-of-an-extension) for the other commands (adding a language, checking the translations, …).
+
+Keep the keys of your extension in its own files.
+A file named like one of FreshRSS (e.g. `gen.php`) is merged with it, so an extension could also add keys there or change the texts of FreshRSS.
+Avoid it: a changed text applies to all of FreshRSS, and the English one also replaces the translation of FreshRSS in the languages that your extension does not provide.
+
 ### Writing your own configure.phtml
 
 When you want to support user configurations for your extension or simply display some information, you have to create the `configure.phtml` file.
 
-> **TODO**
+FreshRSS shows it in the configuration panel of your extension: in the slider of the extensions page, or on a page of its own (e.g. when following a link to it).
+Inside the file, `$this` is your extension object.
+
+A form in `configure.phtml` must be sent with `POST` to the `extension/configure` action, with the CSRF token:
+
+```php
+<?php
+	declare(strict_types=1);
+	/** @var HelloWorldExtension $this */
+?>
+<form action="<?= _url('extension', 'configure', 'e', urlencode($this->getName())) ?>" method="post" data-auto-leave-validation="1">
+	<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
+	<div class="form-group">
+		<label class="group-name" for="greeting"><?= _t('ext.hello_world.greeting') ?></label>
+		<div class="group-controls">
+			<input type="text" name="greeting" id="greeting"
+				value="<?= htmlspecialchars($this->getUserConfigurationString('greeting') ?? '', ENT_COMPAT, 'UTF-8') ?>" />
+		</div>
+	</div>
+
+	<div class="form-group form-actions">
+		<div class="group-controls">
+			<button type="submit" class="btn btn-important"><?= _t('gen.action.submit') ?></button>
+			<button type="reset" class="btn"><?= _t('gen.action.cancel') ?></button>
+		</div>
+	</div>
+</form>
+```
+
+In the slider, the `reset` button also closes the slider.
+
+Keep the `data-auto-leave-validation="1"` attribute of the form:
+it remembers the values of its fields, so that FreshRSS asks for confirmation before closing the slider or leaving the page with unsaved changes.
+Without it, they are lost without a warning.
+A field can be left out with a `data-no-leave-validation` attribute.
+
+The `extension/configure` action calls the `handleConfigureAction` method of your extension, both to show the form and when it is submitted.
+This is where the submitted values are validated and saved:
+
+```php
+#[\Override]
+public function handleConfigureAction(): void {
+	$this->registerTranslates();
+
+	if (Minz_Request::isPost()) {
+		$greeting = trim(Minz_Request::paramString('greeting', plaintext: true));
+		if ($greeting === '') {
+			Minz_Request::setBadNotification(_t('ext.hello_world.greeting_empty'));
+			return;
+		}
+		$this->setUserConfigurationValue('greeting', $greeting);
+		Minz_Request::setGoodNotification(_t('feedback.conf.updated'));
+	}
+}
+```
+
+* The `init` method is only called for an enabled extension, but the configuration panel of a disabled extension can be opened too:
+	register what the panel needs (e.g. the translations) in `handleConfigureAction` as well.
+* A *system* extension can only be configured by an administrator.
+* For sensitive settings, start `handleConfigureAction` with `if (FreshRSS_Auth::requestReauth()) { return; }`,
+	so that the user is asked for their password again when the administrator requires it.
+
+To save and read the values, use the methods of `Minz_Extension`:
+
+* `setUserConfigurationValue($key, $value)` saves a value for the current user, and `setSystemConfigurationValue($key, $value)` for all users (e.g. by a *system* extension).
+	The configuration is saved right away, and a `null` value removes the key.
+* `getUserConfigurationString($key)`, `getUserConfigurationInt($key)`, `getUserConfigurationBool($key)` and `getUserConfigurationArray($key)`
+	(and the same `getSystemConfiguration*()` methods) return a saved value, or `null` when it is not set or does not fit the type.
+* `removeUserConfiguration()` and `removeSystemConfiguration()` remove all the values of the extension.
+
+These values are kept under the name of the extension in the `extensions` entry of the configuration, so they cannot collide with the settings of FreshRSS or of other extensions.
+Writing attributes of the configuration directly also works
+(`FreshRSS_Context::userConf()->_attribute($key, $value)` or `FreshRSS_Context::systemConf()->_attribute($key, $value)`, followed by `->save()`),
+and many existing extensions do so, but the methods of `Minz_Extension` above are recommended.
+
+After `handleConfigureAction`, FreshRSS shows the response itself, in the same request:
+the extensions page with the form in the slider when the form was submitted from the slider (forms loaded in the slider get a hidden `slider` field),
+and the configuration page of the extension otherwise.
+So there is no need for a redirect after saving, and the notification set with `Minz_Request::setGoodNotification()` or `Minz_Request::setBadNotification()` is shown on that response.
+
+Two things can still show old values after saving:
+
+* The response is built in the same request as the save, after `init`.
+	If `init` copies settings into properties of your extension, update them when saving, or read the settings when showing the form,
+	otherwise the form shows the old values.
+	`getUserConfiguration*()` and `getSystemConfiguration*()` already return the values saved with `setUserConfigurationValue()` and `setSystemConfigurationValue()`.
+* If you save settings outside of the configuration (e.g. a file saved with `saveFile()`), call `FreshRSS_UserDAO::touch()` after saving.
+	The pages of FreshRSS are cached by the browser until the configuration of the user changes, so other pages would keep showing the old settings.
+
+If you do need a redirect (e.g. so that the next page is built after the save, like the *User CSS* extension, to load the updated stylesheet),
+keep the `slider` parameter, otherwise a form submitted from the slider leads to the configuration page of the extension:
+
+```php
+$params = ['e' => $this->getName()];
+if (Minz_Request::paramBoolean('slider')) {
+	$params += ['slider' => '1', '#' => 'slider'];
+}
+Minz_Request::good(_t('feedback.conf.updated'), ['c' => 'extension', 'a' => 'configure', 'params' => $params]);
+```

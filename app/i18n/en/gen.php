@@ -221,6 +221,7 @@ return array(
 		'pl' => 'Polski',
 		'pt-BR' => 'Português (Brasil)',
 		'pt-PT' => 'Português (Portugal)',
+		'ro' => 'Română',
 		'ru' => 'Русский',
 		'sk' => 'Slovenčina',
 		'tr' => 'Türkçe',
