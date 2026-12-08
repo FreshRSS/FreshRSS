@@ -73,6 +73,7 @@ Include a regression test where practical, and group reports caused by the same 
 - Fetching public feeds, accessing explicitly permitted internal feeds, and using a valid public share are intended features; report only access beyond the configured permission or intended share.
 - An administrator installing an extension, a third-party extension’s own bug, or an operator choosing risky local settings is not a core vulnerability by itself.
 Report unsafe FreshRSS loaders, shipped defaults, or documented examples when they create the weakness.
+Report vulnerabilities of official extensions according to the [security policy of FreshRSS/Extensions](https://github.com/FreshRSS/Extensions/blob/main/SECURITY.md), and those of third-party extensions to their authors.
 Local file ownership mistakes after an operator runs CLI tools incorrectly are not a product vulnerability unless FreshRSS’s scripts or documentation cause an unsafe privilege boundary.
 - Missing headers, version banners, generic stack traces, missing tests or rate limits, and a dependency CVE without a reachable vulnerable path and security impact are not findings by themselves.
 - Self-XSS that requires the victim to paste code into developer tools, purely volumetric denial of service, and work proportional to normal feed size are out of scope.
