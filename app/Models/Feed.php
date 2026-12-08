@@ -970,7 +970,7 @@ class FreshRSS_Feed extends Minz_Model {
 				$authorNames,
 				$content == '' ? '' : $content,
 				$link == null ? '' : $link,
-				$date ?: time()
+				$date
 			);
 			$entry->_tags($tags);
 			$entry->_feed($this);
