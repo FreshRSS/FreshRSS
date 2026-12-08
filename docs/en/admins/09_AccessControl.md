@@ -142,7 +142,17 @@ With the official Docker image:
 	(default firewall of fail2ban in Debian and Ubuntu), or `chain = DOCKER-USER` with `banaction = iptables-multiport`.
 	There, `port` is the port inside the container (80).
 
-Failed logins of the Fever API cannot be found this way, as it replies with `200` and `"auth":0`.
+The Fever API replies to failed logins with `200` and `"auth":0` (as its clients expect), so they are not in the access log as such,
+but FreshRSS logs them in `./data/users/_/log_api.txt` (and in the output of the Docker container), with the address of the client as determined by the Web server last.
+`/etc/fail2ban/filter.d/freshrss-fever.conf`:
+
+```ini
+[Definition]
+failregex = \[warning\] --- Fever API: wrong credentials! Remote IP address=\S*, client IP address=<HOST>$
+ignoreregex =
+```
+
+And a second jail, `[freshrss-fever]` with `filter = freshrss-fever` and `logpath = /path/to/FreshRSS/data/users/_/log_api.txt` (or the same `journalmatch` with Docker).
 
 ## Hints
 
