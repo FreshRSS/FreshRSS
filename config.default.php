@@ -150,6 +150,9 @@ return [
 		'max_favicon_upload_size' => 1048576,	# 1 MiB
 
 		# Limits for regex, useful to limit regex during user searches
+		#   (PHP `pcre.backtrack_limit` and `pcre.recursion_limit`: searches with SQLite, filter actions;
+		#   `regex_backtrack_limit` is also the PCRE2 match limit of searches with MariaDB;
+		#   MySQL has its own server variables `regexp_time_limit` and `regexp_stack_limit`; PostgreSQL has no such limit)
 		'regex_backtrack_limit' => 10000,
 		'regex_recursion_limit' => 100,
 

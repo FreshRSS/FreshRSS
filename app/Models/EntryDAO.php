@@ -76,6 +76,12 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				} else {
 					$matches['pattern'] = '(?-i)' . $matches['pattern'];
 				}
+				// MariaDB uses the default match limit of PCRE2 (10,000,000), so apply the same limit as PHP for SQLite.
+				// A limit hit is a warning for MariaDB: that article does not match, and the search goes on.
+				$matchLimit = (int)(FreshRSS_Context::systemConf()->limits['regex_backtrack_limit'] ?? 0);
+				if ($matchLimit > 0) {
+					$matches['pattern'] = '(*LIMIT_MATCH=' . $matchLimit . ')' . $matches['pattern'];
+				}
 				$values[] = $matches['pattern'];
 				return "{$expression} REGEXP ?";
 			} else {	// MySQL
