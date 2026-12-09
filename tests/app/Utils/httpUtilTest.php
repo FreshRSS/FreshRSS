@@ -81,6 +81,40 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	/** @return list<array{int}> */
+	public static function provideDisabledProxyTypes(): array {
+		return [[-1], [3]];	// NONE, and its legacy value
+	}
+
+	/**
+	 * A proxy disabled for a feed (a type that cURL refuses) must not cancel the request,
+	 * nor drop the other options of the feed: the request goes without proxy.
+	 */
+	#[DataProvider('provideDisabledProxyTypes')]
+	public function test_httpGetWithProxyDisabledForTheFeed(int $proxyType): void {
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			$result = FreshRSS_http_Util::httpGet('http://' . $address . '/feed.xml', attributes: ['timeout' => 1, 'curl_params' => [
+				CURLOPT_PROXYTYPE => $proxyType, CURLOPT_PROXY => '192.0.2.1:3128', CURLOPT_USERAGENT => 'Test agent',
+			]]);
+			self::assertNotSame('cURL refused an option', $result['error']);
+			$client = @stream_socket_accept($server, 0);
+			self::assertNotFalse($client, 'No direct connection to the URL');
+			$request = (string)fread($client, 8192);
+			fclose($client);
+			self::assertStringContainsString("GET /feed.xml HTTP/1.1\r\n", $request);
+			self::assertStringContainsString("\r\nUser-Agent: Test agent\r\n", $request);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			fclose($server);
+		}
+	}
+
 	/**
 	 * @param array<int,mixed> $options
 	 * @param array<int,mixed> $expected
