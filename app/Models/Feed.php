@@ -68,6 +68,8 @@ class FreshRSS_Feed extends Minz_Model {
 	private string $hash = '';
 	private string $hashFavicon = '';
 	private string $lockPath = '';
+	/** @var resource|null Lock of the feed URL shared by all users, see lock() */
+	private $lockHandle = null;
 	private string $hubUrl = '';
 	private string $selfUrl = '';
 
@@ -1370,23 +1372,35 @@ class FreshRSS_Feed extends Minz_Model {
 	}
 
 	/**
-	 * Lock against a concurrent refresh of this feed by the same user.
-	 * Per user: the refresh of the same feed URL by another user (which may be slow, or fail and leave its lock for an hour) must not block this one.
+	 * Lock against a concurrent refresh of this feed.
+	 * For all users, on the feed URL (and proxy), so that one refresh at a time fetches it and updates its shared cache:
+	 * an `flock()`, which the system releases when its holder ends, even with a fatal error, so that it never blocks other users longer.
+	 * For the user, a lock file, which outlives an error for an hour, so that a refresh that ends PHP is not run again for that user at each refresh.
 	 */
 	public function lock(): bool {
 		$this->lockPath = TMP_PATH . '/' . sha1($this->hash() . "\0" . Minz_User::name()) . '.freshrss.lock';
 		if (file_exists($this->lockPath) && ((time() - (@filemtime($this->lockPath) ?: 0)) > 3600)) {
 			@unlink($this->lockPath);
 		}
-		if (($handle = @fopen($this->lockPath, 'x')) === false) {
+		// Kept after use: deleting a locked file would let a later refresh lock a new file of the same name, at the same time
+		$sharedLock = @fopen(TMP_PATH . '/' . $this->hash() . '.freshrss.lock', 'c');
+		if ($sharedLock === false) {
 			return false;
 		}
-		//register_shutdown_function('unlink', $this->lockPath);
-		@fclose($handle);
+		if (!flock($sharedLock, LOCK_EX | LOCK_NB) || ($handle = @fopen($this->lockPath, 'x')) === false) {
+			fclose($sharedLock);	// Also releases the lock
+			return false;
+		}
+		fclose($handle);
+		$this->lockHandle = $sharedLock;
 		return true;
 	}
 
 	public function unlock(): bool {
+		if (is_resource($this->lockHandle)) {
+			fclose($this->lockHandle);	// Also releases the lock
+		}
+		$this->lockHandle = null;
 		return @unlink($this->lockPath);
 	}
 

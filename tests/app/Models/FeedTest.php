@@ -119,7 +119,7 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('example.org/feed.xml', $feed->name());
 	}
 
-	public function test_lock_isPerUser(): void {
+	public function test_lock_isSharedByUsersAndReleasedWithItsHolder(): void {
 		$feed = new FreshRSS_Feed('http://example.net/feed.xml', validate: false);
 		$sameUrl = new FreshRSS_Feed('http://example.net/feed.xml', validate: false);
 		$alice = 'phpunit-lock-alice-' . bin2hex(random_bytes(4));
@@ -129,13 +129,26 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 			self::assertTrue($feed->lock());
 			self::assertFalse($sameUrl->lock(), 'Another refresh of the same feed by the same user must wait');
 			Minz_User::change($bob);
-			self::assertTrue($sameUrl->lock(), 'The refresh of the same feed URL by another user must not be blocked');
-			self::assertTrue($sameUrl->unlock());
+			self::assertFalse($sameUrl->lock(), 'The refresh of the same feed URL by another user must wait, for the shared cache');
 			Minz_User::change($alice);
 			self::assertTrue($feed->unlock());
+			Minz_User::change($bob);
 			self::assertTrue($sameUrl->lock());
 			self::assertTrue($sameUrl->unlock());
+
+			// A refresh that ends without unlocking (e.g. a fatal error): the system releases the shared lock
+			Minz_User::change($alice);
+			$crashed = new FreshRSS_Feed('http://example.net/feed.xml', validate: false);
+			self::assertTrue($crashed->lock());
+			unset($crashed);
+			Minz_User::change($bob);
+			self::assertTrue($sameUrl->lock(), 'Another user must not wait for the lock of a refresh that has ended');
+			self::assertTrue($sameUrl->unlock());
+			Minz_User::change($alice);
+			self::assertFalse($feed->lock(), 'The same user must wait for the lock left by a refresh that has ended with an error');
 		} finally {
+			Minz_User::change($alice);
+			@unlink(TMP_PATH . '/' . sha1($feed->hash() . "\0" . $alice) . '.freshrss.lock');
 			Minz_User::change();
 		}
 	}
