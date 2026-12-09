@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
+final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
+	private string $user = '';
+
+	#[\Override]
+	protected function tearDown(): void {
+		if ($this->user !== '') {	// Only a user created by this test
+			recursive_unlink(USERS_PATH . '/' . $this->user);
+		}
+	}
+
+	public function test_importJson_encodesEnclosures(): void {
+		FreshRSS_Context::initSystem();
+		Minz_Session::init('FreshRSS', volatile: true);
+		$user = 'phpunit-import-' . uniqid();
+		self::assertTrue(FreshRSS_user_Controller::createUser($user, null, '', insertDefaultFeeds: false));
+		$this->user = $user;
+		FreshRSS_Context::initUser($user);
+		$path = tempnam(sys_get_temp_dir(), 'freshrss_test_');
+		self::assertIsString($path);
+		file_put_contents($path, json_encode(['items' => [[
+			'id' => 'article-1',
+			'origin' => ['feedUrl' => 'https://example.net/feed.xml'],
+			'alternate' => [['href' => 'https://example.net/article-1']],
+			'content' => ['content' => 'Content'],
+			'enclosure' => [
+				['href' => 'https://example.net/1.png"><img src="https://example.net/extra.png', 'type' => 'image/png'],
+				['href' => 'https://example.net/2.mp3?a=1&copy;b=2', 'type' => 'audio/mpeg; codecs="mp3"'],
+			],
+		]]]));
+
+		try {
+			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('articles.json', $path, $user));
+		} finally {
+			unlink($path);
+		}
+
+		$rows = iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll());
+		self::assertCount(1, $rows);
+		$entry = FreshRSS_Entry::fromArray($rows[0]);
+		$doc = Dom\HTMLDocument::createFromString($entry->content(), LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+		self::assertSame(1, $doc->querySelectorAll('img')->length);
+		self::assertSame('https://example.net/1.png"><img src="https://example.net/extra.png', $doc->querySelector('img')?->getAttribute('src'));
+		$audio = $doc->querySelector('audio');
+		self::assertNotNull($audio);
+		self::assertSame('https://example.net/2.mp3?a=1&copy;b=2', $audio->getAttribute('src'));
+		self::assertSame('audio/mpeg; codecs="mp3"', $audio->getAttribute('data-type'));
+
+		$view = new FreshRSS_View();
+		$view->_path('index/rss.phtml');
+		$view->internal_rendering = true;
+		$view->rss_title = 'Test';
+		$view->rss_url = 'https://example.net/rss';
+		$view->html_url = 'https://example.net/';
+		$view->description = 'Test';
+		$view->entries = [$entry];
+		self::assertTrue((new DOMDocument())->loadXML($view->renderToString(), LIBXML_NOERROR | LIBXML_NOWARNING));
+	}
+}

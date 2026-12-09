@@ -170,8 +170,8 @@ return [
 		//CURLOPT_PROXYTYPE => CURLPROXY_HTTP,
 		//CURLOPT_PROXY => '127.0.0.1',
 		//CURLOPT_PROXYPORT => 8080,
-		//CURLOPT_PROXYAUTH => CURLAUTH_BASIC,
-		//CURLOPT_PROXYUSERPWD => 'user:password',
+		// Alternatively, the type and port can be given in the address: //CURLOPT_PROXY => 'http://127.0.0.1:8080',
+		// CURLOPT_PROXYAUTH and CURLOPT_PROXYUSERPWD are not supported, credentials can be put in the URL instead.
 	],
 
 	'db' => [
@@ -242,7 +242,8 @@ return [
 	# Extensions configurations
 	'extensions' => [],
 
-	# Disable self-update,
+	# Disable self-update.
+	# The environment variable DISABLE_UPDATE can also be used (true in Docker), but a `true` value here takes precedence.
 	'disable_update' => false,
 
 	# Trusted IPs (e.g. of last proxy) that are allowed to send unsafe HTTP headers.

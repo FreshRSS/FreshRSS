@@ -648,7 +648,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				$mark_updated_article_unread = $feed->attributeBoolean('mark_updated_article_unread') ?? FreshRSS_Context::userConf()->mark_updated_article_unread;
 
 				// For this feed, check existing GUIDs already in database.
-				$existingHashForGuids = $entryDAO->listHashForFeedGuids($feed->id(), $newGuids);
+				$existingEntryInfos = $entryDAO->listHashAndDateForFeedGuids($feed->id(), $newGuids);
 				/** @var array<string,bool> $newGuids */
 				$newGuids = [];
 
@@ -661,9 +661,11 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					$newGuids[$entry->guid()] = true;
 					$entry->_lastSeen($mtime);
 
-					if (isset($existingHashForGuids[$entry->guid()])) {
-						$existingHash = $existingHashForGuids[$entry->guid()];
-						if (strcasecmp($existingHash, $entry->hash()) !== 0) {
+					['hash' => $existingHash, 'date' => $existingDate] = $existingEntryInfos[$entry->guid()] ?? ['hash' => null, 'date' => null];
+					if ($existingHash !== null) {
+						// A generated fallback date is not a change from the publisher.
+						$dateChanged = ($entry->explicitDate() ?? $existingDate) !== $existingDate;
+						if ($dateChanged || strcasecmp($existingHash, $entry->hash()) !== 0) {
 							//This entry already exists but has been updated
 							$entry->_isUpdated(true);
 							$entry->_lastModified($mtime);
@@ -1187,6 +1189,9 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				break;
 			default:
 				$redirect_url = ['c' => 'subscription', 'a' => 'index'];
+				if (Minz_Request::paramBoolean('error')) {
+					$redirect_url['params'] = ['error' => 1];
+				}
 				if (!Minz_Request::isPost()) {
 					Minz_Request::forward($redirect_url, true);
 				}

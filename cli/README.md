@@ -34,7 +34,7 @@ cd /usr/share/FreshRSS
 ./cli/prepare.php
 # Ensure the needed directories in ./data/
 
-./cli/do-install.php --default-user admin [ --auth-type form --environment production --base-url https://rss.example.net --language en --title FreshRSS --allow-anonymous --allow-anonymous-refresh --api-enabled --db-type sqlite --db-host localhost:3306 --db-user freshrss --db-password dbPassword123 --db-base freshrss --db-prefix freshrss_ ]
+./cli/do-install.php --default-user admin [ --auth-type form --environment production --base-url https://rss.example.net --language en --title FreshRSS --allow-anonymous --allow-anonymous-refresh --api-enabled --allow-robots --disable-update --db-type sqlite --db-host localhost:3306 --db-user freshrss --db-password dbPassword123 --db-base freshrss --db-prefix freshrss_ ]
 # --default-user must be alphanumeric and not longer than 38 characters. The default user of this FreshRSS instance, used as the public user for anonymous reading.
 # --auth-type can be: 'form' (default), 'http_auth' (using the Web server access control), 'none' (dangerous).
 # --environment can be: 'production' (default), 'development' (for additional log messages).
@@ -44,6 +44,8 @@ cd /usr/share/FreshRSS
 # --allow-anonymous sets whether non logged-in visitors are permitted to see the default user's feeds.
 # --allow-anonymous-refresh sets whether to permit anonymous users to start the refresh process.
 # --api-enabled sets whether the API may be used for mobile apps. API passwords must be set for individual users.
+# --allow-robots sets whether web robots (e.g. search engines) are allowed, in the HTML headers.
+# --disable-update disables the self-update from the web interface.
 # --db-type can be: 'sqlite' (default), 'mysql' (MySQL or MariaDB), 'pgsql' (PostgreSQL).
 # --db-host URL of the database server. Default is 'localhost'.
 # --db-user sets database user.
@@ -170,7 +172,7 @@ cd /usr/share/FreshRSS
 ```sh
 cd /usr/share/FreshRSS
 
-./cli/manipulate.translation.php  --action [ --help --key --value --language --revert --origin-language ]
+./cli/manipulate.translation.php  --action [ --help --key --value --language --revert --origin-language --i18n-path ]
 # manipulate translation files.
 # -a, --action  selects the action to perform. (can be either: add, delete, exist, format, or ignore)
 # -h, --help displays the commands help file.
@@ -179,6 +181,7 @@ cd /usr/share/FreshRSS
 # -l, --language selects the language to work on.
 # -r, --revert revert the action (only used with ignore action).
 # -o, --origin-language selects the origin language (only used with add language action).
+# -p, --i18n-path selects the directory of the translations, e.g. the i18n directory of an extension (default: app/i18n).
 
 ./cli/compile.plurals.php [ --all --file app/i18n/en/plurals.php --formula 'nplurals=2; plural=(n != 1);' ]
 # Compile gettext plural formulas into PHP callables for runtime use.
@@ -187,13 +190,14 @@ cd /usr/share/FreshRSS
 # Run this command, or `make fix-all`, after editing those comments.
 # See examples: https://docs.translatehouse.org/projects/localization-guide/en/latest/l10n/pluralforms.html
 
-./cli/check.translation.php [ ---display-result --help --language fr --display-report --generate-readme ]
+./cli/check.translation.php [ --display-result --help --language fr --display-report --generate-readme --i18n-path ./extensions/xExtension-Example/i18n ]
 # Check if translation files have missing keys or missing translations.
 # -d, --display-result display results of check.
 # -h, --help display help text and exit.
 # -l, --language set the language check.
 # -r, --display-report display completion report.
 # -g, --generate-readme generate translation progress section in readme.
+# -p, --i18n-path check the translations of that directory, e.g. the i18n directory of an extension (default: app/i18n).
 ```
 
 ## Note about cron
