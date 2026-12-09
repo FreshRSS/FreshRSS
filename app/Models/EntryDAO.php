@@ -1790,6 +1790,24 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	}
 
 	/**
+	 * Report an error that happened while fetching the results.
+	 * MySQL runs unbuffered queries, so an error during the execution (e.g. its regex time limit) only shows up there.
+	 * @return bool true if there was an error
+	 */
+	private static function checkFetchError(PDOStatement $stm, string $method): bool {
+		if (in_array($stm->errorCode(), [null, '', '00000'], true)) {
+			return false;
+		}
+		$info = $stm->errorInfo();
+		if (in_array($info[1] ?? null, [FreshRSS_DatabaseDAO::ER_REGEXP_STACK_OVERFLOW, FreshRSS_DatabaseDAO::ER_REGEXP_TIME_OUT], true)) {
+			Minz_Log::warning('Regex search halted: ' . (is_string($info[2] ?? null) ? $info[2] : ''));
+		} else {
+			Minz_Log::error('SQL error ' . $method . json_encode($info));
+		}
+		return true;
+	}
+
+	/**
 	 * @param 'a'|'A'|'c'|'f'|'i'|'s'|'S'|'ST'|'t'|'T'|'Z' $type
 	 * @param int $id category/feed/tag ID
 	 * @param numeric-string $id_min
@@ -1817,6 +1835,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				 * 		tags:string,attributes:?string} $row */
 				yield FreshRSS_Entry::fromArray($row);
 			}
+			self::checkFetchError($stm, __METHOD__);
 		}
 	}
 
@@ -1890,6 +1909,9 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($stm !== false && $stm->execute($values)) {
 				/** @var list<int|numeric-string> $res */
 				$res = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
+				if (self::checkFetchError($stm, __METHOD__)) {
+					return null;
+				}
 				$res = array_map('strval', $res);
 				/** @var list<numeric-string> $res */
 				return $res;
@@ -1920,6 +1942,9 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($stm !== false && $stm->execute($values)) {
 				/** @var list<array{id_feed:int|string,count:int}> $res */
 				$res = $stm->fetchAll(PDO::FETCH_ASSOC);
+				if (self::checkFetchError($stm, __METHOD__)) {
+					return [];
+				}
 				$result = [];
 				foreach ($res as $row) {
 					$result[(int)$row['id_feed']] = (int)$row['count'];
