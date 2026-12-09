@@ -29,7 +29,7 @@ When setting up a new FreshRSS instance with OIDC, follow these steps carefully 
 
 ## Using Docker
 
-OIDC support in Docker is activated by the presence of a non-empty non-zero `OIDC_ENABLED` environment variable.
+OIDC support in Docker is activated by the `OIDC_ENABLED` environment variable set to `1` (or another non-zero number, `true`, `yes`, `on`), and deactivated when it is empty, `0`, `false`, `no` or `off` (case-insensitive). With any other value, the container refuses to start.
 
 > ℹ️ Only available in our default Debian image (not Alpine) for `x86_64` ([help welcome](https://github.com/FreshRSS/FreshRSS/issues/5722)).
 
