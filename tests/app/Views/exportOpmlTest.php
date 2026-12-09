@@ -74,4 +74,35 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 		$private = self::renderOpml(includeSensitiveCurlParams: true, category: $category);
 		self::assertStringContainsString('frss:opmlUrl', $private);
 	}
+
+	/** Characters that XML 1.0 does not allow, even escaped, can come from feeds, e.g. in Base64-encoded titles */
+	public function testOpmlIsWellFormedWithControlCharacters(): void {
+		self::initContext();
+		$feed = new FreshRSS_Feed('https://example.org/feed.xml', validate: false);
+		$feed->_name("The bell \x07 rings\u{FFFE}");
+		$feed->_description("Description \x1B with escape");
+		$category = new FreshRSS_Category("Category \x08", 2, []);
+		$category->_feeds([$feed]);
+		$view = new FreshRSS_View();
+		$view->_path('helpers/export/opml.phtml');
+		$view->categories = [$category];
+		$view->feeds = [];
+		$view->excludeMutedFeeds = false;
+		$view->includeSensitiveCurlParams = false;
+		$opml = $view->renderToString();
+
+		$previous = libxml_use_internal_errors(true);
+		libxml_clear_errors();
+		$dom = new DOMDocument();
+		$loaded = $dom->loadXML($opml, LIBXML_NONET);
+		$errors = array_map(static fn(LibXMLError $error) => trim($error->message), libxml_get_errors());
+		libxml_clear_errors();
+		libxml_use_internal_errors($previous);
+		self::assertTrue($loaded && $errors === [], "OPML is not well-formed XML:\n" . implode("\n", $errors) . "\n" . $opml);
+
+		$xpath = new DOMXPath($dom);
+		self::assertSame('Category ', $xpath->evaluate('string(/opml/body/outline/@text)'));
+		self::assertSame('The bell  rings', $xpath->evaluate('string(/opml/body/outline/outline/@text)'));
+		self::assertSame('Description  with escape', $xpath->evaluate('string(/opml/body/outline/outline/@description)'));
+	}
 }
