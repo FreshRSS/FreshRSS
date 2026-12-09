@@ -826,10 +826,11 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					$feed->_name($name);
 					$feedProperties['name'] = $feed->name(false);
 				}
-				if ($feed->website() === '' || $feed->website() === $feed->url()) {
-					$website = html_only_entity_decode($simplePie->get_link());
-					if ($website !== $feed->website()) {
-						$feed->_website($website);
+				// Also replace a Web site too long to be stored, kept from before its length was limited
+				if ($feed->website() === '' || $feed->website() === $feed->url() || strlen($feed->website()) > FreshRSS_http_Util::MAX_URL_LENGTH) {
+					$website = $feed->website();
+					$feed->_website(html_only_entity_decode($simplePie->get_link()));	// Empty if too long
+					if ($feed->website() !== $website) {
 						$feedProperties['website'] = $feed->website();
 						$feed->faviconPrepare();
 					}
