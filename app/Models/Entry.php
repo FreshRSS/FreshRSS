@@ -1004,7 +1004,19 @@ class FreshRSS_Entry extends Minz_Model {
 		}
 
 		$cachePath = $feed->cacheFilename($url . '#' . $feed->pathEntries());
-		$response = FreshRSS_http_Util::httpGet($url, $cachePath, 'html', $feed->attributes(), $feed->curlOptions());
+		$attributes = $feed->attributes();
+		$curlOptions = $feed->curlOptions();
+		$feedUrl = htmlspecialchars_decode($feed->url(), ENT_QUOTES);
+		if (!FreshRSS_http_Util::compareURLOrigins($feedUrl, $url)) {
+			// Articles (or their HTML redirections) on another origin than the feed: do not send the feed’s credentials,
+			// cookies, HTTP headers and POST data there, like for feeds found by autodiscovery
+			if (is_array($attributes['curl_params'] ?? null)) {
+				$attributes['curl_params'] = \SimplePie\Misc::curl_options_for_origin(
+					array_filter($attributes['curl_params'], is_int(...), ARRAY_FILTER_USE_KEY), $feedUrl, $url);
+			}
+			$curlOptions = \SimplePie\Misc::curl_options_for_origin($curlOptions, $feedUrl, $url);
+		}
+		$response = FreshRSS_http_Util::httpGet($url, $cachePath, 'html', $attributes, $curlOptions);
 		$html = $response['body'];
 		if ($html !== '') {
 			$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
