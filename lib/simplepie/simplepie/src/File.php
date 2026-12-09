@@ -208,9 +208,9 @@ class File implements Response
                     $responseHeaders .= $header;
                     return strlen($header);
                 });
-                $responseBody = curl_exec($fp);
+                $responseBody = self::curlExec($fp, $curl_options, $tooLarge);
                 $responseHeaders .= "\r\n";
-                if (curl_errno($fp) === CURLE_WRITE_ERROR || curl_errno($fp) === CURLE_BAD_CONTENT_ENCODING) {
+                if (!$tooLarge && (curl_errno($fp) === CURLE_WRITE_ERROR || curl_errno($fp) === CURLE_BAD_CONTENT_ENCODING)) {
                     $this->error = 'cURL error ' . curl_errno($fp) . ': ' . curl_error($fp); // FreshRSS
                     $this->on_http_response($responseBody === false ? false : $responseHeaders . $responseBody, $curl_options);
                     $this->error = null; // FreshRSS
@@ -228,11 +228,15 @@ class File implements Response
                         $responseHeaders .= $header;
                         return strlen($header);
                     });
-                    $responseBody = curl_exec($fp);
+                    $responseBody = self::curlExec($fp, $curl_options, $tooLarge);
                     $responseHeaders .= "\r\n";
                 }
                 $this->status_code = curl_getinfo($fp, CURLINFO_HTTP_CODE);
-                if (curl_errno($fp) !== CURLE_OK) {
+                if ($tooLarge) { // FreshRSS
+                    $this->error = 'Maximum file size exceeded';
+                    $this->success = false;
+                    $this->on_http_response(false, $curl_options);
+                } elseif (curl_errno($fp) !== CURLE_OK) {
                     $this->error = 'cURL error ' . curl_errno($fp) . ': ' . curl_error($fp);
                     $this->success = false;
                     $this->on_http_response($responseBody === false ? false : $responseHeaders . $responseBody, $curl_options);
@@ -665,6 +669,46 @@ class File implements Response
         $file->permanent_url = $response->get_permanent_uri();
 
         return $file;
+    }
+
+    /**
+     * Like curl_exec() with CURLOPT_RETURNTRANSFER, but also stops the transfer when the body gets larger than
+     * CURLOPT_MAXFILESIZE_LARGE or CURLOPT_MAXFILESIZE after decompression, while cURL only compares them with
+     * the compressed length (FreshRSS)
+     * @param resource $fp
+     * @param array<int, mixed> $curl_options
+     * @param bool $tooLarge Set to true when the body was larger than the maximum size
+     * @param-out bool $tooLarge
+     * @return string|false
+     */
+    private static function curlExec($fp, array $curl_options, ?bool &$tooLarge)
+    {
+        $tooLarge = false;
+        $maxSize = 0;
+        foreach ([\defined('CURLOPT_MAXFILESIZE_LARGE') ? CURLOPT_MAXFILESIZE_LARGE : CURLOPT_MAXFILESIZE, CURLOPT_MAXFILESIZE] as $option) {
+            if (is_int($curl_options[$option] ?? null) && $curl_options[$option] > 0) {
+                $maxSize = $curl_options[$option];
+                break;
+            }
+        }
+        if ($maxSize <= 0) {
+            $result = curl_exec($fp);
+            return \is_string($result) ? $result : false;
+        }
+        $body = '';
+        curl_setopt($fp, CURLOPT_WRITEFUNCTION, static function ($ch, string $data) use (&$body, &$tooLarge, $maxSize): int {
+            if (strlen($body) + strlen($data) > $maxSize) {
+                $tooLarge = true;
+                return 0; // Stops the transfer
+            }
+            $body .= $data;
+            return strlen($data);
+        });
+        $result = curl_exec($fp);
+        if (curl_errno($fp) === CURLE_FILESIZE_EXCEEDED) {
+            $tooLarge = true;
+        }
+        return $result === false ? false : $body;
     }
 
     /**
