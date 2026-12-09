@@ -568,6 +568,19 @@ class FreshRSS_Search implements \Stringable {
 		return true;
 	}
 
+	/** Number of terms of this search, e.g. 3 for `a intitle:b date:P1W` and 2 for `f:1,2` */
+	public function countTerms(): int {
+		$count = 0;
+		foreach (get_object_vars($this) as $property => $value) {
+			if (is_array($value)) {
+				$count += count($value);
+			} elseif ($value !== null && is_string($property) && str_starts_with($property, 'input_')) {	// Dates
+				$count++;
+			}
+		}
+		return $count;
+	}
+
 	/** @return list<list<int>|'*'>|null */
 	public function getLabelIds(): array|null {
 		return $this->label_ids;

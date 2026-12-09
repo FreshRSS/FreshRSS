@@ -589,6 +589,15 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		return true;
 	}
 
+	/** Number of terms of this search, in all its parts */
+	public function countTerms(): int {
+		$count = 0;
+		foreach ($this->searches as $search) {
+			$count += $search->countTerms();
+		}
+		return $count;
+	}
+
 	private ?string $expanded = null;
 
 	#[\Override]

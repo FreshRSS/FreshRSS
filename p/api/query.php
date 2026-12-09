@@ -111,6 +111,9 @@ foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
 			if (!$userSearch->isAllowedInSharedQuery()) {
 				throw new Minz_BadRequestException('Regular expressions, user labels, and user dates are not allowed in the search of a shared user query!');
 			}
+			if ($userSearch->countTerms() > FreshRSS_Context::systemConf()->limits['max_shared_search_terms']) {
+				throw new Minz_BadRequestException('Too many terms in the search of a shared user query!');
+			}
 		} catch (Minz_BadRequestException $e) {
 			header('HTTP/1.1 400 Bad Request');
 			header('Content-Type: text/plain; charset=UTF-8');

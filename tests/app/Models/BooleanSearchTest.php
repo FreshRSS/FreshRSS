@@ -103,6 +103,25 @@ final class BooleanSearchTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($expected, $search->isAllowedInSharedQuery());
 	}
 
+	/** @return list<array{string,int}> */
+	public static function provideTermCounts(): array {
+		return [
+			['', 0],
+			['a', 1],
+			['a b -c "d e"', 4],
+			['a intitle:b date:P1W', 3],
+			['f:1,2 -f:3', 3],
+			['date:P1Y -date:P1M pubdate:2024/', 3],
+			['(a OR b) -(c d) OR e', 5],
+			[str_repeat('-a ', 100), 100],
+		];
+	}
+
+	#[DataProvider('provideTermCounts')]
+	public function test_countTerms(string $input, int $expected): void {
+		self::assertSame($expected, (new FreshRSS_BooleanSearch($input))->countTerms());
+	}
+
 	public function test_constructor_acceptsSearchesAtTheLimits(): void {
 		$input = str_repeat('a', FreshRSS_Context::systemConf()->limits['max_search_length']);
 		self::assertSame($input, (string)new FreshRSS_BooleanSearch($input));
