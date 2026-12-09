@@ -243,17 +243,25 @@ final class FreshRSS_http_Util {
 
 	/**
 	 * Set an XML preamble to enforce the HTML content type charset received by HTTP.
+	 * Fall back to the charset declared in the HTML itself when none is given by HTTP.
 	 * @param string $html the raw downloaded HTML content
 	 * @param string $contentType an HTTP Content-Type such as 'text/html; charset=utf-8'
 	 * @return string an HTML string with Unicode BOM encoding information
 	 */
 	private static function enforceHttpEncoding(string $html, string $contentType = ''): string {
+		if (str_starts_with($html, "\xEF\xBB\xBF") ||	// UTF-8 BOM
+			str_starts_with($html, "\xFF\xFE") ||	// UTF-16 Little Endian BOM, also matching UTF-32 Little Endian BOM
+			str_starts_with($html, "\xFE\xFF") ||	// UTF-16 Big Endian BOM
+			str_starts_with($html, "\x00\x00\xFE\xFF")) {	// UTF-32 Big Endian BOM
+			// Existing byte order mark, do nothing
+			return $html;
+		}
 		$httpCharset = preg_match('/\bcharset=([0-9a-z_-]{2,12})$/i', $contentType, $matches) === 1 ? $matches[1] : '';
 		if ($httpCharset == '') {
 			// No charset defined by HTTP
-			if (preg_match('/<meta\s[^>]*charset\s*=[\s\'"]*UTF-?8\b/i', substr($html, 0, 2048))) {
-				// Detect UTF-8 even if declared too deep in HTML for DOMDocument
-				$httpCharset = 'UTF-8';
+			if (preg_match('/<meta\s[^>]*charset\s*=[\s\'"]*([0-9a-z_-]{2,12})/i', substr($html, 0, 2048), $matches) === 1) {
+				// Detect the charset declared too deep in HTML for the HTML parser to find it (1024 bytes), also for UTF-8
+				$httpCharset = $matches[1];
 			} else {
 				// Do nothing
 				return $html;
@@ -262,14 +270,6 @@ final class FreshRSS_http_Util {
 		$httpCharsetNormalized = \SimplePie\Misc::encoding($httpCharset);
 		if ($httpCharsetNormalized === 'US-ASCII') {
 			// Do nothing
-			return $html;
-		}
-		if (substr($html, 0, 3) === "\xEF\xBB\xBF" || // UTF-8 BOM
-			substr($html, 0, 2) === "\xFF\xFE" || // UTF-16 Little Endian BOM
-			substr($html, 0, 2) === "\xFE\xFF" || // UTF-16 Big Endian BOM
-			substr($html, 0, 4) === "\xFF\xFE\x00\x00" || // UTF-32 Little Endian BOM
-			substr($html, 0, 4) === "\x00\x00\xFE\xFF") { // UTF-32 Big Endian BOM
-			// Existing byte order mark, do nothing
 			return $html;
 		}
 		if (preg_match('/^<[?]xml[^>]+encoding\b/', substr($html, 0, 64))) {
@@ -504,6 +504,37 @@ final class FreshRSS_http_Util {
 	}
 
 	/**
+	 * The `Accept` header used for a fetch type.
+	 * @param string $type {html,ico,json,opml,xml} Any other value is treated as HTML.
+	 */
+	public static function acceptHeader(string $type): string {
+		return match ($type) {
+			'html' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+			'ico' => 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1',
+			'json' => 'application/json,application/feed+json,application/javascript;q=0.9,text/javascript;q=0.8,*/*;q=0.7',
+			'opml' => 'text/x-opml,text/xml;q=0.9,application/xml;q=0.9,*/*;q=0.8',
+			'xml' => 'application/xml,application/xhtml+xml,text/xml;q=0.9,*/*;q=0.8',
+			default => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+		};
+	}
+
+	/**
+	 * Add the `Accept` header for a fetch type to a list of custom HTTP headers, unless the list already sets one.
+	 * @param array<mixed> $headers List of custom HTTP headers
+	 * @param string $type {html,ico,json,opml,xml} Fetch type for the `Accept` header
+	 * @return array<mixed> Updated list of HTTP headers with the `Accept` header added if not already present
+	 */
+	public static function headersWithAccept(array $headers, string $type): array {
+		foreach ($headers as $header) {
+			if (is_string($header) && preg_match('/^Accept\\s*:/i', $header) === 1) {
+				return $headers;
+			}
+		}
+		$headers[] = 'Accept: ' . self::acceptHeader($type);
+		return $headers;
+	}
+
+	/**
 	 * @param non-empty-string $url
 	 * @param string|null $cachePath path to cache file, or `null` to disable caching
 	 * @param string $type {html,ico,json,opml,xml}
@@ -534,6 +565,10 @@ final class FreshRSS_http_Util {
 			if ($cacheMtime !== false && $cacheMtime > time() - intval($limits['cache_duration'])) {
 				$body = @file_get_contents($cachePath);
 				if ($body != false) {
+					if (in_array($type, ['html', 'xml', 'opml'], true)) {
+						// Also enforce the encoding for cached copies, e.g. FreshRSS < 1.31.1
+						$body = self::enforceHttpEncoding($body, '');
+					}
 					if (FreshRSS_Context::systemConf()->simplepie_syslog_enabled) {
 						syslog(LOG_DEBUG, 'FreshRSS uses cache for ' . \SimplePie\Misc::url_remove_credentials($url));
 					}
@@ -547,16 +582,9 @@ final class FreshRSS_http_Util {
 			cleanCache(CLEANCACHE_HOURS);
 		}
 
-		$accept = '';
 		$proxy_options = self::normalizeProxyOptions(array_replace(FreshRSS_Context::systemConf()->curl_options, $options, $curl_options));
 		$proxy = is_string($proxy_options[CURLOPT_PROXY] ?? null) ? $proxy_options[CURLOPT_PROXY] : '';
 		$proxy_type = is_int($proxy_options[CURLOPT_PROXYTYPE] ?? null) ? $proxy_options[CURLOPT_PROXYTYPE] : 0;
-		if (!empty($options) && is_array($options[CURLOPT_HTTPHEADER] ?? null)) {
-			// Add Accept header if it is not set
-			if (preg_grep('/^Accept\\s*:/i', $options[CURLOPT_HTTPHEADER]) === false) {
-				$options[CURLOPT_HTTPHEADER][] = 'Accept: ' . $accept;
-			}
-		}
 
 		if (($retryAfter = FreshRSS_http_Util::getRetryAfter($url, $proxy)) > 0) {
 			Minz_Log::warning('For that domain, will first retry after ' . date('c', $retryAfter) . '. ' . \SimplePie\Misc::url_remove_credentials($url));
@@ -567,25 +595,11 @@ final class FreshRSS_http_Util {
 			syslog(LOG_INFO, 'FreshRSS ' . $c_method . ' ' . $type . ' ' . \SimplePie\Misc::url_remove_credentials($url));
 		}
 
-		switch ($type) {
-			case 'json':
-				$accept = 'application/json,application/feed+json,application/javascript;q=0.9,text/javascript;q=0.8,*/*;q=0.7';
-				break;
-			case 'opml':
-				$accept = 'text/x-opml,text/xml;q=0.9,application/xml;q=0.9,*/*;q=0.8';
-				break;
-			case 'xml':
-				$accept = 'application/xml,application/xhtml+xml,text/xml;q=0.9,*/*;q=0.8';
-				break;
-			case 'ico':
-				$accept = 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1';
-				break;
-			case 'html':
-			default:
-				$accept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
-				break;
+		if (is_array($options[CURLOPT_HTTPHEADER] ?? null)) {
+			$options[CURLOPT_HTTPHEADER] = self::headersWithAccept($options[CURLOPT_HTTPHEADER], $type);
 		}
 
+		$accept = self::acceptHeader($type);
 		$original_url = $url;
 		$fail = false;
 		$redirs = 0;

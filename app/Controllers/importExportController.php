@@ -448,6 +448,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			if (!is_string($item['guid'] ?? null)) {
 				continue;
 			}
+			$item['guid'] = htmlspecialchars($item['guid'], ENT_COMPAT, 'UTF-8', double_encode: false);
 			if (!is_array($item['origin'] ?? null)) {
 				$item['origin'] = [];
 			}
@@ -620,7 +621,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			$enclosures = [];
 			foreach (is_array($item['enclosure'] ?? null) ? $item['enclosure'] : [] as $media) {
 				if (is_array($media) && is_string($media['href'] ?? null) && \SimplePie\Misc::is_remote_uri($media['href'])) {
-					$enclosure = ['url' => $media['href']];
+					$enclosure = ['url' => Minz_Helper::htmlspecialchars_utf8(htmlspecialchars_decode($media['href'], ENT_QUOTES))];
 					if (is_string($media['type'] ?? null) && $media['type'] !== '') {
 						$enclosure['type'] = $media['type'];
 					}

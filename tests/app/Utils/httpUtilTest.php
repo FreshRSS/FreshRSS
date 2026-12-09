@@ -172,6 +172,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 	#[\Override]
 	protected function tearDown(): void {
 		FreshRSS_Context::initSystem(reload: true);	// Restore the default internal host allowlist
+		FreshRSS_Context::systemConf()->_attribute('simplepie_syslog_enabled', false);
 		$resolveOk = new ReflectionProperty(FreshRSS_http_Util::class, 'resolve_ok');
 		$resolveOk->setValue(null, []);	// Restore the default empty cache
 	}
@@ -263,16 +264,86 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringNotContainsString("\xEF\xBF\xBD", $fragment);
 	}
 
+	/** @return Traversable<string,array{string,string}> */
+	public static function provideLegacyCharsetsDeclaredInHtml(): Traversable {
+		$shiftJis = "\x82\xB1\x82\xF1\x82\xC9\x82\xBF\x82\xCD";	// こんにちは
+		$shiftJisUtf8 = "\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF";	// こんにちは
+		yield 'meta charset, Shift_JIS' => ['<!DOCTYPE html><html><head><meta charset="shift_jis"></head>' .
+			'<body><p>' . $shiftJis . '</p></body></html>', $shiftJisUtf8];
+		yield 'meta http-equiv, Shift_JIS' => ['<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html;charset=shift_jis"></head>' .
+			'<body><p>' . $shiftJis . '</p></body></html>', $shiftJisUtf8];
+		// The HTML5 parser stops sniffing for a charset after 1024 bytes, whereas enforceHttpEncoding checks up to 2048 bytes
+		$padding = str_repeat('<!-- pad -->', 86);	// > 1024 bytes of content before the charset declaration
+		yield 'meta http-equiv, Shift_JIS, after 1024 bytes' => ['<!DOCTYPE html><html><head>' . $padding .
+			'<meta http-equiv="Content-Type" content="text/html;charset=shift_jis"></head>' .
+			'<body><p>' . $shiftJis . '</p></body></html>', $shiftJisUtf8];
+		yield 'meta http-equiv, iso-8859-1' => ['<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"></head>' .
+			'<body><p>M' . "\xFC" . 'ller</p></body></html>', 'M' . "\xC3\xBC" . 'ller'];
+	}
+
+	// Legacy charsets declared in HTML only, without any HTTP charset (e.g. issue #9678), must
+	// be converted to UTF-8 as well, because `saveHTML()` serialises extracted fragments according to the encoding
+	// of the document, and downstream steps expecting UTF-8 would therefore fail (e.g. full-content fetching).
+	#[DataProvider('provideLegacyCharsetsDeclaredInHtml')]
+	public function test_enforceHttpEncoding_legacyCharsetDeclaredInHtmlIsConvertedToUtf8(string $html, string $expectedUtf8Text): void {
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$result = $enforceHttpEncoding->invoke(null, $html, 'text/html');
+		self::assertIsString($result);
+		// The HTML-declared encoding is enforced by prefixing a Unicode byte order mark
+		self::assertStringStartsWith("\xEF\xBB\xBF", $result);
+		self::assertStringContainsString($expectedUtf8Text, $result);
+		// The obsolete charset declaration is removed, so that the now UTF-8 bytes are not re-read with the declared legacy charset
+		self::assertStringNotContainsString('<meta', $result);
+	}
+
+	/** @return Traversable<string,array{string}> */
+	public static function provideUtf8CharsetsDeclaredInHtml(): Traversable {
+		$body = '</head><body><p>M' . "\xC3\xBC" . 'ller</p></body></html>';
+		yield 'meta charset, quoted' => ['<!DOCTYPE html><html><head><meta charset="utf-8">' . $body];
+		yield 'meta charset, unquoted utf8' => ['<!DOCTYPE html><html><head><meta charset=utf8>' . $body];
+		yield 'meta http-equiv' => ['<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html;charset=utf-8">' . $body];
+	}
+
+	// A UTF-8 charset declared in HTML only must be detected and marked with a Unicode BOM, without converting the bytes
+	#[DataProvider('provideUtf8CharsetsDeclaredInHtml')]
+	public function test_enforceHttpEncoding_utf8DeclaredInHtmlIsKeptAsUtf8(string $html): void {
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$result = $enforceHttpEncoding->invoke(null, $html, 'text/html');
+		self::assertIsString($result);
+		self::assertSame("\xEF\xBB\xBF" . $html, $result);
+	}
+
+	public function test_enforceHttpEncoding_legacyCharsetDeclaredInHtml_fragmentSerialization(): void {
+		// A Japanese site may send HTTP `text/html` without charset and declare Shift_JIS in HTML
+		$html = '<!DOCTYPE html><html><head><meta http-equiv="content-type" content="text/html;charset=shift_jis"></head>' .
+			'<body><div id="cmsBody"><p>' . "\x82\xB1\x82\xF1\x82\xC9\x82\xBF\x82\xCD" . 'world</p></div></body></html>';
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$html = $enforceHttpEncoding->invoke(null, $html, 'text/html');
+		self::assertIsString($html);
+
+		// Extract a fragment the way done when fetching the full content of an article
+		$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+		$node = $doc->querySelector('div#cmsBody>p');
+		self::assertNotNull($node);
+		self::assertSame("\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF" . 'world', $node->textContent);
+		$fragment = $doc->saveHTML($node);
+		// The serialised fragment must remain valid UTF-8 and not be corrupted to U+FFFD replacement characters
+		self::assertStringContainsString("\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF" . 'world', $fragment);
+		self::assertStringNotContainsString("\xEF\xBF\xBD", $fragment);
+	}
+
 	public function test_enforceHttpEncoding_usAsciiHttpCharset_unchanged(): void {
 		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
 		$html = '<p>abcdef</p>';
 		self::assertSame($html, $enforceHttpEncoding->invoke(null, $html, 'text/html; charset=US-ASCII'));
 	}
 
-	public function test_enforceHttpEncoding_noHttpCharsetLeavesLegacyHtmlUnchanged(): void {
+	public function test_enforceHttpEncoding_noCharsetDeclarationLeavesHtmlUnchanged(): void {
 		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
-		$html = '<!DOCTYPE html><html><head><meta charset="iso-8859-1"></head><body><p>M' . "\xFC" . 'ller</p></body></html>';
-		// Without an HTTP-declared charset, a legacy-declared body is left untouched, for the HTML parser to handle it
+		$html = '<!DOCTYPE html><html><head><title>T</title></head><body><p>M' . "\xC3\xBC" . 'ller</p></body></html>';
+		// Without any declared charset, in HTTP or HTML, the body is left untouched for the HTML parser to handle it
 		self::assertSame($html, $enforceHttpEncoding->invoke(null, $html, 'text/html'));
 	}
 
@@ -510,5 +581,51 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			['proxy.example.test:1080:192.168.1.1'],
 			FreshRSS_http_Util::getCurlResolveInfo('socks5h://proxy.example.test:1080')
 		);
+	}
+
+	public function test_acceptHeader(): void {
+		self::assertStringStartsWith('application/json', FreshRSS_http_Util::acceptHeader('json'));
+		self::assertStringStartsWith('text/x-opml', FreshRSS_http_Util::acceptHeader('opml'));
+		self::assertStringStartsWith('application/xml', FreshRSS_http_Util::acceptHeader('xml'));
+		self::assertStringStartsWith('image/x-icon', FreshRSS_http_Util::acceptHeader('ico'));
+		self::assertStringStartsWith('text/html', FreshRSS_http_Util::acceptHeader('html'));
+		self::assertStringStartsWith('text/html', FreshRSS_http_Util::acceptHeader('foo'));
+	}
+
+	/**
+	 * @param array<mixed> $headers
+	 * @param array<mixed> $expected
+	 */
+	#[DataProvider('provideHeadersWithAccept')]
+	public function test_headersWithAccept(array $headers, string $type, array $expected): void {
+		self::assertSame($expected, FreshRSS_http_Util::headersWithAccept($headers, $type));
+	}
+
+	/** @return array<string,array{array<mixed>,string,array<mixed>}> */
+	public static function provideHeadersWithAccept(): array {
+		$xml = FreshRSS_http_Util::acceptHeader('xml');
+		return [
+			'no header' => [[], 'xml', ['Accept: ' . $xml]],
+			'other header without Accept' => [
+				['Authorization: Bearer x'],
+				'xml',
+				['Authorization: Bearer x', 'Accept: ' . $xml],
+			],
+			'the feed sets its own Accept' => [
+				['Authorization: Bearer x', 'Accept: text/turtle'],
+				'xml',
+				['Authorization: Bearer x', 'Accept: text/turtle'],
+			],
+			'header name is case-insensitive' => [
+				['accept: text/turtle'],
+				'xml',
+				['accept: text/turtle'],
+			],
+			'non-string values are left alone' => [
+				['Authorization: Bearer x', 42],
+				'xml',
+				['Authorization: Bearer x', 42, 'Accept: ' . $xml],
+			],
+		];
 	}
 }

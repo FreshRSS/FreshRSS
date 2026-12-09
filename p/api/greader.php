@@ -708,6 +708,29 @@ final class GReaderAPI {
 	}
 
 	/**
+	 * Discard the first item if it was already sent in the previous response, and return at most `$count` items.
+	 * It is not there when it no longer matches the filters, e.g. it was marked as read since.
+	 * @param iterable<array<string,mixed>> $items
+	 * @param numeric-string $continuation
+	 * @return Generator<int,array<string,mixed>>
+	 */
+	private static function skipContinuationEntry(iterable $items, string $continuation, int $count): Generator {
+		$first = true;
+		foreach ($items as $item) {
+			if ($first) {
+				$first = false;
+				if (($item['frss:id'] ?? null) === $continuation) {
+					continue;
+				}
+			}
+			if ($count-- <= 0) {
+				break;
+			}
+			yield $item;
+		}
+	}
+
+	/**
 	 * @param numeric-string $continuation
 	 */
 	private static function streamContents(string $path, string $include_target, int $start_time, int $stop_time, int $count,
@@ -742,9 +765,8 @@ final class GReaderAPI {
 		$items = self::entriesToArray($entries);
 
 		if ($continuation !== '0') {
-			//Discard first element that was already sent in the previous response
-			$items = new LimitIterator($items, offset: 1);
 			$count--;
+			$items = self::skipContinuationEntry($items, $continuation, $count);
 		}
 
 		$time = time();
@@ -844,8 +866,12 @@ final class GReaderAPI {
 		}
 
 		if ($continuation !== '0') {
-			array_shift($ids);	//Discard first element that was already sent in the previous response
+			// Discard the first element if it was already sent in the previous response
+			if (($ids[0] ?? '') === $continuation) {
+				array_shift($ids);
+			}
 			$count--;
+			$ids = array_slice($ids, 0, $count);
 		}
 
 		if (empty($ids) && isset($_GET['client']) && $_GET['client'] === 'newsplus') {

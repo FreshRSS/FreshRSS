@@ -91,7 +91,7 @@ foreach ($this->entries as $item) {
 					// https://www.rssboard.org/media-rss
 					echo "\t\t\t", '<media:content url="' . $enclosure['url']
 						. (empty($enclosure['medium']) ? '' : '" medium="' . $enclosure['medium'])
-						. (empty($enclosure['type']) ? '' : '" type="' . $enclosure['type'])
+						. (empty($enclosure['type']) ? '' : '" type="' . htmlspecialchars($enclosure['type'], ENT_COMPAT, 'UTF-8'))
 						. (empty($enclosure['length']) ? '' : '" length="' . $enclosure['length'])
 						. (empty($enclosure['height']) ? '' : '" height="' . $enclosure['height'])
 						. (empty($enclosure['width']) ? '' : '" width="' . $enclosure['width'])
