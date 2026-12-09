@@ -112,7 +112,7 @@ Use a log with only the requests of FreshRSS (e.g. its own virtual host).
 ```ini
 [Definition]
 # The optional prefix is for logs read from the systemd journal
-failregex = ^(?:\S+ \S+\[\d+\]: )?<HOST> \S+ \S+ \[[^\]]*\] "POST [^"]*" 40[13]\s
+failregex = ^(?:\S+ \S+\[\d+\]: )?<HOST> \S+ \S+ \[[^\]]*\] "POST [^"]*" 40[13](?:\s|$)
 ignoreregex =
 ```
 
