@@ -100,6 +100,30 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 		return $value;
 	}
 
+	/** @return Traversable<string,array{string}> */
+	public static function provideHtmlEndingCdata(): Traversable {
+		$injection = ']]></description></item><atom:link rel="hub" href="https://example.org/"/><injected/>'
+			. '<item><title>Forged</title><description><![CDATA[';
+		$encodedInjection = htmlspecialchars($injection, ENT_COMPAT, 'UTF-8');
+		// libxml2’s HTML parser ends a processing instruction at the first `>` (PHP < 8.4)
+		yield 'processing instruction' => ['<p>Hello</p><?x ]]> <br>'];
+		yield 'processing instruction with injection' => ['<p>Hello</p><?x ' . $injection . '>'];
+		// Attribute values are serialised with `>` not encoded (PHP 8.4+), or not encoded at all when looking like a comment (PHP < 8.4)
+		yield 'attribute' => ['<p title="' . $encodedInjection . '">Hello</p>'];
+		yield 'comment in attribute' => ['<p title="<!-- ' . $encodedInjection . ' -->">Hello</p>'];
+		yield 'several' => ['<p title="]]>">]]&gt;</p><p title="<!-- ]]> -->">]]&gt;]]&gt;</p>'];
+	}
+
+	/** Article content must not be able to end the CDATA section of the description */
+	#[DataProvider('provideHtmlEndingCdata')]
+	public function test_rss_contentCannotEndCdata(string $html): void {
+		$entries = self::entriesFromFeed(self::rssWithItem('<title>Article</title><description>' .
+			htmlspecialchars($html, ENT_NOQUOTES, 'UTF-8') . '</description>'));
+		self::assertCount(1, $entries);
+		$xpath = self::parseRss(self::renderEntries($entries));
+		self::assertSame($entries[0]->content(false), self::xpathString($xpath, '/rss/channel/item/description'));
+	}
+
 	/** @return Traversable<string,array{string,string|null}> */
 	public static function provideTitles(): Traversable {
 		// SimplePie does not sanitise plain-text Atom titles
@@ -132,6 +156,40 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 		if ($expected !== null) {
 			self::assertSame($expected, self::xpathString($xpath, '/rss/channel/item/title'));
 		}
+	}
+
+	/** The changes of a plain text feed are shown instead of the content */
+	public function test_rss_diffCannotEndCdata(): void {
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', content: 'Content');
+		$entry->_id('1700000000000001');
+		$diff = '<pre class="text-plain"><ins title="]]></description><injected/><description><![CDATA[">Hello</ins></pre>';
+		$entry->_attribute('diff', $diff);
+		$xpath = self::parseRss(self::renderEntries([$entry]));
+		self::assertSame($diff, self::xpathString($xpath, '/rss/channel/item/description'));
+	}
+
+	/** Characters that XML 1.0 does not allow, even escaped, are decoded from Base64 after the XML parsing of the feed */
+	public function test_rss_controlCharactersAreRemoved(): void {
+		$title = base64_encode("The bell \x07 rings\u{FFFF}");
+		$content = base64_encode("The bell \x07 rings\u{FFFE}");
+		$entries = self::entriesFromFeed(<<<XML
+			<?xml version="1.0" encoding="UTF-8"?>
+			<feed version="0.3" xmlns="http://purl.org/atom/ns#">
+				<title>Feed</title>
+				<entry>
+					<id>https://example.net/article</id>
+					<title type="text/plain" mode="base64">{$title}</title>
+					<link rel="alternate" type="text/html" href="https://example.net/article"/>
+					<content type="text/plain" mode="base64">{$content}</content>
+				</entry>
+			</feed>
+			XML);
+		self::assertCount(1, $entries);
+		self::assertStringContainsString("\x07", $entries[0]->title());
+		self::assertStringContainsString("\x07", $entries[0]->content(false));
+		$xpath = self::parseRss(self::renderEntries($entries));
+		self::assertSame('The bell  rings', self::xpathString($xpath, '/rss/channel/item/title'));
+		self::assertSame('The bell  rings', self::xpathString($xpath, '/rss/channel/item/description'));
 	}
 
 	/** Texts may have been cut inside an entity when stored (size of the database columns) or when shortened for display */

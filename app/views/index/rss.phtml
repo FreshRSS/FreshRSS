@@ -111,7 +111,8 @@ foreach ($this->entries as $item) {
 				}
 			?>
 			<description><![CDATA[<?php
-	echo $item->attributeString('diff') ?? $item->content(false);
+	// A CDATA section cannot contain `]]>`, which is split into two sections
+	echo str_replace(']]>', ']]]]><![CDATA[>', xml_strip_invalid_chars($item->attributeString('diff') ?? $item->content(false)));
 ?>]]></description>
 			<?php if ($item->explicitDate() !== null): ?>
 			<pubDate><?= date('D, d M Y H:i:s O', $item->date(true)) ?></pubDate>
