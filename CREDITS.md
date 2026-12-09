@@ -272,6 +272,7 @@ People are sorted by name so please keep this order.
 * [Nat Welch](https://github.com/icco): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:icco), [Web](https://natwelch.com)
 * [Natalie Stroud](https://github.com/natastro): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:natastro)
 * [netsho](https://github.com/netsho): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:netsho)
+* [NginxL](https://github.com/NginxL): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:NginxL)
 * [nhirokinet](https://github.com/nhirokinet): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:nhirokinet)
 * [Nick Cross](https://github.com/rnc): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:rnc)
 * [Nico B](https://github.com/youknow0): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:youknow0)
