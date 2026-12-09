@@ -55,6 +55,12 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	public function test_checkUrl_refusesTooLongUrls(): void {
+		$url = 'https://example.net/?' . str_repeat('a', FreshRSS_http_Util::MAX_URL_LENGTH - 21);
+		self::assertSame($url, FreshRSS_http_Util::checkUrl($url));
+		self::assertFalse(FreshRSS_http_Util::checkUrl($url . 'a'));
+	}
+
 	/**
 	 * @param array<int,mixed> $options
 	 * @param array<int,mixed> $expected
