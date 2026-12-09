@@ -198,6 +198,7 @@ return array(
 		'fi' => 'Suomi',	// IGNORE
 		'fr' => 'Français',	// IGNORE
 		'he' => 'עברית',	// IGNORE
+		'hi' => 'हिन्दी',	// IGNORE
 		'hu' => 'Magyar',	// IGNORE
 		'id' => 'Bahasa Indonesia',	// IGNORE
 		'it' => 'Italiano',	// IGNORE
@@ -210,6 +211,7 @@ return array(
 		'pl' => 'Polski',	// IGNORE
 		'pt-BR' => 'Português (Brasil)',	// IGNORE
 		'pt-PT' => 'Português (Portugal)',	// IGNORE
+		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE

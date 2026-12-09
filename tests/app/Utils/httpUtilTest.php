@@ -38,11 +38,115 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			// port, so an allowlisted host:port could otherwise be smuggled into connecting to an
 			// arbitrary local socket.
 			'rejects a SOCKS Unix-domain-socket path' => ['localhost:9050/path/to.sock', false],
+			// Certain characters complicate normalizing of proxy URLs, so they're disallowed.
+			'rejects a query delimiter' => ['127.0.0.1?:6379', false],
+			'rejects a fragment delimiter' => ['127.0.0.1#:6379', false],
+			'rejects a query hiding a decoy host' => ['127.0.0.1?@10.0.0.1:80', false],
+			'rejects a fragment hiding a decoy host' => ['8.8.8.8#@127.0.0.1', false],
+			'rejects a backslash' => ['127.0.0.1\\@8.8.8.8:80', false],
+			'rejects a space' => ['127.0.0.1 :80', false],
+			'rejects a tab' => ["127.0.0.1\t:80", false],
+			'rejects a newline' => ["127.0.0.1\n:80", false],
+			'accepts percent-encoded credentials' => ['user:p%3Fss%23w%40rd@proxy.example.com:3128', true],
 			'accepts bare host:port' => ['127.0.0.1:8080', true],
 			'accepts hostname:port' => ['proxy.example.com:3128', true],
 			'accepts host:port with credentials' => ['user:pass@203.0.113.5:1080', true],
 			'accepts an IPv6 proxy' => ['[::1]:8080', true],
 		];
+	}
+
+	/**
+	 * @param array<int,mixed> $options
+	 * @param array<int,mixed> $expected
+	 */
+	#[DataProvider('provideProxyOptions')]
+	public function test_normalizeProxyOptions(array $options, array $expected): void {
+		self::assertEquals($expected, FreshRSS_http_Util::normalizeProxyOptions($options));
+	}
+
+	/** @return array<string,array{array<int,mixed>,array<int,mixed>}> */
+	public static function provideProxyOptions(): array {
+		return [
+			'CURLOPT_PROXYPORT is added' => [
+				[CURLOPT_PROXY => 'proxy.internal', CURLOPT_PROXYTYPE => CURLPROXY_HTTP, CURLOPT_PROXYPORT => 3128],
+				[CURLOPT_PROXY => 'proxy.internal:3128', CURLOPT_PROXYTYPE => CURLPROXY_HTTP]],
+			'port in CURLOPT_PROXY wins' => [
+				[CURLOPT_PROXY => 'proxy.internal:3128', CURLOPT_PROXYPORT => 4000],
+				[CURLOPT_PROXY => 'proxy.internal:3128', CURLOPT_PROXYTYPE => CURLPROXY_HTTP]],
+			'scheme in system config' => [
+				[CURLOPT_PROXY => 'http://proxy.internal:3128/'],
+				[CURLOPT_PROXY => 'proxy.internal:3128', CURLOPT_PROXYTYPE => CURLPROXY_HTTP]],
+			'scheme wins over type' => [
+				[CURLOPT_PROXY => 'socks5h://user:pass@proxy.internal', CURLOPT_PROXYTYPE => CURLPROXY_HTTP],
+				[CURLOPT_PROXY => 'user:pass@proxy.internal:1080', CURLOPT_PROXYTYPE => CURLPROXY_SOCKS5_HOSTNAME]],
+			'scheme with CURLOPT_PROXYPORT' => [
+				[CURLOPT_PROXY => 'http://proxy.internal', CURLOPT_PROXYPORT => 3128],
+				[CURLOPT_PROXY => 'proxy.internal:3128', CURLOPT_PROXYTYPE => CURLPROXY_HTTP]],
+			'scheme in uppercase' => [
+				[CURLOPT_PROXY => 'HTTP://proxy.internal:3128'],
+				[CURLOPT_PROXY => 'proxy.internal:3128', CURLOPT_PROXYTYPE => CURLPROXY_HTTP]],
+			'HTTPS scheme' => [
+				[CURLOPT_PROXY => 'https://proxy.internal'],
+				[CURLOPT_PROXY => 'proxy.internal:443', CURLOPT_PROXYTYPE => CURLPROXY_HTTPS]],
+			'unsupported scheme is left as is' => [
+				[CURLOPT_PROXY => 'ftp://proxy.internal:3128'],
+				[CURLOPT_PROXY => 'ftp://proxy.internal:3128']],
+			'default port for HTTPS' => [
+				[CURLOPT_PROXY => 'proxy.internal', CURLOPT_PROXYTYPE => CURLPROXY_HTTPS],
+				[CURLOPT_PROXY => 'proxy.internal:443', CURLOPT_PROXYTYPE => CURLPROXY_HTTPS]],
+			'IPv6 without port' => [
+				[CURLOPT_PROXY => '[::1]', CURLOPT_PROXYPORT => 3128],
+				[CURLOPT_PROXY => '[::1]:3128', CURLOPT_PROXYTYPE => CURLPROXY_HTTP]],
+			'IPv6 with port' => [
+				[CURLOPT_PROXY => '[::1]:3128'],
+				[CURLOPT_PROXY => '[::1]:3128', CURLOPT_PROXYTYPE => CURLPROXY_HTTP]],
+			'invalid value is left as is' => [
+				[CURLOPT_PROXY => 'http://127.0.0.1:8080/://8.8.8.8'],
+				[CURLOPT_PROXY => 'http://127.0.0.1:8080/://8.8.8.8']],
+			'query is left as is' => [
+				[CURLOPT_PROXY => '127.0.0.1?:6379'],
+				[CURLOPT_PROXY => '127.0.0.1?:6379']],
+			'fragment is left as is' => [
+				[CURLOPT_PROXY => 'http://127.0.0.1#:6379'],
+				[CURLOPT_PROXY => 'http://127.0.0.1#:6379']],
+			'proxy disabled' => [
+				[CURLOPT_PROXY => 'proxy.internal', CURLOPT_PROXYTYPE => -1],
+				[CURLOPT_PROXY => 'proxy.internal', CURLOPT_PROXYTYPE => -1]],
+			'no proxy' => [[CURLOPT_PROXYPORT => 3128], [CURLOPT_PROXYPORT => 3128]],
+		];
+	}
+
+	/** An ambiguous feed proxy must be rejected by sanitization, before the port check of `getCurlResolveInfo()`. */
+	#[DataProvider('provideAmbiguousFeedProxies')]
+	public function test_feedProxyIsNotAmbiguousForAllowlistCheck(string $proxy): void {
+		putenv('INTERNAL_HOST_ALLOWLIST=127.0.0.1:80');
+		try {
+			$options = FreshRSS_http_Util::normalizeProxyOptions(
+				FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_PROXY => $proxy, CURLOPT_PROXYTYPE => CURLPROXY_HTTP]));
+			self::assertArrayNotHasKey(CURLOPT_PROXY, $options);
+			self::assertArrayNotHasKey(CURLOPT_PROXYTYPE, $options);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+		}
+	}
+
+	/** @return array<string,array{string}> */
+	public static function provideAmbiguousFeedProxies(): array {
+		return [
+			'query with port' => ['127.0.0.1?:6379'],
+			'fragment with port' => ['127.0.0.1#:6379'],
+			'query without port' => ['127.0.0.1?'],
+			'fragment without port' => ['127.0.0.1#'],
+			'query then credentials' => ['10.0.0.1?@:6379'],
+		];
+	}
+
+	public function test_proxyPortIsUsedByAllowlistCheck(): void {
+		putenv('INTERNAL_HOST_ALLOWLIST=127.0.0.1:3128');
+		$options = FreshRSS_http_Util::normalizeProxyOptions([CURLOPT_PROXY => '127.0.0.1', CURLOPT_PROXYPORT => 3128]);
+		self::assertIsString($options[CURLOPT_PROXY]);
+		self::assertSame([], FreshRSS_http_Util::getCurlResolveInfo('http://' . $options[CURLOPT_PROXY]));
+		putenv('INTERNAL_HOST_ALLOWLIST');
 	}
 
 	#[DataProvider('provideUrlsForCheckUrl')]
@@ -68,6 +172,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 	#[\Override]
 	protected function tearDown(): void {
 		FreshRSS_Context::initSystem(reload: true);	// Restore the default internal host allowlist
+		FreshRSS_Context::systemConf()->_attribute('simplepie_syslog_enabled', false);
 		$resolveOk = new ReflectionProperty(FreshRSS_http_Util::class, 'resolve_ok');
 		$resolveOk->setValue(null, []);	// Restore the default empty cache
 	}
@@ -111,6 +216,141 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		yield 'byte order mark' => ["\xEF\xBB\xBF" . '<!DOCTYPE html>' . $head . $body];
 		yield 'byte order mark, late <html>' => ["\xEF\xBB\xBF" . '<!DOCTYPE html>' . str_repeat('<!-- padding -->', 40) . $head . $body];
 		yield 'meta http-equiv' => ['<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><title>T</title></head>' . $body];
+	}
+
+	/** @return Traversable<string,array{string,string,string}> */
+	public static function provideLegacyCharsets(): Traversable {
+		$isoUtf8 = 'M' . "\xC3\xBC" . 'llerstra' . "\xC3\x9F" . 'e';
+		yield 'iso-8859-1, meta charset' => ['iso-8859-1',
+			'<!DOCTYPE html><html><head><meta charset="iso-8859-1"></head>' .
+			'<body><p>M' . "\xFC" . 'llerstra' . "\xDF" . 'e</p></body></html>', $isoUtf8];
+		// A Windows-1252 body whose quotes differ from the ISO-8859-1 mapping
+		yield 'windows-1252, smart quotes' => ['windows-1252',
+			'<!DOCTYPE html><html><head><meta charset="windows-1252"></head>' .
+			'<body><p>' . "\x93" . 'quoted' . "\x94" . '</p></body></html>', "\xE2\x80\x9C" . 'quoted' . "\xE2\x80\x9D"];
+	}
+
+	// Legacy charsets declared over HTTP must be converted to UTF-8 and not just left
+	// to the HTML parser, because `saveHTML()` serialises extracted fragments according
+	// to the encoding of the document, and downstream steps expecting UTF-8 would
+	// therefore fail on the remaining Windows-1252 bytes (e.g. full-content fetching, issue #9648).
+	#[DataProvider('provideLegacyCharsets')]
+	public function test_enforceHttpEncoding_convertsLegacyCharsetsToUtf8(string $httpCharset, string $html, string $expectedUtf8Text): void {
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$result = $enforceHttpEncoding->invoke(null, $html, 'text/html; charset=' . $httpCharset);
+		self::assertIsString($result);
+		// The HTTP-declared encoding is enforced by prefixing a Unicode byte order mark
+		self::assertStringStartsWith("\xEF\xBB\xBF", $result);
+		self::assertStringContainsString($expectedUtf8Text, $result);
+		// The obsolete charset declaration is removed, so that the now UTF-8 bytes are not re-read with the declared legacy charset
+		self::assertStringNotContainsString('<meta', $result);
+	}
+
+	public function test_enforceHttpEncoding_legacyCharset_fragmentSerialization(): void {
+		$html = '<!DOCTYPE html><html><head><meta charset="iso-8859-1"></head><body><div class="artikel">' .
+			'<p>Gr' . "\xF6" . 'nemeyer, oft w' . "\xFC" . 'tend</p></div></body></html>';
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$html = $enforceHttpEncoding->invoke(null, $html, 'text/html; charset=iso-8859-1');
+		self::assertIsString($html);
+
+		// Extract a fragment the way done when fetching the full content of an article
+		$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+		$node = $doc->querySelector('div.artikel>p');
+		self::assertNotNull($node);
+		self::assertSame('Gr' . "\xC3\xB6" . 'nemeyer, oft w' . "\xC3\xBC" . 'tend', $node->textContent);
+		$fragment = $doc->saveHTML($node);
+		// The serialised fragment must remain valid UTF-8 and not be corrupted to U+FFFD replacement characters
+		self::assertStringContainsString('Gr' . "\xC3\xB6" . 'nemeyer, oft w' . "\xC3\xBC" . 'tend', $fragment);
+		self::assertStringNotContainsString("\xEF\xBF\xBD", $fragment);
+	}
+
+	/** @return Traversable<string,array{string,string}> */
+	public static function provideLegacyCharsetsDeclaredInHtml(): Traversable {
+		$shiftJis = "\x82\xB1\x82\xF1\x82\xC9\x82\xBF\x82\xCD";	// こんにちは
+		$shiftJisUtf8 = "\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF";	// こんにちは
+		yield 'meta charset, Shift_JIS' => ['<!DOCTYPE html><html><head><meta charset="shift_jis"></head>' .
+			'<body><p>' . $shiftJis . '</p></body></html>', $shiftJisUtf8];
+		yield 'meta http-equiv, Shift_JIS' => ['<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html;charset=shift_jis"></head>' .
+			'<body><p>' . $shiftJis . '</p></body></html>', $shiftJisUtf8];
+		// The HTML5 parser stops sniffing for a charset after 1024 bytes, whereas enforceHttpEncoding checks up to 2048 bytes
+		$padding = str_repeat('<!-- pad -->', 86);	// > 1024 bytes of content before the charset declaration
+		yield 'meta http-equiv, Shift_JIS, after 1024 bytes' => ['<!DOCTYPE html><html><head>' . $padding .
+			'<meta http-equiv="Content-Type" content="text/html;charset=shift_jis"></head>' .
+			'<body><p>' . $shiftJis . '</p></body></html>', $shiftJisUtf8];
+		yield 'meta http-equiv, iso-8859-1' => ['<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"></head>' .
+			'<body><p>M' . "\xFC" . 'ller</p></body></html>', 'M' . "\xC3\xBC" . 'ller'];
+	}
+
+	// Legacy charsets declared in HTML only, without any HTTP charset (e.g. issue #9678), must
+	// be converted to UTF-8 as well, because `saveHTML()` serialises extracted fragments according to the encoding
+	// of the document, and downstream steps expecting UTF-8 would therefore fail (e.g. full-content fetching).
+	#[DataProvider('provideLegacyCharsetsDeclaredInHtml')]
+	public function test_enforceHttpEncoding_legacyCharsetDeclaredInHtmlIsConvertedToUtf8(string $html, string $expectedUtf8Text): void {
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$result = $enforceHttpEncoding->invoke(null, $html, 'text/html');
+		self::assertIsString($result);
+		// The HTML-declared encoding is enforced by prefixing a Unicode byte order mark
+		self::assertStringStartsWith("\xEF\xBB\xBF", $result);
+		self::assertStringContainsString($expectedUtf8Text, $result);
+		// The obsolete charset declaration is removed, so that the now UTF-8 bytes are not re-read with the declared legacy charset
+		self::assertStringNotContainsString('<meta', $result);
+	}
+
+	/** @return Traversable<string,array{string}> */
+	public static function provideUtf8CharsetsDeclaredInHtml(): Traversable {
+		$body = '</head><body><p>M' . "\xC3\xBC" . 'ller</p></body></html>';
+		yield 'meta charset, quoted' => ['<!DOCTYPE html><html><head><meta charset="utf-8">' . $body];
+		yield 'meta charset, unquoted utf8' => ['<!DOCTYPE html><html><head><meta charset=utf8>' . $body];
+		yield 'meta http-equiv' => ['<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html;charset=utf-8">' . $body];
+	}
+
+	// A UTF-8 charset declared in HTML only must be detected and marked with a Unicode BOM, without converting the bytes
+	#[DataProvider('provideUtf8CharsetsDeclaredInHtml')]
+	public function test_enforceHttpEncoding_utf8DeclaredInHtmlIsKeptAsUtf8(string $html): void {
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$result = $enforceHttpEncoding->invoke(null, $html, 'text/html');
+		self::assertIsString($result);
+		self::assertSame("\xEF\xBB\xBF" . $html, $result);
+	}
+
+	public function test_enforceHttpEncoding_legacyCharsetDeclaredInHtml_fragmentSerialization(): void {
+		// A Japanese site may send HTTP `text/html` without charset and declare Shift_JIS in HTML
+		$html = '<!DOCTYPE html><html><head><meta http-equiv="content-type" content="text/html;charset=shift_jis"></head>' .
+			'<body><div id="cmsBody"><p>' . "\x82\xB1\x82\xF1\x82\xC9\x82\xBF\x82\xCD" . 'world</p></div></body></html>';
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$html = $enforceHttpEncoding->invoke(null, $html, 'text/html');
+		self::assertIsString($html);
+
+		// Extract a fragment the way done when fetching the full content of an article
+		$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+		$node = $doc->querySelector('div#cmsBody>p');
+		self::assertNotNull($node);
+		self::assertSame("\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF" . 'world', $node->textContent);
+		$fragment = $doc->saveHTML($node);
+		// The serialised fragment must remain valid UTF-8 and not be corrupted to U+FFFD replacement characters
+		self::assertStringContainsString("\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF" . 'world', $fragment);
+		self::assertStringNotContainsString("\xEF\xBF\xBD", $fragment);
+	}
+
+	public function test_enforceHttpEncoding_usAsciiHttpCharset_unchanged(): void {
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$html = '<p>abcdef</p>';
+		self::assertSame($html, $enforceHttpEncoding->invoke(null, $html, 'text/html; charset=US-ASCII'));
+	}
+
+	public function test_enforceHttpEncoding_noCharsetDeclarationLeavesHtmlUnchanged(): void {
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$html = '<!DOCTYPE html><html><head><title>T</title></head><body><p>M' . "\xC3\xBC" . 'ller</p></body></html>';
+		// Without any declared charset, in HTTP or HTML, the body is left untouched for the HTML parser to handle it
+		self::assertSame($html, $enforceHttpEncoding->invoke(null, $html, 'text/html'));
+	}
+
+	public function test_enforceHttpEncoding_utf8HttpCharsetPrefixesByteOrderMark(): void {
+		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
+		$html = '<p>M' . "\xC3\xBC" . 'ller</p>';
+		self::assertSame("\xEF\xBB\xBF" . $html, $enforceHttpEncoding->invoke(null, $html, 'text/html; charset=utf-8'));
 	}
 
 	#[DataProvider('provideCidrRanges')]
@@ -341,5 +581,51 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			['proxy.example.test:1080:192.168.1.1'],
 			FreshRSS_http_Util::getCurlResolveInfo('socks5h://proxy.example.test:1080')
 		);
+	}
+
+	public function test_acceptHeader(): void {
+		self::assertStringStartsWith('application/json', FreshRSS_http_Util::acceptHeader('json'));
+		self::assertStringStartsWith('text/x-opml', FreshRSS_http_Util::acceptHeader('opml'));
+		self::assertStringStartsWith('application/xml', FreshRSS_http_Util::acceptHeader('xml'));
+		self::assertStringStartsWith('image/x-icon', FreshRSS_http_Util::acceptHeader('ico'));
+		self::assertStringStartsWith('text/html', FreshRSS_http_Util::acceptHeader('html'));
+		self::assertStringStartsWith('text/html', FreshRSS_http_Util::acceptHeader('foo'));
+	}
+
+	/**
+	 * @param array<mixed> $headers
+	 * @param array<mixed> $expected
+	 */
+	#[DataProvider('provideHeadersWithAccept')]
+	public function test_headersWithAccept(array $headers, string $type, array $expected): void {
+		self::assertSame($expected, FreshRSS_http_Util::headersWithAccept($headers, $type));
+	}
+
+	/** @return array<string,array{array<mixed>,string,array<mixed>}> */
+	public static function provideHeadersWithAccept(): array {
+		$xml = FreshRSS_http_Util::acceptHeader('xml');
+		return [
+			'no header' => [[], 'xml', ['Accept: ' . $xml]],
+			'other header without Accept' => [
+				['Authorization: Bearer x'],
+				'xml',
+				['Authorization: Bearer x', 'Accept: ' . $xml],
+			],
+			'the feed sets its own Accept' => [
+				['Authorization: Bearer x', 'Accept: text/turtle'],
+				'xml',
+				['Authorization: Bearer x', 'Accept: text/turtle'],
+			],
+			'header name is case-insensitive' => [
+				['accept: text/turtle'],
+				'xml',
+				['accept: text/turtle'],
+			],
+			'non-string values are left alone' => [
+				['Authorization: Bearer x', 42],
+				'xml',
+				['Authorization: Bearer x', 42, 'Accept: ' . $xml],
+			],
+		];
 	}
 }

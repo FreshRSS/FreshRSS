@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 final class FreshRSS_http_Util {
 
+	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s]~';
+
 	private const RETRY_AFTER_PATH = DATA_PATH . '/Retry-After/';
 	private const NAT64_PREFIX_RFC6052 = '64:ff9b::/96';
 
@@ -141,13 +143,60 @@ final class FreshRSS_http_Util {
 				$curl_params[$k] = array_filter($curl_params[$k],
 					fn($header) => is_string($header) && !preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
 			}
-			// Forbid '/' in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
-			// to reject e.g. 'http://example.net/://decoy' and 'localhost:9050/path/to.sock'
-			if ($k === CURLOPT_PROXY && (!is_string($curl_params[$k]) || str_contains($curl_params[$k], '/'))) {
+			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
+			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
+			// Credentials must be percent-encoded.
+			if ($k === CURLOPT_PROXY && (!is_string($curl_params[$k]) || preg_match(self::PROXY_INVALID_CHARS, $curl_params[$k]) === 1)) {
 				unset($curl_params[$k], $curl_params[CURLOPT_PROXYTYPE]);
 			}
 		}
 		return $curl_params;
+	}
+
+	/**
+	 * Make the proxy options explicit, so that the SSRF checks use the same proxy address as cURL will connect to:
+	 * `CURLOPT_PROXY` becomes `[user[:pass]@]host:port`, scheme moved to `CURLOPT_PROXYTYPE`, and `CURLOPT_PROXYPORT` removed.
+	 * The port is the explicit one, else `CURLOPT_PROXYPORT`, else the documented port defaults of cURL
+	 * (443 for https, 1080 otherwise), which versions 8.21.0-8.23.x do not follow, hence made explicit.
+	 * A scheme is only accepted in the system config, as `sanitizeCurlParams()` rejects it for feeds.
+	 * @param array<mixed> $curl_options
+	 * @return array<int,mixed>
+	 */
+	public static function normalizeProxyOptions(array $curl_options): array {
+		$curl_options = array_filter($curl_options, is_int(...), ARRAY_FILTER_USE_KEY);
+		$proxy = $curl_options[CURLOPT_PROXY] ?? null;
+		$type = $curl_options[CURLOPT_PROXYTYPE] ?? CURLPROXY_HTTP;
+		if (!is_string($proxy) || $proxy === '' || !is_int($type) || $type < 0 || $type === 3) {	// 3 is legacy for NONE
+			return $curl_options;	// No proxy, or disabled for this feed
+		}
+		defined('CURLPROXY_HTTPS') or define('CURLPROXY_HTTPS', 2);	// Compatibility cURL 7.51
+		if (preg_match('#^([a-z0-9]+)://([^/]*)/?$#i', $proxy, $matches) === 1) {
+			$type = match (strtolower($matches[1])) {	// As in cURL, the scheme takes precedence over `CURLOPT_PROXYTYPE`
+				'http' => CURLPROXY_HTTP,
+				'https' => CURLPROXY_HTTPS,
+				'socks4' => CURLPROXY_SOCKS4,
+				'socks4a' => CURLPROXY_SOCKS4A,
+				'socks5' => CURLPROXY_SOCKS5,
+				'socks5h' => CURLPROXY_SOCKS5_HOSTNAME,
+				default => null,
+			};
+			if ($type === null) {
+				return $curl_options;	// Unsupported scheme, left as is for the checks to fail
+			}
+			$proxy = $matches[2];
+		}
+		if (preg_match(self::PROXY_INVALID_CHARS, $proxy) === 1) {	// Makes the port check below safe, so it can't be tricked with e.g. 127.0.0.1?:6379
+			return $curl_options;	// Invalid, left as is for the checks to fail
+		}
+		if (preg_match('/:\\d+$/', $proxy) !== 1) {	// Does not end with :port (an IPv6 address like [::1] ends with ']', so is not mistaken for a port)
+			$port = $curl_options[CURLOPT_PROXYPORT] ?? null;
+			// Port defaults according to https://curl.se/libcurl/c/CURLOPT_PROXYPORT.html
+			$proxy .= ':' . (is_int($port) && $port > 0 && $port < 65536 ? $port : ($type === CURLPROXY_HTTPS ? 443 : 1080));
+		}
+		$curl_options[CURLOPT_PROXY] = $proxy;
+		$curl_options[CURLOPT_PROXYTYPE] = $type;
+		unset($curl_options[CURLOPT_PROXYPORT]);	// Now in `CURLOPT_PROXY`, and some cURL versions let it override a port equal to the scheme default
+		return $curl_options;
 	}
 
 	private static function idn_to_puny(string $url): string {
@@ -194,33 +243,33 @@ final class FreshRSS_http_Util {
 
 	/**
 	 * Set an XML preamble to enforce the HTML content type charset received by HTTP.
+	 * Fall back to the charset declared in the HTML itself when none is given by HTTP.
 	 * @param string $html the raw downloaded HTML content
 	 * @param string $contentType an HTTP Content-Type such as 'text/html; charset=utf-8'
 	 * @return string an HTML string with Unicode BOM encoding information
 	 */
 	private static function enforceHttpEncoding(string $html, string $contentType = ''): string {
+		if (str_starts_with($html, "\xEF\xBB\xBF") ||	// UTF-8 BOM
+			str_starts_with($html, "\xFF\xFE") ||	// UTF-16 Little Endian BOM, also matching UTF-32 Little Endian BOM
+			str_starts_with($html, "\xFE\xFF") ||	// UTF-16 Big Endian BOM
+			str_starts_with($html, "\x00\x00\xFE\xFF")) {	// UTF-32 Big Endian BOM
+			// Existing byte order mark, do nothing
+			return $html;
+		}
 		$httpCharset = preg_match('/\bcharset=([0-9a-z_-]{2,12})$/i', $contentType, $matches) === 1 ? $matches[1] : '';
 		if ($httpCharset == '') {
 			// No charset defined by HTTP
-			if (preg_match('/<meta\s[^>]*charset\s*=[\s\'"]*UTF-?8\b/i', substr($html, 0, 2048))) {
-				// Detect UTF-8 even if declared too deep in HTML for DOMDocument
-				$httpCharset = 'UTF-8';
+			if (preg_match('/<meta\s[^>]*charset\s*=[\s\'"]*([0-9a-z_-]{2,12})/i', substr($html, 0, 2048), $matches) === 1) {
+				// Detect the charset declared too deep in HTML for the HTML parser to find it (1024 bytes), also for UTF-8
+				$httpCharset = $matches[1];
 			} else {
 				// Do nothing
 				return $html;
 			}
 		}
 		$httpCharsetNormalized = \SimplePie\Misc::encoding($httpCharset);
-		if (in_array($httpCharsetNormalized, ['windows-1252', 'US-ASCII'], true)) {
-			// Default charset for HTTP, do nothing
-			return $html;
-		}
-		if (substr($html, 0, 3) === "\xEF\xBB\xBF" || // UTF-8 BOM
-			substr($html, 0, 2) === "\xFF\xFE" || // UTF-16 Little Endian BOM
-			substr($html, 0, 2) === "\xFE\xFF" || // UTF-16 Big Endian BOM
-			substr($html, 0, 4) === "\xFF\xFE\x00\x00" || // UTF-32 Little Endian BOM
-			substr($html, 0, 4) === "\x00\x00\xFE\xFF") { // UTF-32 Big Endian BOM
-			// Existing byte order mark, do nothing
+		if ($httpCharsetNormalized === 'US-ASCII') {
+			// Do nothing
 			return $html;
 		}
 		if (preg_match('/^<[?]xml[^>]+encoding\b/', substr($html, 0, 64))) {
@@ -302,6 +351,7 @@ final class FreshRSS_http_Util {
 
 	/**
 	 * Returns a value for CURLOPT_RESOLVE as an array, null if no allowed IPs were found, false if the domain failed to resolve.
+	 * For proxy URLs, cURL options must be passed through `FreshRSS_http_Util::normalizeProxyOptions(...)` first.
 	 *
 	 * @return array<string>|null|false
 	 */
@@ -331,15 +381,17 @@ final class FreshRSS_http_Util {
 			$internal_host_allowlist = FreshRSS_Context::systemConf()->internal_host_allowlist;
 		}
 
+		// Fill in default port for website URLs if missing.
+		// Not for proxy URLs: their default port varies by cURL version
+		// (https://github.com/curl/curl/issues/23681), so the proxy port must have been made explicit by `normalizeProxyOptions()`.
 		$port = parse_url($url)['port'] ?? match ($scheme) {
 			'http' => 80,
 			'https' => 443,
-			'socks4' => 1080,
-			'socks4a' => 1080,
-			'socks5' => 1080,
-			'socks5h' => 1080,
-			default => 0,
+			default => null,
 		};
+		if (!is_int($port)) {
+			return false;	// Missing or ambiguous proxy port
+		}
 		if (in_array('*', $internal_host_allowlist, true)) {
 			return [];	// Disables SSRF checks entirely (unsafe)
 		}
@@ -452,6 +504,37 @@ final class FreshRSS_http_Util {
 	}
 
 	/**
+	 * The `Accept` header used for a fetch type.
+	 * @param string $type {html,ico,json,opml,xml} Any other value is treated as HTML.
+	 */
+	public static function acceptHeader(string $type): string {
+		return match ($type) {
+			'html' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+			'ico' => 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1',
+			'json' => 'application/json,application/feed+json,application/javascript;q=0.9,text/javascript;q=0.8,*/*;q=0.7',
+			'opml' => 'text/x-opml,text/xml;q=0.9,application/xml;q=0.9,*/*;q=0.8',
+			'xml' => 'application/xml,application/xhtml+xml,text/xml;q=0.9,*/*;q=0.8',
+			default => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+		};
+	}
+
+	/**
+	 * Add the `Accept` header for a fetch type to a list of custom HTTP headers, unless the list already sets one.
+	 * @param array<mixed> $headers List of custom HTTP headers
+	 * @param string $type {html,ico,json,opml,xml} Fetch type for the `Accept` header
+	 * @return array<mixed> Updated list of HTTP headers with the `Accept` header added if not already present
+	 */
+	public static function headersWithAccept(array $headers, string $type): array {
+		foreach ($headers as $header) {
+			if (is_string($header) && preg_match('/^Accept\\s*:/i', $header) === 1) {
+				return $headers;
+			}
+		}
+		$headers[] = 'Accept: ' . self::acceptHeader($type);
+		return $headers;
+	}
+
+	/**
 	 * @param non-empty-string $url
 	 * @param string|null $cachePath path to cache file, or `null` to disable caching
 	 * @param string $type {html,ico,json,opml,xml}
@@ -482,6 +565,10 @@ final class FreshRSS_http_Util {
 			if ($cacheMtime !== false && $cacheMtime > time() - intval($limits['cache_duration'])) {
 				$body = @file_get_contents($cachePath);
 				if ($body != false) {
+					if (in_array($type, ['html', 'xml', 'opml'], true)) {
+						// Also enforce the encoding for cached copies, e.g. FreshRSS < 1.31.1
+						$body = self::enforceHttpEncoding($body, '');
+					}
 					if (FreshRSS_Context::systemConf()->simplepie_syslog_enabled) {
 						syslog(LOG_DEBUG, 'FreshRSS uses cache for ' . \SimplePie\Misc::url_remove_credentials($url));
 					}
@@ -495,23 +582,9 @@ final class FreshRSS_http_Util {
 			cleanCache(CLEANCACHE_HOURS);
 		}
 
-		$accept = '';
-		$proxy = is_string(FreshRSS_Context::systemConf()->curl_options[CURLOPT_PROXY] ?? null) ? FreshRSS_Context::systemConf()->curl_options[CURLOPT_PROXY] : '';
-		$proxy_type = is_int(FreshRSS_Context::systemConf()->curl_options[CURLOPT_PROXYTYPE] ?? null) ?
-			FreshRSS_Context::systemConf()->curl_options[CURLOPT_PROXYTYPE] : 0;
-		if (!empty($options)) {
-			$proxy = is_string($options[CURLOPT_PROXY] ?? null) ? $options[CURLOPT_PROXY] : $proxy;
-			$proxy_type = is_int($options[CURLOPT_PROXYTYPE] ?? null) ? $options[CURLOPT_PROXYTYPE] : $proxy_type;
-			if (is_array($options[CURLOPT_HTTPHEADER] ?? null)) {
-				// Add Accept header if it is not set
-				if (preg_grep('/^Accept\\s*:/i', $options[CURLOPT_HTTPHEADER]) === false) {
-					$options[CURLOPT_HTTPHEADER][] = 'Accept: ' . $accept;
-				}
-			}
-		}
-		$proxy_type = is_int($curl_options[CURLOPT_PROXYTYPE] ?? null) ? $curl_options[CURLOPT_PROXYTYPE] : $proxy_type;
-		// CURLOPT_PROXY is already scheme-less by the time it reaches here:
-		$proxy = is_string($curl_options[CURLOPT_PROXY] ?? null) ? $curl_options[CURLOPT_PROXY] : $proxy;
+		$proxy_options = self::normalizeProxyOptions(array_replace(FreshRSS_Context::systemConf()->curl_options, $options, $curl_options));
+		$proxy = is_string($proxy_options[CURLOPT_PROXY] ?? null) ? $proxy_options[CURLOPT_PROXY] : '';
+		$proxy_type = is_int($proxy_options[CURLOPT_PROXYTYPE] ?? null) ? $proxy_options[CURLOPT_PROXYTYPE] : 0;
 
 		if (($retryAfter = FreshRSS_http_Util::getRetryAfter($url, $proxy)) > 0) {
 			Minz_Log::warning('For that domain, will first retry after ' . date('c', $retryAfter) . '. ' . \SimplePie\Misc::url_remove_credentials($url));
@@ -522,25 +595,11 @@ final class FreshRSS_http_Util {
 			syslog(LOG_INFO, 'FreshRSS ' . $c_method . ' ' . $type . ' ' . \SimplePie\Misc::url_remove_credentials($url));
 		}
 
-		switch ($type) {
-			case 'json':
-				$accept = 'application/json,application/feed+json,application/javascript;q=0.9,text/javascript;q=0.8,*/*;q=0.7';
-				break;
-			case 'opml':
-				$accept = 'text/x-opml,text/xml;q=0.9,application/xml;q=0.9,*/*;q=0.8';
-				break;
-			case 'xml':
-				$accept = 'application/xml,application/xhtml+xml,text/xml;q=0.9,*/*;q=0.8';
-				break;
-			case 'ico':
-				$accept = 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1';
-				break;
-			case 'html':
-			default:
-				$accept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
-				break;
+		if (is_array($options[CURLOPT_HTTPHEADER] ?? null)) {
+			$options[CURLOPT_HTTPHEADER] = self::headersWithAccept($options[CURLOPT_HTTPHEADER], $type);
 		}
 
+		$accept = self::acceptHeader($type);
 		$original_url = $url;
 		$fail = false;
 		$redirs = 0;
@@ -580,7 +639,7 @@ final class FreshRSS_http_Util {
 					// Unsupported proxy type
 					return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500, 'error' => '', 'method' => $c_method];
 				}
-				$proxy_url = "$proxy_scheme://$proxy"; // CURLOPT_PROXY ($proxy) is formatted as user:pass@hostname:port, with the part before @ being optional
+				$proxy_url = "$proxy_scheme://$proxy"; // `$proxy` is formatted as [user[:pass]@]host:port] (cURL proxy options are normalized before).
 				$resolve = self::getCurlResolveInfo($proxy_url);
 				if ($resolve === null) {
 					Minz_Log::warning('Failed to fetch this URL, because the proxy’s IP is not in the allowlist [' .
@@ -649,6 +708,9 @@ final class FreshRSS_http_Util {
 			}
 
 			curl_setopt_array($ch, $curl_options);
+			if ($proxy !== '') {	// Same address (with explicit port) as checked above, because the default proxy port of cURL varies
+				curl_setopt_array($ch, [CURLOPT_PROXY => $proxy, CURLOPT_PROXYTYPE => $proxy_type, CURLOPT_PROXYPORT => 0]);
+			}
 			curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);	// We handle HTTP redirections manually for security
 
 			$body = curl_exec($ch);

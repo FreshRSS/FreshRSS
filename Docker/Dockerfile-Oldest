@@ -11,6 +11,7 @@ RUN apk add --no-cache \
 	php82-ctype php82-dom php82-fileinfo php82-iconv php82-json php82-opcache php82-openssl php82-phar php82-session php82-simplexml php82-xmlwriter php82-xml php82-tokenizer php82-zlib \
 	php82-pdo_sqlite php82-pdo_mysql php82-pdo_pgsql
 
+# hadolint ignore=DL3059
 RUN mkdir -p /var/www/FreshRSS /run/apache2/
 WORKDIR /var/www/FreshRSS
 
@@ -45,8 +46,6 @@ RUN \
 	# PHP configuration
 	if [ ! -f /usr/bin/php ]; then ln -s /usr/bin/php82 /usr/bin/php; else true; fi && \
 	echo 'memory_limit = 256M' > /etc/php82/conf.d/10_memory.ini && \
-	# Disable built-in FreshRSS updates when using Docker, as the full image is supposed to be updated instead.
-	sed -r -i "\\#disable_update#s#^.*#\t'disable_update' => true,#" ./config.default.php && \
 	# Configure cron job
 	touch /var/www/FreshRSS/Docker/env.txt && \
 	echo "27,57 * * * * . /var/www/FreshRSS/Docker/env.txt; \
@@ -57,6 +56,7 @@ ENV COPY_LOG_TO_SYSLOG=On
 ENV COPY_SYSLOG_TO_STDERR=On
 ENV CRON_MIN=''
 ENV DATA_PATH=''
+ENV DISABLE_UPDATE=1
 ENV ENABLE_ACCESS_LOG=1
 ENV FRESHRSS_ENV=''
 ENV LISTEN=''

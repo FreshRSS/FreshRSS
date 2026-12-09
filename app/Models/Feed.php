@@ -107,8 +107,8 @@ class FreshRSS_Feed extends Minz_Model {
 
 	/** Must match the proxy of `FreshRSS_SimplePieCustom`, which stores `Retry-After`. */
 	public function proxyParam(): string {
-		$curl_options = array_replace(FreshRSS_Context::systemConf()->curl_options,
-			FreshRSS_http_Util::sanitizeCurlParams($this->attributeArray('curl_params') ?? []));
+		$curl_options = FreshRSS_http_Util::normalizeProxyOptions(array_replace(FreshRSS_Context::systemConf()->curl_options,
+			FreshRSS_http_Util::sanitizeCurlParams($this->attributeArray('curl_params') ?? [])));
 		$proxyType = $curl_options[CURLOPT_PROXYTYPE] ?? 0;
 		if (is_int($proxyType) && ($proxyType < 0 || $proxyType === 3)) {	// 3 is legacy for NONE
 			return '';	// Proxy disabled for this feed
@@ -298,7 +298,9 @@ class FreshRSS_Feed extends Minz_Model {
 	}
 
 	public function name(bool $raw = false): string {
-		return $raw || $this->name != '' ? $this->name : (preg_replace('%^https?://(www[.])?%i', '', $this->url) ?? '');
+		return $raw || $this->name != '' ?
+			\SimplePie\Misc::url_remove_credentials($this->name) :
+			(preg_replace('%^https?://(www[.])?%i', '', $this->url(includeCredentials: false)) ?? '');
 	}
 
 	/**
@@ -700,7 +702,7 @@ class FreshRSS_Feed extends Minz_Model {
 					if ($this->name(true) === '') {
 						//HTML to HTML-PRE	//ENT_COMPAT except '&'
 						$title = strtr(html_only_entity_decode($simplePie->get_title()), ['<' => '&lt;', '>' => '&gt;', '"' => '&quot;']);
-						$this->_name($title == '' ? $this->url : $title);
+						$this->_name($title == '' ? $this->url(includeCredentials: false) : $title);
 					}
 					if ($this->website() === '') {
 						$this->_website(html_only_entity_decode($simplePie->get_link()));
@@ -969,7 +971,7 @@ class FreshRSS_Feed extends Minz_Model {
 				$authorNames,
 				$content == '' ? '' : $content,
 				$link == null ? '' : $link,
-				$date ?: time()
+				$date
 			);
 			$entry->_tags($tags);
 			$entry->_feed($this);
@@ -1032,12 +1034,12 @@ class FreshRSS_Feed extends Minz_Model {
 		if (is_string($jsonFragments)) {
 			return $jsonFragments;
 		}
-		if ($jsonFragments instanceof Dom\NodeList && $jsonFragments->length > 0) {
+		if (($jsonFragments instanceof Dom\NodeList || $jsonFragments instanceof \DOMNodeList) && $jsonFragments->length > 0) {
 			// If the result is a list, then aggregate as a JSON array
 			$result = [];
 			foreach ($jsonFragments as $node) {
 				/** @var \DOMNode $node */
-				$json = json_decode((string)$node->textContent, true);
+				$json = json_decode($node->textContent, true);
 				if (json_last_error() === JSON_ERROR_NONE && is_array($json)) {
 					$result[] = $json;
 				}
@@ -1131,9 +1133,11 @@ class FreshRSS_Feed extends Minz_Model {
 			switch ($this->kind()) {
 				case FreshRSS_Feed::KIND_HTML_XPATH:
 					$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+					$doc->characterSet = 'UTF-8';
 					break;
 				case FreshRSS_Feed::KIND_XML_XPATH:
 					$doc = @Dom\XMLDocument::createFromString($html, LIBXML_NONET);
+					$doc->characterSet = 'UTF-8';
 					break;
 				default:
 					return null;
@@ -1167,7 +1171,7 @@ class FreshRSS_Feed extends Minz_Model {
 				$item['content'] = '';
 				if ($xPathItemContent != '') {
 					$result = $xPathEvaluate($xPathItemContent, $node);
-					if ($result instanceof Dom\NodeList) {
+					if ($result instanceof Dom\NodeList || $result instanceof \DOMNodeList) {
 						// List of nodes, serialized as HTML or XML depending on the document
 						$content = '';
 						foreach ($result as $child) {
@@ -1200,11 +1204,12 @@ class FreshRSS_Feed extends Minz_Model {
 					$itemCategories = $xPathEvaluate($xPathItemCategories, $node);
 					if (is_string($itemCategories) && $itemCategories !== '') {
 						$item['tags'] = [$itemCategories];
-					} elseif ($itemCategories instanceof Dom\NodeList && $itemCategories->length > 0) {
+					} elseif (($itemCategories instanceof Dom\NodeList || $itemCategories instanceof \DOMNodeList)
+						&& $itemCategories->length > 0) {
 						$item['tags'] = [];
 						foreach ($itemCategories as $itemCategory) {
 							/** @var \DOMNode $itemCategory */
-							$item['tags'][] = (string)$itemCategory->textContent;
+							$item['tags'][] = $itemCategory->textContent;
 						}
 					}
 				}
@@ -1218,9 +1223,7 @@ class FreshRSS_Feed extends Minz_Model {
 				if ($item['title'] != '' || $item['content'] != '' || $item['link'] != '') {
 					// HTML-encoding/escaping of the relevant fields (all except 'content')
 					foreach (['author', 'guid', 'link', 'thumbnail', 'timestamp', 'title'] as $key) {
-						if (isset($item[$key])) {
-							$item[$key] = htmlspecialchars($item[$key], ENT_COMPAT, 'UTF-8');
-						}
+						$item[$key] = htmlspecialchars($item[$key], ENT_COMPAT, 'UTF-8');
 					}
 					if (isset($item['tags'])) {
 						$item['tags'] = Minz_Helper::htmlspecialchars_utf8($item['tags']);

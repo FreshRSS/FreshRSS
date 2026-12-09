@@ -62,8 +62,8 @@ return array(
 		'content_retrieval' => 'Recuperação de conteúdo',
 		'css_cookie' => 'Usar cookies ao buscar pelo conteúdo de artigos',
 		'css_cookie_help' => 'Exemplo: <kbd>foo=bar; gdpr_consent=true; cookie=value</kbd>',
-		'css_help' => 'Retorna RSS feeds truncados (atenção, requer mais tempo!)',
-		'css_path' => 'Caminho do CSS do artigo no site original',
+		'css_help' => 'Recupera o conteúdo dos artigos no site original quando o feed RSS traz apenas parte do texto (isso pode demorar mais).',
+		'css_path' => 'Seletor CSS do conteúdo do artigo no site original',
 		'css_path_filter' => array(
 			'_' => 'Seletor CSS dos elementos a serem removidos',
 			'help' => 'O seletor CSS pode ser uma lista com: <kbd>footer, aside, p[data-sanitized-class~="menu"]</kbd>',
@@ -266,7 +266,7 @@ return array(
 		'validator' => 'Verifique a validade do feed',
 		'website' => 'URL do site',
 		'websub' => 'Notificação instantânea com WebSub',
-		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
+		'websub_pending' => 'Inscrição no WebSub concluída. Aguardando a primeira notificação.',
 	),
 	'import_export' => array(
 		'export' => array(
