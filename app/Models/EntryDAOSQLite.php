@@ -48,7 +48,7 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 	private function regexImpl(string $pattern, string $text): bool {
 		$matches = preg_match($pattern, $text) === 1;
 		$error = preg_last_error();
-		if ($error === PREG_BACKTRACK_LIMIT_ERROR || $error === PREG_RECURSION_LIMIT_ERROR) {
+		if ($error === PREG_BACKTRACK_LIMIT_ERROR || $error === PREG_RECURSION_LIMIT_ERROR || $error === PREG_JIT_STACKLIMIT_ERROR) {
 			// Stop further execution of query
 			throw new FreshRSS_RegexLimit_Exception($pattern, preg_last_error_msg());
 		}

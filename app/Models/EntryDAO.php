@@ -636,7 +636,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 				return false;
 			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (May be thrown after `registerSqlFunctions()`)
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
 			Minz_Log::warning($e->getMessage());
 			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return false;
@@ -686,7 +686,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 				return false;
 			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (May be thrown after `registerSqlFunctions()`)
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
 			Minz_Log::warning($e->getMessage());
 			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return false;
@@ -737,7 +737,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$this->pdo->rollBack();
 				return false;
 			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (May be thrown after `registerSqlFunctions()`)
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
+			$this->pdo->rollBack();
 			Minz_Log::warning($e->getMessage());
 			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return false;
@@ -803,7 +804,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 				return false;
 			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (May be thrown after `registerSqlFunctions()`)
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
 			Minz_Log::warning($e->getMessage());
 			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return false;
@@ -1781,7 +1782,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($sql));
 				return false;
 			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (May be thrown after `registerSqlFunctions()`)
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
 			Minz_Log::warning($e->getMessage());
 			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return false;
@@ -1893,7 +1894,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				/** @var list<numeric-string> $res */
 				return $res;
 			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (May be thrown after `registerSqlFunctions()`)
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
 			Minz_Log::warning($e->getMessage());
 			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return null;
@@ -1915,14 +1916,19 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			GROUP BY e.id_feed
 			SQL;
 		$stm = $this->pdo->prepare($sql);
-		if ($stm !== false && $stm->execute($values)) {
-			/** @var list<array{id_feed:int|string,count:int}> $res */
-			$res = $stm->fetchAll(PDO::FETCH_ASSOC);
-			$result = [];
-			foreach ($res as $row) {
-				$result[(int)$row['id_feed']] = (int)$row['count'];
+		try {
+			if ($stm !== false && $stm->execute($values)) {
+				/** @var list<array{id_feed:int|string,count:int}> $res */
+				$res = $stm->fetchAll(PDO::FETCH_ASSOC);
+				$result = [];
+				foreach ($res as $row) {
+					$result[(int)$row['id_feed']] = (int)$row['count'];
+				}
+				return $result;
 			}
-			return $result;
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
+			Minz_Log::warning($e->getMessage());
+			return [];
 		}
 		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 		Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
