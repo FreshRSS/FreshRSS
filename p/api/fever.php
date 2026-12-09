@@ -196,8 +196,7 @@ final class FeverAPI
 	}
 
 	public function isAuthenticatedApiUser(): bool {
-		$this->authenticate();
-		return FreshRSS_Context::hasUserConf();
+		return $this->authenticate();
 	}
 
 	/**
