@@ -57,6 +57,22 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		return $entry;
 	}
 
+	public function testRefreshContainsAnUnexpectedErrorToTheFeed(): void {
+		$simplePie = new FreshRSS_SimplePieCustom();
+		$simplePie->enable_cache(false);
+		$simplePie->set_raw_data('<feed xmlns="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><title>Videos</title>' .
+			'<entry><title>A</title><link rel="enclosure" href="https://example.net/a.mp3"/>' .
+			'<itunes:duration>9223372036854775807:00</itunes:duration></entry></feed>');
+		self::assertTrue($simplePie->init());
+
+		[$nbUpdatedFeeds, $feed] = FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId, simplePiePush: $simplePie);
+		self::assertSame(0, $nbUpdatedFeeds);
+		self::assertInstanceOf(FreshRSS_Feed::class, $feed);
+		self::assertTrue(FreshRSS_Factory::createFeedDao()->searchById($this->feedId)?->inError());
+		self::assertTrue($feed->lock(), 'The lock of the feed must be released');
+		$feed->unlock();
+	}
+
 	public function testRefreshAppliesChangedPublicationDateForSameGuid(): void {
 		$before = $this->refresh('2024-02-01T12:30:00Z');
 		self::assertSame(strtotime('2024-02-01T12:30:00Z'), $before->date(raw: true));

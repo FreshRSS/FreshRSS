@@ -600,11 +600,13 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					$feedIsUnchanged = false;
 				}
 				$mtime = $feed->cacheModifiedTime() ?: time();
-			} catch (FreshRSS_Feed_Exception $e) {
-				Minz_Log::warning($e->getMessage());
+			} catch (Throwable $e) {
+				Minz_Log::warning($e instanceof FreshRSS_Feed_Exception ? $e->getMessage() :
+					get_class($e) . ' while actualizing ' . $feed->url(false) . ': ' . $e->getMessage() .
+					' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
 				$feedDAO->updateLastError($feed->id());
 				$feed->_error(time());
-				if ($e->getCode() === 410) {
+				if ($e instanceof FreshRSS_Feed_Exception && $e->getCode() === 410) {
 					// HTTP 410 Gone
 					Minz_Log::warning('Muting gone feed: ' . $feed->url(false));
 					$feed->_mute(true);
