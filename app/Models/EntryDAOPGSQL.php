@@ -66,6 +66,37 @@ class FreshRSS_EntryDAOPGSQL extends FreshRSS_EntryDAOSQLite {
 		// Nothing to do for PostgreSQL
 	}
 
+	/**
+	 * The regex engine of PostgreSQL has no limit of its own, so a regex search is bounded in time instead,
+	 * which also stops it in PostgreSQL.
+	 * @param array<int|string,mixed>|null $values
+	 * @throws FreshRSS_RegexLimit_Exception
+	 */
+	#[\Override]
+	protected function executeSearch(PDOStatement $stm, ?array $values = null): bool {
+		if (preg_match('/ ~\*? \?/', $stm->queryString) !== 1) {
+			return parent::executeSearch($stm, $values);
+		}
+		$timeout = (int)(FreshRSS_Context::systemConf()->limits['regex_statement_timeout'] ?? 0);
+		if ($timeout <= 0) {
+			return parent::executeSearch($stm, $values);
+		}
+		$this->pdo->exec('SET statement_timeout = ' . $timeout);
+		try {
+			if (parent::executeSearch($stm, $values)) {
+				return true;
+			}
+			if ($stm->errorCode() === FreshRSS_DatabaseDAOPGSQL::QUERY_CANCELED) {
+				$info = $stm->errorInfo();
+				self::regexLimitHit(is_string($info[2] ?? null) ? $info[2] : '');
+			}
+			return false;
+		} finally {
+			// In a failed transaction, this fails, but its rollback restores the previous value as well
+			$this->pdo->exec('SET statement_timeout = DEFAULT');
+		}
+	}
+
 	/** @param array{0:string,1:int,2:string} $errorInfo */
 	#[\Override]
 	protected function autoUpdateDb(array $errorInfo): bool {

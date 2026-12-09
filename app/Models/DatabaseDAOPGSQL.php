@@ -9,6 +9,7 @@ class FreshRSS_DatabaseDAOPGSQL extends FreshRSS_DatabaseDAOSQLite {
 	//PostgreSQL error codes
 	public const UNDEFINED_COLUMN = '42703';
 	public const UNDEFINED_TABLE = '42P01';
+	public const QUERY_CANCELED = '57014';
 
 	#[\Override]
 	public function tablesAreCorrect(): bool {
