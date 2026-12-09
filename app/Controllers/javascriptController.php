@@ -61,6 +61,11 @@ class FreshRSS_javascript_Controller extends FreshRSS_ActionController {
 		}
 
 		header('Content-Type: application/json; charset=UTF-8');
+		// When a hidden category is open, the sidebar shows the feeds that follow it (see `FreshRSS_Feed::priority()`),
+		// so their counts must be refreshed as well
+		if (preg_match('/^c_(\d+)$/', Minz_Request::paramString('get', plaintext: true), $matches) === 1) {
+			FreshRSS_Context::$current_get['category'] = (int)$matches[1];
+		}
 		$catDAO = FreshRSS_Factory::createCategoryDao();
 		$this->view->categories = $catDAO->listCategories(prePopulateFeeds: true, details: false);
 		$tagDAO = FreshRSS_Factory::createTagDao();

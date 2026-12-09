@@ -25,6 +25,7 @@ class FreshRSS_Export_Service {
 
 	final public const PRIORITY_IMPORTANT = 'important';
 	final public const PRIORITY_MAIN_STREAM = 'main';
+	final public const PRIORITY_USE_CATEGORY_SETTING = 'use_category_setting';
 	final public const PRIORITY_CATEGORY = 'category';
 	final public const PRIORITY_FEED = 'feed';
 	final public const PRIORITY_HIDDEN = 'hidden';
@@ -73,14 +74,17 @@ class FreshRSS_Export_Service {
 					break;
 			}
 
-			$outline['frss:priority'] = match ($feed->priority()) {
-				FreshRSS_Feed::PRIORITY_IMPORTANT => self::PRIORITY_IMPORTANT,
-				FreshRSS_Feed::PRIORITY_MAIN_STREAM => null,	// Default
-				FreshRSS_Feed::PRIORITY_CATEGORY => self::PRIORITY_CATEGORY,
-				FreshRSS_Feed::PRIORITY_FEED => self::PRIORITY_FEED,
-				FreshRSS_Feed::PRIORITY_HIDDEN => self::PRIORITY_HIDDEN,
-				default => null,
-			};
+			$priority = $feed->priority(follow_category: false);
+			if ($priority !== FreshRSS_Feed::PRIORITY_USE_CATEGORY_SETTING) {
+				$outline['frss:priority'] = match ($priority) {
+					FreshRSS_Feed::PRIORITY_IMPORTANT => self::PRIORITY_IMPORTANT,
+					FreshRSS_Feed::PRIORITY_MAIN_STREAM => self::PRIORITY_MAIN_STREAM,
+					FreshRSS_Feed::PRIORITY_CATEGORY => self::PRIORITY_CATEGORY,
+					FreshRSS_Feed::PRIORITY_FEED => self::PRIORITY_FEED,
+					FreshRSS_Feed::PRIORITY_HIDDEN => self::PRIORITY_HIDDEN,
+					default => null,
+				};
+			}
 
 			if ($feed->attributeString('unicityCriteria') != '' && $feed->attributeString('unicityCriteria') !== 'id') {
 				$outline['frss:unicityCriteria'] = $feed->attributeString('unicityCriteria');

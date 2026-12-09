@@ -36,7 +36,8 @@ class FreshRSS_Feed extends Minz_Model {
 	public const KIND_HTML_XPATH_JSON_DOTNOTATION = 35;
 
 	public const PRIORITY_IMPORTANT = 20;
-	public const PRIORITY_MAIN_STREAM = 10;
+	public const PRIORITY_USE_CATEGORY_SETTING = 10; // by default PRIORITY_MAIN_STREAM if priority is set to 10 on category level
+	public const PRIORITY_MAIN_STREAM = 5; // explicit feed-level main stream setting
 	public const PRIORITY_CATEGORY = 0;
 	public const PRIORITY_FEED = -5;
 	public const PRIORITY_HIDDEN = -10;
@@ -59,7 +60,9 @@ class FreshRSS_Feed extends Minz_Model {
 	private string $website = '';
 	private string $description = '';
 	private int $lastUpdate = 0;
-	private int $priority = self::PRIORITY_MAIN_STREAM;
+	private int $priority = self::PRIORITY_USE_CATEGORY_SETTING;
+	/** Visibility after following the category, as saved in the database (`cache_priority`), or null if unknown */
+	private ?int $cachePriority = null;
 	private string $pathEntries = '';
 	private string $httpAuth = '';
 	private int $error = 0;
@@ -321,13 +324,37 @@ class FreshRSS_Feed extends Minz_Model {
 	public function lastUpdate(): int {
 		return $this->lastUpdate;
 	}
-	public function priority(): int {
+	/**
+	 * @param bool $follow_category Read the category setting instead if feed priority is set to PRIORITY_USE_CATEGORY_SETTING (10), true by default
+	 * @return int Feed priority value
+	 */
+	public function priority(bool $follow_category = true): int {
+		if ($follow_category && $this->priority === FreshRSS_Feed::PRIORITY_USE_CATEGORY_SETTING) {
+			if ($this->category === null && $this->cachePriority !== null) {
+				// Saved value: avoids loading the category from the database
+				$priority = $this->cachePriority;
+			} else {
+				$category = $this->category();
+				if (!isset($category)) {
+					return $this->priority; // fallback to feed priority value
+				}
+				$priority = $category->priority();
+			}
+			if ($priority === FreshRSS_Category::PRIORITY_HIDDEN && FreshRSS_Context::currentGet() === 'c_' . $this->categoryId()) {
+				// While its hidden category is open (not just one of its feeds), the feed is shown in that category only
+				return FreshRSS_Feed::PRIORITY_CATEGORY;
+			}
+			if ($priority === FreshRSS_Category::PRIORITY_MAIN_STREAM) {
+				$priority = FreshRSS_Feed::PRIORITY_MAIN_STREAM; // feed priority value for main stream is different than the category main stream
+			}
+			return $priority;
+		}
 		return $this->priority;
 	}
 
 	public function showUnreadCount(): bool {
 		$sucGlobal = FreshRSS_Context::userConf()->show_unread_count;
-		$isImportant = $this->priority >= self::PRIORITY_IMPORTANT;
+		$isImportant = $this->priority() >= self::PRIORITY_IMPORTANT;
 		if ($isImportant && $sucGlobal !== 'none') {
 			return true;
 		}
@@ -554,12 +581,14 @@ class FreshRSS_Feed extends Minz_Model {
 
 	public function _category(?FreshRSS_Category $cat): void {
 		$this->category = $cat;
+		$this->cachePriority = null;
 		$this->categoryId = $this->category == null ? 0 : $this->category->id();
 	}
 
 	/** @param int|numeric-string $id */
 	public function _categoryId(int|string $id): void {
 		$this->category = null;
+		$this->cachePriority = null;
 		$this->categoryId = (int)$id;
 	}
 
@@ -590,6 +619,14 @@ class FreshRSS_Feed extends Minz_Model {
 
 	public function _priority(int $value): void {
 		$this->priority = $value;
+		$this->cachePriority = null;
+	}
+	/**
+	 * Visibility after following the category, as saved in the database (`cache_priority`).
+	 * To be set after the priority and the category, which both clear it.
+	 */
+	public function _cachePriority(?int $value): void {
+		$this->cachePriority = $value;
 	}
 	/** @param string $value HTML-encoded CSS selector */
 	public function _pathEntries(string $value): void {
