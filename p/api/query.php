@@ -105,6 +105,8 @@ foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
 		// Note: we disallow references to user queries in public user search to avoid sniffing internal user queries
 		try {
 			$userSearch = new FreshRSS_BooleanSearch(Minz_Request::paramString('search', plaintext: true), 0, 'AND', allowUserQueries: false);
+			// The user search may only filter the results of the user query, e.g. `f:` must not include feeds with a lower visibility
+			$userSearch->ignoreVisibility();
 		} catch (Minz_BadRequestException $e) {
 			header('HTTP/1.1 400 Bad Request');
 			header('Content-Type: text/plain; charset=UTF-8');

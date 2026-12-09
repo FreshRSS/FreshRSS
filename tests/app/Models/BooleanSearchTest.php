@@ -38,6 +38,35 @@ final class BooleanSearchTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($expectedValues, $values);
 	}
 
+	/** @return list<array{string,string,int|null}> */
+	public static function provideIgnoredVisibility(): array {
+		return [
+			['', 'f:1', null],
+			['', 'f:0 OR -f:0', null],
+			['', 'c:2', null],
+			['intitle:a', '(f:1) OR c:2', null],
+			['f:1', 'intitle:a', FreshRSS_Feed::PRIORITY_HIDDEN],
+			['c:2', 'f:1', FreshRSS_Feed::PRIORITY_CATEGORY],
+		];
+	}
+
+	/**
+	 * The search added by a visitor of a shared user query must only filter the results, not include feeds with a lower visibility,
+	 * while the search of the user query itself keeps its effect on the visibility.
+	 */
+	#[DataProvider('provideIgnoredVisibility')]
+	public function test_ignoreVisibility_keepsOnlyTheVisibilityOfTheOtherSearch(string $querySearch, string $userSearch, ?int $expected): void {
+		$filter = (new FreshRSS_BooleanSearch($userSearch, 0, 'AND', allowUserQueries: false))->ignoreVisibility();
+		self::assertNull($filter->needVisibility());
+		self::assertSame($userSearch === '' ? '' : (string)new FreshRSS_BooleanSearch($userSearch), (string)$filter);
+
+		$combined = new FreshRSS_BooleanSearch('');
+		$combined->add(new FreshRSS_BooleanSearch($querySearch));
+		$combined->add($filter);
+		self::assertSame($expected, $combined->needVisibility());
+		self::assertSame($expected, (clone $combined)->needVisibility());
+	}
+
 	public function test_constructor_acceptsSearchesAtTheLimits(): void {
 		$input = str_repeat('a', FreshRSS_Context::systemConf()->limits['max_search_length']);
 		self::assertSame($input, (string)new FreshRSS_BooleanSearch($input));
