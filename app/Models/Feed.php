@@ -1369,8 +1369,12 @@ class FreshRSS_Feed extends Minz_Model {
 		return @filemtime($filename);
 	}
 
+	/**
+	 * Lock against a concurrent refresh of this feed by the same user.
+	 * Per user: the refresh of the same feed URL by another user (which may be slow, or fail and leave its lock for an hour) must not block this one.
+	 */
 	public function lock(): bool {
-		$this->lockPath = TMP_PATH . '/' . $this->hash() . '.freshrss.lock';
+		$this->lockPath = TMP_PATH . '/' . sha1($this->hash() . "\0" . Minz_User::name()) . '.freshrss.lock';
 		if (file_exists($this->lockPath) && ((time() - (@filemtime($this->lockPath) ?: 0)) > 3600)) {
 			@unlink($this->lockPath);
 		}

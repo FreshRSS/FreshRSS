@@ -119,6 +119,27 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('example.org/feed.xml', $feed->name());
 	}
 
+	public function test_lock_isPerUser(): void {
+		$feed = new FreshRSS_Feed('http://example.net/feed.xml', validate: false);
+		$sameUrl = new FreshRSS_Feed('http://example.net/feed.xml', validate: false);
+		$alice = 'phpunit-lock-alice-' . bin2hex(random_bytes(4));
+		$bob = 'phpunit-lock-bob-' . bin2hex(random_bytes(4));
+		try {
+			Minz_User::change($alice);
+			self::assertTrue($feed->lock());
+			self::assertFalse($sameUrl->lock(), 'Another refresh of the same feed by the same user must wait');
+			Minz_User::change($bob);
+			self::assertTrue($sameUrl->lock(), 'The refresh of the same feed URL by another user must not be blocked');
+			self::assertTrue($sameUrl->unlock());
+			Minz_User::change($alice);
+			self::assertTrue($feed->unlock());
+			self::assertTrue($sameUrl->lock());
+			self::assertTrue($sameUrl->unlock());
+		} finally {
+			Minz_User::change();
+		}
+	}
+
 	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
 	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
 		Minz_Translate::init('en');
