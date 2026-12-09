@@ -48,8 +48,6 @@ RUN \
 	a2ensite -q 'FreshRSS*' && \
 	# Disable unwanted PHP modules
 	phpdismod calendar exif ffi ftp gettext mysqli posix readline shmop sockets sysvmsg sysvsem sysvshm xsl && \
-	# Disable built-in FreshRSS updates when using Docker, as the full image is supposed to be updated instead
-	sed -r -i "\\#disable_update#s#^.*#\t'disable_update' => true,#" ./config.default.php && \
 	# Configure cron job
 	touch /var/www/FreshRSS/Docker/env.txt && \
 	echo "7,37 * * * * . /var/www/FreshRSS/Docker/env.txt; \
@@ -60,6 +58,7 @@ ENV COPY_LOG_TO_SYSLOG=On
 ENV COPY_SYSLOG_TO_STDERR=On
 ENV CRON_MIN=''
 ENV DATA_PATH=''
+ENV DISABLE_UPDATE=1
 ENV ENABLE_ACCESS_LOG=1
 ENV FRESHRSS_ENV=''
 ENV LISTEN=''
