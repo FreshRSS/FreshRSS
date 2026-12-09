@@ -61,6 +61,7 @@ Some parameters can be manually added to the URL:
 * `offset`: Skip a number of articles. Used in particular by the HTML view for pagination.
 * `order`: Show the newest articles at the top with `DESC`, or the oldest articles at the top with `ASC`. By default, will use the sort order defined by the user query.
 * `search`: Filter the user query results based on search filter. See [Filtering articles](./10_filter.md) for more details.
+	* Not available there: regular expressions, and the operators on the private data of the user (`L:`, `label:`, `labels:`, `userdate:`, `S:`, `search:`).
 
 ## Sharing with a master token (deprecated)
 

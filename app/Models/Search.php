@@ -544,6 +544,30 @@ class FreshRSS_Search implements \Stringable {
 		return null;
 	}
 
+	/**
+	 * Properties of the operators that a visitor of a shared user query may use to filter its results:
+	 * plain-text searches, IDs, and the dates of the articles.
+	 * Not regular expressions, nor the private state of the owner (user labels, date of user modification, user queries).
+	 */
+	private const SHARED_QUERY_PROPERTIES = [
+		'raw_input',
+		'entry_ids', 'not_entry_ids', 'feed_ids', 'not_feed_ids', 'category_ids', 'not_category_ids',
+		'intitle', 'not_intitle', 'intext', 'not_intext', 'inurl', 'not_inurl', 'author', 'not_author', 'tags', 'not_tags', 'search', 'not_search',
+		'input_date', 'min_date', 'max_date', 'input_not_date', 'not_min_date', 'not_max_date',
+		'input_pubdate', 'min_pubdate', 'max_pubdate', 'input_not_pubdate', 'not_min_pubdate', 'not_max_pubdate',
+		'input_modified_date', 'min_modified_date', 'max_modified_date', 'input_not_modified_date', 'not_min_modified_date', 'not_max_modified_date',
+	];
+
+	/** Whether this search only uses operators that a visitor of a shared user query may use, see SHARED_QUERY_PROPERTIES */
+	public function isAllowedInSharedQuery(): bool {
+		foreach (get_object_vars($this) as $property => $value) {
+			if ($value !== null && !in_array($property, self::SHARED_QUERY_PROPERTIES, true)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	/** @return list<list<int>|'*'>|null */
 	public function getLabelIds(): array|null {
 		return $this->label_ids;

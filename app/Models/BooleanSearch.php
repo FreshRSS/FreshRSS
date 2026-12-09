@@ -575,6 +575,20 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		return $this;
 	}
 
+	/**
+	 * Whether this search only uses operators that a visitor of a shared user query may use to filter its results:
+	 * no regular expressions (they are evaluated by the database, possibly also on articles outside of the share),
+	 * and no operators on the private state of the owner (user labels, date of user modification).
+	 */
+	public function isAllowedInSharedQuery(): bool {
+		foreach ($this->searches as $search) {
+			if (!$search->isAllowedInSharedQuery()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	private ?string $expanded = null;
 
 	#[\Override]

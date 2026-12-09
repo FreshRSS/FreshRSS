@@ -67,6 +67,42 @@ final class BooleanSearchTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($expected, (clone $combined)->needVisibility());
 	}
 
+	/** @return list<array{string,bool}> */
+	public static function provideSharedQuerySearches(): array {
+		return [
+			['', true],
+			['word "two words" -other', true],
+			['intitle:a intext:b inurl:c author:"d e" #f -intitle:g -#h', true],
+			['e:1639310674957894 f:1,2 -f:3 c:4 -c:5', true],
+			['date:P1W pubdate:2024/ mdate:P1D -date:P1D', true],
+			['(intitle:a OR author:b) -(c d)', true],
+			['/regex/', false],
+			['-/regex/i', false],
+			['intitle:/a/', false],
+			['intext:/a/', false],
+			['inurl:/a/', false],
+			['author:/a/m', false],
+			['#/a/', false],
+			['word (intitle:a OR intext:/b/)', false],
+			['-(a OR /b/)', false],
+			['L:1', false],
+			['L:*', false],
+			['-L:*', false],
+			['label:a', false],
+			['labels:"a,b"', false],
+			['-label:a', false],
+			['userdate:P1Y', false],
+			['-userdate:P1Y', false],
+			['a OR userdate:2024/', false],
+		];
+	}
+
+	#[DataProvider('provideSharedQuerySearches')]
+	public function test_isAllowedInSharedQuery(string $input, bool $expected): void {
+		$search = new FreshRSS_BooleanSearch($input, 0, 'AND', allowUserQueries: false);
+		self::assertSame($expected, $search->isAllowedInSharedQuery());
+	}
+
 	public function test_constructor_acceptsSearchesAtTheLimits(): void {
 		$input = str_repeat('a', FreshRSS_Context::systemConf()->limits['max_search_length']);
 		self::assertSame($input, (string)new FreshRSS_BooleanSearch($input));
