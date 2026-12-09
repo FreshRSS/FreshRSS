@@ -79,7 +79,15 @@ defined('CACHE_PATH') or define('CACHE_PATH', DATA_PATH . '/cache');
 defined('PSHB_LOG') or define('PSHB_LOG', USERS_PATH . '/_/log_pshb.txt');
 defined('PSHB_PATH') or define('PSHB_PATH', DATA_PATH . '/PubSubHubbub');
 defined('EXTENSIONS_DATA') or define('EXTENSIONS_DATA', DATA_PATH . '/extensions-data');
-defined('THIRDPARTY_EXTENSIONS_PATH') or define('THIRDPARTY_EXTENSIONS_PATH', FRESHRSS_PATH . '/extensions');
+
+if (!defined('THIRDPARTY_EXTENSIONS_PATH')) {
+	$thirdpartyExtensionsPath = getenv('THIRDPARTY_EXTENSIONS_PATH');
+	if (is_string($thirdpartyExtensionsPath) && $thirdpartyExtensionsPath !== '') {
+		define('THIRDPARTY_EXTENSIONS_PATH', $thirdpartyExtensionsPath);
+	} else {
+		define('THIRDPARTY_EXTENSIONS_PATH', FRESHRSS_PATH . '/extensions');
+	}
+}
 
 //Deprecated constants
 defined('EXTENSIONS_PATH') or define('EXTENSIONS_PATH', FRESHRSS_PATH . '/extensions');

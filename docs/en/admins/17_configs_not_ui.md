@@ -162,6 +162,19 @@ which suits simple installs where the code directory is writable by the Web serv
 Note that `USERS_PATH`, `CACHE_PATH` and other data sub-paths are automatically derived from `DATA_PATH`.
 
 
+#### Application constant: THIRDPARTY_EXTENSIONS_PATH
+
+Directory containing the third-party extensions, one directory per extension, as described in [15_extensions.md](15_extensions.md).
+By default, it refers to `./extensions/` inside the FreshRSS code directory.
+
+`'THIRDPARTY_EXTENSIONS_PATH'` can be redefined by any of, in order of precedence:
+
+1. Pre-definition in `constants.local.php`, e.g. `define('THIRDPARTY_EXTENSIONS_PATH', '/var/lib/freshrss/extensions');`
+   (useful for package maintainers, to relocate extensions outside the read-only code directory)
+2. The environment variable `THIRDPARTY_EXTENSIONS_PATH`
+3. The default value `FRESHRSS_PATH . '/extensions'`
+
+
 #### System config: disable_update
 
 `'disable_update'`: set to `true` to disable the built-in FreshRSS update mechanism.
