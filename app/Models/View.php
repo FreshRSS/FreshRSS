@@ -90,7 +90,7 @@ class FreshRSS_View extends Minz_View {
 	public ?FreshRSS_UserQuery $query = null;
 
 	// Export / Import
-	public string $content;
+	public string $content = '';
 	public string $exportPath;
 	public int $feedCount;
 	/** @var array<string,array<string>> */
