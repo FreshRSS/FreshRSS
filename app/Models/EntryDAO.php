@@ -95,10 +95,13 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		// Nothing to do for MySQL
 	}
 
+	private bool $mediumBlobUpdated = false;
+
 	private function updateToMediumBlob(): bool {
-		if ($this->pdo->dbType() !== 'mysql') {
+		if ($this->pdo->dbType() !== 'mysql' || $this->mediumBlobUpdated) {
 			return false;
 		}
+		$this->mediumBlobUpdated = true;
 		Minz_Log::warning('Update MySQL table to use MEDIUMBLOB...');
 
 		$sql = <<<'SQL'
