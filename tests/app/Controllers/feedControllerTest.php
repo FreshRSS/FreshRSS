@@ -33,12 +33,14 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		recursive_unlink(USERS_PATH . '/' . $this->username);
 	}
 
-	private function refresh(string $published): FreshRSS_Entry {
+	private function refresh(string $published, string $subtitle = ''): FreshRSS_Entry {
 		$publishedTag = $published === '' ? '' : "<published>$published</published>";
+		$subtitleTag = $subtitle === '' ? '' : "<subtitle>$subtitle</subtitle>";
 		$xml = <<<XML
 			<feed xmlns="http://www.w3.org/2005/Atom">
 				<id>https://example.net/video.xml</id>
 				<title>Videos</title>
+				$subtitleTag
 				<entry>
 					<id>video-001</id>
 					<title>Scheduled video</title>
@@ -87,5 +89,34 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($before->id(), $after->id());
 		self::assertSame($before->date(raw: true), $after->date(raw: true));
 		self::assertTrue($after->isRead());
+	}
+
+	/**
+	 * A feed without last update (e.g. after an import, or when reloading its articles) whose new metadata
+	 * cannot be saved, e.g. a value too long for its column in MySQL or PostgreSQL, must be kept with its articles.
+	 */
+	public function testDatabaseErrorDoesNotDeleteFeed(): void {
+		$entryDAO = FreshRSS_Factory::createEntryDao();
+		$entry = $this->refresh('2024-02-01T12:30:00Z');
+		self::assertSame(1, $entryDAO->markFavorite($entry->id()));
+
+		// SQLite does not enforce the length of columns: reject the new description of the feed instead
+		$pdo = new PDO('sqlite:' . DATA_PATH . '/users/' . $this->username . '/db.sqlite');
+		$pdo->exec(<<<'SQL'
+			CREATE TRIGGER reject_feed_description BEFORE UPDATE OF description ON feed
+			WHEN NEW.description = 'Rejected' BEGIN SELECT RAISE(ABORT, 'Rejected description'); END
+			SQL);
+		unset($pdo);
+
+		$feed = FreshRSS_Factory::createFeedDao()->searchById($this->feedId);
+		self::assertNotNull($feed);
+		self::assertLessThanOrEqual(0, $feed->lastUpdate());
+
+		$after = $this->refresh('2024-02-01T12:30:00Z', subtitle: 'Rejected');
+		self::assertSame($entry->id(), $after->id());
+		self::assertTrue($after->isFavorite());
+		$feed = FreshRSS_Factory::createFeedDao()->searchById($this->feedId);
+		self::assertNotNull($feed);
+		self::assertSame('', $feed->description());
 	}
 }

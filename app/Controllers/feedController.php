@@ -844,15 +844,10 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			}
 			if (!empty($feedProperties) || $feedIsNew) {
 				$feedProperties['attributes'] = $feed->attributes();
-				$ok = $feedDAO->updateFeed($feed->id(), $feedProperties);
-				// No need to update $feed object, since $feedProperties are taken from the object itself
-				if (!$ok && $feedIsNew) {
-					//Cancel adding new feed in case of database error at first actualize
-					$feedDAO->deleteFeed($feed->id());
-					// TODO: Reflect in the $feed object the feed has been deleted.
-					$feed->unlock();
-					break;
-				}
+				// No need to update $feed object, since $feedProperties are taken from the object itself.
+				// A database error is logged, and neither deletes the feed nor stops the refresh of the other feeds:
+				// a feed without last update is not necessarily new (e.g. after an import, or when reloading its articles).
+				$feedDAO->updateFeed($feed->id(), $feedProperties);
 			}
 
 			$feed->faviconPrepare();
