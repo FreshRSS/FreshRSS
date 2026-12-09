@@ -1194,7 +1194,7 @@ class FreshRSS_Feed extends Minz_Model {
 						// Compatibility with Unix timestamp in milliseconds
 						$item['timestamp'] = substr($item['timestamp'], 0, -3);
 					}
-					$dateTime = DateTime::createFromFormat($xPathItemTimeFormat, $item['timestamp']);
+					$dateTime = str_contains($item['timestamp'], "\0") ? false : DateTime::createFromFormat($xPathItemTimeFormat, $item['timestamp']);
 					if ($dateTime != false) {
 						$item['timestamp'] = $dateTime->format(DateTime::ATOM);
 					}
