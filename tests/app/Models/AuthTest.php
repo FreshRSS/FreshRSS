@@ -90,29 +90,27 @@ final class AuthTest extends \PHPUnit\Framework\TestCase {
 		self::assertNull(FreshRSS_Auth::reauthSecondsLeft());
 	}
 
-	/** @return list<array{array{c?:mixed,a?:mixed,params?:mixed},string}> */
-	public static function provideReauthReason(): array {
-		return [
-			[['c' => 'configure', 'a' => 'system'], 'Required for: System configuration'],
-			[['c' => 'auth', 'a' => 'index'], 'Required for: Authentication'],
-			[['c' => 'auth'], 'Required for: Authentication'],	// Default action
-			[['c' => 'user', 'a' => 'profile'], 'Required for: Profile'],
-			[['c' => 'api', 'a' => 'updatePassword'], 'Required for: Profile'],
-			[['c' => 'update', 'a' => 'apply'], 'Required for: Update'],
-			[['c' => 'user', 'a' => 'manage'], 'Required for: Manage users'],
-			[['c' => 'user', 'a' => 'details', 'params' => ['username' => 'phpunit-alice']], 'Required for: Manage users (“phpunit-alice”)'],
-			[['c' => 'user', 'a' => 'delete', 'params' => ['username' => 'phpunit-alice']], 'Required for: Manage users (“phpunit-alice”)'],
-			// Only the name of an existing user or extension, never text from the request
-			[['c' => 'user', 'a' => 'details', 'params' => ['username' => 'phpunit-nobody']], 'Required for: Manage users'],
-			[['c' => 'user', 'a' => 'details', 'params' => ['username' => '<b>Bob</b>']], 'Required for: Manage users'],
-			[['c' => 'extension', 'a' => 'configure', 'params' => ['e' => 'Your account is locked, call 555-0100']], 'Required for: Extensions'],
-			// Unknown
-			[['c' => 'configure', 'a' => 'display'], ''],
-			[['c' => 'user', 'a' => 'validateEmail'], ''],
-			[['c' => 'index', 'a' => 'index'], ''],
-			[[], ''],
-			[['c' => ['user'], 'a' => 42, 'params' => 'username'], ''],
-		];
+	/** @return \Generator<int, array{array{c?:mixed,a?:mixed,params?:mixed},string}> */
+	public static function provideReauthReason(): \Generator {
+		yield [['c' => 'configure', 'a' => 'system'], 'Required for: System configuration'];
+		yield [['c' => 'auth', 'a' => 'index'], 'Required for: Authentication'];
+		yield [['c' => 'auth'], 'Required for: Authentication'];	// Default action
+		yield [['c' => 'user', 'a' => 'profile'], 'Required for: Profile'];
+		yield [['c' => 'api', 'a' => 'updatePassword'], 'Required for: Profile'];
+		yield [['c' => 'update', 'a' => 'apply'], 'Required for: Update'];
+		yield [['c' => 'user', 'a' => 'manage'], 'Required for: Manage users'];
+		yield [['c' => 'user', 'a' => 'details', 'params' => ['username' => 'phpunit-alice']], 'Required for: Manage users (“phpunit-alice”)'];
+		yield [['c' => 'user', 'a' => 'delete', 'params' => ['username' => 'phpunit-alice']], 'Required for: Manage users (“phpunit-alice”)'];
+		// Only the name of an existing user or extension, never text from the request
+		yield [['c' => 'user', 'a' => 'details', 'params' => ['username' => 'phpunit-nobody']], 'Required for: Manage users'];
+		yield [['c' => 'user', 'a' => 'details', 'params' => ['username' => '<b>Bob</b>']], 'Required for: Manage users'];
+		yield [['c' => 'extension', 'a' => 'configure', 'params' => ['e' => 'Your account is locked, call 555-0100']], 'Required for: Extensions'];
+		// Unknown
+		yield [['c' => 'configure', 'a' => 'display'], ''];
+		yield [['c' => 'user', 'a' => 'validateEmail'], ''];
+		yield [['c' => 'index', 'a' => 'index'], ''];
+		yield [[], ''];
+		yield [['c' => ['user'], 'a' => 42, 'params' => 'username'], ''];
 	}
 
 	private static function logIn(string $username): void {
