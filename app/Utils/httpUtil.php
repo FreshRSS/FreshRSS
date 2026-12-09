@@ -23,6 +23,14 @@ final class FreshRSS_http_Util {
 	private const FORBIDDEN_HEADERS = '/^\s*(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User|Host|' .
 		'Connection|Keep-Alive|Proxy-Connection|TE|Transfer-Encoding|Upgrade|Content-Length)\s*[:;]/i';
 
+	/** cURL options of the system configuration giving credentials to its proxy */
+	private const SYSTEM_PROXY_CREDENTIALS = ['CURLOPT_PROXYUSERPWD', 'CURLOPT_PROXYUSERNAME', 'CURLOPT_PROXYPASSWORD', 'CURLOPT_PROXYHEADER',
+		'CURLOPT_PROXY_SSLCERT', 'CURLOPT_PROXY_SSLCERT_BLOB', 'CURLOPT_PROXY_SSLKEY', 'CURLOPT_PROXY_SSLKEY_BLOB', 'CURLOPT_PROXY_KEYPASSWD',
+		'CURLOPT_PROXY_TLSAUTH_USERNAME', 'CURLOPT_PROXY_TLSAUTH_PASSWORD'];
+
+	/** HTTP header giving credentials to a proxy, which can also be in the `CURLOPT_HTTPHEADER` of the system configuration */
+	private const PROXY_AUTHORIZATION_HEADER = '/^\s*Proxy-Authorization\s*[:;]/i';
+
 	private const RETRY_AFTER_PATH = DATA_PATH . '/Retry-After/';
 	private const NAT64_PREFIX_RFC6052 = '64:ff9b::/96';
 
@@ -174,6 +182,11 @@ final class FreshRSS_http_Util {
 					fn($header) => is_string($header) && preg_match(self::HEADER_LINE_BREAK, $header) !== 1 &&
 						preg_match(self::FORBIDDEN_HEADERS, $header) !== 1));
 			}
+			// An empty proxy address is not a proxy of the feed: the proxy of the system configuration is used, if any
+			if ($k === CURLOPT_PROXY && $curl_params[$k] === '') {
+				unset($curl_params[$k]);
+				continue;
+			}
 			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
 			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
 			// Credentials must be percent-encoded.
@@ -191,6 +204,32 @@ final class FreshRSS_http_Util {
 	 */
 	public static function maxRedirects(int $redirects): int {
 		return $redirects < 0 ? self::MAX_REDIRECTS : min($redirects, self::MAX_REDIRECTS);
+	}
+
+	/**
+	 * cURL options of the system configuration, without the credentials of its proxy when the feed uses another proxy or none.
+	 * @param array<mixed> $feed_options cURL options of the feed
+	 * @return array<int,mixed>
+	 */
+	public static function systemCurlOptions(array $feed_options): array {
+		$system_options = FreshRSS_Context::systemConf()->curl_options;
+		$options = array_replace($system_options, $feed_options);
+		$proxy_type = $options[CURLOPT_PROXYTYPE] ?? null;
+		$proxy_disabled = is_int($proxy_type) && ($proxy_type < 0 || $proxy_type === 3);	// NONE (3 is legacy): the proxy address is then left as is
+		if ($proxy_disabled ||
+			(self::normalizeProxyOptions($options)[CURLOPT_PROXY] ?? '') !== (self::normalizeProxyOptions($system_options)[CURLOPT_PROXY] ?? '')) {
+			foreach (self::SYSTEM_PROXY_CREDENTIALS as $name) {
+				$option = defined($name) ? constant($name) : null;
+				if (is_int($option)) {
+					unset($system_options[$option]);
+				}
+			}
+			if (is_array($system_options[CURLOPT_HTTPHEADER] ?? null)) {
+				$system_options[CURLOPT_HTTPHEADER] = array_values(array_filter($system_options[CURLOPT_HTTPHEADER],
+					fn($header) => !is_string($header) || preg_match(self::PROXY_AUTHORIZATION_HEADER, $header) !== 1));
+			}
+		}
+		return $system_options;
 	}
 
 	/**
@@ -646,14 +685,14 @@ final class FreshRSS_http_Util {
 			cleanCache(CLEANCACHE_HOURS);
 		}
 
-		$system_curl_options = FreshRSS_Context::systemConf()->curl_options;
+		$system_curl_options = self::systemCurlOptions(array_replace($options, $curl_options));
 		$requested_proxy_type = array_replace($system_curl_options, $options, $curl_options)[CURLOPT_PROXYTYPE] ?? null;
 		if (is_int($requested_proxy_type) && ($requested_proxy_type < 0 || $requested_proxy_type === 3)) {	// NONE (3 is legacy), refused by cURL
-			// Proxy disabled for this feed: no proxy at all, also not the one of the system, as for feeds fetched with SimplePie
+			// Proxy disabled for this feed: no proxy at all, also not the one of the system (nor its credentials), as for feeds fetched with SimplePie
 			$no_proxy = [CURLOPT_PROXY => null, CURLOPT_PROXYTYPE => null, CURLOPT_PROXYPORT => null];
-			$system_curl_options = array_diff_key($system_curl_options, $no_proxy);
 			$options = array_diff_key($options, $no_proxy);
 			$curl_options = array_diff_key($curl_options, $no_proxy);
+			$system_curl_options = array_diff_key($system_curl_options, $no_proxy);
 		}
 		$proxy_options = self::normalizeProxyOptions(array_replace($system_curl_options, $options, $curl_options));
 		$proxy = is_string($proxy_options[CURLOPT_PROXY] ?? null) ? $proxy_options[CURLOPT_PROXY] : '';
