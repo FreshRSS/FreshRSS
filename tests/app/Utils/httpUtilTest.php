@@ -55,6 +55,13 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	public function test_checkUrl_refusesUrlsLongerThanTheirColumns(): void {
+		$maxLengthUrl = 'https://example.net/?' . str_repeat('&amp;', intdiv(FreshRSS_http_Util::MAX_URL_LENGTH - 21, 5)) . 'ab';
+		self::assertSame(FreshRSS_http_Util::MAX_URL_LENGTH, strlen($maxLengthUrl));
+		self::assertSame($maxLengthUrl, FreshRSS_http_Util::checkUrl($maxLengthUrl));
+		self::assertFalse(FreshRSS_http_Util::checkUrl($maxLengthUrl . 'c'));
+	}
+
 	/**
 	 * @param array<int,mixed> $options
 	 * @param array<int,mixed> $expected

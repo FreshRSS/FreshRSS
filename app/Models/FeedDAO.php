@@ -3,6 +3,24 @@ declare(strict_types=1);
 
 class FreshRSS_FeedDAO extends Minz_ModelPdo {
 
+	/** Maximum length in bytes of the description of a feed: the one of `TEXT` in MySQL (not enforced by PostgreSQL and SQLite) */
+	private const LENGTH_DESCRIPTION = 65535;
+
+	/**
+	 * The Web site of a feed (which may come from the feed itself), or an empty string if too long to be stored:
+	 * not all databases enforce the length of their columns, and a cut URL would be another URL.
+	 */
+	private static function limitWebsite(string $website): string {
+		$website = safe_ascii($website);
+		return strlen($website) > FreshRSS_http_Util::MAX_URL_LENGTH ? '' : $website;
+	}
+
+	/** The description of a feed (which may come from the feed itself), cut if too long to be stored, and kept well-formed */
+	private static function limitDescription(string $description): string {
+		return strlen($description) > self::LENGTH_DESCRIPTION ?
+			FreshRSS_SimplePieCustom::sanitizeHTML($description, '', self::LENGTH_DESCRIPTION) : $description;
+	}
+
 	public function sqlResetSequence(): bool {
 		return true;	// Nothing to do for MySQL
 	}
@@ -42,6 +60,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 	 * 	pathEntries?:string,httpAuth?:string,error:int|bool,ttl?:int,attributes?:string|array<string|mixed>} $valuesTmp
 	 */
 	public function addFeed(array $valuesTmp): int|false {
+		if (strlen(safe_ascii($valuesTmp['url'])) > FreshRSS_http_Util::MAX_URL_LENGTH) {
+			Minz_Log::warning(__METHOD__ . ': URL of feed too long');
+			return false;
+		}
 		if (empty($valuesTmp['id'])) {	// Auto-generated ID
 			$sql = <<<'SQL'
 				INSERT INTO `_feed` (url, kind, category, name, website, description, `lastUpdate`, priority, `pathEntries`, `httpAuth`, error, ttl, attributes)
@@ -71,8 +93,8 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$ok &= $stm->bindValue(':kind', $valuesTmp['kind'] ?? FreshRSS_Feed::KIND_RSS, PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':category', $valuesTmp['category'], PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':name', mb_strcut(trim($valuesTmp['name']), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8'), PDO::PARAM_STR);
-			$ok &= $stm->bindValue(':website', safe_ascii($valuesTmp['website']), PDO::PARAM_STR);
-			$ok &= $stm->bindValue(':description', FreshRSS_SimplePieCustom::sanitizeHTML($valuesTmp['description'], ''), PDO::PARAM_STR);
+			$ok &= $stm->bindValue(':website', self::limitWebsite($valuesTmp['website']), PDO::PARAM_STR);
+			$ok &= $stm->bindValue(':description', self::limitDescription(FreshRSS_SimplePieCustom::sanitizeHTML($valuesTmp['description'], '')), PDO::PARAM_STR);
 			$ok &= $stm->bindValue(':last_update', $valuesTmp['lastUpdate'], PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':priority', isset($valuesTmp['priority']) ? (int)$valuesTmp['priority'] : FreshRSS_Feed::PRIORITY_MAIN_STREAM, PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':path_entries', mb_strcut($valuesTmp['pathEntries'], 0, 4096, 'UTF-8'), PDO::PARAM_STR);
@@ -172,9 +194,16 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		}
 		if (isset($valuesTmp['url'])) {
 			$valuesTmp['url'] = safe_ascii($valuesTmp['url']);
+			if (strlen($valuesTmp['url']) > FreshRSS_http_Util::MAX_URL_LENGTH) {
+				Minz_Log::warning(__METHOD__ . ': URL of feed ' . $id . ' too long');
+				return false;
+			}
 		}
 		if (isset($valuesTmp['website'])) {
-			$valuesTmp['website'] = safe_ascii($valuesTmp['website']);
+			$valuesTmp['website'] = self::limitWebsite($valuesTmp['website']);
+		}
+		if (isset($valuesTmp['description'])) {
+			$valuesTmp['description'] = self::limitDescription($valuesTmp['description']);
 		}
 
 		$set = '';
