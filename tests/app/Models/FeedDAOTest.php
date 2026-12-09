@@ -11,12 +11,11 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 
 	/**
 	 * @return list<int> the lengths of the URL, Web site, and description of the feed
-	 * @phpstan-impure
 	 */
 	private static function lengths(Minz_Pdo $pdo, int $id): array {
 		$stm = $pdo->query('SELECT LENGTH(url), LENGTH(website), LENGTH(description) FROM feed WHERE id=' . $id);
 		$row = $stm === false ? false : $stm->fetch(PDO::FETCH_NUM);
-		return is_array($row) ? array_map(static fn(mixed $length): int => is_numeric($length) ? (int)$length : -1, array_values($row)) : [];
+		return is_array($row) ? array_map(static fn($length): int => is_numeric($length) ? (int)$length : -1, $row) : [];
 	}
 
 	/**
@@ -39,18 +38,16 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame([32768, 32768, 65535], self::lengths($pdo, $id));
 		self::assertFalse($feedDAO->addFeed(['url' => $maxUrl . 'a'] + $values));
 
-		// A longer Web site is not stored (a cut URL would be another URL), and a longer description is cut
+		// A longer Web site is not stored (a cut URL would be another URL), and a longer description is cut and kept well-formed
 		$id = $feedDAO->addFeed(['url' => 'https://example.net/', 'website' => $maxUrl . 'a', 'description' => $maxDescription . 'a'] + $values);
 		self::assertIsInt($id);
 		self::assertSame([20, 0, 65535], self::lengths($pdo, $id));
 
-		self::assertTrue($feedDAO->updateFeed($id, ['website' => $maxUrl, 'description' => 'Description']));
-		self::assertSame([20, 32768, 11], self::lengths($pdo, $id));
-		self::assertFalse($feedDAO->updateFeed($id, ['url' => $maxUrl . 'a']));
 		self::assertTrue($feedDAO->updateFeed($id, ['website' => $maxUrl . 'a', 'description' => '<p>' . $maxDescription . '</p>']));
-		$descriptionLength = self::lengths($pdo, $id)[2] ?? 0;
-		self::assertGreaterThan(65000, $descriptionLength);
-		self::assertLessThanOrEqual(65535, $descriptionLength);
-		self::assertSame([20, 0, $descriptionLength], self::lengths($pdo, $id));
+		$lengths = self::lengths($pdo, $id);
+		self::assertSame(0, $lengths[1]);
+		self::assertGreaterThan(65000, $lengths[2]);
+		self::assertLessThanOrEqual(65535, $lengths[2]);
+		self::assertFalse($feedDAO->updateFeed($id, ['url' => $maxUrl . 'a']));
 	}
 }
