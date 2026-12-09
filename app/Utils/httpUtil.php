@@ -157,21 +157,6 @@ final class FreshRSS_http_Util {
 	}
 
 	/**
-	 * Set cURL options, and stop at the first option that cURL refuses (e.g. a string too long), so that the request can be cancelled
-	 * instead of being sent without it, e.g. without its proxy.
-	 * @param array<mixed> $options
-	 */
-	private static function setCurlOptions(\CurlHandle $ch, array $options): bool {
-		foreach ($options as $option => $value) {
-			if (!is_int($option) || !curl_setopt($ch, $option, $value)) {
-				Minz_Log::warning('cURL refused the value of option ' . $option);
-				return false;
-			}
-		}
-		return true;
-	}
-
-	/**
 	 * Make the proxy options explicit, so that the SSRF checks use the same proxy address as cURL will connect to:
 	 * `CURLOPT_PROXY` becomes `[user[:pass]@]host:port`, scheme moved to `CURLOPT_PROXYTYPE`, and `CURLOPT_PROXYPORT` removed.
 	 * The port is the explicit one, else `CURLOPT_PROXYPORT`, else the documented port defaults of cURL
@@ -700,7 +685,9 @@ final class FreshRSS_http_Util {
 				//CURLOPT_VERBOSE => 1,	// To debug sent HTTP headers
 			]);
 
-			$options_set = self::setCurlOptions($ch, $options) && self::setCurlOptions($ch, $system_curl_options);
+			// `curl_setopt_array()` stops at the first option that cURL refuses (e.g. a string too long): then cancel the request,
+			// instead of sending it without the following options, e.g. without its proxy
+			$options_set = curl_setopt_array($ch, $options) && curl_setopt_array($ch, $system_curl_options);
 
 			$responseHeaders = '';
 			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders) {
@@ -733,12 +720,13 @@ final class FreshRSS_http_Util {
 				}
 			}
 
-			$options_set = $options_set && self::setCurlOptions($ch, $curl_options) &&
+			$options_set = $options_set && curl_setopt_array($ch, $curl_options) &&
 				// Same address (with explicit port) as checked above, because the default proxy port of cURL varies
-				($proxy === '' || self::setCurlOptions($ch, [CURLOPT_PROXY => $proxy, CURLOPT_PROXYTYPE => $proxy_type, CURLOPT_PROXYPORT => 0])) &&
-				self::setCurlOptions($ch, [CURLOPT_FOLLOWLOCATION => false]);	// We handle HTTP redirections manually for security
+				($proxy === '' || curl_setopt_array($ch, [CURLOPT_PROXY => $proxy, CURLOPT_PROXYTYPE => $proxy_type, CURLOPT_PROXYPORT => 0])) &&
+				curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);	// We handle HTTP redirections manually for security
 			if (!$options_set) {	// E.g. without the proxy or `CURLOPT_RESOLVE`, cURL would connect to an address not checked
-				Minz_Log::warning('Error fetching content: cURL refused an option [' . \SimplePie\Misc::url_remove_credentials($url) . ']');
+				// With recent versions of libcurl (e.g. 8.14), `curl_error()` names the refused option: `setopt 0x2714 got bad argument` for `CURLOPT_PROXY`
+				Minz_Log::warning('Error fetching content: cURL refused an option: ' . curl_error($ch) . ' [' . \SimplePie\Misc::url_remove_credentials($url) . ']');
 				return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500,
 					'error' => 'cURL refused an option', 'method' => $c_method];
 			}
