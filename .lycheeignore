@@ -28,6 +28,7 @@
 # Namespaces
 ^http://purl\.org/dc/elements/1\.1/
 ^http://search\.yahoo\.com/mrss/
+^http://www\.itunes\.com/dtds/podcast-1\.0\.dtd
 ^http://www\.w3\.org/2005/Atom
 ^https://freshrss\.org/opml
 
