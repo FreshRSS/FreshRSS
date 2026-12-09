@@ -32,7 +32,10 @@ Maintainers review every changed line, so the best pull request is the smallest 
 * Do not add comments, unless the code would otherwise be misleading to a maintainer.
 	In particular, no comments that restate the code or describe the change, the bug, or its history: that belongs in the pull request description.
 * Do not edit or remove existing comments unless the change makes them wrong.
-* Before submitting, re-read the full diff (`git diff edge...HEAD`) and revert every hunk that is not strictly needed.
+* Keep tests minimal: cover the changed behaviour once, preferably by extending an existing test, and do not test each function individually.
+	Excessive tests bury reviewers and make the code harder to change.
+* Before submitting, review the full diff (`git diff edge...HEAD`) once more, to simplify it: a first working version can usually be made considerably smaller.
+	Revert every hunk that is not strictly needed.
 * Read [`_general.instructions.md`](.github/instructions/_general.instructions.md), and the instructions in the same folder matching the types of the files changed.
 
 ## Code structure
