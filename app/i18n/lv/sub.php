@@ -201,7 +201,7 @@ return array(
 			'title' => 'Uzturēšana',
 		),
 		'max_http_redir' => 'Maksimālais HTTP novirzījumu skaits',
-		'max_http_redir_help' => 'Iestatiet 0 vai atstājiet tukšu, lai atspējotu, -1 neierobežotai novirzīšanai',
+		'max_http_redir_help' => 'Iestatiet 0 vai atstājiet tukšu, lai atspējotu, -1 neierobežotai novirzīšanai',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP Metode',
 		),

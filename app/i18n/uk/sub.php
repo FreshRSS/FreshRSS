@@ -201,7 +201,7 @@ return array(
 			'title' => 'Супровід',
 		),
 		'max_http_redir' => 'Максимум HTTP-переспрямувань',
-		'max_http_redir_help' => '0 або порожнє поле — вимкнути; щоб не обмежувати переспрямувань, -1',
+		'max_http_redir_help' => '0 або порожнє поле — вимкнути; щоб не обмежувати переспрямувань, -1',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP-метод',
 		),

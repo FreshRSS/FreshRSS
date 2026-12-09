@@ -201,7 +201,7 @@ return array(
 			'title' => 'Údržba',
 		),
 		'max_http_redir' => 'Max HTTP presmerovaní',
-		'max_http_redir_help' => 'Nastavte na 0 alebo nechajte prázdne na zakázanie, -1 pre neobmedzené množstvo presmerovaní',
+		'max_http_redir_help' => 'Nastavte na 0 alebo nechajte prázdne na zakázanie, -1 pre neobmedzené množstvo presmerovaní',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP metóda',
 		),

@@ -171,6 +171,24 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	#[DataProvider('provideMaxRedirects')]
+	public function test_sanitizeCurlParamsLimitsRedirects(mixed $redirects, ?int $expected): void {
+		self::assertSame($expected, FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_MAXREDIRS => $redirects])[CURLOPT_MAXREDIRS] ?? null);
+	}
+
+	/** @return array<string,array{mixed,int|null}> */
+	public static function provideMaxRedirects(): array {
+		return [
+			'none' => [0, 0],
+			'some' => [5, 5],
+			'maximum' => [FreshRSS_http_Util::MAX_REDIRECTS, FreshRSS_http_Util::MAX_REDIRECTS],
+			'too many' => [1000, FreshRSS_http_Util::MAX_REDIRECTS],
+			'-1, formerly unlimited' => [-1, FreshRSS_http_Util::MAX_REDIRECTS],
+			'other negative number' => [-2, FreshRSS_http_Util::MAX_REDIRECTS],
+			'not an integer' => ['5', null],
+		];
+	}
+
 	public function test_sanitizeCurlParamsKeepsHeadersOnOneLine(): void {
 		$params = [
 			CURLOPT_USERAGENT => 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',

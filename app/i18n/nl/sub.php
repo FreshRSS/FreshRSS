@@ -201,7 +201,7 @@ return array(
 			'title' => 'Onderhoud',
 		),
 		'max_http_redir' => 'Max HTTP redirects',	// IGNORE
-		'max_http_redir_help' => 'Stel in op 0 of laat leeg om uit te schakelen, -1 voor ongelimiteerde redirects',
+		'max_http_redir_help' => 'Stel in op 0 of laat leeg om uit te schakelen, -1 voor ongelimiteerde redirects',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP-methode',
 		),

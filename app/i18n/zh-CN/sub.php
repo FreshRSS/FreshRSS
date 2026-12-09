@@ -201,7 +201,7 @@ return array(
 			'title' => '维护',
 		),
 		'max_http_redir' => '最大 HTTP 重定向',
-		'max_http_redir_help' => '设置为 0 或留空以禁用，-1 表示无限重定向',
+		'max_http_redir_help' => '设置为 0 或留空以禁用，-1 表示无限重定向',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP 方式',
 		),

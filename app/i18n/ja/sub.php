@@ -201,7 +201,7 @@ return array(
 			'title' => 'メンテナンス',
 		),
 		'max_http_redir' => 'HTTPリダイレクト数の上限',
-		'max_http_redir_help' => '0を設定するか、空白のままにすると無効になり、-1を設定するとリダイレクト数が無制限になります。',
+		'max_http_redir_help' => '0を設定するか、空白のままにすると無効になり、-1を設定するとリダイレクト数が無制限になります。',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTPメソッド',
 		),

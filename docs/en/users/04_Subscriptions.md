@@ -137,6 +137,7 @@ The same limits apply to these options in an imported OPML file:
 * Some HTTP headers are not sent: `Host`, the headers about the connection or the length of the request, which only cURL may set
 	(`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Transfer-Encoding`, `Upgrade`, `Content-Length`),
 	and the headers trusted for [HTTP authentication](../admins/09_AccessControl.md) (`Remote-User`, `X-WebAuth-User`).
+* At most 20 HTTP redirects are followed (-1, which used to mean unlimited, now means 20).
 
 ### Filter
 

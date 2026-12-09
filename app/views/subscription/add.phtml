@@ -286,8 +286,8 @@
 			<div class="form-group">
 				<label class="group-name" for="curl_params_redirects"><?= _t('sub.feed.max_http_redir') ?></label>
 				<div class="group-controls">
-					<input type="number" name="curl_params_redirects" id="curl_params_redirects" min="-1" value="" placeholder="<?= _t('gen.short.blank_to_disable') ?>" />
-					<p class="help"><?= _i('help') ?> <?= _t('sub.feed.max_http_redir_help') ?></p>
+					<input type="number" name="curl_params_redirects" id="curl_params_redirects" min="-1" max="<?= FreshRSS_http_Util::MAX_REDIRECTS ?>" value="" placeholder="<?= _t('gen.short.blank_to_disable') ?>" />
+					<p class="help"><?= _i('help') ?> <?= _t('sub.feed.max_http_redir_help', FreshRSS_http_Util::MAX_REDIRECTS) ?></p>
 				</div>
 			</div>
 

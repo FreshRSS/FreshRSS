@@ -201,7 +201,7 @@ return array(
 			'title' => 'Konserwacja',
 		),
 		'max_http_redir' => 'Limit przekierowań HTTP',
-		'max_http_redir_help' => 'Ustaw na 0, albo pozostaw puste, aby zabronić przekierowywania. Wartość -1 wyłącza limit.',
+		'max_http_redir_help' => 'Ustaw na 0, albo pozostaw puste, aby zabronić przekierowywania. Wartość -1 ustawia maksimum (%d przekierowań).',
 		'method' => array(
 			'_' => 'Metoda HTTP',
 		),

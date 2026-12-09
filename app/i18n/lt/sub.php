@@ -201,7 +201,7 @@ return array(
 			'title' => 'Priežiūra',
 		),
 		'max_http_redir' => 'Didžiausias HTTP peradresavimų skaičius',
-		'max_http_redir_help' => 'Nustatykite 0 arba palikite tuščią, kad išjungtumėte, -1 – neribotam peradresavimų skaičiui',
+		'max_http_redir_help' => 'Nustatykite 0 arba palikite tuščią, kad išjungtumėte, -1 – neribotam peradresavimų skaičiui',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP metodas',
 		),

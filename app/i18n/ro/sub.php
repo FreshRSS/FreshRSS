@@ -201,7 +201,7 @@ return array(
 			'title' => 'Mentenanță',
 		),
 		'max_http_redir' => 'Nr. maxim de redirecționări HTTP',
-		'max_http_redir_help' => 'Setează 0 sau lasă gol pentru a dezactiva, -1 pentru redirecționări nelimitate',
+		'max_http_redir_help' => 'Setează 0 sau lasă gol pentru a dezactiva, -1 pentru redirecționări nelimitate',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'Metodă HTTP',
 		),

@@ -5,6 +5,8 @@ final class FreshRSS_http_Util {
 
 	/** Maximum length in bytes of a URL: the length of the columns of the URLs of a feed in the database, which SQLite does not enforce */
 	public const MAX_URL_LENGTH = 32768;
+	/** Maximum number of HTTP redirections followed for a feed */
+	public const MAX_REDIRECTS = 20;
 
 	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s]~';
 	/** Maximum length of the proxy address of a feed (`[user[:pass]@]host[:port]`) */
@@ -158,6 +160,13 @@ final class FreshRSS_http_Util {
 				unset($curl_params[$k]);
 				continue;
 			}
+			if ($k === CURLOPT_MAXREDIRS) {
+				if (is_int($curl_params[$k])) {
+					$curl_params[$k] = self::maxRedirects($curl_params[$k]);
+				} else {
+					unset($curl_params[$k]);
+				}
+			}
 			if ($k === CURLOPT_HTTPHEADER && is_array($curl_params[$k])) {
 				$curl_params[$k] = array_values(array_filter($curl_params[$k],
 					fn($header) => is_string($header) && preg_match(self::HEADER_LINE_BREAK, $header) !== 1 &&
@@ -172,6 +181,14 @@ final class FreshRSS_http_Util {
 			}
 		}
 		return $curl_params;
+	}
+
+	/**
+	 * Number of HTTP redirections to follow, from 0 to `MAX_REDIRECTS`.
+	 * A negative number (-1 used to mean unlimited) gives the maximum.
+	 */
+	public static function maxRedirects(int $redirects): int {
+		return $redirects < 0 ? self::MAX_REDIRECTS : min($redirects, self::MAX_REDIRECTS);
 	}
 
 	/**
@@ -640,9 +657,7 @@ final class FreshRSS_http_Util {
 		$fail = false;
 		$redirs = 0;
 		$max_redirs = $curl_options[CURLOPT_MAXREDIRS] ?? $options[CURLOPT_MAXREDIRS] ?? $system_curl_options[CURLOPT_MAXREDIRS] ?? null;
-		if (!is_int($max_redirs)) {
-			$max_redirs = 4;
-		}
+		$max_redirs = self::maxRedirects(is_int($max_redirs) ? $max_redirs : 4);
 		while (true) {
 			$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';	// Can change after a redirect has changed the method
 			$url = is_string($url) ? $url : '';
@@ -792,9 +807,7 @@ final class FreshRSS_http_Util {
 							is_string($header) && !preg_match('/^(Cookie|Authorization)\\s*:/i', $header));
 					}
 				}
-				if ($max_redirs >= 0) {
-					$redirs++;
-				}
+				$redirs++;
 				if ($redirs > $max_redirs) {
 					Minz_Log::warning('Error fetching content: Too many redirects were hit [' . \SimplePie\Misc::url_remove_credentials($original_url) . ']');
 					break;

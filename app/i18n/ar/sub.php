@@ -201,7 +201,7 @@ return array(
 			'title' => 'الصيانة',
 		),
 		'max_http_redir' => 'الحد الأقصى لإعادة توجيه HTTP',
-		'max_http_redir_help' => 'عيّن 0 أو اتركه فارغًا للتعطيل، و-1 لإعادة توجيه غير محدودة',
+		'max_http_redir_help' => 'عيّن 0 أو اتركه فارغًا للتعطيل، و-1 لإعادة توجيه غير محدودة',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'طريقة HTTP',
 		),

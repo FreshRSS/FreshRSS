@@ -201,7 +201,7 @@ return array(
 			'title' => 'Wartung',
 		),
 		'max_http_redir' => 'Max HTTP Umleitungen',
-		'max_http_redir_help' => '0 oder leeres Feld = deaktiviert; -1 für unendlich viele Umleitungen',
+		'max_http_redir_help' => '0 oder leeres Feld = deaktiviert; -1 für unendlich viele Umleitungen',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP-Methode',
 		),
