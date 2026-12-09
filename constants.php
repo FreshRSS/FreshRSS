@@ -6,7 +6,7 @@ declare(strict_types=1);
 /** @var string */
 const FRESHRSS_MIN_PHP_VERSION = '8.2.0';
 /** @var string */
-const FRESHRSS_VERSION = '1.30.5-dev';
+const FRESHRSS_VERSION = '1.31.1-dev';
 /** @var string */
 const FRESHRSS_WEBSITE = 'https://freshrss.org';
 /** @var string */
@@ -60,11 +60,13 @@ defined('MAX_LOG_SIZE') or define('MAX_LOG_SIZE', 1048576);
 defined('MAX_CHARS_EMPTY_FEED_TITLE') or define('MAX_CHARS_EMPTY_FEED_TITLE', 75);
 
 //This directory must be writable
-$dataPath = getenv('DATA_PATH');
-if (is_string($dataPath) && $dataPath !== '') {
-	define('DATA_PATH', $dataPath);
-} else {
-	defined('DATA_PATH') or define('DATA_PATH', FRESHRSS_PATH . '/data');
+if (!defined('DATA_PATH')) {
+	$dataPath = getenv('DATA_PATH');
+	if (is_string($dataPath) && $dataPath !== '') {
+		define('DATA_PATH', $dataPath);
+	} else {
+		define('DATA_PATH', FRESHRSS_PATH . '/data');
+	}
 }
 
 defined('UPDATE_FILENAME') or define('UPDATE_FILENAME', DATA_PATH . '/update.php');

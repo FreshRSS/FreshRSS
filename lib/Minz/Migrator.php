@@ -139,7 +139,7 @@ class Minz_Migrator
 			$migration_callback = $migration_class . '::migrate';
 
 			$include_result = @include_once $filepath;
-			if (!$include_result) {
+			if ($include_result === false) {
 				Minz_Log::error(
 					"{$filepath} migration file cannot be loaded.",
 					ADMIN_LOG

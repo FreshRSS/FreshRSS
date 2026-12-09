@@ -1931,9 +1931,17 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 
 	/**
 	 * @param array<string> $guids
-	 * @return array<string,string> guid => hash
+	 * @return array<string,string> Hash info for selected entries.
 	 */
 	public function listHashForFeedGuids(int $id_feed, array $guids): array {
+		return array_map(static fn(array $entryInfo): string => $entryInfo['hash'], $this->listHashAndDateForFeedGuids($id_feed, $guids));
+	}
+
+	/**
+	 * @param array<string> $guids
+	 * @return array<string,array{hash:string,date:int}> Hash and date info for selected entries.
+	 */
+	public function listHashAndDateForFeedGuids(int $id_feed, array $guids): array {
 		$result = [];
 		if (count($guids) < 1) {
 			return $result;
@@ -1941,7 +1949,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			// Split a query with too many variables parameters
 			$guidsChunks = array_chunk($guids, FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER);
 			foreach ($guidsChunks as $guidsChunk) {
-				$result += $this->listHashForFeedGuids($id_feed, $guidsChunk);
+				$result += $this->listHashAndDateForFeedGuids($id_feed, $guidsChunk);
 			}
 			return $result;
 		}
@@ -1949,7 +1957,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		$hexHashExpr = static::sqlHexEncode('hash');
 		$guidPlaceholders = str_repeat('?,', count($guids) - 1) . '?';
 		$sql = <<<SQL
-			SELECT guid, {$hexHashExpr} AS hex_hash
+			SELECT guid, {$hexHashExpr} AS hex_hash, date
 			FROM `_entry`
 			WHERE id_feed=? AND guid IN ({$guidPlaceholders})
 			SQL;
@@ -1959,8 +1967,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		if ($stm !== false && $stm->execute($values)) {
 			$rows = $stm->fetchAll(PDO::FETCH_ASSOC);
 			foreach ($rows as $row) {
-				/** @var array{guid:string,hex_hash:string} $row */
-				$result[$row['guid']] = $row['hex_hash'];
+				/** @var array{guid:string,hex_hash:string,date:int|numeric-string} $row */
+				$result[$row['guid']] = ['hash' => $row['hex_hash'], 'date' => (int)$row['date']];
 			}
 			return $result;
 		} else {

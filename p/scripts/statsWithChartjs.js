@@ -148,6 +148,7 @@ function jsonChartBarWithAverage(labelBarChart, dataBarChart, labelAverage, data
 	return {
 		type: 'bar',
 		data: {
+			labels: xAxisLabels,
 			datasets: [
 				{
 					// bar chart layout
@@ -164,10 +165,7 @@ function jsonChartBarWithAverage(labelBarChart, dataBarChart, labelAverage, data
 					type: 'line',
 					label: labelAverage, // Todo: i18n
 					borderColor: 'rgb(192,216,0)',
-					data: {
-						'-30': dataAverage,
-						'-1': dataAverage,
-					},
+					data: dataBarChart.map(() => dataAverage),
 					order: 1,
 				},
 			],
@@ -180,9 +178,9 @@ function jsonChartBarWithAverage(labelBarChart, dataBarChart, labelAverage, data
 				},
 				x: {
 					ticks: {
-						callback: function (val) {
+						callback: function (val, index) {
 							if (xAxisLabels.length > 0) {
-								return xAxisLabels[val];
+								return xAxisLabels[index] ?? val;
 							} else {
 								return val;
 							}
