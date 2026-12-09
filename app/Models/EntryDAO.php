@@ -1835,7 +1835,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			/** @var array{0:string,1:int,2:string} $info */
 			if ($this->autoUpdateDb($info)) {
 				return $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
-					continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset);
+					continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
+					secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
 			}
 			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
 			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($sql));
