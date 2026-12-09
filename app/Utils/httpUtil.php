@@ -7,6 +7,8 @@ final class FreshRSS_http_Util {
 	public const MAX_URL_LENGTH = 32768;
 	/** Maximum number of HTTP redirections followed for a feed */
 	public const MAX_REDIRECTS = 20;
+	/** Maximum timeout of a feed in seconds, unless the default timeout `limits.timeout` is longer */
+	public const MAX_FEED_TIMEOUT = 900;
 
 	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s]~';
 	/** Maximum length of the proxy address of a feed (`[user[:pass]@]host[:port]`) */
@@ -189,6 +191,24 @@ final class FreshRSS_http_Util {
 	 */
 	public static function maxRedirects(int $redirects): int {
 		return $redirects < 0 ? self::MAX_REDIRECTS : min($redirects, self::MAX_REDIRECTS);
+	}
+
+	/**
+	 * Maximum timeout of a feed in seconds: `MAX_FEED_TIMEOUT`, or the default timeout `limits.timeout` if it is longer.
+	 */
+	public static function maxFeedTimeout(): int {
+		return max(self::MAX_FEED_TIMEOUT, FreshRSS_Context::systemConf()->limits['timeout'] ?? 0);
+	}
+
+	/**
+	 * Timeout of a feed in seconds, or 0 to use the default timeout `limits.timeout`.
+	 * At most `maxFeedTimeout()`.
+	 */
+	public static function feedTimeout(mixed $timeout): int {
+		if (!is_numeric($timeout) || $timeout <= 0) {
+			return 0;
+		}
+		return (int)min($timeout, self::maxFeedTimeout());
 	}
 
 	/**
@@ -602,7 +622,7 @@ final class FreshRSS_http_Util {
 		}
 
 		$limits = FreshRSS_Context::systemConf()->limits;
-		$feed_timeout = empty($attributes['timeout']) || !is_numeric($attributes['timeout']) ? 0 : intval($attributes['timeout']);
+		$feed_timeout = self::feedTimeout($attributes['timeout'] ?? null);
 
 		if ($cachePath !== null) {
 			$cacheMtime = @filemtime($cachePath);

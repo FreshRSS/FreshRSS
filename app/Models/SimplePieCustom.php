@@ -18,7 +18,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 		$this->set_cache_duration($limits['cache_duration'], $limits['cache_duration_min'], $limits['cache_duration_max']);
 		$this->enable_order_by_date(false);
 
-		$feed_timeout = empty($attributes['timeout']) || !is_numeric($attributes['timeout']) ? 0 : (int)$attributes['timeout'];
+		$feed_timeout = FreshRSS_http_Util::feedTimeout($attributes['timeout'] ?? null);
 		$this->set_timeout($feed_timeout > 0 ? $feed_timeout : $limits['timeout']);
 
 		$curl_options = array_replace(FreshRSS_Context::systemConf()->curl_options, $curl_options);

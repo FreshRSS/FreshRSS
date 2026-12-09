@@ -335,7 +335,7 @@
 			<div class="form-group">
 				<label class="group-name" for="timeout"><?= _t('sub.feed.timeout') ?></label>
 				<div class="group-controls">
-					<input type="number" name="timeout" id="timeout" min="3" max="900" value="" placeholder="<?= _t('gen.short.by_default') ?>" />
+					<input type="number" name="timeout" id="timeout" min="3" max="<?= FreshRSS_http_Util::maxFeedTimeout() ?>" value="" placeholder="<?= _t('gen.short.by_default') ?>" />
 				</div>
 			</div>
 

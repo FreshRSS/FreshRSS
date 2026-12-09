@@ -189,6 +189,34 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	#[DataProvider('provideFeedTimeouts')]
+	public function test_feedTimeout(mixed $timeout, int $defaultTimeout, int $expected): void {
+		$limits = FreshRSS_Context::systemConf()->limits;
+		$limits['timeout'] = $defaultTimeout;
+		FreshRSS_Context::systemConf()->_attribute('limits', $limits);
+		self::assertSame($expected, FreshRSS_http_Util::feedTimeout($timeout));
+		self::assertSame(max(FreshRSS_http_Util::MAX_FEED_TIMEOUT, $defaultTimeout), FreshRSS_http_Util::maxFeedTimeout());
+	}
+
+	/** @return array<string,array{mixed,int,int}> */
+	public static function provideFeedTimeouts(): array {
+		return [
+			'not set' => [null, 20, 0],
+			'zero' => [0, 20, 0],
+			'negative' => [-5, 20, 0],
+			'not a number' => ['abc', 20, 0],
+			'shorter than the default' => [5, 20, 5],
+			'longer than the default' => [60, 20, 60],
+			'numeric string' => ['60', 20, 60],
+			'maximum' => [FreshRSS_http_Util::MAX_FEED_TIMEOUT, 20, FreshRSS_http_Util::MAX_FEED_TIMEOUT],
+			'too long' => [86400, 20, FreshRSS_http_Util::MAX_FEED_TIMEOUT],
+			'largest integer' => [PHP_INT_MAX, 20, FreshRSS_http_Util::MAX_FEED_TIMEOUT],
+			'large float' => [1e30, 20, FreshRSS_http_Util::MAX_FEED_TIMEOUT],
+			'longer default timeout' => [1000, 1200, 1000],
+			'longer than a longer default timeout' => [86400, 1200, 1200],
+		];
+	}
+
 	public function test_sanitizeCurlParamsKeepsHeadersOnOneLine(): void {
 		$params = [
 			CURLOPT_USERAGENT => 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
