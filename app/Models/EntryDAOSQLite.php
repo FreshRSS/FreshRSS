@@ -206,9 +206,14 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
 
 		$stm = $this->pdo->prepare($sql . $search);
-		if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		try {
+			if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
+				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+				return false;
+			}
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (May be thrown after `registerSqlFunctions()`)
+			Minz_Log::warning($e->getMessage());
 			return false;
 		}
 		$affected = $stm->rowCount();
