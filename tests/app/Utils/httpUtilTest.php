@@ -144,6 +144,33 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	#[DataProvider('provideForbiddenHeaders')]
+	public function test_sanitizeCurlParamsRemovesForbiddenHeaders(string $header): void {
+		$sanitized = FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_HTTPHEADER => ['Accept: text/turtle', $header, 'X-Host: example.net']]);
+		self::assertIsArray($sanitized[CURLOPT_HTTPHEADER] ?? null);
+		self::assertSame(['Accept: text/turtle', 'X-Host: example.net'], array_values($sanitized[CURLOPT_HTTPHEADER]));
+	}
+
+	/** @return array<string,array{string}> */
+	public static function provideForbiddenHeaders(): array {
+		return [
+			'Remote-User' => ['Remote-User: admin'],
+			'Remote_User' => ['remote_user: admin'],
+			'X-WebAuth-User' => ['X-WebAuth-User: admin'],
+			'Host' => ['Host: example.net'],
+			'Host, lower case and space' => ['host : example.net'],
+			'Host, leading space' => [' Host: example.net'],
+			'Host, empty with semicolon' => ['Host;'],
+			'Connection' => ['Connection: close'],
+			'Keep-Alive' => ['Keep-Alive: timeout=5'],
+			'Proxy-Connection' => ['Proxy-Connection: keep-alive'],
+			'TE' => ['TE: trailers'],
+			'Transfer-Encoding' => ['Transfer-Encoding: chunked'],
+			'Upgrade' => ['Upgrade: h2c'],
+			'Content-Length' => ['Content-Length: 0'],
+		];
+	}
+
 	public function test_sanitizeCurlParamsKeepsHeadersOnOneLine(): void {
 		$params = [
 			CURLOPT_USERAGENT => 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',

@@ -11,6 +11,13 @@ final class FreshRSS_http_Util {
 	public const PROXY_MAX_LENGTH = 2048;
 	/** Characters that end an HTTP header line (or the string in libcurl) */
 	private const HEADER_LINE_BREAK = '/[\r\n\0]/';
+	/**
+	 * Custom HTTP headers refused for feeds (also with the `Name;` syntax of cURL for an empty value):
+	 * the HTTP authentication headers trusted by FreshRSS, `Host` (it selects the site answering, while e.g. `Retry-After` is recorded per URL host),
+	 * and the headers about the connection and the length of the message, which only cURL may set.
+	 */
+	private const FORBIDDEN_HEADERS = '/^\s*(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User|Host|' .
+		'Connection|Keep-Alive|Proxy-Connection|TE|Transfer-Encoding|Upgrade|Content-Length)\s*[:;]/i';
 
 	private const RETRY_AFTER_PATH = DATA_PATH . '/Retry-After/';
 	private const NAT64_PREFIX_RFC6052 = '64:ff9b::/96';
@@ -151,11 +158,10 @@ final class FreshRSS_http_Util {
 				unset($curl_params[$k]);
 				continue;
 			}
-			// Remove HTTP authentication headers problematic for security
 			if ($k === CURLOPT_HTTPHEADER && is_array($curl_params[$k])) {
-				$curl_params[$k] = array_filter($curl_params[$k],
+				$curl_params[$k] = array_values(array_filter($curl_params[$k],
 					fn($header) => is_string($header) && preg_match(self::HEADER_LINE_BREAK, $header) !== 1 &&
-						!preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
+						preg_match(self::FORBIDDEN_HEADERS, $header) !== 1));
 			}
 			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
 			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
