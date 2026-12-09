@@ -254,7 +254,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 					'lastReauthUser' => $username,
 				]);
 				if (Minz_Request::paramBoolean('ajax')) {
-					// For the dialog: anything else (e.g. a redirect after a CSRF failure) is not a success
+					// For the dialog: anything else (e.g. a 403 after a CSRF failure) is not a success
 					header('HTTP/1.1 204 No Content');
 					exit();
 				}

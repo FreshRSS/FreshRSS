@@ -629,7 +629,7 @@ function init_reauth_dialog() {
 					onSuccess();
 				}
 			} else if (response.status === 403) {
-				// A 403 is expected for an invalid password, but the CSRF check can also reject the request,
+				// A 403 is expected for an invalid password, but the CSRF check can also reject the request
 				const sentCsrf = dialogForm.querySelector('input[name="_csrf"]')?.value ?? '';
 				const status = await fetch_reauth_status();
 				if (!status || status.csrf !== sentCsrf) {
@@ -640,7 +640,7 @@ function init_reauth_dialog() {
 					password.value = password.defaultValue;
 				}
 			} else {
-				// E.g. a redirect to the error page, as the CSRF token changed meanwhile: the next attempt uses the new one
+				// E.g. a server error, or an unexpected redirect (by a proxy): the next attempt uses the current token
 				await fetch_reauth_status();
 				showError(error.dataset.failed);
 			}
