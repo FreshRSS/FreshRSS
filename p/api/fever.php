@@ -156,9 +156,9 @@ final class FeverAPI
 	public const STATUS_OK = 1;
 	public const STATUS_ERR = 0;
 
-	private FreshRSS_EntryDAO $entryDAO;
+	private FreshRSS_EntryDAO $entryDAO;	// @phpstan-ignore property.uninitialized (set by authenticate(), without which process() stops before any use)
 
-	private FreshRSS_FeedDAO $feedDAO;
+	private FreshRSS_FeedDAO $feedDAO;	// @phpstan-ignore property.uninitialized (see above)
 
 	/**
 	 * Authenticate the user

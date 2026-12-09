@@ -16,11 +16,7 @@
 					<select name="view_mode" id="view_mode">
 						<?php
 						/** @var FreshRSS_View $this */
-						/** @var list<FreshRSS_ViewMode>|null $viewModes */
-						$viewModes = isset($this->viewModes) && is_array($this->viewModes) ? $this->viewModes : null;
-						if ($viewModes === null) {
-							$viewModes = FreshRSS_ViewMode::getAllModes();
-						}
+						$viewModes = $this->viewModes !== [] ? $this->viewModes : FreshRSS_ViewMode::getAllModes();
 						foreach ($viewModes as $mode):
 						?>
 							<option value="<?= htmlspecialchars($mode->id(), ENT_COMPAT, 'UTF-8') ?>"<?= FreshRSS_Context::userConf()->view_mode === $mode->id() ? ' selected="selected"' : '' ?>>
