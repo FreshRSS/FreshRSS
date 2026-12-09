@@ -198,6 +198,11 @@ class File implements Response
                 }
                 $this->method = \SimplePie\SimplePie::FILE_SOURCE_REMOTE | \SimplePie\SimplePie::FILE_SOURCE_CURL;
                 $fp = self::curlInit($url, $timeout, $headers, $useragent, $curl_options);
+                if ($fp === null) { // FreshRSS
+                    $this->error = 'cURL refused an option';
+                    $this->success = false;
+                    return;
+                }
                 $responseHeaders = '';
                 curl_setopt($fp, CURLOPT_HEADERFUNCTION, function ($ch, string $header) use (&$responseHeaders) {
                     $responseHeaders .= $header;
@@ -213,6 +218,11 @@ class File implements Response
                         curl_close($fp);
                     }
                     $fp = self::curlInit($url, $timeout, $headers, $useragent, $curl_options, false);
+                    if ($fp === null) { // FreshRSS
+                        $this->error = 'cURL refused an option';
+                        $this->success = false;
+                        return;
+                    }
                     $responseHeaders = '';
                     curl_setopt($fp, CURLOPT_HEADERFUNCTION, function ($ch, string $header) use (&$responseHeaders) {
                         $responseHeaders .= $header;
@@ -660,7 +670,7 @@ class File implements Response
     /**
      * @param array<string, string> $headers
      * @param array<int, mixed> $curl_options
-     * @return resource
+     * @return resource|null null if cURL refused an option (FreshRSS)
      */
     private static function curlInit(
         string $url,
@@ -710,7 +720,11 @@ class File implements Response
         }
         curl_setopt($fp, CURLOPT_HTTPHEADER, $headers2);
         foreach ($curl_options as $curl_param => $curl_value) {
-            curl_setopt($fp, $curl_param, $curl_value);
+            if (!curl_setopt($fp, $curl_param, $curl_value)) {
+                // FreshRSS: cancel the request rather than sending it without the option,
+                // e.g. without the proxy or `CURLOPT_RESOLVE` checked before
+                return null;
+            }
         }
 
         return $fp;
