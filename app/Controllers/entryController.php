@@ -45,6 +45,15 @@ class FreshRSS_entry_Controller extends FreshRSS_ActionController {
 	 *   - is_read (default: true)
 	 */
 	public function readAction(): void {
+		try {
+			$this->markRead();
+		} catch (FreshRSS_RegexLimit_Exception) {
+			FreshRSS_RegexLimit_Exception::answerError(redirect: false);
+		}
+	}
+
+	/** @throws FreshRSS_RegexLimit_Exception */
+	private function markRead(): void {
 		$get = Minz_Request::paramString('get', plaintext: true);
 		$next_get = Minz_Request::paramString('nextGet', plaintext: true) ?: $get;
 		$id_max = Minz_Request::paramString('idMax', plaintext: true);

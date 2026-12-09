@@ -13,11 +13,16 @@ class Minz_PdoMysql extends Minz_Pdo {
 	 */
 	public function __construct(string $dsn, ?string $username = null, #[\SensitiveParameter] ?string $passwd = null, ?array $options = null) {
 		parent::__construct($dsn, $username, $passwd, $options);
+		$this->setBufferedQuery(false);
+	}
+
+	/** Whether the results of the next queries are all fetched when they are executed (buffered), or only while they are read */
+	public function setBufferedQuery(bool $buffered): void {
 		if (class_exists('Pdo\Mysql')) {
 			assert(is_int(Pdo\Mysql::ATTR_USE_BUFFERED_QUERY));	// For PHPStan with PHP 8.4+
-			$this->setAttribute(Pdo\Mysql::ATTR_USE_BUFFERED_QUERY, false);
+			$this->setAttribute(Pdo\Mysql::ATTR_USE_BUFFERED_QUERY, $buffered);
 		} else {
-			$this->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);	// PHP < 8.4
+			$this->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);	// PHP < 8.4
 		}
 	}
 

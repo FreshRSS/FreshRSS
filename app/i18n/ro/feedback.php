@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => 'Parolele nu coincid',
 		'updated' => 'Profilul tău a fost modificat',
 	),
+	'search' => array(
+		'regex_limit' => 'The search was stopped: its regular expression needs too much processing. Simplify it, or search without a regular expression.',	// TODO
+	),
 	'sub' => array(
 		'actualize' => 'Se actualizează',
 		'articles' => array(

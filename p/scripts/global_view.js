@@ -1,6 +1,6 @@
 // @license magnet:?xt=urn:btih:0b31508aeb0634b347b8270c7bee4d411b5d4109&dn=agpl-3.0.txt AGPL-3.0
 'use strict';
-/* globals context, init_load_more, init_posts, init_stream, enforce_referrer_allowlist */
+/* globals context, init_load_more, init_posts, init_stream, enforce_referrer_allowlist, follow_error_redirect */
 
 let panel_loading = false;
 
@@ -15,7 +15,7 @@ function load_panel(link) {
 	req.open('GET', link + '&ajax=1', true);
 	req.responseType = 'document';
 	req.onload = function (e) {
-		if (this.status != 200) {
+		if (this.status != 200 || follow_error_redirect(this.response)) {
 			return;
 		}
 		const html = this.response;

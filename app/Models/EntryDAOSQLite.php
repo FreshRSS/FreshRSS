@@ -49,15 +49,14 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 		$matches = preg_match($pattern, $text) === 1;
 		$error = preg_last_error();
 		if ($error === PREG_BACKTRACK_LIMIT_ERROR || $error === PREG_RECURSION_LIMIT_ERROR || $error === PREG_JIT_STACKLIMIT_ERROR) {
-			// Stop further execution of query
-			throw new FreshRSS_RegexLimit_Exception($pattern, preg_last_error_msg());
+			// Stop further execution of query (logged here, as SQLite may call this function while fetching the results as well)
+			self::regexLimitHit('pattern `' . json_encode($pattern) . '`: ' . preg_last_error_msg());
 		}
 		return $matches;
 	}
 
-	// Note: After calling this function, it is required to
-	// handle the FreshRSS_RegexLimit_Exception from `PDOStatement->execute()`,
-	// as it may be thrown.
+	// Note: After calling this function, run the query with `executeSearch()`,
+	// as `PDOStatement->execute()` may throw FreshRSS_RegexLimit_Exception.
 	#[\Override]
 	protected function registerSqlFunctions(string $sql): void {
 		if (!str_contains($sql, ' REGEXP ')) {
@@ -184,6 +183,7 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 	 * @param int $id tag ID, or empty for targeting any tag
 	 * @param string $idMax max article ID
 	 * @return int|false affected rows
+	 * @throws FreshRSS_RegexLimit_Exception
 	 */
 	#[\Override]
 	public function markReadTag(int $id = 0, string $idMax = '0', ?FreshRSS_BooleanSearch $filters = null, int $state = 0, bool $is_read = true): int|false {
@@ -206,14 +206,9 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
 
 		$stm = $this->pdo->prepare($sql . $search);
-		try {
-			if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
-				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-				return false;
-			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (May be thrown after `registerSqlFunctions()`)
-			Minz_Log::warning($e->getMessage());
+		if ($stm === false || !$this->executeSearch($stm, array_merge($values, $searchValues))) {
+			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 			return false;
 		}
 		$affected = $stm->rowCount();

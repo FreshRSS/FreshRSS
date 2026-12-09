@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => '암호가 일치하지 않습니다',
 		'updated' => '프로필을 변경했습니다',
 	),
+	'search' => array(
+		'regex_limit' => 'The search was stopped: its regular expression needs too much processing. Simplify it, or search without a regular expression.',	// TODO
+	),
 	'sub' => array(
 		'actualize' => '피드를 가져오는 중입니다',
 		'articles' => array(

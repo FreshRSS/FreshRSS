@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => 'A jelszavak nem egyeznek meg',
 		'updated' => 'A profilod módosítása megtörtént',
 	),
+	'search' => array(
+		'regex_limit' => 'The search was stopped: its regular expression needs too much processing. Simplify it, or search without a regular expression.',	// TODO
+	),
 	'sub' => array(
 		'actualize' => 'Frissítés',
 		'articles' => array(

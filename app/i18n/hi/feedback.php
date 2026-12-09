@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => 'पासवर्ड मेल नहीं खाते',
 		'updated' => 'आपकी प्रोफ़ाइल बदल दी गई है',
 	),
+	'search' => array(
+		'regex_limit' => 'The search was stopped: its regular expression needs too much processing. Simplify it, or search without a regular expression.',	// TODO
+	),
 	'sub' => array(
 		'actualize' => 'अपडेट हो रहा है',
 		'articles' => array(
