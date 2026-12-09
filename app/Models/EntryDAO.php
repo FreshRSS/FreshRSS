@@ -1896,7 +1896,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (May be thrown after `registerSqlFunctions()`)
 			Minz_Log::warning($e->getMessage());
 			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
-			return false;
+			return null;
 		}
 		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
