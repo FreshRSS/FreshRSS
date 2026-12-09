@@ -9,6 +9,8 @@ final class FreshRSS_http_Util {
 	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s]~';
 	/** Maximum length of the proxy address of a feed (`[user[:pass]@]host[:port]`) */
 	public const PROXY_MAX_LENGTH = 2048;
+	/** Characters that end an HTTP header line (or the string in libcurl) */
+	private const HEADER_LINE_BREAK = '/[\r\n\0]/';
 
 	private const RETRY_AFTER_PATH = DATA_PATH . '/Retry-After/';
 	private const NAT64_PREFIX_RFC6052 = '64:ff9b::/96';
@@ -143,10 +145,17 @@ final class FreshRSS_http_Util {
 			if ($k === CURLOPT_COOKIEFILE) {
 				$curl_params[$k] = '';
 			}
+			// Strings sent as an HTTP header must stay on one line, otherwise they would add other headers
+			if (in_array($k, [CURLOPT_COOKIE, CURLOPT_USERAGENT], true) &&
+				(!is_string($curl_params[$k]) || preg_match(self::HEADER_LINE_BREAK, $curl_params[$k]) === 1)) {
+				unset($curl_params[$k]);
+				continue;
+			}
 			// Remove HTTP authentication headers problematic for security
 			if ($k === CURLOPT_HTTPHEADER && is_array($curl_params[$k])) {
 				$curl_params[$k] = array_filter($curl_params[$k],
-					fn($header) => is_string($header) && !preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
+					fn($header) => is_string($header) && preg_match(self::HEADER_LINE_BREAK, $header) !== 1 &&
+						!preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
 			}
 			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
 			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.

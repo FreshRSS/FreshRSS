@@ -121,6 +121,39 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		self::assertFalse(FreshRSS_http_Util::checkUrl($url . 'a'));
 	}
 
+	#[DataProvider('provideHeaderLineBreaks')]
+	public function test_sanitizeCurlParamsRefusesLineBreaksInHeaders(string $value): void {
+		$sanitized = FreshRSS_http_Util::sanitizeCurlParams([
+			CURLOPT_USERAGENT => 'Mozilla/5.0' . $value,
+			CURLOPT_COOKIE => 'a=b' . $value,
+			CURLOPT_HTTPHEADER => ['Accept: text/turtle', 'X-Test: a' . $value, 'Authorization: Bearer x'],
+		]);
+		self::assertArrayNotHasKey(CURLOPT_USERAGENT, $sanitized);
+		self::assertArrayNotHasKey(CURLOPT_COOKIE, $sanitized);
+		self::assertIsArray($sanitized[CURLOPT_HTTPHEADER] ?? null);
+		self::assertSame(['Accept: text/turtle', 'Authorization: Bearer x'], array_values($sanitized[CURLOPT_HTTPHEADER]));
+	}
+
+	/** @return array<string,array{string}> */
+	public static function provideHeaderLineBreaks(): array {
+		return [
+			'CRLF' => ["\r\nRemote-User: admin"],
+			'LF' => ["\nX-WebAuth-User: admin"],
+			'CR' => ["\rRemote-User: admin"],
+			'NUL' => ["\0Remote-User: admin"],
+		];
+	}
+
+	public function test_sanitizeCurlParamsKeepsHeadersOnOneLine(): void {
+		$params = [
+			CURLOPT_USERAGENT => 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
+			CURLOPT_COOKIE => 'foo=bar; gdpr_consent=true',
+			CURLOPT_HTTPHEADER => ['Accept: application/atom+xml', "Authorization: Bearer x\ty"],
+		];
+		self::assertSame($params, FreshRSS_http_Util::sanitizeCurlParams($params));
+		self::assertSame([], FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_USERAGENT => ['a'], CURLOPT_COOKIE => 1]));
+	}
+
 	/**
 	 * @param array<int,mixed> $options
 	 * @param array<int,mixed> $expected
