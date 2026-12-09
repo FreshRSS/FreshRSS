@@ -287,6 +287,16 @@ class Minz_Request {
 	}
 
 	/**
+	 * Address of the client as determined by the Web server (`REMOTE_ADDR`), as in its access log:
+	 * behind trusted proxies (e.g. Apache mod_remoteip or nginx `real_ip`), the address they forward instead of the one of the connection.
+	 * Not for access decisions (see `connectionRemoteAddress()`), but e.g. to log failed logins for fail2ban.
+	 */
+	public static function clientRemoteAddress(): string {
+		$remoteIp = is_string($_SERVER['REMOTE_ADDR'] ?? null) ? $_SERVER['REMOTE_ADDR'] : '';
+		return filter_var($remoteIp, FILTER_VALIDATE_IP) === false ? '' : $remoteIp;
+	}
+
+	/**
 	 * Returns `PATH_INFO` accounting for a bug when sometimes it may contain `SCRIPT_NAME` value instead of blank
 	 */
 	public static function pathInfo(): string {

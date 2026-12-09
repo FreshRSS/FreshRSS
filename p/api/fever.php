@@ -188,8 +188,9 @@ final class FeverAPI
 				Minz_Log::error('Fever API: Please reset your API password!');
 				Minz_User::change();
 			}
+			// The client address last, e.g. for fail2ban (the Fever API replies to failed logins with HTTP 200)
 			Minz_Log::warning('Fever API: wrong credentials! Remote IP address=' .
-				Minz_Request::connectionRemoteAddress(), API_LOG);
+				Minz_Request::connectionRemoteAddress() . ', client IP address=' . Minz_Request::clientRemoteAddress(), API_LOG);
 		}
 		return false;
 	}
