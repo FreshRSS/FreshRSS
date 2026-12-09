@@ -1,20 +1,18 @@
 # The regular translators of each language (at least 3 pull requests changing that language alone, the last one in the past 2 years),
-# notified by `.github/workflows/codeowners.yml` when a pull request changes a translated text of their language (not for new `// TODO` keys).
-# These are comments for GitHub, which would request its own code owners for every change, and only those with write access:
-# * `#review <pattern> @login…`: people with write access, requested to review; `#mention <pattern> @login…`: the others, mentioned in a comment.
-# * A pattern is a path from the root of the repository, ending with `/` for a directory, `*` allowed. The last matching line wins (with the lines of the same pattern).
+# notified by `.github/workflows/codeowners.yml` when a pull request gives their language a translated text (not for new `// TODO` keys).
+# `#i18n <language> @login…` lines are comments for GitHub, which would request its own code owners for every change.
 # To volunteer, or to be removed, open a pull request changing this file (see `docs/en/internationalization.md`).
 
-#review /app/i18n/de/ @math-GH
-#review /app/i18n/fr/ @Alkarex
-#mention /app/i18n/id/ @the7thNightmare
-#mention /app/i18n/it/ @markrobert71 @loviuz
-#mention /app/i18n/ja/ @hkcomori
-#review /app/i18n/nl/ @Frenzie
-#review /app/i18n/pl/ @Inverle
-#mention /app/i18n/pt-BR/ @jepharaujo
-#mention /app/i18n/pt-PT/ @Ricardo-Simoes
-#mention /app/i18n/ru/ @McFev
-#mention /app/i18n/tr/ @utkutibet
-#mention /app/i18n/zh-CN/ @xtmd
-#mention /app/i18n/zh-TW/ @IEEE-754
+#i18n de @math-GH
+#i18n fr @Alkarex
+#i18n id @the7thNightmare
+#i18n it @markrobert71 @loviuz
+#i18n ja @hkcomori
+#i18n nl @Frenzie
+#i18n pl @Inverle
+#i18n pt-BR @jepharaujo
+#i18n pt-PT @Ricardo-Simoes
+#i18n ru @McFev
+#i18n tr @utkutibet
+#i18n zh-CN @xtmd
+#i18n zh-TW @IEEE-754
