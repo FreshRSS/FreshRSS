@@ -55,6 +55,32 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	public function test_sanitizeCurlParamsRejectsTooLongProxy(): void {
+		$proxy = str_repeat('a', FreshRSS_http_Util::PROXY_MAX_LENGTH - strlen('@203.0.113.5:3128')) . '@203.0.113.5:3128';
+		self::assertSame($proxy, FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_PROXY => $proxy])[CURLOPT_PROXY] ?? null);
+		self::assertSame([], FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_PROXY => 'a' . $proxy, CURLOPT_PROXYTYPE => CURLPROXY_HTTP]));
+	}
+
+	/** A proxy refused by cURL (here too long for libcurl) must cancel the request, instead of connecting directly to the URL. */
+	public function test_httpGetFailsWhenCurlRefusesTheProxy(): void {
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);	// The URL itself would be allowed, to detect a direct connection
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			$result = FreshRSS_http_Util::httpGet('http://' . $address . '/feed.xml', attributes: ['timeout' => 2],
+				curl_options: [CURLOPT_PROXY => str_repeat('a', 8_000_001) . '@1.1.1.1:3128']);
+			self::assertSame(-500, $result['status']);
+			self::assertSame('cURL refused an option', $result['error']);
+			self::assertFalse(@stream_socket_accept($server, 0), 'Direct connection to the URL');
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			fclose($server);
+		}
+	}
+
 	/**
 	 * @param array<int,mixed> $options
 	 * @param array<int,mixed> $expected
