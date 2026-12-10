@@ -21,6 +21,8 @@ parameters:
 			- extensions/vendor?
 			- node_modules/*?
 			- vendor/*
+	stubFiles:
+		- tests/phpstan/Dom.stub
 	bootstrapFiles:
 		- cli/_cli.php
 		- lib/favicons.php

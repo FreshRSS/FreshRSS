@@ -72,7 +72,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('<category>Science &amp; Tech</category>', $rss);
 		try {
 			$dom = Dom\XMLDocument::createFromString($rss);
-		} catch (Throwable $ex) { // @phpstan-ignore catch.neverThrown (Dom\XMLDocument::createFromString() does throw)
+		} catch (Throwable $ex) {
 			self::fail('Output must be valid XML: ' . $ex->getMessage());
 		}
 		self::assertInstanceOf(Dom\XMLDocument::class, $dom);
@@ -110,7 +110,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 			'<media:content url="https://example.net/1.mp3?a=1&amp;b=2" type="audio/mpeg" length="1234">', $rss);
 		try {
 			$dom = Dom\XMLDocument::createFromString($rss);
-		} catch (Throwable $ex) { // @phpstan-ignore catch.neverThrown (the XML parser throws on malformed documents, not disclosed in the PHP stubs)
+		} catch (Throwable $ex) {
 			self::fail('Output must be valid XML: ' . $ex->getMessage());
 		}
 		self::assertInstanceOf(Dom\XMLDocument::class, $dom);

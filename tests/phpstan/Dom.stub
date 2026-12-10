@@ -1,0 +1,10 @@
+<?php
+namespace Dom;
+
+class XMLDocument {
+	/**
+	 * @return static
+	 * @throws \DOMException on a malformed document
+	 */
+	public static function createFromString(string $source, int $options = 0, ?string $overrideEncoding = null) {}
+}

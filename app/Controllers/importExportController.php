@@ -353,7 +353,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 	private function ttrssXmlToJson(string $xml): string|false {
 		try {
 			$dom = @Dom\XMLDocument::createFromString($xml, LIBXML_NOERROR);
-		} catch (Throwable $ex) { // @phpstan-ignore catch.neverThrown (Dom\XMLDocument::createFromString() does throw)
+		} catch (Throwable $ex) {
 			Minz_Log::warning('Error during TT-RSS articles import: ' . $ex->getMessage());
 			return false;
 		}
