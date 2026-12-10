@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Povoliť obnovenie článkov bez prihlásenia',
 		'api_enabled' => 'Povoliť prístup cez <abbr>API</abbr> <small>(vyžadujú mobilné aplikácie and sharing user queries)</small>',	// DIRTY - Allow <abbr>API</abbr> access <small>(required for mobile apps and sharing user queries)</small>
 		'form' => 'Webový formulár (traditičný)',
-		'http' => 'HTTP (advanced: managed by Web server, OIDC, SSO…)',	// TODO
+		'http' => 'HTTP (advanced: managed by Web server, SSO…)',	// TODO
 		'none' => 'Žiadny (nebezpečné)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Prihlásenie',
 		'token' => 'Hlavný prihlasovací token',
 		'token_help' => 'Povoľuje prístup k všetkým RSS výstupom, a tiež k obnove kanálov bez prihlásenia:',

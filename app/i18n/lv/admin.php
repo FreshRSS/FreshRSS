@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Atļaut anonīmu rakstu atsvaidzināšanu',
 		'api_enabled' => 'Atļaut <abbr>API</abbr> piekļuvi <small>(nepieciešams mobilajām lietotnēm and sharing user queries)</small>',	// DIRTY - Allow <abbr>API</abbr> access <small>(required for mobile apps and sharing user queries)</small>
 		'form' => 'Tīmekļa veidlapa (tradicionālā)',
-		'http' => 'HTTP (advanced: managed by Web server, OIDC, SSO…)',	// TODO
+		'http' => 'HTTP (advanced: managed by Web server, SSO…)',	// TODO
 		'none' => 'Nav (bīstami)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Autentifikācija',
 		'token' => 'Galvenā autentifikācijas žetons',
 		'token_help' => 'Ļauj piekļūt visām lietotāja RSS izvadēm, kā arī atsvaidzināt barotnes bez autentifikācijas:',

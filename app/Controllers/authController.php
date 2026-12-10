@@ -37,7 +37,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 				$auth_type !== FreshRSS_Context::systemConf()->auth_type ||
 				$anon_refresh !== FreshRSS_Context::systemConf()->allow_anonymous_refresh ||
 				$api_enabled !== FreshRSS_Context::systemConf()->api_enabled) {
-				if (in_array($auth_type, ['form', 'http_auth', 'none'], true)) {
+				if (in_array($auth_type, ['form', 'http_auth', 'oidc', 'none'], true)) {
 					FreshRSS_Context::systemConf()->auth_type = $auth_type;
 				} else {
 					FreshRSS_Context::systemConf()->auth_type = 'form';
@@ -84,6 +84,13 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 						_t('feedback.access.denied'),
 						' [HTTP Remote-User=' . htmlspecialchars(FreshRSS_http_Util::httpAuthUser(onlyTrusted: false), ENT_NOQUOTES, 'UTF-8') .
 						' ; Remote IP address=' . Minz_Request::connectionRemoteAddress() . ']'
+					]
+				], false),
+			// An identity already refused by FreshRSS must not be sent back to the provider, to avoid redirection loops
+			'oidc' => FreshRSS_OpenIDConnect::sessionUser() === '' ? FreshRSS_OpenIDConnect::authorizeAndExit() : Minz_Error::error(403, [
+					'error' => [
+						_t('feedback.access.denied'),
+						' [OpenID Connect user=' . htmlspecialchars(FreshRSS_OpenIDConnect::sessionUser(), ENT_NOQUOTES, 'UTF-8') . ']'
 					]
 				], false),
 			'none' => Minz_Error::error(404),	// It should not happen!
@@ -230,6 +237,10 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			Minz_Request::forward($redirect, true);
 			return;
 		}
+		if (FreshRSS_Context::systemConf()->auth_type === 'oidc') {
+			FreshRSS_OpenIDConnect::authorizeAndExit(reauth: true);
+			return;
+		}
 		if (Minz_Request::isPost()) {
 			$username = Minz_User::name() ?? '';
 			$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
@@ -267,6 +278,11 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 	 */
 	public function logoutAction(): void {
 		if (Minz_Request::isPost()) {
+			$end_session_url = '';
+			if (FreshRSS_Context::systemConf()->auth_type === 'oidc') {
+				$end_session_url = FreshRSS_Auth::hasAccess() ? FreshRSS_OpenIDConnect::endSessionUrl() : '';
+				FreshRSS_OpenIDConnect::clearSession();
+			}
 			invalidateHttpCache();
 			FreshRSS_Auth::removeAccess();
 			Minz_Session::_param('csrf', false);
@@ -274,6 +290,10 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 				Minz_Session::regenerateID('FreshRSS');
 			} catch (RuntimeException $e) {
 				Minz_Log::error('Session could not be regenerated during logout! ' . $e->getMessage());
+			}
+			if ($end_session_url !== '') {
+				header('Location: ' . $end_session_url, response_code: 302);
+				exit;
 			}
 			Minz_Request::good(
 				_t('feedback.auth.logout.success'),
@@ -310,12 +330,12 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 
 	public static function getLogoutUrl(): string {
 		if (($_SERVER['AUTH_TYPE'] ?? '') === 'openid-connect') {
+			# Legacy mod_auth_openidc management of logout, also when installed outside of our Docker image
 			$url_string = urlencode(Minz_Request::guessBaseUrl());
 			return './oidc/?logout=' . $url_string . '/';
 			# The trailing slash is necessary so that we don’t redirect to http://.
 			# https://bz.apache.org/bugzilla/show_bug.cgi?id=61355#c13
-		} else {
-			return _url('auth', 'logout');
 		}
+		return _url('auth', 'logout');
 	}
 }

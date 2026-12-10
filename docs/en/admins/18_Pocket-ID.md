@@ -16,42 +16,21 @@ Give the client a name. Under callback URLs, put the URL for your FreshRSS insta
 (Optional) Upload a logo for the client. Click Save.
 
 OIDC credentials for the client will be generated. Click *Show more details* to view all generated fields.
-Keep this window open as these values will now need to be copied into your Docker Compose file for FreshRSS.
+Keep this window open as these values will now need to be copied into your FreshRSS configuration.
 
 ![pocket-id-1](../img/admins/pocket-id-2.png)
 
-## Step 2. Configure FreshRSS’ environment variables
+## Step 2. Configure FreshRSS
 
-### Docker Compose
+Follow the [native OpenID Connect configuration](16_OpenID-Connect.md#native-configuration), with the credentials from the previous step:
 
-This is an example docker-compose file for FreshRSS with OIDC enabled.
-
-```yaml
-services:
-  freshrss:
-    image: freshrss/freshrss:edge
-    container_name: freshrss
-    ports:
-      - 8080:80
-    volumes:
-      - /freshrss_data:/var/www/FreshRSS/data
-      - /freshrss_extensions:/var/www/FreshRSS/extensions
-    environment:
-      CRON_MIN: 1,31
-      TZ: Etc/UTC
-      OIDC_ENABLED: 1
-      OIDC_CLIENT_ID: <POCKET_ID_CLIENT_ID>
-      OIDC_CLIENT_SECRET: <POCKET_ID_SECRET>
-      OIDC_PROVIDER_METADATA_URL: https://pocketid.example.net/.well-known/openid-configuration
-      OIDC_SCOPES: openid email profile
-      OIDC_X_FORWARDED_HEADERS: X-Forwarded-Proto X-Forwarded-Host
-      OIDC_REMOTE_USER_CLAIM: preferred_username
-    restart: unless-stopped
-    networks:
-      - freshrss
-networks:
-  freshrss:
-    name: freshrss
+```php
+'oidc' => [
+	'provider_metadata_url' => 'https://pocketid.example.net/.well-known/openid-configuration',
+	'client_id' => '<POCKET_ID_CLIENT_ID>',
+	'client_secret' => '<POCKET_ID_SECRET>',
+	'scopes' => 'openid email profile',
+],
 ```
 
 > ℹ️ The Username used in Pocket ID must match the Username used in FreshRSS **exactly**. This also applies to case sensitivity.
@@ -63,7 +42,7 @@ As of version `1.25` of FreshRSS, it is not possible to change your username in 
 
 Back in your Pocket ID window, once your Pocket ID credentials are copied over, click *Save*.
 
-If you are setting up a new instance of FreshRSS, simply start the container with the OIDC variables and navigate to your FreshRSS URL.
-If you are adding OIDC to an existing FreshRSS instance, recreate the container with the docker-compose file with the OIDC variables in it and navigate to your FreshRSS URL.
+If you are setting up a new instance of FreshRSS, run the installation wizard with the previous configuration, and navigate to your FreshRSS URL.
+If you are adding OIDC to an existing FreshRSS instance, update `./FreshRSS/data/config.php` and navigate to your FreshRSS URL.
 
 See [FreshRSS’ OpenID Connect documentation](16_OpenID-Connect.md) for more information.

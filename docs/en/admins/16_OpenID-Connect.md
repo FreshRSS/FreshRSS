@@ -4,65 +4,56 @@ See: [What is OpenID Connect?](https://openid.net/developers/how-connect-works/)
 
 This is one of the [access control methods](09_AccessControl.md) supported by FreshRSS.
 
-OIDC support is provided by the Apache module [mod_auth_openidc](https://github.com/OpenIDC/mod_auth_openidc).
-This documentation is about OIDC as available in our official Docker image, or when using an Apache Web server.
-Additional documentation can be found in that project.
-
+FreshRSS provides OIDC support natively, working with any Web server.
 The callback URL is `https://<your-domain>/i/oidc/`.
 
-## Initial Setup Process
+## Migration from the Apache module
 
-When setting up a new FreshRSS instance with OIDC, follow these steps carefully to ensure proper administrator access:
+Installations previously using the Apache module `mod_auth_openidc` keep working with the native OpenID Connect support:
+the `OIDC_*` environment variables documented below are still supported, including the Docker secrets [`_FILE` variables](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/README.md#docker-secrets),
+and the callback URL is unchanged, so the client configuration on the identity provider side remains valid as well.
 
-1. Configure your OIDC environment variables (see configuration section below)
-2. Start your FreshRSS instance
-3. Access the Web interface – it will immediately attempt to authenticate you via your OIDC provider
-4. After successful authentication, you’ll be directed to the setup wizard
-5. In the authentication setup step (currently *step 4*):
-   * Enter the exact username that matches your OIDC identity (e.g., `admin@idm.example.com`) as the default user
-   * The password field can contain any random value as it won’t be used with OIDC
-   * Select *HTTP Authentication Method* as the authentication method
-   * If configured correctly, you should see your current username displayed as: `HTTP (for advanced users with HTTPS) (REMOTE_USER='admin@idm.example.com')`. If it doesn’t, recheck your OIDC setup and the variables to avoid locking yourself out from administrator access.
-6. Complete the remaining setup steps
+1. Switch `auth_type` from `http_auth` to `oidc`, e.g. `./cli/reconfigure.php --auth-type oidc`.
+2. Optionally, move the OpenID Connect values from the environment variables to the `oidc` array of `./FreshRSS/data/config.php`, as described below.
+3. Delete the variables that were specific to the Apache module: `OIDC_ENABLED`, `OIDC_CLIENT_CRYPTO_KEY`, `OIDC_SESSION_INACTIVITY_TIMEOUT`, `OIDC_SESSION_TYPE`, `OIDC_DEFAULT_URL` and `OIDC_X_FORWARDED_HEADERS`.
 
-> ⚠️ Important: Using a random username instead of your actual OIDC identity as the default user may result in no administrator access to your instance.
+## Native configuration
 
-## Using Docker
+Since FreshRSS 1.31.1, set `auth_type` to `oidc` and configure the `oidc` array in `./FreshRSS/data/config.php`:
 
-OIDC support in Docker is activated by the presence of a non-empty non-zero `OIDC_ENABLED` environment variable.
+```php
+'oidc' => [
+	'provider_metadata_url' => 'https://id.example.net/.well-known/openid-configuration',
+	'client_id' => 'freshrss',
+	'client_secret' => '…',
+],
+```
 
-> ℹ️ Only available in our default Debian image (not Alpine) for `x86_64` ([help welcome](https://github.com/FreshRSS/FreshRSS/issues/5722)).
+* `provider_metadata_url`: The config URL. Usually looks like: `<issuer>/.well-known/openid-configuration`
+* `client_id`: The OIDC client id from your issuer.
+* `client_secret`: The OIDC client secret from your issuer.
+* `redirect_uri`: Optional. Defaults to your `base_url` plus `/i/oidc/`.
+* `scopes`: Optional. The OIDC scopes to request, separated by spaces (colons are also accepted). Defaults to `openid`. Make sure the scopes you pick contain whatever `remote_user_claim` you chose. For example, Authelia would require setting this value to `openid profile` to make `preferred_username` accessible.
+* `remote_user_claim`: Optional. The claim to use as the username within FreshRSS. Defaults to `preferred_username`.
+	⚠️ This claim decides which FreshRSS account is accessed, so it must be unique, and not editable by end-users at the identity provider.
+	This is [not guaranteed for `preferred_username`](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability) by the OpenID Connect specification,
+	so check the policy of your identity provider, or choose a claim controlled by your administrators.
+* `mail_claim`: Optional. The claim to use as the email address of the user. Defaults to `email`. Ignored when the provider sets `email_verified` to anything other than `true`.
+* `provider_end_session_endpoint`: Optional. URL of the identity provider’s logout endpoint, mainly for identity providers not publishing an `end_session_endpoint` in their metadata, such as Authelia. Logging out of FreshRSS then also ends the session at the identity provider, for instance `https://auth.example.net/logout?rd=https%3A%2F%2Ffreshrss.example.net%2F`.
+* `session_max_duration`: Optional. Duration in seconds after which users are sent to the identity provider again, which is transparent while their session there is still valid. Defaults to `28800` (8 hours). `0` disables the limit, i.e. the login lasts as long as the FreshRSS session.
 
-## Configuration Environment Variables
+Each value can be overridden by an environment variable of the same name in upper case, prefixed by `OIDC_`, e.g. `OIDC_PROVIDER_METADATA_URL`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
+In Docker, `client_id` and `client_secret` can also be provided as [Docker secrets](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/README.md#docker-secrets), via `OIDC_CLIENT_ID_FILE` and `OIDC_CLIENT_SECRET_FILE`.
 
-* `OIDC_ENABLED`: Activates OIDC support.
-* `OIDC_PROVIDER_METADATA_URL`: The config URL. Usually looks like: `<issuer>/.well-known/openid-configuration`
-* `OIDC_CLIENT_ID`: The OIDC client id from your issuer.
-* `OIDC_CLIENT_SECRET`: The OIDC client secret issuer.
-* `OIDC_CLIENT_CRYPTO_KEY`: An opaque key used for internal encryption.
-* `OIDC_REMOTE_USER_CLAIM`: The claim to use as the username within FreshRSS. Defaults to `preferred_username`. Depending on what you choose here, and your identity provider, you’ll need to adjust the scopes you request so that this claim will be accessible. Refer to your identity provider’s documentation.
-* `OIDC_SCOPES`: The OIDC scopes to request separated by an empty space. Defaults to `openid`. As mentioned previously, make sure the scopes you pick contain whatever `OIDC_REMOTE_USER_CLAIM` you chose. For example, Authelia would require setting this value to `openid profile` to make `preferred_username` accessible.
-* `OIDC_X_FORWARDED_HEADERS`: Optional, but required when running FreshRSS behind a reverse proxy so that the OIDC module can determine what hostname, port and protocol were used to access FreshRSS, in order to generate a return URL for the OIDC authorization flow. Must be one or more of `Forwarded`, `X-Forwarded-Host`, `X-Forwarded-Port` or `X-Forwarded-Proto` (separate multiple values with a space). See [mod_auth_openidc’s documentation for details](https://github.com/OpenIDC/mod_auth_openidc/blob/72c9f479c2d228477ff0a9518964f61879c83fb6/auth_openidc.conf#L1041-L1048).
-* `OIDC_SESSION_INACTIVITY_TIMEOUT`: Optional. Interval in seconds after which the session will be invalidated when no interaction has occurred. When not defined, the default is 300 seconds.
-* `OIDC_SESSION_MAX_DURATION`: Optional. Maximum duration of the application session. When not defined the default is 8 hours (3600 * 8 seconds). When set to 0, the session duration will be set equal to the expiry time of the ID token.
-* `OIDC_SESSION_TYPE`: Optional. OpenID Connect session storage type. See [mod_auth_openidc’s documentation for details](https://github.com/OpenIDC/mod_auth_openidc/blob/72c9f479c2d228477ff0a9518964f61879c83fb6/auth_openidc.conf#L587-L596).
-* `OIDC_DEFAULT_URL`: Optional. URL the user is redirected to when the OIDC module receives a callback whose anti-CSRF state has expired or cannot be matched, for example when an interactive login (external identity provider, MFA/step-up, or the user stepping away) takes longer than the state timeout. When not defined, the default is `/i/`, the FreshRSS index, so that an expired login restarts against the existing provider session instead of returning an HTTP 400 error page. Maps to mod_auth_openidc’s [`OIDCDefaultURL`](https://github.com/OpenIDC/mod_auth_openidc/blob/b2e99151bc695335089c8d4bfe5793624ac0732e/auth_openidc.conf#L786-L790).
+When [re-authentication](09_AccessControl.md) is required (`reauth_required`, enabled by default) before sensitive actions such as changing the configuration,
+users are asked to log in again at the identity provider, which must then confirm it by returning the `auth_time` claim.
 
-> ℹ️ `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_CLIENT_CRYPTO_KEY` can each instead be provided via a safer `_FILE` suffixed
-> variable pointing to a file containing the value (e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret`),
-> to use with [Docker secrets](https://docs.docker.com/engine/swarm/secrets/) or similar.
-> See [Docker/README.md](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/README.md#docker-secrets).
+> ℹ️ Unknown users are automatically registered on their first login, unless [`http_auth_auto_register`](09_AccessControl.md#http-authentication) is set to `false`.
+>
+> ⚠️ When the identity provider is only available on a local network, remember to add its hostname and port to the `internal_host_allowlist` configuration, like [for other internal URLs](09_AccessControl.md).
 
-You may add additional custom configuration in a new `./FreshRSS/p/i/.htaccess` file.
-
-### Token endpoint authentication method
-
-Our [reference Apache configuration](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/FreshRSS.Apache.conf) does not set `OIDCProviderTokenEndpointAuth`, so [mod_auth_openidc](https://github.com/OpenIDC/mod_auth_openidc) falls back to its own default, `client_secret_basic` (i.e. the client ID and secret are sent in an HTTP Basic Authentication header when calling the token endpoint). If your identity provider’s discovery metadata advertises a `token_endpoint_auth_methods_supported` array, mod_auth_openidc instead uses the first method in that array that it also supports, which may not be `client_secret_basic`.
-If you need a different method, you can set `OIDCProviderTokenEndpointAuth` yourself in a custom `./FreshRSS/p/i/.htaccess` file, as mentioned above.
-
-## Using own Apache installation
-
-See our reference [Apache configuration](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/FreshRSS.Apache.conf) for more information.
+During installation, set as default user the exact value provided by the identity provider (e.g. `alice` when your identity is `alice`) to get administrator access on first login.
+The password can then be any value, as it is not used by OpenID Connect.
 
 ## Identity Provider
 

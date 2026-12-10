@@ -21,6 +21,9 @@ class FreshRSS_Auth {
 			self::removeAccess();
 			Minz_Session::_param('csrf', false);
 		}
+		if (FreshRSS_Context::systemConf()->auth_type === 'oidc') {
+			FreshRSS_OpenIDConnect::handleCallback();
+		}
 
 		self::$login_ok = Minz_Session::paramBoolean('loginOk');
 		$current_user = Minz_User::name();
@@ -82,32 +85,46 @@ class FreshRSS_Auth {
 				if ($current_user == '') {
 					return false;
 				}
-				$login_ok = FreshRSS_UserDAO::exists($current_user);
-				if (!$login_ok && FreshRSS_Context::systemConf()->http_auth_auto_register) {
-					$email = null;
-					if (FreshRSS_Context::systemConf()->http_auth_auto_register_email_field !== '' &&
-						is_string($_SERVER[FreshRSS_Context::systemConf()->http_auth_auto_register_email_field] ?? null)) {
-						$email = $_SERVER[FreshRSS_Context::systemConf()->http_auth_auto_register_email_field];
-					}
-					$language = Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
-					Minz_Translate::init($language);
-					$login_ok = FreshRSS_user_Controller::createUser($current_user, $email, '', [
-					'language' => $language,
-					]);
+				$email = null;
+				if (FreshRSS_Context::systemConf()->http_auth_auto_register_email_field !== '' &&
+					is_string($_SERVER[FreshRSS_Context::systemConf()->http_auth_auto_register_email_field] ?? null)) {
+					$email = $_SERVER[FreshRSS_Context::systemConf()->http_auth_auto_register_email_field];
 				}
-				if ($login_ok) {
-					Minz_Session::_params([
-					Minz_User::CURRENT_USER => $current_user,
-					'csrf' => false,
-					]);
+				return self::checkUserAccess($current_user, $email);
+			case 'oidc':
+				$current_user = FreshRSS_OpenIDConnect::sessionUser();
+				if ($current_user == '') {
+					return false;
 				}
-				return $login_ok;
+				$email = Minz_Session::paramString('oidc_email');
+				return self::checkUserAccess($current_user, $email !== '' ? $email : null);
 			case 'none':
 				return true;
 			default:
 				// TODO load extension
 				return false;
 		}
+	}
+
+	/**
+	 * Checks that the authenticated remote user is known, auto-registering if needed, and sets up the session.
+	 */
+	private static function checkUserAccess(string $current_user, ?string $email): bool {
+		$login_ok = FreshRSS_UserDAO::exists($current_user);
+		if (!$login_ok && FreshRSS_Context::systemConf()->http_auth_auto_register) {
+			$language = Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
+			Minz_Translate::init($language);
+			$login_ok = FreshRSS_user_Controller::createUser($current_user, $email, '', [
+				'language' => $language,
+			]);
+		}
+		if ($login_ok) {
+			Minz_Session::_params([
+				Minz_User::CURRENT_USER => $current_user,
+				'csrf' => false,
+			]);
+		}
+		return $login_ok;
 	}
 
 	/**
@@ -128,6 +145,10 @@ class FreshRSS_Auth {
 			case 'http_auth':
 				$current_user = Minz_User::name() ?? '';
 				self::$login_ok = strcasecmp($current_user, FreshRSS_http_Util::httpAuthUser()) === 0;
+				break;
+			case 'oidc':
+				$user = FreshRSS_OpenIDConnect::sessionUser();
+				self::$login_ok = strcasecmp(Minz_User::name() ?? '', $user) === 0;
 				break;
 			case 'none':
 				self::$login_ok = true;
@@ -196,6 +217,7 @@ class FreshRSS_Auth {
 				FreshRSS_FormAuth::deleteCookie();
 				break;
 			case 'http_auth':
+			case 'oidc':
 			case 'none':
 				// Nothing to do…
 				break;
@@ -215,7 +237,7 @@ class FreshRSS_Auth {
 	 * Return if authentication requires a PHP action.
 	 */
 	public static function accessNeedsAction(): bool {
-		return FreshRSS_Context::systemConf()->auth_type === 'form';
+		return in_array(FreshRSS_Context::systemConf()->auth_type, ['form', 'oidc'], true);
 	}
 
 	public static function csrfToken(): string {

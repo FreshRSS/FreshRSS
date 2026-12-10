@@ -60,7 +60,6 @@ ENV DISABLE_UPDATE=1
 ENV ENABLE_ACCESS_LOG=1
 ENV FRESHRSS_ENV=''
 ENV LISTEN=''
-ENV OIDC_ENABLED=''
 ENV TRUSTED_PROXY=''
 
 ENTRYPOINT ["./Docker/entrypoint.sh"]
@@ -68,4 +67,4 @@ ENTRYPOINT ["./Docker/entrypoint.sh"]
 EXPOSE 80
 # hadolint ignore=DL3025
 CMD ([ -z "$CRON_MIN" ] || crond -d 6) && \
-	exec httpd -D FOREGROUND $([ -n "$OIDC_ENABLED" ] && [ "$OIDC_ENABLED" -ne 0 ] && echo "-D OIDC_ENABLED")
+	exec httpd -D FOREGROUND

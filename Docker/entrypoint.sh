@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Read a variable from a file (Docker/Kubernetes secret), only for Apache/mod_auth_openidc
+# Read a variable from a file (Docker/Kubernetes secret).
 file_env() {
 	# shellcheck disable=SC3043 # 'local' is supported by dash, ash, and bash, which are the shells used to run this script
 	local var file_var var_value file_value
@@ -28,9 +28,13 @@ file_env() {
 	fi
 }
 
-for secret_var in OIDC_CLIENT_SECRET OIDC_CLIENT_ID OIDC_CLIENT_CRYPTO_KEY; do
+for secret_var in OIDC_CLIENT_SECRET OIDC_CLIENT_ID; do
 	file_env "$secret_var"
 done
+
+if [ -n "$OIDC_ENABLED" ] && [ "$OIDC_ENABLED" -ne 0 ]; then
+	echo 'ℹ️ OIDC_ENABLED is no longer used. OpenID Connect is now native to FreshRSS and is enabled by setting auth_type to oidc. See https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html'
+fi
 
 ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime
 echo "$TZ" >/etc/timezone
@@ -72,27 +76,6 @@ if [ -n "$TRUSTED_PROXY" ]; then
 	else
 		# Custom list for RemoteIPInternalProxy
 		sed -r -i "\\#^\s*RemoteIPInternalProxy#s#^.*#\tRemoteIPInternalProxy $TRUSTED_PROXY#" "$APACHE_CONFIG"
-	fi
-fi
-
-if [ -n "$OIDC_ENABLED" ] && [ "$OIDC_ENABLED" -ne 0 ]; then
-	# Default values
-	export OIDC_SESSION_INACTIVITY_TIMEOUT="${OIDC_SESSION_INACTIVITY_TIMEOUT:-300}"
-	export OIDC_SESSION_MAX_DURATION="${OIDC_SESSION_MAX_DURATION:-27200}"
-	export OIDC_SESSION_TYPE="${OIDC_SESSION_TYPE:-server-cache}"
-	export OIDC_DEFAULT_URL="${OIDC_DEFAULT_URL:-/i/}"
-
-	# Debian
-	(which a2enmod >/dev/null && a2enmod -q auth_openidc) ||
-		# Alpine
-		(mv /etc/apache2/conf.d/mod-auth-openidc.conf.bak /etc/apache2/conf.d/mod-auth-openidc.conf && echo 'Enabling module auth_openidc.') ||
-		# Misc.
-		(echo '❌ Failed to enable auth_openidc module!' && exit 12)
-
-	if [ -n "$OIDC_SCOPES" ]; then
-		# Compatibility with : as separator instead of space
-		OIDC_SCOPES=$(echo "$OIDC_SCOPES" | tr ':' ' ')
-		export OIDC_SCOPES
 	fi
 fi
 

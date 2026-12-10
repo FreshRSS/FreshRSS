@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Allow anonymous refresh of the articles',	// IGNORE
 		'api_enabled' => 'Allow <abbr>API</abbr> access <small>(required for mobile apps and sharing user queries)</small>',	// IGNORE
 		'form' => 'Web form (traditional)',	// IGNORE
-		'http' => 'HTTP (advanced: managed by Web server, OIDC, SSO…)',	// IGNORE
+		'http' => 'HTTP (advanced: managed by Web server, SSO…)',	// IGNORE
 		'none' => 'None (dangerous)',	// IGNORE
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// IGNORE
 		'title' => 'Authentication',	// IGNORE
 		'token' => 'Master authentication token',	// IGNORE
 		'token_help' => 'Allows access to all RSS outputs of the user as well as refreshing feeds without authentication:',	// IGNORE

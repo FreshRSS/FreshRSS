@@ -95,6 +95,8 @@ It is never advisable to not use any form of authentication, but **never** choos
 
 ## OpenID Connect
 
+Configured in the `./data/config.php` file:
+
 * See [dedicated section](16_OpenID-Connect.md).
 
 ## Protection against brute-force attacks with fail2ban

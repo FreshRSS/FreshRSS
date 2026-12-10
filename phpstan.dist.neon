@@ -10,6 +10,7 @@ parameters:
 		- .
 	excludePaths:
 		analyse:
+			- lib/firebase/*
 			- lib/marienfressinaud/*
 			- lib/phpgt/*
 			- lib/phpmailer/*

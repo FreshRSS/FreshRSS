@@ -29,7 +29,7 @@ The default `authentik Self-Signed Certificate` will also work.
 If using a self-signed certificate issued by your own CA, you will need to mount the following file to the FreshRSS container: `/etc/ssl/certs/ca-certificates.crt:ro`. *Note: The `ca-certificates.crt` need to be mounted as read-only `:ro` to avoid any unwanted modification.*
 
 Under *Advanced Protocol Settings > Scopes* you will see that email, openid and profile are selected by default.
-These are the scopes you will set later in the docker config file.
+These are the scopes you will set later in the FreshRSS configuration.
 
 ![authentik-new-provider-secrets](../img/admins/authentik-03.png)
 
@@ -51,53 +51,20 @@ Finally, go to *Providers*, and click on the OIDC provider you created for Fresh
 You will want to copy the `OpenID Configuration URL` value listed.
 You will need this in the next step.
 
-## Step 2. Configure FreshRSS’ environment variables
+## Step 2. Configure FreshRSS
 
-### Kubernetes
+Follow the [native OpenID Connect configuration](16_OpenID-Connect.md#native-configuration), with the credentials from the previous step:
 
-Note: this is using a Kubernetes ConfigMap.
-However, these are just environment variables mapped into the container.
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: freshrss-config
-  namespace: freshrss
-data:
-  PGID: "100"
-  PUID: "65534"
-  CRON_MIN: "*/15"
-  OIDC_ENABLED: "1"
-  # Put your "OpenID Configuration URL" here, from the previous step:
-  OIDC_PROVIDER_METADATA_URL: https://authentik.example.net/application/o/freshrss/.well-known/openid-configuration
-  OIDC_REMOTE_USER_CLAIM: preferred_username
-  # Put your ID here, from the previous step:
-  OIDC_CLIENT_ID: t48O5c6z2Ia1XXXXXXX
-  # Put your secret here, from the previous step:
-  OIDC_CLIENT_SECRET: tDUhtfgxY5mCIZ1M1ItauXXXXX
-  # TODO: I have no idea what goes here, but a random string seems to work just fine:
-  OIDC_CLIENT_CRYPTO_KEY: WnoO3kRzXynag2XXXXXXXXXX
-  OIDC_SCOPES: "openid profile"
-  # These headers work for Traefik.
-  # May need to be adjusted depending on your proxy configuration:
-  OIDC_X_FORWARDED_HEADERS: X-Forwarded-Host X-Forwarded-Port X-Forwarded-Proto
+```php
+'oidc' => [
+	'provider_metadata_url' => 'https://authentik.example.net/application/o/freshrss/.well-known/openid-configuration',
+	'client_id' => 't48O5c6z2Ia1XXXXXXX',
+	'client_secret' => 'tDUhtfgxY5mCIZ1M1ItauXXXXX',
+	'scopes' => 'openid profile',
+],
 ```
 
 ### Docker Compose
-
-Secrets can advantageously be put in an `.env` instead of the docker-compose file:
-
-```env
-# Taken from authentik oAuth Provider Settings page
-OIDC_PROVIDER_METADATA_URL=???
-# Taken from authentik oAuth Provider Settings page
-OIDC_CLIENT_ID=???
-# Taken from authentik oAuth Provider Settings page
-OIDC_CLIENT_SECRET=???
-# Randomly generated password
-OIDC_CLIENT_CRYPTO_KEY=???
-```
 
 This is a full example docker-compose file. It uses Traefik reverse proxy, Authentik for OAuth.
 
@@ -134,10 +101,6 @@ services:
       TZ: America/Chicago
       CRON_MIN: '1,31'
       TRUSTED_PROXY: 172.18.0.30 # internal Docker traefik IP address, could use 172.18.0.1/24 instead to allow the entire internal Docker network to proxy
-      OIDC_ENABLED: 1
-      OIDC_X_FORWARDED_HEADERS: X-Forwarded-Host X-Forwarded-Port X-Forwarded-Proto
-      OIDC_SCOPES: openid email profile
-      OIDC_REMOTE_USER_CLAIM: preferred_username
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_proxy"
@@ -150,9 +113,8 @@ services:
 
 > ℹ️ Not sure where `preferred_username` is defined in authentik but using that does work. This does not need to be changed to something else. Note that the authentik documentation states: `By default, every user that has access to an application can request any of the configured scopes.`
 
-
 ## Step 3. Enable OIDC
 
-During FreshRSS initial setup, or inside of the authentication settings for FreshRSS, set the authentication method to HTTP.
+During FreshRSS initial setup, or inside of the authentication settings for FreshRSS, set the authentication method to OpenID Connect.
 
 See [FreshRSS’ OpenID Connect documentation](16_OpenID-Connect.md) for more information.
