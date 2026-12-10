@@ -25,7 +25,7 @@ final class OpenIDConnectTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	public function testSanitizeAfterRefusesUrls(): void {
-		$refused = ['', 'a/b', 'a/b#frag', '//evil', '/\\evil', 'http://www.example.net/', "/a\rb", "/a\nb", "/a\tb"];
+		$refused = ['', 'a/b', 'a/b#frag', '//evil', '/\\evil', 'http://www.example.net/', "/a\rb", "/a\nb", "/a\tb", "/a\x00b"];
 		foreach ($refused as $url) {
 			self::assertSame('', FreshRSS_OpenIDConnect::sanitizeAfter($url), var_export($url, true));
 		}
@@ -75,6 +75,16 @@ final class OpenIDConnectTest extends \PHPUnit\Framework\TestCase {
 			self::ISSUER, self::CLIENT_ID, self::NONCE));
 	}
 
+	public function testValidateIdTokenAcceptsSingleAudienceArray(): void {
+		$rsa = self::rsaKeys();
+		foreach ([['aud' => [self::CLIENT_ID]], ['aud' => [self::CLIENT_ID], 'azp' => self::CLIENT_ID]] as $variant) {
+			self::assertIsArray(FreshRSS_OpenIDConnect::validateIdToken(
+				JWT::encode(array_merge(self::claims(), $variant), $rsa['pem'], 'RS256', self::KID),
+				['keys' => [$rsa['jwk']]],
+				self::ISSUER, self::CLIENT_ID, self::NONCE), var_export($variant, true));
+		}
+	}
+
 	public function testValidateIdTokenRefusesUnexpectedClaims(): void {
 		$rsa = self::rsaKeys();
 		$claims = self::claims();
@@ -86,6 +96,7 @@ final class OpenIDConnectTest extends \PHPUnit\Framework\TestCase {
 			['aud' => 'other-client'],
 			['aud' => ['other-client', self::CLIENT_ID]],
 			['aud' => [self::CLIENT_ID, 'other-client'], 'azp' => 'other-client'],
+			['aud' => [self::CLIENT_ID], 'azp' => 'other-client'],
 			['nonce' => 'other-nonce'],
 			['nonce' => 4],
 			['sub' => ''],
@@ -143,19 +154,42 @@ final class OpenIDConnectTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	public function testEndSessionUrlWithConfiguration(): void {
-		FreshRSS_Context::systemConf()->_attribute('oidc', [
+		$systemConf = FreshRSS_Context::systemConf();
+		$oldBaseUrl = $systemConf->base_url;
+		$systemConf->_attribute('base_url', 'https://freshrss.example.net');
+		$systemConf->_attribute('oidc', [
 			'provider_end_session_endpoint' => 'https://id.example.net/logout',
 		]);
 		Minz_Session::init('FreshRSS', volatile: true);
-		self::assertSame('https://id.example.net/logout?post_logout_redirect_uri=http%3A%2F%2Flocalhost%2F',
-			FreshRSS_OpenIDConnect::endSessionUrl());
+		try {
+			$query = [];
+			parse_str((string) parse_url(FreshRSS_OpenIDConnect::endSessionUrl(), PHP_URL_QUERY), $query);
+			self::assertSame('https://freshrss.example.net/i/', $query['post_logout_redirect_uri'] ?? null);
+			self::assertArrayNotHasKey('id_token_hint', $query);
 
-		Minz_Session::_param('oidc_id_token', 'id-token-value');
-		$url = FreshRSS_OpenIDConnect::endSessionUrl();
-		self::assertStringStartsWith('https://id.example.net/logout?', $url);
-		parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-		self::assertSame('id-token-value', $query['id_token_hint'] ?? null);
-		self::assertSame('http://localhost/', $query['post_logout_redirect_uri'] ?? null);
+			Minz_Session::_param('oidc_id_token', 'id-token-value');
+			$url = FreshRSS_OpenIDConnect::endSessionUrl();
+			self::assertStringStartsWith('https://id.example.net/logout?', $url);
+			parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+			self::assertSame('id-token-value', $query['id_token_hint'] ?? null);
+			self::assertSame('https://freshrss.example.net/i/', $query['post_logout_redirect_uri'] ?? null);
+		} finally {
+			$systemConf->_attribute('base_url', $oldBaseUrl);
+		}
+	}
+
+	public function testSessionInactivityTimeoutDefaultsTo300Seconds(): void {
+		Minz_Session::init('FreshRSS', volatile: true);
+		Minz_Session::_params([
+			'oidc_user' => 'alice',
+			'oidc_login_time' => time() - 400,
+			'oidc_last_seen' => time() - 400,
+		]);
+		// Same default as the previous Apache module
+		self::assertSame('', FreshRSS_OpenIDConnect::sessionUser());
+
+		FreshRSS_Context::systemConf()->_attribute('oidc', ['session_inactivity_timeout' => 0]);
+		self::assertSame('alice', FreshRSS_OpenIDConnect::sessionUser());
 	}
 
 	/** @return array<string,mixed> */

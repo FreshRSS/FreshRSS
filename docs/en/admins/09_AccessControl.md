@@ -1,6 +1,6 @@
 # Access control
 
-FreshRSS offers three methods of Access control: Form Authentication using a standard HTML form, HTTP based Authentication, or an uncontrolled state with no authentication required.
+FreshRSS offers the following methods of access control: Form Authentication using a standard HTML form, HTTP based Authentication, OpenID Connect, or an uncontrolled state with no authentication required.
 
 ## Server-side feed fetching & security considerations
 
@@ -95,7 +95,7 @@ It is never advisable to not use any form of authentication, but **never** choos
 
 ## OpenID Connect
 
-Configured in the `./data/config.php` file:
+OpenID Connect is supported natively by FreshRSS, and configured in the `./data/config.php` file:
 
 * See [dedicated section](16_OpenID-Connect.md).
 

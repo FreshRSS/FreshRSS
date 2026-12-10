@@ -90,14 +90,16 @@ class FreshRSS_Auth {
 					is_string($_SERVER[FreshRSS_Context::systemConf()->http_auth_auto_register_email_field] ?? null)) {
 					$email = $_SERVER[FreshRSS_Context::systemConf()->http_auth_auto_register_email_field];
 				}
-				return self::checkUserAccess($current_user, $email);
+				return self::checkUserAccess($current_user, $email, FreshRSS_Context::systemConf()->http_auth_auto_register);
 			case 'oidc':
 				$current_user = FreshRSS_OpenIDConnect::sessionUser();
 				if ($current_user == '') {
 					return false;
 				}
 				$email = Minz_Session::paramString('oidc_email');
-				return self::checkUserAccess($current_user, $email !== '' ? $email : null);
+				$sub = Minz_Session::paramString('oidc_sub');
+				return self::checkUserAccess($current_user, $email !== '' ? $email : null,
+					FreshRSS_OpenIDConnect::autoRegisterEnabled(), $sub !== '' ? $sub : null);
 			case 'none':
 				return true;
 			default:
@@ -108,15 +110,37 @@ class FreshRSS_Auth {
 
 	/**
 	 * Checks that the authenticated remote user is known, auto-registering if needed, and sets up the session.
+	 * When `$oidcSub` is given, the local account is bound to that identity-provider subject (`sub`) on first login,
+	 * so that a later user renamed to the same claim at the provider cannot take over an existing account.
 	 */
-	private static function checkUserAccess(string $current_user, ?string $email): bool {
+	private static function checkUserAccess(string $current_user, ?string $email, bool $autoRegister, ?string $oidcSub = null): bool {
 		$login_ok = FreshRSS_UserDAO::exists($current_user);
-		if (!$login_ok && FreshRSS_Context::systemConf()->http_auth_auto_register) {
+		if ($login_ok && $oidcSub !== null) {
+			$userConfig = FreshRSS_UserConfiguration::getForUser($current_user);
+			$boundSub = $userConfig?->attributeString('oidc_sub') ?? '';
+			if ($boundSub !== '' && !hash_equals($boundSub, $oidcSub)) {
+				Minz_Log::warning('OpenID Connect: user ' . $current_user . ' is bound to another identity-provider subject.');
+				return false;
+			}
+			if ($boundSub === '' && $userConfig !== null) {
+				$userConfig->_attribute('oidc_sub', $oidcSub);
+				if (!$userConfig->save()) {
+					Minz_Log::warning('OpenID Connect: unable to persist the subject binding of user ' . $current_user . '.');
+				}
+			}
+		}
+		if (!$login_ok && $autoRegister) {
+			if ($email !== null && $email !== '' && !FreshRSS_user_Controller::validateEmailAddress($email)) {
+				Minz_Log::warning('Ignoring an invalid email address for user ' . $current_user . '.');
+				$email = null;
+			}
 			$language = Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
 			Minz_Translate::init($language);
-			$login_ok = FreshRSS_user_Controller::createUser($current_user, $email, '', [
-				'language' => $language,
-			]);
+			$userConfigOverride = ['language' => $language];
+			if ($oidcSub !== null) {
+				$userConfigOverride['oidc_sub'] = $oidcSub;
+			}
+			$login_ok = FreshRSS_user_Controller::createUser($current_user, $email, '', $userConfigOverride);
 		}
 		if ($login_ok) {
 			Minz_Session::_params([

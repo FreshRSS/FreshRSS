@@ -116,5 +116,6 @@ services:
 ## Step 3. Enable OIDC
 
 During FreshRSS initial setup, or inside of the authentication settings for FreshRSS, set the authentication method to OpenID Connect.
+The method is only selectable once the `oidc` configuration is available, so add it to `./data/config.custom.php` before installing (see [the configuration documentation](17_configs_not_ui.md)), or install with the form method and switch after editing `./data/config.php`.
 
 See [FreshRSS’ OpenID Connect documentation](16_OpenID-Connect.md) for more information.

@@ -114,7 +114,7 @@
 						<td class="username"><?= $username ?></td>
 						<td><?= $values['enabled'] ? '✔' : ' ' ?></td>
 						<td><?= $values['is_admin'] ? '✔' : ' ' ?></td>
-						<td><?= $values['mail_login'] ?></td>
+						<td><?= htmlspecialchars($values['mail_login'], ENT_NOQUOTES, 'UTF-8') ?></td>
 						<td><?= _t("gen.lang.{$values['language']}") ?></td>
 						<td class="feed-count"><?= is_numeric($values['feed_count']) ? format_number($values['feed_count']) : '?' ?></td>
 						<td class="article-count"><?= is_numeric($values['article_count']) ? format_number($values['article_count']) : '?' ?></td>

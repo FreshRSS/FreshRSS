@@ -210,12 +210,15 @@ function saveStep3(): bool {
 
 	if (!empty($_POST)) {
 		$auth_type = param('auth_type', 'form');
-		if (in_array($auth_type, ['form', 'http_auth', 'oidc', 'none'], true)) {
-			FreshRSS_Context::systemConf()->auth_type = $auth_type;
-			Minz_Session::_param('auth_type', FreshRSS_Context::systemConf()->auth_type);
-		} else {
+		if (!in_array($auth_type, ['form', 'http_auth', 'oidc', 'none'], true)) {
 			return false;
 		}
+		if ($auth_type === 'oidc' && !FreshRSS_OpenIDConnect::isConfigured()) {
+			Minz_Log::warning('OpenID Connect cannot be enabled during installation: configure the `oidc` array of ./data/config.php first.');
+			return false;
+		}
+		FreshRSS_Context::systemConf()->auth_type = $auth_type;
+		Minz_Session::_param('auth_type', FreshRSS_Context::systemConf()->auth_type);
 
 		$password_plain = param('passwordPlain', '');
 		if (FreshRSS_Context::systemConf()->auth_type === 'form' && !FreshRSS_FormAuth::passwordRequirementsMet($password_plain)) {
@@ -690,7 +693,8 @@ function printStep3(): void {
 					<option value="http_auth"<?= $auth_type === 'http_auth' ? ' selected="selected"' : '',
 						FreshRSS_http_Util::httpAuthUser(false) == '' ? ' disabled="disabled"' : '' ?>>
 							<?= _t('admin.auth.http') ?> (REMOTE_USER = '<?= FreshRSS_http_Util::httpAuthUser(false) ?>')</option>
-					<option value="oidc"<?= $auth_type === 'oidc' ? ' selected="selected"' : '' ?>><?= _t('admin.auth.oidc') ?></option>
+					<option value="oidc"<?= $auth_type === 'oidc' ? ' selected="selected"' : '',
+						FreshRSS_OpenIDConnect::isConfigured() || $auth_type === 'oidc' ? '' : ' disabled="disabled"' ?>><?= _t('admin.auth.oidc') ?></option>
 					<option value="none"<?= $auth_type === 'none' ||
 						(no_auth($auth_type) && !FreshRSS_password_Util::cryptAvailable()) ? ' selected="selected"' : ''
 						?>><?= _t('admin.auth.none') ?></option>

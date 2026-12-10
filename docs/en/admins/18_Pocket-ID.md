@@ -42,7 +42,12 @@ As of version `1.25` of FreshRSS, it is not possible to change your username in 
 
 Back in your Pocket ID window, once your Pocket ID credentials are copied over, click *Save*.
 
-If you are setting up a new instance of FreshRSS, run the installation wizard with the previous configuration, and navigate to your FreshRSS URL.
-If you are adding OIDC to an existing FreshRSS instance, update `./FreshRSS/data/config.php` and navigate to your FreshRSS URL.
+If you are setting up a new instance of FreshRSS,
+add the configuration above to `./data/config.custom.php` before running the installation wizard
+(see [the configuration documentation](17_configs_not_ui.md)), then select OpenID Connect during setup.
+
+If you are adding OIDC to an existing FreshRSS instance,
+update `./FreshRSS/data/config.php` and switch the authentication method in the settings
+(or with `./cli/reconfigure.php --auth-type oidc`).
 
 See [FreshRSS’ OpenID Connect documentation](16_OpenID-Connect.md) for more information.

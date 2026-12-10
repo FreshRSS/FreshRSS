@@ -32,9 +32,15 @@ for secret_var in OIDC_CLIENT_SECRET OIDC_CLIENT_ID; do
 	file_env "$secret_var"
 done
 
-if [ -n "$OIDC_ENABLED" ] && [ "$OIDC_ENABLED" -ne 0 ]; then
-	echo 'ℹ️ OIDC_ENABLED is no longer used. OpenID Connect is now native to FreshRSS and is enabled by setting auth_type to oidc. See https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html'
-fi
+case "${OIDC_ENABLED:-}" in
+'' | 0) ;;
+*)
+	echo 'ℹ️ OIDC_ENABLED is no longer used. OpenID Connect is now native to FreshRSS and is enabled by setting auth_type to oidc.'
+	echo "   Before upgrading, switch auth_type to oidc and configure the \`oidc\` array of ./data/config.php (or the OIDC_* environment variables):"
+	echo '   docker exec <container> ./cli/reconfigure.php --auth-type oidc'
+	echo '   See https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html'
+	;;
+esac
 
 ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime
 echo "$TZ" >/etc/timezone

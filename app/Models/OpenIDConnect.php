@@ -15,6 +15,12 @@ class FreshRSS_OpenIDConnect {
 	/** Tolerated clock skew in seconds with the identity provider */
 	private const LEEWAY = 60;
 
+	/** Maximum number of concurrent authorisation flows kept in the session, e.g. across browser tabs */
+	private const MAX_PENDING_FLOWS = 3;
+
+	/** Seconds after which a pending authorisation flow is forgotten */
+	private const PENDING_FLOW_LIFETIME = 900;
+
 	/** @var array<string,mixed>|null */
 	private static ?array $metadata = null;
 
@@ -25,8 +31,11 @@ class FreshRSS_OpenIDConnect {
 	public static function handleCallback(): void {
 		$error = $_GET['oidc_error'] ?? null;
 		if (is_string($error) && $error !== '') {
-			Minz_Log::warning('OpenID Connect: ' . $error .
-				(is_string($_GET['oidc_error_description'] ?? null) ? ': ' . $_GET['oidc_error_description'] : ''));
+			// Only log a provider error for a pending authorisation flow, to limit unauthenticated log writes
+			if (self::pendingFlows() !== []) {
+				Minz_Log::warning('OpenID Connect: ' . self::logValue($error) .
+					(is_string($_GET['oidc_error_description'] ?? null) ? ': ' . self::logValue($_GET['oidc_error_description']) : ''));
+			}
 			Minz_Error::error(403, ['error' => ['OpenID Connect: the provider refused the authentication. Check the FreshRSS logs.']]);
 		}
 		if (is_string($_GET['oidc_code'] ?? null) && is_string($_GET['oidc_state'] ?? null)) {
@@ -35,15 +44,28 @@ class FreshRSS_OpenIDConnect {
 	}
 
 	/**
-	 * User name authenticated by the identity provider in this session, or the empty string, without side effect.
+	 * User name authenticated by the identity provider in this session, or the empty string.
 	 * This identity is kept even when FreshRSS refuses access, to avoid redirection loops with the provider.
+	 * Refreshes the inactivity timer, unless the session is expired.
 	 */
 	public static function sessionUser(): string {
+		$now = time();
+		$loginTime = Minz_Session::paramInt('oidc_login_time');
 		$maxDuration = (int)self::config('session_max_duration', '28800');
-		if ($maxDuration > 0 && Minz_Session::paramInt('oidc_login_time') < time() - $maxDuration) {
+		if ($maxDuration > 0 && $loginTime < $now - $maxDuration) {
 			return '';
 		}
-		return Minz_Session::paramString('oidc_user');
+		$lastSeen = max(Minz_Session::paramInt('oidc_last_seen'), $loginTime);
+		$inactivity = (int)self::config('session_inactivity_timeout', '300');
+		if ($inactivity > 0 && $lastSeen < $now - $inactivity) {
+			return '';
+		}
+		$user = Minz_Session::paramString('oidc_user');
+		// Refresh the inactivity timer at most once a minute, to limit session writes
+		if ($user !== '' && $lastSeen < $now - 60) {
+			Minz_Session::_param('oidc_last_seen', $now);
+		}
+		return $user;
 	}
 
 	/** Forget the identity provider session and any pending authentication, e.g. at logout. */
@@ -54,6 +76,9 @@ class FreshRSS_OpenIDConnect {
 			'oidc_email' => false,
 			'oidc_id_token' => false,
 			'oidc_login_time' => false,
+			'oidc_last_seen' => false,
+			'oidc_pending' => false,
+			// Legacy pending-flow keys from before multiple flows were kept
 			'oidc_state' => false,
 			'oidc_nonce' => false,
 			'oidc_verifier' => false,
@@ -64,8 +89,6 @@ class FreshRSS_OpenIDConnect {
 
 	/** URL to log out at the provider, or the empty string when it does not support it. To be called while logged in. */
 	public static function endSessionUrl(): string {
-		// Provider logout, i.e. the identity provider's `end_session_endpoint`, mainly for providers
-		// such as Authelia not publishing it, and taking precedence over the discovered endpoint.
 		$url = self::config('provider_end_session_endpoint');
 		if ($url === '' && ($metadata = self::metadata()) !== null) {
 			$url = self::metaString($metadata, 'end_session_endpoint');
@@ -73,16 +96,35 @@ class FreshRSS_OpenIDConnect {
 		if ($url === '') {
 			return '';
 		}
-		$params = ['post_logout_redirect_uri' => Minz_Request::guessBaseUrl() . '/'];
+		if (self::isInsecureUrl($url)) {
+			Minz_Log::warning('OpenID Connect: ignoring a non-HTTPS `end_session_endpoint`.');
+			return '';
+		}
+		$params = ['post_logout_redirect_uri' => self::appUrl()];
 		if (($idToken = Minz_Session::paramString('oidc_id_token')) !== '') {
 			$params['id_token_hint'] = $idToken;
 		}
-		return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+		return self::appendQuery($url, $params);
+	}
+
+	/** Whether new identity-provider users may be registered automatically. */
+	public static function autoRegisterEnabled(): bool {
+		$value = self::config('auto_register');
+		return $value === '' ? FreshRSS_Context::systemConf()->http_auth_auto_register : filter_var($value, FILTER_VALIDATE_BOOLEAN);
+	}
+
+	/** Whether the minimum OpenID Connect configuration is present and usable. */
+	public static function isConfigured(): bool {
+		if (!FreshRSS_Context::hasSystemConf()) {
+			return false;
+		}
+		$metadataUrl = self::config('provider_metadata_url');
+		return $metadataUrl !== '' && self::config('client_id') !== '' && !self::isInsecureUrl($metadataUrl);
 	}
 
 	/**
-	 * Trust the `state` request parameter of the OAuth2 callback, exchange the `code`
-	 * for tokens, validate the returned ID token, then save the identity in session.
+	 * Trust a pending authorisation flow for the `state` request parameter of the OAuth2 callback,
+	 * exchange the `code` for tokens, validate the returned ID token, then save the identity in session.
 	 * Always exits: by redirecting to the page initially accessed with OIDC, or with an error page.
 	 */
 	private static function completeCallback(string $code, string $state): void {
@@ -91,29 +133,37 @@ class FreshRSS_OpenIDConnect {
 			Minz_Error::error(500, ['error' => ['OpenID Connect: invalid provider configuration. Check the FreshRSS logs.']]);
 			exit;
 		}
-		$after = Minz_Session::paramString('oidc_after');
-		$expectedNonce = Minz_Session::paramString('oidc_nonce');
-		$verifier = Minz_Session::paramString('oidc_verifier');
-		$reauthTime = Minz_Session::paramInt('oidc_reauth');
-		if (!hash_equals(Minz_Session::paramString('oidc_state'), $state) ||
-				$expectedNonce === '' || $verifier === '') {
+		$flows = self::pendingFlows();
+		$flowState = '';
+		$flow = null;
+		foreach ($flows as $candidateState => $candidate) {
+			if (hash_equals($candidateState, $state)) {
+				$flowState = $candidateState;
+				$flow = $candidate;
+				break;
+			}
+		}
+		if ($flow === null || !is_string($flow['nonce'] ?? null) || $flow['nonce'] === '' ||
+				!is_string($flow['verifier'] ?? null) || $flow['verifier'] === '') {
 			// E.g. expired session, or forged callback: the normal login flow will restart if needed
-			Minz_Log::warning('OpenID Connect: invalid state in callback.');
+			if ($flows !== []) {
+				Minz_Log::warning('OpenID Connect: invalid state in callback.');
+			}
 			self::redirectAfter('');
 		}
+		$expectedNonce = is_string($flow['nonce'] ?? null) ? $flow['nonce'] : '';
+		$verifier = is_string($flow['verifier'] ?? null) ? $flow['verifier'] : '';
+		$after = is_string($flow['after'] ?? null) ? $flow['after'] : '';
+		$reauthTime = is_int($flow['reauth'] ?? null) ? $flow['reauth'] : 0;
 		// The callback parameters must be used only once
-		Minz_Session::_params([
-			'oidc_state' => false,
-			'oidc_nonce' => false,
-			'oidc_verifier' => false,
-			'oidc_after' => false,
-			'oidc_reauth' => false,
-		]);
+		unset($flows[$flowState]);
+		self::savePendingFlows($flows);
 
 		$tokens = self::tokenRequest(self::metaString($metadata, 'token_endpoint'), self::metaArray($metadata, 'token_methods'), $code, $verifier);
 		$idToken = is_string($tokens['id_token'] ?? null) ? $tokens['id_token'] : '';
 		if ($idToken === '') {
 			Minz_Error::error(403, ['error' => ['OpenID Connect: unable to exchange the authorization code. Check the FreshRSS logs.']]);
+			return;
 		}
 
 		$jwksUri = self::metaString($metadata, 'jwks_uri');
@@ -150,21 +200,36 @@ class FreshRSS_OpenIDConnect {
 		if ($username === '') {
 			Minz_Log::warning('OpenID Connect: no identity for claim `' . $userClaim . '`.');
 			Minz_Error::error(403, ['error' => ['OpenID Connect: the provider did not return the expected identity. Check the FreshRSS logs.']]);
+			return;
 		}
-		$emailVerified = filter_var($claims['email_verified'] ?? true, FILTER_VALIDATE_BOOLEAN);
-		$email = is_string($claims[$emailClaim] ?? null) && $emailVerified ? $claims[$emailClaim] : '';
+		$email = '';
+		$emailValue = $claims[$emailClaim] ?? null;
+		if (filter_var($claims['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN) === true && is_string($emailValue)) {
+			if (FreshRSS_user_Controller::validateEmailAddress($emailValue)) {
+				$email = $emailValue;
+			} else {
+				Minz_Log::warning('OpenID Connect: ignoring an invalid email address claim.');
+			}
+		}
 
+		$now = time();
 		$params = [
 			'oidc_user' => $username,
 			'oidc_sub' => $sub,
 			'oidc_email' => $email,
 			'oidc_id_token' => $idToken,
-			'oidc_login_time' => time(),
+			'oidc_login_time' => $now,
+			'oidc_last_seen' => $now,
+			// The end-user has just authenticated at the provider
+			'lastReauth' => $now,
+			'lastReauthUser' => $username,
 		];
 		if ($reauthTime > 0) {
-			if (!hash_equals(Minz_Session::paramString('oidc_sub'), $sub)) {
+			if (!hash_equals(Minz_Session::paramString('oidc_sub'), $sub) ||
+					!hash_equals(Minz_Session::paramString('oidc_user'), $username)) {
 				Minz_Log::warning('OpenID Connect: re-authentication as another user.');
 				Minz_Error::error(403, ['error' => ['OpenID Connect: the re-authentication must be done with the same user.']]);
+				return;
 			}
 			// Required when `max_age` is requested: https://openid.net/specs/openid-connect-core-1_0.html#IDToken
 			$authTime = is_numeric($claims['auth_time'] ?? null) ? (int)$claims['auth_time'] : 0;
@@ -172,12 +237,11 @@ class FreshRSS_OpenIDConnect {
 				Minz_Log::warning('OpenID Connect: the provider did not confirm a new authentication (`auth_time`).');
 				Minz_Error::error(403, ['error' => ['OpenID Connect: the provider did not confirm the re-authentication. ' .
 					'Check the FreshRSS logs, or disable `reauth_required`.']]);
+				return;
 			}
-			$params['lastReauth'] = time();
-			$params['lastReauthUser'] = $username;
 		}
 		try {
-			// Like after a form login, but keep a non-authenticated old session for concurrent requests
+			// Like after a form login, but keep the previous session on a new login, as it is not authenticated
 			Minz_Session::regenerateID('FreshRSS', delete_old_session: $reauthTime > 0);
 		} catch (RuntimeException $e) {
 			Minz_Log::error('OpenID Connect: session could not be regenerated: ' . $e->getMessage());
@@ -197,17 +261,27 @@ class FreshRSS_OpenIDConnect {
 			Minz_Error::error(500, ['error' => ['OpenID Connect: invalid provider configuration. Check the FreshRSS logs.']]);
 			return;
 		}
+		if (self::isInsecureUrl(self::redirectUri())) {
+			Minz_Log::warning('OpenID Connect: the `redirect_uri` is not HTTPS; the authorization code is only protected by PKCE.');
+		}
 		$state = bin2hex(random_bytes(32));
 		$nonce = bin2hex(random_bytes(32));
 		$verifier = rtrim(strtr(base64_encode(random_bytes(64)), '+/', '-_'), '=');
 		$requestUri = $_SERVER['REQUEST_URI'] ?? null;
-		Minz_Session::_params([
-			'oidc_state' => $state,
-			'oidc_nonce' => $nonce,
-			'oidc_verifier' => $verifier,
-			'oidc_after' => self::sanitizeAfter(is_string($requestUri) ? $requestUri : ''),
-			'oidc_reauth' => $reauth ? time() : false,
-		]);
+		$now = time();
+		$flows = array_filter(self::pendingFlows(),
+			fn (array $flow): bool => is_int($flow['time'] ?? null) && $flow['time'] > $now - self::PENDING_FLOW_LIFETIME);
+		if (count($flows) >= self::MAX_PENDING_FLOWS) {
+			array_shift($flows);
+		}
+		$flows[$state] = [
+			'nonce' => $nonce,
+			'verifier' => $verifier,
+			'after' => self::sanitizeAfter(is_string($requestUri) ? $requestUri : ''),
+			'reauth' => $reauth ? $now : 0,
+			'time' => $now,
+		];
+		self::savePendingFlows($flows);
 		$params = [
 			'response_type' => 'code',
 			'client_id' => self::config('client_id'),
@@ -236,6 +310,10 @@ class FreshRSS_OpenIDConnect {
 			Minz_Log::error('OpenID Connect: `oidc.provider_metadata_url` is not configured.');
 			return null;
 		}
+		if (self::isInsecureUrl($url)) {
+			Minz_Log::error('OpenID Connect: `oidc.provider_metadata_url` must use HTTPS, or `oidc.allow_insecure_http` must be enabled.');
+			return null;
+		}
 		$document = self::cachedJsonGet(self::metadataCacheFile($url), $url);
 		if (!is_array($document)) {
 			return null;
@@ -253,6 +331,12 @@ class FreshRSS_OpenIDConnect {
 				$metadata['token_endpoint'] === '' || $metadata['jwks_uri'] === '') {
 			Minz_Log::error('OpenID Connect: the provider configuration misses a mandatory endpoint.');
 			return null;
+		}
+		foreach (['authorization_endpoint', 'token_endpoint', 'jwks_uri'] as $key) {
+			if (self::isInsecureUrl($metadata[$key])) {
+				Minz_Log::error('OpenID Connect: the provider `' . $key . '` must use HTTPS.');
+				return null;
+			}
 		}
 		return self::$metadata = $metadata;
 	}
@@ -282,7 +366,7 @@ class FreshRSS_OpenIDConnect {
 				return $document;
 			}
 		}
-		$response = FreshRSS_http_Util::httpGet($url, null, 'json');
+		$response = FreshRSS_http_Util::httpGet($url, null, 'json', [], self::tlsOptions());
 		if ($response['fail'] || $response['status'] !== 200) {
 			Minz_Log::warning('OpenID Connect: unable to fetch the provider configuration (status ' . $response['status'] . ').');
 			return null;
@@ -339,10 +423,14 @@ class FreshRSS_OpenIDConnect {
 			return null;
 		}
 		$aud = $claims['aud'] ?? null;
+		$azp = $claims['azp'] ?? null;
+		if ($azp !== null && (!is_string($azp) || !hash_equals($clientId, $azp))) {
+			Minz_Log::warning('OpenID Connect: unexpected ID token authorised party.');
+			return null;
+		}
 		if (is_array($aud)) {
-			// Audiences and this client present as the authorised party `azp`
-			if (!in_array($clientId, $aud, true) ||
-					!hash_equals($clientId, is_string($claims['azp'] ?? null) ? $claims['azp'] : '')) {
+			// This client must be an audience, and `azp` is required when there are several audiences
+			if (!in_array($clientId, $aud, true) || (count($aud) > 1 && $azp === null)) {
 				Minz_Log::warning('OpenID Connect: unexpected ID token audience.');
 				return null;
 			}
@@ -368,6 +456,7 @@ class FreshRSS_OpenIDConnect {
 
 	/**
 	 * Accept RSA and EC signing keys for the given algorithm family from the provider key set.
+	 * Individual unusable keys are ignored, so that an unrelated key in the set does not break logins.
 	 * @param array<string,mixed> $jwks
 	 * @return array<string, Firebase\JWT\Key>
 	 */
@@ -379,14 +468,32 @@ class FreshRSS_OpenIDConnect {
 		}
 		$keys = [];
 		foreach (is_array($jwks['keys'] ?? null) ? $jwks['keys'] : [] as $i => $jwk) {
-			if (is_array($jwk) && ($jwk['kty'] ?? '') === $kty) {
-				$keys[is_string($jwk['kid'] ?? null) ? $jwk['kid'] : (string) $i] = $jwk;
+			if (!is_array($jwk) || ($jwk['kty'] ?? '') !== $kty) {
+				continue;
+			}
+			if (isset($jwk['use']) && $jwk['use'] !== 'sig') {
+				continue;
+			}
+			if (isset($jwk['key_ops']) &&
+					(!is_array($jwk['key_ops']) || !in_array('verify', $jwk['key_ops'], true))) {
+				continue;
+			}
+			if (isset($jwk['alg']) && $jwk['alg'] !== $algorithm) {
+				continue;
+			}
+			try {
+				$key = JWK::parseKey($jwk, $algorithm);
+			} catch (Throwable) {
+				continue;	// Ignore this key rather than failing the whole key set
+			}
+			if ($key !== null) {
+				$keys[is_string($jwk['kid'] ?? null) ? $jwk['kid'] : (string)$i] = $key;
 			}
 		}
 		if ($keys === []) {
 			throw new UnexpectedValueException('No suitable signing key');
 		}
-		return JWK::parseKeySet(['keys' => $keys], $algorithm);
+		return $keys;
 	}
 
 	/**
@@ -409,7 +516,7 @@ class FreshRSS_OpenIDConnect {
 	/** Keep only request paths of the local site, starting with one slash, for safe later redirection. */
 	public static function sanitizeAfter(string $url): string {
 		if ($url === '' || !str_starts_with($url, '/') || str_starts_with($url, '//') ||
-				preg_match('/[\r\n\t\\\\]/', $url) === 1) {
+				preg_match('/[\x00-\x1F\x7F\\\\]/', $url) === 1) {
 			return '';
 		}
 		return $url;
@@ -418,6 +525,7 @@ class FreshRSS_OpenIDConnect {
 	/**
 	 * Authorisation code exchange, by POST, with client secret in the HTTP Basic header,
 	 * or in the body for the few providers only supporting `client_secret_post`.
+	 * A client without secret is a public client, which relies on PKCE.
 	 * @param array<string> $tokenMethods
 	 * @return array<string,mixed>|null
 	 */
@@ -432,21 +540,25 @@ class FreshRSS_OpenIDConnect {
 			'code_verifier' => $verifier,
 		];
 		$clientId = self::config('client_id');
-		if (in_array('client_secret_post', $tokenMethods, true) && !in_array('client_secret_basic', $tokenMethods, true)) {
+		$clientSecret = self::config('client_secret');
+		if ($clientSecret === '') {
 			$body['client_id'] = $clientId;
-			$body['client_secret'] = self::config('client_secret');
+			$curlOptions = [];
+		} elseif (in_array('client_secret_post', $tokenMethods, true) && !in_array('client_secret_basic', $tokenMethods, true)) {
+			$body['client_id'] = $clientId;
+			$body['client_secret'] = $clientSecret;
 			$curlOptions = [];
 		} else {
-			$curlOptions = [CURLOPT_USERPWD => $clientId . ':' . self::config('client_secret')];
+			$curlOptions = [CURLOPT_USERPWD => $clientId . ':' . $clientSecret];
 		}
-		$response = FreshRSS_http_Util::httpGet($tokenEndpoint, null, 'json', [], $curlOptions + [
+		$response = FreshRSS_http_Util::httpGet($tokenEndpoint, null, 'json', [], $curlOptions + self::tlsOptions() + [
 			CURLOPT_POST => true,
 			CURLOPT_POSTFIELDS => http_build_query($body),
 		]);
 		if ($response['fail'] || $response['status'] !== 200) {
 			$tokens = json_decode($response['body'], true);
 			Minz_Log::warning('OpenID Connect: token request failed (status ' . $response['status'] . ')' .
-				(is_array($tokens) && is_string($tokens['error'] ?? null) ? ': ' . $tokens['error'] : '') . '.');
+				(is_array($tokens) && is_string($tokens['error'] ?? null) ? ': ' . self::logValue($tokens['error']) : '') . '.');
 			return null;
 		}
 		$tokens = self::jsonDocument($response['body']);
@@ -465,8 +577,15 @@ class FreshRSS_OpenIDConnect {
 		if ($endpoint === '' || $accessToken === '') {
 			return null;
 		}
-		$response = FreshRSS_http_Util::httpGet($endpoint, null, 'json', [], [
-			CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken],
+		if (self::isInsecureUrl($endpoint)) {
+			Minz_Log::warning('OpenID Connect: ignoring a non-HTTPS `userinfo_endpoint`.');
+			return null;
+		}
+		$response = FreshRSS_http_Util::httpGet($endpoint, null, 'json', [], self::tlsOptions() + [
+			CURLOPT_HTTPHEADER => [
+				'Authorization: Bearer ' . $accessToken,
+				'Accept: ' . FreshRSS_http_Util::acceptHeader('json'),
+			],
 		]);
 		if ($response['fail'] || $response['status'] !== 200) {
 			Minz_Log::warning('OpenID Connect: userinfo request failed (status ' . $response['status'] . ').');
@@ -488,26 +607,46 @@ class FreshRSS_OpenIDConnect {
 
 	/** Send the browser to a redirect to a provider URL, or to a local path, and exit. */
 	/** @param array<string,mixed> $params */
-	private static function redirectAndExit(string $url, array $params = []): void {
+	private static function redirectAndExit(string $url, array $params = []): never {
 		if ($params !== []) {
-			$url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+			$url = self::appendQuery($url, $params);
 		}
 		header('Location: ' . $url, response_code: 302);
 		exit;
 	}
 
-	private static function redirectAfter(string $after): void {
+	private static function redirectAfter(string $after): never {
 		if (self::sanitizeAfter($after) === '') {
-			$after = Minz_Request::guessBaseUrl() . '/';
+			$after = self::appUrl();
 		}
 		self::redirectAndExit($after);
+	}
+
+	/** Root URL of the FreshRSS application, for redirects and provider logout. */
+	private static function appUrl(): string {
+		$baseUrl = Minz_Request::getBaseUrl();
+		return $baseUrl !== '' ? $baseUrl . '/i/' : Minz_Request::guessBaseUrl() . '/';
+	}
+
+	/** @param array<string,mixed> $params */
+	private static function appendQuery(string $url, array $params): string {
+		$fragment = '';
+		$position = strpos($url, '#');
+		if ($position !== false) {
+			$fragment = substr($url, $position);
+			$url = substr($url, 0, $position);
+		}
+		return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($params) . $fragment;
 	}
 
 	/** A configuration value as string, possibly overridden by environment variables e.g. `OIDC_CLIENT_SECRET`. */
 	private static function config(string $key, string $default = ''): string {
 		$conf = FreshRSS_Context::systemConf()->oidc;
 		$conf = is_array($conf) ? $conf : [];
-		$value = is_string($conf[$key] ?? null) || is_int($conf[$key] ?? null) ? (string)$conf[$key] : '';
+		$value = $conf[$key] ?? null;
+		// Booleans are kept distinct from an empty/unset value, e.g. `auto_register` false vs. "use the parent setting"
+		$value = is_bool($value) ? ($value ? '1' : '0') :
+			(is_string($value) || is_int($value) ? (string)$value : '');
 		$value = $value !== '' ? $value : $default;
 		$env = getenv('OIDC_' . strtoupper($key));
 		return is_string($env) && $env !== '' ? $env : $value;
@@ -526,5 +665,64 @@ class FreshRSS_OpenIDConnect {
 			return [];
 		}
 		return array_values(array_filter($methods, 'is_string'));
+	}
+
+	/** Whether a provider URL uses a scheme that is refused unless `allow_insecure_http` is enabled. */
+	private static function isInsecureUrl(string $url): bool {
+		if ($url === '') {
+			return false;
+		}
+		$parts = parse_url($url);
+		if (!is_array($parts)) {
+			return true;
+		}
+		$scheme = strtolower(is_string($parts['scheme'] ?? null) ? $parts['scheme'] : '');
+		if ($scheme === 'https') {
+			return false;
+		}
+		if ($scheme !== 'http') {
+			return true;
+		}
+		// Plain HTTP is tolerated for loopback addresses, e.g. a local development provider
+		$host = strtolower(is_string($parts['host'] ?? null) ? $parts['host'] : '');
+		if (in_array($host, ['localhost', '127.0.0.1', '[::1]', '::1'], true)) {
+			return false;
+		}
+		return filter_var(self::config('allow_insecure_http'), FILTER_VALIDATE_BOOLEAN) !== true;
+	}
+
+	/** Force certificate verification, even if the global feed `curl_options` disable it.
+	 * @return array<int,bool|int> */
+	private static function tlsOptions(): array {
+		return [CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2];
+	}
+
+	/** Single-line, bounded excerpt of a request/provider value for logging. */
+	private static function logValue(string $value): string {
+		$sanitized = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value) ?? '';
+		return mb_substr(trim($sanitized), 0, 300);
+	}
+
+	/** @return array<string,array<string,mixed>> */
+	private static function pendingFlows(): array {
+		$raw = Minz_Session::paramString('oidc_pending');
+		$decoded = $raw === '' ? null : json_decode($raw, true);
+		if (!is_array($decoded)) {
+			return [];
+		}
+		$flows = [];
+		foreach ($decoded as $state => $flow) {
+			if (is_array($flow)) {
+				// A JSON object key made only of digits is decoded as an integer
+				/** @var array<string,mixed> $flow */
+				$flows[(string)$state] = $flow;
+			}
+		}
+		return $flows;
+	}
+
+	/** @param array<string,array<string,mixed>> $flows */
+	private static function savePendingFlows(array $flows): void {
+		Minz_Session::_param('oidc_pending', $flows === [] ? false : (json_encode($flows, JSON_INVALID_UTF8_SUBSTITUTE) ?: ''));
 	}
 }

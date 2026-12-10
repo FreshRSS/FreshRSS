@@ -57,4 +57,28 @@ final class AuthTest extends \PHPUnit\Framework\TestCase {
 		Minz_Session::_param('lastReauthUser', 'phpunit-alice');
 		self::assertFalse(FreshRSS_Auth::needsReauth());
 	}
+
+	public function testOidcAccountIsBoundToTheIdentityProviderSubject(): void {
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::systemConf()->auth_type = 'oidc';
+		Minz_Session::init('FreshRSS', volatile: true);
+		Minz_Session::_params([
+			'oidc_user' => 'phpunit-alice',
+			'oidc_sub' => 'subject-1',
+			'oidc_login_time' => time(),
+			'oidc_last_seen' => time(),
+		]);
+		self::assertTrue(FreshRSS_Auth::init());
+		self::assertSame('subject-1', FreshRSS_UserConfiguration::getForUser('phpunit-alice')?->attributeString('oidc_sub'));
+
+		// Another identity-provider subject cannot take over the same local account
+		Minz_Session::init('FreshRSS', volatile: true);
+		Minz_Session::_params([
+			'oidc_user' => 'phpunit-alice',
+			'oidc_sub' => 'subject-2',
+			'oidc_login_time' => time(),
+			'oidc_last_seen' => time(),
+		]);
+		self::assertFalse(FreshRSS_Auth::init());
+	}
 }
