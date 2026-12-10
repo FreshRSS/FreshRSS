@@ -1,0 +1,38 @@
+name: PR size
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [ opened, reopened, synchronize ]
+
+permissions: {}
+
+concurrency:
+  group: pr-size-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  size:
+    name: size label
+    runs-on: ubuntu-26.04
+    permissions:
+      pull-requests: write # To set the label
+    steps:
+      - name: Label the PR with its size
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          IGNORED: '(^|/)(composer\.lock|package-lock\.json)$|^lib/(marienfressinaud|phpgt|phpmailer|simplepie)/'
+        run: |
+          lines=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" \
+            --jq '.[] | select(.filename | test($ENV.IGNORED) | not) | .additions + .deletions' | awk '{ n += $1 } END { print n + 0 }')
+          if [ "$lines" -lt 10 ]; then size=XS color=3CBF00
+          elif [ "$lines" -lt 30 ]; then size=S color=5D9801
+          elif [ "$lines" -lt 100 ]; then size=M color=7F7203
+          elif [ "$lines" -lt 500 ]; then size=L color=A14C05
+          elif [ "$lines" -lt 1000 ]; then size=XL color=C32607
+          else size=XXL color=E50009
+          fi
+          gh label create "size/$size" --color "$color" --force
+          old=$(gh pr view "$PR" --json labels --jq "[.labels[].name | select(startswith(\"size/\") and . != \"size/$size\")] | join(\",\")")
+          gh pr edit "$PR" --add-label "size/$size" ${old:+--remove-label "$old"}

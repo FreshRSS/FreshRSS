@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 final class FreshRSS_http_Util {
 
+	/** Maximum length in bytes of a URL: the length of the columns of the URLs of a feed in the database, which SQLite does not enforce */
+	public const MAX_URL_LENGTH = 32768;
+
 	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s]~';
 	/** Maximum length of the proxy address of a feed (`[user[:pass]@]host[:port]`) */
 	public const PROXY_MAX_LENGTH = 2048;
@@ -226,6 +229,9 @@ final class FreshRSS_http_Util {
 		}
 
 		$url = self::idn_to_puny($url);	// https://bugs.php.net/bug.php?id=53474
+		if (strlen($url) > self::MAX_URL_LENGTH) {
+			return false;
+		}
 		$urlRelaxed = str_replace('_', 'z', $url);	//PHP discussion #64948 Underscore
 
 		if (is_string(filter_var($urlRelaxed, FILTER_VALIDATE_URL))) {
