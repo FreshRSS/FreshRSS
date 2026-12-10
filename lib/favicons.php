@@ -34,23 +34,21 @@ function faviconCachePath(string $url): string {
 function faviconRefererOptions(string $from, string $to): array {
 	$from = \SimplePie\Misc::url_remove_credentials($from);
 	$fromParts = parse_url($from);
-	$toParts = parse_url($to);
-	if (!is_array($fromParts) || !is_array($toParts) || empty($fromParts['host']) || empty($toParts['host'])) {
-		return [];
-	}
 	$fromScheme = strtolower($fromParts['scheme'] ?? '');
-	$toScheme = strtolower($toParts['scheme'] ?? '');
-	if (!in_array($fromScheme, ['http', 'https'], true) || ($fromScheme === 'https' && $toScheme !== 'https')) {
+	if (!is_array($fromParts) || empty($fromParts['host']) || !in_array($fromScheme, ['http', 'https'], true)) {
 		return [];
 	}
-	$fromOrigin = $fromScheme . '://' . strtolower($fromParts['host']) . ':' . ($fromParts['port'] ?? ($fromScheme === 'https' ? 443 : 80));
-	$toOrigin = $toScheme . '://' . strtolower($toParts['host']) . ':' . ($toParts['port'] ?? ($toScheme === 'https' ? 443 : 80));
-	if ($fromOrigin === $toOrigin) {
-		$referer = explode('#', $from, 2)[0];
-	} else {
-		$referer = $fromScheme . '://' . $fromParts['host'] . (isset($fromParts['port']) ? ':' . $fromParts['port'] : '') . '/';
+	if (FreshRSS_http_Util::compareURLOrigins($from, $to)) {
+		return [CURLOPT_REFERER => explode('#', $from, 2)[0]];
 	}
-	return [CURLOPT_REFERER => $referer];
+	// None from HTTPS to HTTP
+	$toScheme = strtolower(parse_url($to)['scheme'] ?? '');
+	if ($fromScheme === 'https' && $toScheme !== 'https') {
+		return [];
+	}
+	// Another origin: send only the origin
+	return [CURLOPT_REFERER => $fromScheme . '://' . strtolower($fromParts['host']) .
+		(isset($fromParts['port']) ? ':' . $fromParts['port'] : '') . '/'];
 }
 
 function searchFavicon(string $url): string {

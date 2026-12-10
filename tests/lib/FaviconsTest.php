@@ -16,6 +16,10 @@ final class FaviconsTest extends \PHPUnit\Framework\TestCase {
 			['http://example.net:8080/feed?token=secret', 'http://example.net/icon.png', 'http://example.net:8080/'],
 			['http://example.net/feed?token=secret', 'https://example.net/icon.png', 'http://example.net/'],
 			['https://example.net/feed', 'http://example.net/favicon.ico', null],
+			// Same origin with an explicit non-default port
+			['https://example.net:8443/feed?token=secret', 'https://example.net:8443/icon.png', 'https://example.net:8443/feed?token=secret'],
+			// Non-HTTP source: no Referer
+			['ftp://example.net/feed?token=secret', 'https://example.net/icon.png', null],
 		];
 	}
 
