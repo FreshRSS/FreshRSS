@@ -16,11 +16,7 @@
 					<select name="view_mode" id="view_mode">
 						<?php
 						/** @var FreshRSS_View $this */
-						/** @var list<FreshRSS_ViewMode>|null $viewModes */
-						$viewModes = isset($this->viewModes) && is_array($this->viewModes) ? $this->viewModes : null;
-						if ($viewModes === null) {
-							$viewModes = FreshRSS_ViewMode::getAllModes();
-						}
+						$viewModes = $this->viewModes !== [] ? $this->viewModes : FreshRSS_ViewMode::getAllModes();
 						foreach ($viewModes as $mode):
 						?>
 							<option value="<?= htmlspecialchars($mode->id(), ENT_COMPAT, 'UTF-8') ?>"<?= FreshRSS_Context::userConf()->view_mode === $mode->id() ? ' selected="selected"' : '' ?>>
@@ -210,6 +206,17 @@
 						<input type="checkbox" name="sides_close_article" id="sides_close_article" value="1"<?=
 							FreshRSS_Context::userConf()->sides_close_article ? ' checked="checked"' : '' ?> />
 						<?= _t('conf.reading.sides_close_article') ?>
+						<noscript> — <strong><?= _t('gen.js.should_be_activated') ?></strong></noscript>
+					</label>
+				</div>
+			</div>
+
+			<div class="form-group">
+				<div class="group-controls">
+					<label class="checkbox" for="title_opens_website">
+						<input type="checkbox" name="title_opens_website" id="title_opens_website" value="1"<?=
+							FreshRSS_Context::userConf()->title_opens_website ? ' checked="checked"' : '' ?> />
+						<?= _t('conf.reading.title_opens_website') ?>
 						<noscript> — <strong><?= _t('gen.js.should_be_activated') ?></strong></noscript>
 					</label>
 				</div>

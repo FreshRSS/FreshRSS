@@ -36,9 +36,12 @@ parameters:
 		- STDOUT
 		- TMP_PATH
 		- USERS_PATH
+	additionalConstructors:
+		- Minz_ActionController::firstAction	# Always run before the actions of a controller
 	checkBenevolentUnionTypes: true
 	checkImplicitMixed: true
 	checkMissingOverrideMethodAttribute: true
+	checkUninitializedProperties: true
 	checkTooWideReturnTypesInProtectedAndPublicMethods: true
 	reportAnyTypeWideningInVarTag: true
 	reportPossiblyNonexistentConstantArrayOffset: true
@@ -57,6 +60,20 @@ parameters:
 			- 'Minz_Exception'
 	ignoreErrors:
 		- '#Only booleans are allowed in (a negated boolean|a ternary operator condition|an elseif condition|an if condition|&&|\|\|), (bool|false|int(<[0-9, max]+>)?|true|null|\|)+ given.*#'
+		-
+			# For PHP < 8.4, the `Dom\` classes are approximated by `lib/simplepie/simplepie/compat/`
+			identifier: class.notFound
+			messages:
+				- '#Dom\\\S+#'
+		-
+			identifier: argument.type
+			messages:
+				- '#Dom\\\S+#'
+		-
+			# The options of a command line are set by `CliOptionsParser` only when given, and read with `??`
+			identifier: property.uninitialized
+			messages:
+				- '#^Class (CliOptionsParser@anonymous\S*|UserConfigCliOptionsTest) has an uninitialized property#'
 		-
 			message: '#Access to deprecated#'
 			path: app/Models/Context.php

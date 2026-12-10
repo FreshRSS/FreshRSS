@@ -43,6 +43,7 @@ return array(
 		'open_url' => '開啟 URL',
 		'promote' => '升級為管理員',
 		'purge' => '清理',
+		'read_in_freshrss' => '在 FreshRSS 中閱讀',
 		'refresh_opml' => '刷新 OPML',
 		'remove' => '移除',
 		'rename' => '重新命名',
@@ -197,6 +198,7 @@ return array(
 		'fi' => 'Suomi',	// IGNORE
 		'fr' => 'Français',	// IGNORE
 		'he' => 'עברית',	// IGNORE
+		'hi' => 'हिन्दी',	// IGNORE
 		'hu' => 'Magyar',	// IGNORE
 		'id' => 'Bahasa Indonesia',	// IGNORE
 		'it' => 'Italiano',	// IGNORE
@@ -209,6 +211,7 @@ return array(
 		'pl' => 'Polski',	// IGNORE
 		'pt-BR' => 'Português (Brasil)',	// IGNORE
 		'pt-PT' => 'Português (Portugal)',	// IGNORE
+		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE

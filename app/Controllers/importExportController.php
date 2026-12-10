@@ -347,46 +347,59 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			. '</body></opml>' . "\n";
 	}
 
+	/**
+	 * @return string|false JSON, or false if the file is invalid XML
+	 */
 	private function ttrssXmlToJson(string $xml): string|false {
-		$table = (array)simplexml_load_string($xml, options: LIBXML_NOBLANKS | LIBXML_NOCDATA);
-		$table['items'] = $table['article'] ?? [];
-		if (!is_array($table['items'])) {
-			$table['items'] = [];
+		try {
+			$dom = @Dom\XMLDocument::createFromString($xml, LIBXML_NOERROR);
+		} catch (Throwable $ex) { // @phpstan-ignore catch.neverThrown (Dom\XMLDocument::createFromString() does throw)
+			Minz_Log::warning('Error during TT-RSS articles import: ' . $ex->getMessage());
+			return false;
 		}
-		unset($table['article']);
-		for ($i = count($table['items']) - 1; $i >= 0; $i--) {
-			$item = (array)($table['items'][$i]);
-			$item = array_filter($item, static fn($v) =>
-				// Filter out empty properties, potentially reported as empty objects
-				(is_string($v) && trim($v) !== '') || !empty($v));
-			$item['updated'] = is_string($item['updated'] ?? null) ? strtotime($item['updated']) : '';
-			$item['published'] = $item['updated'];
-			$item['content'] = ['content' => $item['content'] ?? ''];
-			$item['categories'] = is_string($item['tag_cache'] ?? null) ? [$item['tag_cache']] : [];
-			if (!empty($item['marked'])) {
-				$item['categories'][] = 'user/-/state/com.google/starred';
-			}
-			if (!empty($item['published'])) {
-				$item['categories'][] = 'user/-/state/com.google/broadcast';
-			}
-			if (is_string($item['label_cache'] ?? null)) {
-				$labels_cache = json_decode($item['label_cache'], true);
-				if (is_array($labels_cache)) {
-					foreach ($labels_cache as $label_cache) {
-						if (is_array($label_cache) && !empty($label_cache[1]) && is_string($label_cache[1])) {
-							$item['categories'][] = 'user/-/label/' . trim($label_cache[1]);
+		$domElement = $dom->documentElement;
+		$table = ['items' => []];
+		if ($domElement !== null) {
+			foreach ($domElement->childNodes as $article) {
+				if (!$article instanceof Dom\Element || $article->nodeName !== 'article') {
+					continue;
+				}
+				$item = [];
+				foreach ($article->childNodes as $child) {
+					if ($child instanceof Dom\Element) {
+						$item[$child->nodeName] = $child->textContent;
+					}
+				}
+				$item = array_filter($item, static fn($v) => trim($v) !== '');
+				$item['updated'] = isset($item['updated']) ? strtotime($item['updated']) : '';
+				$item['published'] = $item['updated'];
+				$item['content'] = ['content' => $item['content'] ?? ''];
+				$item['categories'] = isset($item['tag_cache']) ? [$item['tag_cache']] : [];
+				if (!empty($item['marked'])) {
+					$item['categories'][] = 'user/-/state/com.google/starred';
+				}
+				if (!empty($item['published'])) {
+					$item['categories'][] = 'user/-/state/com.google/broadcast';
+				}
+				if (is_string($item['label_cache'] ?? null)) {
+					$labels_cache = json_decode($item['label_cache'], true);
+					if (is_array($labels_cache)) {
+						foreach ($labels_cache as $label_cache) {
+							if (is_array($label_cache) && !empty($label_cache[1]) && is_string($label_cache[1])) {
+								$item['categories'][] = 'user/-/label/' . trim($label_cache[1]);
+							}
 						}
 					}
 				}
+				$item['alternate'] = [['href' => $item['link'] ?? '']];
+				$item['origin'] = [
+					'title' => $item['feed_title'] ?? '',
+					'feedUrl' => $item['feed_url'] ?? '',
+				];
+				$item['id'] = $item['guid'] ?? ($item['feed_url'] ?? $item['published']);
+				$item['guid'] = $item['id'];
+				$table['items'][] = $item;
 			}
-			$item['alternate'] = [['href' => $item['link'] ?? '']];
-			$item['origin'] = [
-				'title' => $item['feed_title'] ?? '',
-				'feedUrl' => $item['feed_url'] ?? '',
-			];
-			$item['id'] = $item['guid'] ?? ($item['feed_url'] ?? $item['published']);
-			$item['guid'] = $item['id'];
-			$table['items'][$i] = $item;
 		}
 		return json_encode($table);
 	}
@@ -411,6 +424,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			return false;
 		}
 		$items = $article_object['items'] ?? $article_object;
+		unset($article_object);
 		if (!is_array($items)) {
 			$items = [];
 		}
@@ -435,6 +449,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			if (!is_string($item['guid'] ?? null)) {
 				continue;
 			}
+			$item['guid'] = htmlspecialchars($item['guid'], ENT_COMPAT, 'UTF-8', double_encode: false);
 			if (!is_array($item['origin'] ?? null)) {
 				$item['origin'] = [];
 			}
@@ -489,6 +504,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				$newFeedGuids['f_' . $feed->id()][] = safe_ascii($item['guid']);
 			}
 		}
+		unset($item);
 
 		$tagDAO = FreshRSS_Factory::createTagDao();
 		$labels = FreshRSS_Context::labels();
@@ -509,14 +525,15 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 		// Then, articles are imported.
 		$newGuids = [];
 		$this->entryDAO->beginTransaction();
-		foreach ($items as &$item) {
+		foreach ($items as $k => $item) {
+			unset($items[$k]);
 			if (!is_array($item) || empty($item['guid']) || !is_string($item['guid']) || empty($article_to_feed[$item['guid']])) {
 				// Related feed does not exist for this entry, do nothing.
 				continue;
 			}
 
 			$feed_id = $article_to_feed[$item['guid']];
-			$author = is_string($item['author'] ?? null) ? Minz_Helper::htmlspecialchars_utf8($item['author']) : '';
+			$author = is_string($item['author'] ?? null) ? Minz_Helper::htmlspecialchars_utf8(htmlspecialchars_decode($item['author'], ENT_QUOTES)) : '';
 			$is_starred = null; // null is used to preserve the current state if that item exists and is already starred
 			$is_read = null;
 			$tags = is_array($item['categories'] ?? null) ? $item['categories'] : [];
@@ -560,7 +577,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			$url = Minz_Helper::htmlspecialchars_utf8(FreshRSS_http_Util::checkUrl($url) ?: '');
 
 			$title = is_string($item['title'] ?? null) ? $item['title'] : $url;
-			$title = Minz_Helper::htmlspecialchars_utf8($title);
+			$title = Minz_Helper::htmlspecialchars_utf8(htmlspecialchars_decode($title, ENT_QUOTES));
 
 			if (is_array($item['content'] ?? null) && is_string($item['content']['content'] ?? null)) {
 				$content = $item['content']['content'];
@@ -604,6 +621,23 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			}
 			$newGuids[$entry->guid()] = true;
 
+			$enclosures = [];
+			foreach (is_array($item['enclosure'] ?? null) ? $item['enclosure'] : [] as $media) {
+				if (is_array($media) && is_string($media['href'] ?? null) && \SimplePie\Misc::is_remote_uri($media['href'])) {
+					$enclosure = ['url' => Minz_Helper::htmlspecialchars_utf8(htmlspecialchars_decode($media['href'], ENT_QUOTES))];
+					if (is_string($media['type'] ?? null) && $media['type'] !== '') {
+						$enclosure['type'] = $media['type'];
+					}
+					if (is_numeric($media['length'] ?? null)) {
+						$enclosure['length'] = (int)$media['length'];
+					}
+					$enclosures[] = $enclosure;
+				}
+			}
+			if ($enclosures !== []) {
+				$entry->_attribute('enclosures', $enclosures);
+			}
+
 			$entry = Minz_ExtensionManager::callHook(Minz_HookType::EntryBeforeInsert, $entry);
 			if (!($entry instanceof FreshRSS_Entry)) {
 				// An extension has returned a null value, there is nothing to insert.
@@ -644,7 +678,9 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			}
 
 			$error |= ($ok === false);
+			unset($entry, $tags, $enclosures, $content);
 		}
+		unset($items, $existingHashForGuids, $article_to_feed, $newGuids);
 		$this->entryDAO->commit();
 
 		$this->entryDAO->beginTransaction();

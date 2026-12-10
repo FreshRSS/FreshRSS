@@ -31,6 +31,171 @@ class FreshRSS_Export_Service {
 	final public const PRIORITY_HIDDEN = 'hidden';
 
 	/**
+	 * Build the RSS outlines of a list of feeds.
+	 * @param array<FreshRSS_Feed> $feeds
+	 * @param bool $includeSensitiveCurlParams whether to include sensitive cURL parameters and credentials
+	 * @return list<array<string,string|bool|int>>
+	 */
+	public static function feedsToOutlines(array $feeds, bool $excludeMutedFeeds = false, bool $includeSensitiveCurlParams = false): array {
+		$outlines = [];
+		foreach ($feeds as $feed) {
+			if ($feed->mute() && $excludeMutedFeeds) {
+				continue;
+			}
+
+			$outline = [
+				'text' => htmlspecialchars_decode($feed->name(), ENT_QUOTES),
+				'type' => self::TYPE_RSS_ATOM,
+				'xmlUrl' => htmlspecialchars_decode($feed->url($includeSensitiveCurlParams), ENT_QUOTES),
+				'htmlUrl' => htmlspecialchars_decode($feed->website(), ENT_QUOTES),
+				'description' => htmlspecialchars_decode($feed->description(), ENT_QUOTES),
+			];
+			if (!$includeSensitiveCurlParams) {
+				// Attempt to also remove credentials from other potentially credential-bearing fields, e.g. imported from third-party OPML
+				$outline['htmlUrl'] = \SimplePie\Misc::url_remove_credentials($outline['htmlUrl']);
+				$outline['description'] = \SimplePie\Misc::url_remove_credentials($outline['description']);
+			}
+
+			switch ($feed->kind()) {
+				case FreshRSS_Feed::KIND_HTML_XPATH:
+					$outline['type'] = self::TYPE_HTML_XPATH;
+					break;
+				case FreshRSS_Feed::KIND_XML_XPATH:
+					$outline['type'] = self::TYPE_XML_XPATH;
+					break;
+				case FreshRSS_Feed::KIND_JSON_DOTNOTATION:
+					$outline['type'] = self::TYPE_JSON_DOTNOTATION;
+					break;
+				case FreshRSS_Feed::KIND_JSONFEED:
+					$outline['type'] = self::TYPE_JSONFEED;
+					break;
+				case FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION:
+					$outline['type'] = self::TYPE_HTML_XPATH_JSON_DOTNOTATION;
+					break;
+				case FreshRSS_Feed::KIND_PLAIN_TEXT:
+					$outline['type'] = FreshRSS_Export_Service::TYPE_PLAIN_TEXT;
+					break;
+			}
+
+			$outline['frss:priority'] = match ($feed->priority()) {
+				FreshRSS_Feed::PRIORITY_IMPORTANT => self::PRIORITY_IMPORTANT,
+				FreshRSS_Feed::PRIORITY_MAIN_STREAM => null,	// Default
+				FreshRSS_Feed::PRIORITY_CATEGORY => self::PRIORITY_CATEGORY,
+				FreshRSS_Feed::PRIORITY_FEED => self::PRIORITY_FEED,
+				FreshRSS_Feed::PRIORITY_HIDDEN => self::PRIORITY_HIDDEN,
+				default => null,
+			};
+
+			if ($feed->attributeString('unicityCriteria') != '' && $feed->attributeString('unicityCriteria') !== 'id') {
+				$outline['frss:unicityCriteria'] = $feed->attributeString('unicityCriteria');
+			}
+
+			if ($feed->attributeBoolean('unicityCriteriaForced')) {
+				$outline['frss:unicityCriteriaForced'] = 'true';
+			}
+
+			// Refresh interval (TTL), signed: a negative value indicates a muted feed
+			if ($feed->ttl(raw: true) !== FreshRSS_Feed::TTL_DEFAULT) {
+				$outline['frss:ttl'] = (string)$feed->ttl(raw: true);
+			}
+
+			if ($feed->kind() === FreshRSS_Feed::KIND_HTML_XPATH || $feed->kind() === FreshRSS_Feed::KIND_XML_XPATH) {
+				/** @var array<string,string> */
+				$xPathSettings = $feed->attributeArray('xpath') ?? [];
+				$outline['frss:xPathItem'] = $xPathSettings['item'] ?? null;
+				$outline['frss:xPathItemTitle'] = $xPathSettings['itemTitle'] ?? null;
+				$outline['frss:xPathItemContent'] = $xPathSettings['itemContent'] ?? null;
+				$outline['frss:xPathItemUri'] = $xPathSettings['itemUri'] ?? null;
+				$outline['frss:xPathItemAuthor'] = $xPathSettings['itemAuthor'] ?? null;
+				$outline['frss:xPathItemTimestamp'] = $xPathSettings['itemTimestamp'] ?? null;
+				$outline['frss:xPathItemTimeFormat'] = $xPathSettings['itemTimeFormat'] ?? null;
+				$outline['frss:xPathItemThumbnail'] = $xPathSettings['itemThumbnail'] ?? null;
+				$outline['frss:xPathItemCategories'] = $xPathSettings['itemCategories'] ?? null;
+				$outline['frss:xPathItemUid'] = $xPathSettings['itemUid'] ?? null;
+			} elseif ($feed->kind() === FreshRSS_Feed::KIND_JSON_DOTNOTATION || $feed->kind() === FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION) {
+				/** @var array<string,string> */
+				$jsonSettings = $feed->attributeArray('json_dotnotation') ?? [];
+				$outline['frss:jsonItem'] = $jsonSettings['item'] ?? null;
+				$outline['frss:jsonItemTitle'] = $jsonSettings['itemTitle'] ?? null;
+				$outline['frss:jsonItemContent'] = $jsonSettings['itemContent'] ?? null;
+				$outline['frss:jsonItemUri'] = $jsonSettings['itemUri'] ?? null;
+				$outline['frss:jsonItemAuthor'] = $jsonSettings['itemAuthor'] ?? null;
+				$outline['frss:jsonItemTimestamp'] = $jsonSettings['itemTimestamp'] ?? null;
+				$outline['frss:jsonItemTimeFormat'] = $jsonSettings['itemTimeFormat'] ?? null;
+				$outline['frss:jsonItemThumbnail'] = $jsonSettings['itemThumbnail'] ?? null;
+				$outline['frss:jsonItemCategories'] = $jsonSettings['itemCategories'] ?? null;
+				$outline['frss:jsonItemUid'] = $jsonSettings['itemUid'] ?? null;
+				if ($feed->kind() === FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION) {
+					$outline['frss:xPathToJson'] = $feed->attributeString('xPathToJson');
+				}
+			}
+
+			if (!empty($feed->filtersAction('read'))) {
+				$filters = '';
+				foreach ($feed->filtersAction('read') as $filterRead) {
+					$filters .= $filterRead->toString(expandUserQueries: false) . "\n";
+				}
+				$filters = trim($filters);
+				$outline['frss:filtersActionRead'] = $filters;
+			}
+
+			if ($feed->pathEntries() != '') {
+				$outline['frss:cssFullContent'] = htmlspecialchars_decode($feed->pathEntries(), ENT_QUOTES);
+			}
+
+			if (!empty($feed->attributeArray('path_entries_conditions'))) {
+				$conditions = '';
+				foreach ($feed->attributeArray('path_entries_conditions') as $condition) {
+					if (is_string($condition)) {
+						$conditions .= $condition . "\n";
+					}
+				}
+				$conditions = trim($conditions);
+				$outline['frss:cssFullContentConditions'] = $conditions;
+			}
+
+			if ($feed->attributeString('path_entries_filter') != '') {
+				$outline['frss:cssContentFilter'] = $feed->attributeString('path_entries_filter');
+			}
+
+			$curl_params = FreshRSS_http_Util::sanitizeCurlParams($feed->attributeArray('curl_params') ?? []);
+			// NB: Only include sensitive cURL parameters for private exports, not for public shares
+			if ($includeSensitiveCurlParams && !empty($curl_params)) {
+				$outline['frss:CURLOPT_COOKIE'] = $curl_params[CURLOPT_COOKIE] ?? null;
+				$outline['frss:CURLOPT_COOKIEFILE'] = $curl_params[CURLOPT_COOKIEFILE] ?? null;
+				$outline['frss:CURLOPT_FOLLOWLOCATION'] = $curl_params[CURLOPT_FOLLOWLOCATION] ?? null;
+				$outline['frss:CURLOPT_MAXREDIRS'] = $curl_params[CURLOPT_MAXREDIRS] ?? null;
+				$outline['frss:CURLOPT_POST'] = $curl_params[CURLOPT_POST] ?? null;
+				$outline['frss:CURLOPT_POSTFIELDS'] = $curl_params[CURLOPT_POSTFIELDS] ?? null;
+				$outline['frss:CURLOPT_PROXY'] = $curl_params[CURLOPT_PROXY] ?? null;
+				$outline['frss:CURLOPT_PROXYTYPE'] = $curl_params[CURLOPT_PROXYTYPE] ?? null;
+				if ($outline['frss:CURLOPT_PROXYTYPE'] === 3) {	// Legacy for NONE
+					$outline['frss:CURLOPT_PROXYTYPE'] = -1;
+				}
+				$outline['frss:CURLOPT_USERAGENT'] = $curl_params[CURLOPT_USERAGENT] ?? null;
+
+				if (!empty($curl_params[CURLOPT_HTTPHEADER]) && is_array($curl_params[CURLOPT_HTTPHEADER])) {
+					$headers = '';
+					foreach ($curl_params[CURLOPT_HTTPHEADER] as $header) {
+						if (is_string($header)) {
+							$headers .= $header . "\n";
+						}
+					}
+					$headers = trim($headers);
+					$outline['frss:CURLOPT_HTTPHEADER'] = $headers;
+				}
+			}
+
+			// Remove null or invalid attributes
+			$outline = array_filter($outline, static function ($value) { return (is_string($value) || is_int($value) || is_bool($value)) && $value !== ''; });
+
+			$outlines[] = $outline;
+		}
+
+		return $outlines;
+	}
+
+	/**
 	 * Initialize the service for the given user.
 	 */
 	public function __construct(private readonly string $username) {
