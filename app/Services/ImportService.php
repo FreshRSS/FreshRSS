@@ -11,7 +11,7 @@ class FreshRSS_Import_Service {
 	private readonly FreshRSS_FeedDAO $feedDAO;
 
 	/** true if success, false otherwise */
-	private bool $lastStatus;
+	private bool $lastStatus = false;
 
 	/**
 	 * Initialize the service for the given user.
