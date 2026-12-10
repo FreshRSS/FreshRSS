@@ -47,17 +47,17 @@ abstract class Minz_Extension {
 	 * contains information about the extension.
 	 */
 	final public function __construct(array $meta_info) {
-		if (!is_string($meta_info['name'] ?? null) || $meta_info['name'] === '') {
+		if (!is_string($meta_info['name']) || $meta_info['name'] === '') {
 			throw new Minz_ExtensionException('Invalid `name` info!');
 		}
 		$this->name = $meta_info['name'];
 
-		if (!is_string($meta_info['entrypoint'] ?? null) || $meta_info['entrypoint'] === '') {
+		if (!is_string($meta_info['entrypoint']) || $meta_info['entrypoint'] === '') {
 			throw new Minz_ExtensionException('Invalid `entrypoint` info!', $this->name);
 		}
 		$this->entrypoint = $meta_info['entrypoint'];
 
-		if (!is_string($meta_info['path'] ?? null) || $meta_info['path'] === '') {
+		if (!is_string($meta_info['path']) || $meta_info['path'] === '') {
 			throw new Minz_ExtensionException('Invalid `path` info!', $this->name);
 		}
 		$this->path = $meta_info['path'];
@@ -568,7 +568,7 @@ abstract class Minz_Extension {
 	}
 
 	final protected function removeFile(string $filename): void {
-		$path = $path = $this->getExtensionUserPath() . '/' . $filename;
+		$path = $this->getExtensionUserPath() . '/' . $filename;
 		if (file_exists($path)) {
 			unlink($path);
 		}

@@ -137,7 +137,6 @@ final class Minz_ExtensionManager {
 		}
 
 		// Try to load the class.
-		$extension = null;
 		try {
 			$extension = new $ext_class_name($info);
 		} catch (Exception $e) {

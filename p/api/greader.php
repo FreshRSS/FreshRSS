@@ -442,7 +442,6 @@ final class GReaderAPI {
 			$streamUrl = $streamNames[$i];	//feed/http://example.net/sample.xml	;	feed/338
 			if (str_starts_with($streamUrl, 'feed/')) {
 				$streamUrl = '' . preg_replace('%^(feed/)+%', '', $streamUrl);
-				$feedId = 0;
 				if (is_numeric($streamUrl)) {
 					if ($action === 'subscribe') {
 						continue;
@@ -813,7 +812,6 @@ final class GReaderAPI {
 
 		$type = 'A';
 		if ($streamId === 'user/-/state/com.google/reading-list') {
-			$type = 'A';
 			$streamId = '';
 		} elseif ($streamId === 'user/-/state/com.google/starred') {
 			$type = 's';
@@ -826,11 +824,9 @@ final class GReaderAPI {
 			$streamId = '';
 		} elseif ($streamId === 'user/-/state/com.google/read') {
 			$filter_target = $streamId;
-			$type = 'A';
 			$streamId = '';
 		} elseif ($streamId === 'user/-/state/com.google/unread') {
 			$filter_target = $streamId;
-			$type = 'A';
 			$streamId = '';
 		} elseif (str_starts_with($streamId, 'feed/')) {
 			$type = 'f';
@@ -1208,8 +1204,6 @@ final class GReaderAPI {
 			if (Minz_User::name() === null) {
 				self::unauthorized();
 			}
-			// ck=[unix timestamp]: Use the current Unix time here, helps Google with caching
-			$timestamp = is_numeric($_GET['ck'] ?? null) ? (int)$_GET['ck'] : 0;
 			switch ($pathInfos[4]) {
 				case 'stream':
 					/**

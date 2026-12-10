@@ -41,7 +41,6 @@ class FreshRSS_Import_Service {
 			@set_time_limit(300);
 		}
 		$this->lastStatus = true;
-		$opml_array = [];
 		try {
 			$libopml = new \marienfressinaud\LibOpml\LibOpml(strict: false);
 			/** @var array{body:array<array<mixed>>} $opml_array */

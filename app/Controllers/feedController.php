@@ -627,7 +627,6 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			}
 
 			$needFeedCacheRefresh = false;
-			$nbMarkedUnread = 0;
 
 			if (count($newGuids) > 0) {
 				if (!$feed->hasAttribute('read_when_same_title_in_feed')) {
@@ -714,7 +713,6 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 
 							if (!$entry->isRead()) {
 								$needFeedCacheRefresh = true;	//Maybe
-								$nbMarkedUnread++;
 							}
 
 							// If the entry has changed, there is a good chance for the full content to have changed as well.
