@@ -454,6 +454,13 @@ secrets:
 
 ℹ️ Trailing line breaks are ignored in secret files; see the [CLI reference](../cli/README.md).
 
+### OpenID Connect secret files (`_FILE` variables)
+
+For the [OpenID Connect](https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html) variables
+`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_CLIENT_CRYPTO_KEY`,
+you can instead provide a `_FILE` suffixed variable pointing to a file containing the value,
+e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret`.
+
 ### Docker Compose with PostgreSQL
 
 Example including a [PostgreSQL](https://www.postgresql.org/) database.
