@@ -36,9 +36,12 @@ parameters:
 		- STDOUT
 		- TMP_PATH
 		- USERS_PATH
+	additionalConstructors:
+		- Minz_ActionController::firstAction	# Always run before the actions of a controller
 	checkBenevolentUnionTypes: true
 	checkImplicitMixed: true
 	checkMissingOverrideMethodAttribute: true
+	checkUninitializedProperties: true
 	checkTooWideReturnTypesInProtectedAndPublicMethods: true
 	reportAnyTypeWideningInVarTag: true
 	reportPossiblyNonexistentConstantArrayOffset: true
@@ -66,6 +69,11 @@ parameters:
 			identifier: argument.type
 			messages:
 				- '#Dom\\\S+#'
+		-
+			# The options of a command line are set by `CliOptionsParser` only when given, and read with `??`
+			identifier: property.uninitialized
+			messages:
+				- '#^Class (CliOptionsParser@anonymous\S*|UserConfigCliOptionsTest) has an uninitialized property#'
 		-
 			message: '#Access to deprecated#'
 			path: app/Models/Context.php
