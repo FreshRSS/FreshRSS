@@ -197,7 +197,7 @@ final class Minz_ExtensionManager {
 			$ext->enable();
 			try {
 				$ext->init();
-			} catch (Minz_Exception $e) {	// @phpstan-ignore catch.neverThrown (Thrown by extensions)
+			} catch (Minz_Exception $e) {
 				Minz_Log::warning('Error while enabling extension ' . $ext->getName() . ': ' . $e->getMessage());
 				$ext->disable();
 				unset(self::$ext_list_enabled[$ext_name]);

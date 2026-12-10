@@ -152,7 +152,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 		$this->view->extension = $ext;
 		try {
 			$this->view->extension->handleConfigureAction();
-		} catch (Minz_Exception $e) {	// @phpstan-ignore catch.neverThrown (Thrown by extensions)
+		} catch (Minz_Exception $e) {
 			Minz_Log::error('Error while configuring extension ' . $ext->getName() . ': ' . $e->getMessage());
 			Minz_Request::bad(
 				_t('feedback.extensions.enable.ko', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8'), _url('index', 'logs')),
