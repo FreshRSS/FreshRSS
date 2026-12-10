@@ -19,7 +19,7 @@ final class Minz_Dispatcher {
 	private static bool $needsReset;
 	/** @var array<string,string> */
 	private static array $registrations = [];
-	private Minz_ActionController $controller;
+	private Minz_ActionController $controller;	// @phpstan-ignore property.uninitialized (set by createController() before any use)
 
 	/**
 	 * Retrieves the Dispatcher instance

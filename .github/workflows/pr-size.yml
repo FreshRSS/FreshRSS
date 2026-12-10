@@ -1,30 +1,37 @@
 name: PR size
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [ opened, reopened, synchronize ]
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [ PR size trigger ] # Depends on pr-size-trigger.yml
+    types: [ completed ]
 
 permissions: {}
 
 concurrency:
-  group: pr-size-${{ github.event.pull_request.number }}
+  group: pr-size-${{ github.event.workflow_run.head_sha }}
   cancel-in-progress: true
 
 jobs:
   size:
     name: size label
-    runs-on: ubuntu-26.04
+    # https://github.com/actions/runner-images
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request'
     permissions:
-      pull-requests: write # To set the label
+      pull-requests: write # To create and set the label
     steps:
       - name: Label the PR with its size
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
           IGNORED: '(^|/)(composer\.lock|package-lock\.json)$|^lib/(marienfressinaud|phpgt|phpmailer|simplepie)/'
         run: |
-          lines=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" \
+          pr=$(gh api -X GET "repos/$GH_REPO/pulls" -f state=open -f head="$PR_HEAD" --jq '.[].number' | head -n1)
+          [ -n "$pr" ] || exit 0
+          lines=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/files" \
             --jq '.[] | select(.filename | test($ENV.IGNORED) | not) | .additions + .deletions' | awk '{ n += $1 } END { print n + 0 }')
           if [ "$lines" -lt 10 ]; then size=XS color=3CBF00
           elif [ "$lines" -lt 30 ]; then size=S color=5D9801
@@ -34,5 +41,5 @@ jobs:
           else size=XXL color=E50009
           fi
           gh label create "size/$size" --color "$color" --force
-          old=$(gh pr view "$PR" --json labels --jq "[.labels[].name | select(startswith(\"size/\") and . != \"size/$size\")] | join(\",\")")
-          gh pr edit "$PR" --add-label "size/$size" ${old:+--remove-label "$old"}
+          old=$(gh pr view "$pr" --json labels --jq "[.labels[].name | select(startswith(\"size/\") and . != \"size/$size\")] | join(\",\")")
+          gh pr edit "$pr" --add-label "size/$size" ${old:+--remove-label "$old"}
