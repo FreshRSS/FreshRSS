@@ -40,9 +40,8 @@ exclude_path = [
   '(^|/)tests/app/Views/exportOpmlTest\.php$',
 
   # Directories
-  '(^|/)data/(cache|users|favicons)($|/)',
-  '(^|/)lib/(phpmailer|simplepie|phpgt|marienfressinaud)($|/)',
+  '(^|/)data/(cache|favicons|users)($|/)',
+  '(^|/)lib/(firebase|marienfressinaud|phpgt|phpmailer|simplepie)($|/)',
   '(^|/)docs/(_includes|_layouts|i18n)($|/)',
   '(^|/)p/scripts/vendor($|/)'
 ]
-
