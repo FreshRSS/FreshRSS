@@ -49,9 +49,8 @@ abstract class Minz_Pdo extends PDO {
 	}
 
 	/**
-	 * @param array<int,string> $options
+	 * @param array<mixed> $options
 	 * @throws PDOException if the attribute `PDO::ATTR_ERRMODE` is set to `PDO::ERRMODE_EXCEPTION`
-	 * @phpstan-ignore method.childParameterType
 	 */
 	#[\Override]
 	public function prepare(string $query, array $options = []): PDOStatement|false {
