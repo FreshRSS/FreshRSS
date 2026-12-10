@@ -721,9 +721,8 @@ class File implements Response
         curl_setopt($fp, CURLOPT_HTTPHEADER, $headers2);
         foreach ($curl_options as $curl_param => $curl_value) {
             if (!curl_setopt($fp, $curl_param, $curl_value)) {
-                // FreshRSS: cancel the request rather than sending it without the option,
-                // e.g. without the proxy or `CURLOPT_RESOLVE` checked before
-                return null;
+                // Cancel the request rather than sending it without all options
+                return null; // FreshRSS
             }
         }
 
