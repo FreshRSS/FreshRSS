@@ -89,6 +89,12 @@ make i18n-ignore-key lang=fr key=index.about.version
 
 This command adds an IGNORE comment on the translation so the key can be considered as translated.
 
+## Review the translations of your language
+
+The regular translators of each language are listed in [`.github/CODEOWNERS`](https://github.com/FreshRSS/FreshRSS/blob/edge/.github/CODEOWNERS), and are notified of the pull requests that give their language a translated text (not for new keys marked `// TODO`): a review is requested from them, or, if GitHub refuses it (without write access to the repository), they are mentioned in a comment.
+
+To be notified, or to stop it, open a pull request changing your line, e.g. `#i18n pt-BR @your-github-login`. Reviews from anyone are welcome, listed or not.
+
 ## Add/remove/update/rename a key
 
 If you’re developing a new part of the application, you might want to declare a new translation key. Your first impulse would be to add the key to each file manually: don’t do that, it’s very painful. We provide another command:

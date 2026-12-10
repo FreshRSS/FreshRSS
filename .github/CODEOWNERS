@@ -1,0 +1,18 @@
+# The regular translators of each language (at least 3 pull requests changing that language alone, the last one in the past 2 years),
+# notified by `.github/workflows/codeowners.yml` when a pull request gives their language a translated text (not for new `// TODO` keys).
+# `#i18n <language> @login…` lines are comments for GitHub, which would request its own code owners for every change.
+# To volunteer, or to be removed, open a pull request changing this file (see `docs/en/internationalization.md`).
+
+#i18n de @math-GH
+#i18n fr @Alkarex
+#i18n id @the7thNightmare
+#i18n it @markrobert71 @loviuz
+#i18n ja @hkcomori
+#i18n nl @Frenzie
+#i18n pl @Inverle
+#i18n pt-BR @jepharaujo
+#i18n pt-PT @Ricardo-Simoes
+#i18n ru @McFev
+#i18n tr @utkutibet
+#i18n zh-CN @xtmd
+#i18n zh-TW @IEEE-754
