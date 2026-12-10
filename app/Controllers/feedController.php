@@ -376,7 +376,13 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 
 			$catDAO = FreshRSS_Factory::createCategoryDao();
 			$this->view->categories = $catDAO->listCategories(prePopulateFeeds: false);
-			$this->view->feed = new FreshRSS_Feed($url);
+			try {
+				$this->view->feed = new FreshRSS_Feed($url);
+			} catch (FreshRSS_BadUrl_Exception $e) {
+				Minz_Log::warning($e->getMessage());
+				Minz_Request::bad(_t('feedback.sub.feed.invalid_url', $url), $url_redirect);
+				return;
+			}
 			try {
 				// We try to get more information about the feed.
 				$this->view->feed->load(loadDetails: true);
