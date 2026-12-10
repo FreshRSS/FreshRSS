@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>Cel puțin 7 caractere</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Este necesară reautentificarea',
 			'tip' => 'Nu ți se va mai cere să te autentifici timp de <u>%d minute</u>',
 			'title' => 'Reautentificare',

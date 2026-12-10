@@ -21,6 +21,9 @@ return array(
 		'title' => 'Autentificare',
 		'token' => 'Jeton principal de autentificare',
 		'token_help' => 'Permite accesul la toate ieșirile RSS ale utilizatorului, precum și reîmprospătarea fluxurilor fără autentificare:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Metodă de autentificare',
 	),
 	'extensions' => array(

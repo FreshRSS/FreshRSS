@@ -32,6 +32,10 @@ return array(
 		'logout' => array(
 			'success' => 'Zostałeś wylogowany',
 		),
+		'reauth' => array(
+			'exited' => 'Sesja ponownego logowania została zakończona: przy wrażliwych operacjach ponownie zostaniesz poproszony o hasło.',
+			'not_saved' => 'Zmiany nie zostały zapisane, ponieważ wymagane jest ponowne logowanie. Prześlij je ponownie po zalogowaniu.',
+		),
 	),
 	'conf' => array(
 		'error' => 'Podczas zapisywania konfiguracji wystąpił błąd',

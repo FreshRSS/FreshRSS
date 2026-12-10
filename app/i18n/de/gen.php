@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>mindestens 7 Zeichen</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Erneute Anmeldung erforderlich',
 			'tip' => 'Sie müssen sich für die nächsten <u>%d Minuten</u> nicht erneut anmelden',
 			'title' => 'Erneute Anmeldung',

@@ -21,6 +21,9 @@ return array(
 		'title' => 'Identificación',
 		'token' => 'Token de autentificación Master',
 		'token_help' => 'Permite el acceso a todas las salidas RSS del usuario así como la actualización de fuentes sin autenticación:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Método de identificación',
 	),
 	'extensions' => array(

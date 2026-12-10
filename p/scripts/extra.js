@@ -1,6 +1,7 @@
 // @license magnet:?xt=urn:btih:0b31508aeb0634b347b8270c7bee4d411b5d4109&dn=agpl-3.0.txt AGPL-3.0
 'use strict';
-/* globals context, notifs_html5_is_supported */
+/* globals closeNotification, context, fetch_reauth_status, notifs_html5_is_supported, openNotification, reauth_applies,
+	reauth_link_of_click, update_reauth_window */
 
 function forgetOpenCategories() {
 	localStorage.removeItem('FreshRSS_open_categories');
@@ -273,10 +274,16 @@ function open_slider_listener(ev) {
 			const ahref = a.href + '&ajax=1#slider';
 			req.open('GET', ahref, true);
 			req.responseType = 'document';
-			req.onload = function (e) {
+			req.onload = async function (e) {
 				if (this.status === 403) {
-					// Redirect to reauth page (or fail if session expired)
-					location.href = a.href;
+					slider.classList.remove('sliding');
+					context.ajax_loading = false;
+					// Reauthentication dialog, then open the slider again; otherwise the reauthentication page (or fail if session expired)
+					if (!await open_reauth_dialog(a.href, () => a.click())) {
+						location.href = a.href;
+					} else if (location.hash === '#slider') {
+						location.hash = 'close';	// The slider is now empty, also if the dialog is cancelled
+					}
 					return;
 				}
 				location.href = '#slider'; // close menu/dropdown
@@ -324,9 +331,17 @@ function init_slider(slider) {
 	if (slider.children.length > 0) {
 		const slider_scrollTop = sessionStorage.getItem('FreshRSS_slider_scrollTop');
 		if (slider_scrollTop) {
+			// After submitting a form of the slider, back to it also when the form action has no `#slider` (e.g. the settings of an extension)
+			if (location.hash === '' && slider.classList.contains('active')) {
+				location.replace('#slider');
+			}
 			slider.scrollTop = +slider_scrollTop;
 			sessionStorage.removeItem('FreshRSS_slider_scrollTop');
 		}
+		// Also for forms rendered with the page (e.g. after saving the settings of an extension in the slider)
+		slider.querySelectorAll('#slider-content form').forEach(f => {
+			f.insertAdjacentHTML('afterbegin', '<input type="hidden" name="slider" value="1" />');
+		});
 		slider.submitListener = () => sessionStorage.setItem('FreshRSS_slider_scrollTop', slider.scrollTop);
 		slider.addEventListener('submit', slider.submitListener);
 		slider.dispatchEvent(freshrssSliderLoadEvent);
@@ -434,14 +449,423 @@ function data_auto_leave_validation(parent) {
 	});
 }
 
+// <reauth dialog>
+const reauthMarginSeconds = 30;	// Ask a bit before the window ends, to account for the time to submit
+
+/**
+ * Set by `init_reauth_dialog()`: `(onSuccess, reasonText, opener)`.
+ * @type {?function(function(): void, string, ?HTMLElement=): void}
+ */
+let show_reauth_dialog = null;
+
+/**
+ * Shows the reauthentication dialog if a reauthentication is needed.
+ * @param {string} target URL of the action requiring the reauthentication
+ * @param {function(): void} onSuccess called after a successful reauthentication
+ * @param {?HTMLElement} [opener] kept highlighted under the backdrop (e.g. the menu link)
+ * @param {number} [margin] also shown if the window ends within this many seconds
+ * @returns {Promise<boolean>} false if not shown: the caller then falls back to the standalone page
+ */
+async function open_reauth_dialog(target, onSuccess, opener = null, margin = 0) {
+	if (!show_reauth_dialog) {
+		return false;
+	}
+	const status = await fetch_reauth_status(target);
+	if (!status || status.secondsLeft === null || status.secondsLeft >= margin) {
+		return false;	// E.g. the session has expired
+	}
+	show_reauth_dialog(onSuccess, status.reason, opener);
+	return true;
+}
+
+/**
+ * The reauthentication dialog if the window ends within `reauthMarginSeconds`, otherwise `proceed()` right away.
+ * Always asks the server: the page may be an old copy from the HTTP cache.
+ * @param {HTMLElement} el the form or link, against a double activation
+ */
+async function reauth_or_proceed(el, target, proceed, opener = null) {
+	if (el.dataset.reauthPending) {
+		return;	// Already being checked
+	}
+	el.dataset.reauthPending = '1';
+	const shown = await open_reauth_dialog(target, proceed, opener, reauthMarginSeconds);
+	delete el.dataset.reauthPending;
+	if (!shown) {
+		proceed();	// Still valid, unknown, or e.g. a reauthentication in another tab meanwhile
+	}
+}
+
+/**
+ * Keeps the current look of an element (e.g. hovered or focused) and of its menu item, also under the backdrop of a modal dialog.
+ * @param {HTMLElement} el
+ * @returns {function(): void} restores the previous style
+ */
+function freeze_highlight(el) {
+	const elements = [el, el.closest('.item')].filter(e => e !== null);
+	const properties = ['background-color', 'background-image', 'color', 'text-decoration', 'box-shadow', 'border-color', 'outline'];
+	// Read everything before changing anything
+	const values = elements.map(e => {
+		const computed = getComputedStyle(e);
+		return properties.map(p => computed.getPropertyValue(p));
+	});
+	const saved = elements.map(e => e.style.cssText);
+	elements.forEach((e, i) => properties.forEach((p, j) => e.style.setProperty(p, values[i][j])));
+	return () => elements.forEach((e, i) => { e.style.cssText = saved[i]; });
+}
+
+/**
+ * Forms and links marked with `data-reauth` lead to actions requiring a recent reauthentication.
+ * If the window has passed (e.g. the page was open for a long time), the password is asked in a dialog,
+ * instead of losing what was typed in the form, or leaving the page for the standalone reauthentication page.
+ */
+function init_reauth_dialog() {
+	const dialog = document.getElementById('reauth-dialog');
+	// `requestSubmit()` is missing in Safari before 16
+	if (!dialog || typeof dialog.showModal !== 'function' || typeof HTMLFormElement.prototype.requestSubmit !== 'function') {
+		return;	// The server-side check still applies
+	}
+	const dialogForm = dialog.querySelector('form');
+	const password = dialogForm.querySelector('input[name="passwordPlain"]');
+	const dialogSubmit = dialogForm.querySelector('button[type="submit"]');
+	const error = dialog.querySelector('.reauth-dialog-error');
+	const reason = dialog.querySelector('.reauth-reason');
+	let pending = null;	// Called after a successful reauthentication
+
+	// Errors are shown as a notification, moved into the dialog while it is open, to be above the backdrop
+	const notif = document.getElementById('notification');
+	const notifHome = notif ? { parent: notif.parentNode, next: notif.nextSibling } : null;
+
+	function showError(message) {
+		error.textContent = message;
+		if (!notif) {
+			return;
+		}
+		if (message) {
+			dialog.append(notif);
+			closeNotification();	// Otherwise not replaced while another notification is shown
+			openNotification(message, 'bad');
+		} else if (notif.parentNode === dialog) {
+			closeNotification();
+			notifHome.parent.insertBefore(notif, notifHome.next);
+		}
+	}
+
+	function submitAgain(form, submitter) {
+		form.dataset.reauthChecked = '1';
+		try {
+			// The submitter keeps the name, value, and formaction of the button
+			form.requestSubmit(submitter && submitter.form === form ? submitter : null);
+		} finally {
+			// The `submit` event, if any, is dispatched within `requestSubmit()`: none e.g. if a field is now invalid
+			delete form.dataset.reauthChecked;
+		}
+	}
+
+	let opened = null;	// The element that opened the dialog, kept highlighted while it is open
+
+	show_reauth_dialog = function (onSuccess, reasonText, opener = null) {
+		pending = onSuccess;	// Reset when the dialog closes
+		reason.textContent = reasonText || '';
+		reason.hidden = !reasonText;
+		if (opener) {
+			opened = {
+				element: opener,
+				restore: freeze_highlight(opener),
+				keyboard: opener.matches(':focus-visible'),
+			};
+		}
+		dialog.showModal();
+		password.focus();
+	};
+
+	// Capture phase, to run before other submit listeners, including for forms loaded later in the slider
+	document.addEventListener('submit', function (ev) {
+		const form = ev.target;
+		if (!(form instanceof HTMLFormElement) || !form.matches('form[data-reauth]')) {
+			return;
+		}
+		if (form.dataset.reauthChecked) {
+			delete form.dataset.reauthChecked;
+			return;
+		}
+		ev.preventDefault();
+		ev.stopImmediatePropagation();
+		const submitter = ev.submitter;
+		// The button may submit to another action than the form.
+		// Not `form.action`, which a field named `action` replaces (e.g. the buttons on the page of a user)
+		const target = submitter && submitter.hasAttribute('formaction')
+			? submitter.formAction
+			: new URL(form.getAttribute('action') || '', document.baseURI).href;
+		reauth_or_proceed(form, target, () => submitAgain(form, submitter));
+	}, true);
+
+	document.addEventListener('click', function (ev) {
+		const a = reauth_link_of_click(ev);
+		if (!a || !reauth_applies) {
+			return;
+		}
+		ev.preventDefault();	// Also keeps the menu open while the dialog is shown, and after cancelling
+		const href = a.href;
+		reauth_or_proceed(a, href, () => location.assign(href), a);
+	});
+
+	dialogForm.addEventListener('submit', async function (ev) {
+		ev.preventDefault();
+		ev.stopPropagation();	// Not a submission of the page, e.g. for `init_configuration_alert()`
+		dialogSubmit.disabled = true;
+		try {
+			// Regular reauthentication form, with `ajax`: 204 when successful, 403 when the password is wrong or the CSRF token is stale
+			const response = await fetch(dialogForm.action, {
+				method: 'POST',
+				body: new FormData(dialogForm),
+				redirect: 'manual',
+			});
+			if (response.status === 204) {
+				const onSuccess = pending;
+				dialog.close();
+				// As the page may not reload (e.g. a slider); `reauth_time` as when the page was loaded, the timer checks again at the end
+				update_reauth_window(+dialog.dataset.reauthTime);
+				if (onSuccess) {
+					onSuccess();
+				}
+			} else if (response.status === 403) {
+				// A 403 is expected for an invalid password, but the CSRF check can also reject the request
+				const sentCsrf = dialogForm.querySelector('input[name="_csrf"]')?.value ?? '';
+				const status = await fetch_reauth_status();
+				if (!status || status.csrf !== sentCsrf) {
+					// The sent token was stale (and is now refreshed, also in the form behind the dialog)
+					showError(error.dataset.failed);
+				} else {
+					showError(error.dataset.invalid);
+					password.value = password.defaultValue;
+				}
+			} else {
+				// E.g. a server error, or an unexpected redirect (by a proxy): the next attempt uses the current token
+				await fetch_reauth_status();
+				showError(error.dataset.failed);
+			}
+		} catch (ex) {
+			showError(error.dataset.failed);
+		} finally {
+			dialogSubmit.disabled = false;
+			if (dialog.open) {
+				password.focus();	// The disabled button lost the focus
+			}
+		}
+	});
+
+	// Cancel button, Escape key, or click outside the box
+	const confirmDiscard = () => reauth_confirm_discard(password, dialog.dataset.confirmDiscard);
+
+	dialog.querySelector('.reauth-dialog-cancel').addEventListener('click', () => {
+		if (confirmDiscard()) {
+			dialog.close();
+		}
+	});
+
+	dialog.addEventListener('cancel', ev => {	// Escape key
+		if (!confirmDiscard()) {
+			ev.preventDefault();
+		}
+	});
+
+	// Clicks on the backdrop target the dialog itself, outside of its box.
+	// The press must also start outside, so that e.g. selecting text and releasing outside does not close it.
+	function isOutside(ev) {
+		const rect = dialog.getBoundingClientRect();
+		return ev.target === dialog &&
+			(ev.clientX < rect.left || ev.clientX > rect.right || ev.clientY < rect.top || ev.clientY > rect.bottom);
+	}
+	let pressedOutside = false;
+	dialog.addEventListener('pointerdown', ev => {
+		pressedOutside = isOutside(ev);
+	});
+	dialog.addEventListener('click', ev => {
+		if (pressedOutside && isOutside(ev) && confirmDiscard()) {
+			dialog.close();
+		}
+		pressedOutside = false;
+	});
+
+	dialog.addEventListener('close', function () {
+		pending = null;
+		password.value = password.defaultValue;	// E.g. pre-filled on a demo instance
+		showError('');
+		if (opened) {
+			opened.restore();
+			// The focus goes back to the opener: after a mouse click, it would stay highlighted in themes styling `:focus`
+			if (!opened.keyboard && document.activeElement === opened.element) {
+				opened.element.blur();
+			}
+			opened = null;
+		}
+	});
+}
+
+/**
+ * Asks before discarding a password typed by the user: not pre-filled (default value), nor filled in by the password manager
+ * of the browser (e.g. Chrome fills in the hidden dialog on page load)
+ * @returns {boolean} whether to discard it
+ */
+function reauth_confirm_discard(password, message) {
+	const typed = password.value !== '' && password.value !== password.defaultValue && !is_autofilled(password);
+	return !typed || confirm(message);
+}
+
+function is_autofilled(input) {
+	try {
+		return input.matches(':autofill');
+	} catch (ex) {	// Older browsers
+		return input.matches(':-webkit-autofill');
+	}
+}
+
+/**
+ * Fields marked with `data-no-autofill` (e.g. the master token, or the confirmation of a new password)
+ * are not filled in by the browser or a password manager on their own: such a value is replaced by the initial one
+ * until the user focuses the field, e.g. to choose a suggestion of the password manager.
+ */
+function init_no_autofill() {
+	const focused = new WeakSet();	// Fields focused by the user
+	const watched = el => el instanceof HTMLInputElement && el.matches('input[data-no-autofill]') && !focused.has(el);
+	const initial = new WeakMap();	// Not `defaultValue` itself, which a password manager may change too (Browserpass)
+	const restore = input => {
+		if (!initial.has(input)) {
+			initial.set(input, input.defaultValue);
+		}
+		const value = initial.get(input);
+		if (input.defaultValue !== value) {
+			input.defaultValue = value;
+		}
+		if (input.value !== value) {
+			input.value = value;
+			// Not shown as invalid (`:user-invalid`) until the user focuses it: Firefox counts a change by a script while focused
+			input.dataset.autofillUndone = '1';
+		}
+	};
+	const initFields = () => document.querySelectorAll('input[data-no-autofill]').forEach(input => {
+		if (focused.has(input)) {
+			return;	// E.g. typed in before this runs
+		}
+		if (input === document.activeElement && !input.dataset.autofillUndone) {
+			focused.add(input);	// Focused before this runs
+		} else {
+			restore(input);	// Filled in before this runs
+		}
+	});
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', initFields);
+	} else {
+		initFields();
+	}
+	document.addEventListener('invalid', ev => {	// Shown as invalid after an attempt to submit
+		if (ev.target instanceof HTMLInputElement) {
+			delete ev.target.dataset.autofillUndone;
+		}
+	}, true);
+	// Only actions of the user count, as a password manager may focus fields with a script (`focus()`),
+	// even right after the user clicked somewhere else (so not `navigator.userActivation`)
+	const byUser = input => {
+		if (watched(input)) {
+			focused.add(input);
+			delete input.dataset.autofillUndone;
+		}
+	};
+	document.addEventListener('pointerdown', ev => {
+		if (ev.isTrusted) {
+			byUser(ev.target);
+		}
+	}, true);
+	document.addEventListener('click', ev => {
+		if (ev.isTrusted && ev.target instanceof Element) {
+			byUser(ev.target.closest('label')?.control);
+		}
+	}, true);
+	let tabbing = false;	// The focus moved by the Tab key: in the same task as the key press
+	document.addEventListener('keydown', ev => {
+		// Not the events (without any key) sent by Chromium to the fields that it fills in, focused or not
+		if (ev.isTrusted && typeof ev.key === 'string' && ev.target === document.activeElement) {
+			byUser(ev.target);	// E.g. a down arrow to open the suggestions of the browser
+			if (ev.key === 'Tab') {
+				tabbing = true;
+				setTimeout(() => { tabbing = false; }, 0);
+			}
+		}
+	}, true);
+	document.addEventListener('focusin', ev => {
+		if (tabbing) {
+			byUser(ev.target);
+		}
+	});
+	document.addEventListener('input', ev => {
+		const input = ev.target;
+		if (!watched(input)) {
+			return;
+		}
+		// The confirmation (`data-confirms`) of a password the user chose, e.g. a generated one the password manager also fills in here
+		const confirmed = input.dataset.confirms ? document.getElementById(input.dataset.confirms) : null;
+		if (input.value !== '' && confirmed instanceof HTMLInputElement && !watched(confirmed) && input.value === confirmed.value) {
+			focused.add(input);
+			delete input.dataset.autofillUndone;
+		// Typed by the user: events dispatched by a script (e.g. of an extension) are not trusted
+		} else if (ev.isTrusted && input === document.activeElement && ev.inputType !== 'insertReplacementText' && !is_autofilled(input)) {
+			focused.add(input);
+		} else {
+			restore(input);
+			// Again after the filling: Browserpass sets the value again if the page changed it
+			setTimeout(() => {
+				if (!watched(input)) {
+					return;
+				}
+				restore(input);
+				if (input === document.activeElement) {
+					input.blur();	// Not left focused, e.g. by KeePassXC-Browser
+				}
+			}, 0);
+		}
+	}, true);
+	// Also for a value set without any event; bubbling phase: only on the real submission, after the reauthentication dialog
+	document.addEventListener('submit', ev => {
+		ev.target.querySelectorAll('input[data-no-autofill]').forEach(input => {
+			if (watched(input)) {
+				restore(input);
+			}
+		});
+	});
+}
+
+/** Cancel link of the standalone reauthentication page */
+function init_reauth_page() {
+	const cancel = document.querySelector('main.prompt a.reauth-cancel');
+	if (!cancel) {
+		return;
+	}
+	const password = cancel.closest('form').querySelector('input[name="passwordPlain"]');
+	cancel.addEventListener('click', ev => {
+		if (!reauth_confirm_discard(password, cancel.dataset.confirmDiscard)) {
+			ev.preventDefault();
+		}
+	});
+}
+// </reauth dialog>
+
 function init_2stateButton() {
 	const btns = document.getElementsByClassName('btn-state1');
 	Array.prototype.forEach.call(btns, function (el) {
-		el.addEventListener('click', function () {
-			const btnState2 = document.getElementById(el.dataset.state2Id);
-			btnState2.classList.add('show');
-			this.classList.add('hide');
-		});
+		const showState2 = function () {
+			document.getElementById(el.dataset.state2Id).classList.add('show');
+			el.classList.add('hide');
+		};
+		if (el.form) {
+			// Only on a real submission, not while the reauthentication dialog holds it back
+			el.form.addEventListener('submit', ev => {
+				if (!ev.defaultPrevented && (!ev.submitter || ev.submitter === el)) {
+					showState2();
+				}
+			});
+		} else {
+			el.addEventListener('click', showState2);
+		}
 	});
 }
 
@@ -457,25 +881,6 @@ function init_configuration_alert() {
 			e.preventDefault();
 			return false;
 		}
-	});
-}
-
-function init_details_attributes() {
-	function toggleRequired(details) {
-		details.querySelectorAll('[data-required-if-open]').forEach(el => {
-			if (details.open) {
-				el.setAttribute('required', 'required');
-			} else {
-				el.removeAttribute('required');
-			}
-		});
-	}
-
-	document.querySelectorAll('details').forEach(details => {
-		details.addEventListener('toggle', () => {
-			toggleRequired(details);
-		});
-		toggleRequired(details);
 	});
 }
 
@@ -578,9 +983,10 @@ function init_extra_afterDOM() {
 	init_password_byte_length_validation(document.body);
 	init_select_observers();
 	init_configuration_alert();
+	init_reauth_dialog();
+	init_reauth_page();
 	init_2stateButton();
 	init_update_feed();
-	init_details_attributes();
 	init_user_stats();
 	init_enable_notify_button();
 
@@ -605,6 +1011,9 @@ function init_extra_afterDOM() {
 		console.log('FreshRSS extra init done.');
 	}
 }
+
+// Before the DOM is loaded: a password manager may fill in fields as soon as they are parsed
+init_no_autofill();
 
 if (document.readyState && document.readyState !== 'loading') {
 	init_extra_afterDOM();

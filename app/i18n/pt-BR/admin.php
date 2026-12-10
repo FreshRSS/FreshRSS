@@ -21,6 +21,9 @@ return array(
 		'title' => 'Autenticação',
 		'token' => 'Token de autenticação principal',
 		'token_help' => 'Permite acesso a todas as saídas RSS do usuário, bem como a atualização dos feeds sem autenticação:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Método de autenticação',
 	),
 	'extensions' => array(

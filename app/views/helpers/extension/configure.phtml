@@ -1,7 +1,7 @@
 <?php
 	declare(strict_types=1);
 	/** @var FreshRSS_View $this */
-	if (!Minz_Request::paramBoolean('ajax')) {
+	if (!Minz_Request::paramBoolean('ajax') && !Minz_Request::paramBoolean('slider')) {
 		$this->partial('aside_configure');
 	}
 	if ($this->extension === null) {

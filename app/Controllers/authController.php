@@ -106,10 +106,16 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			$redirect = [
 				'c' => 'auth',
 				'a' => 'reauth',
-				'params' => ['r' => Minz_Request::paramString('original_request')],
+				'params' => [
+					'r' => Minz_Request::paramString('original_request'),
+					'cancel' => Minz_Request::paramString('cancel'),	// Keep the target of the Cancel button
+				],
 			];
 		}
-		Minz_Request::setBadNotification($notification);
+		if (!Minz_Request::paramBoolean('ajax')) {
+			// The reauthentication dialog reacts to the HTTP status code instead
+			Minz_Request::setBadNotification($notification);
+		}
 		Minz_Request::forward($redirect, redirect: true, httpCode: $httpCode);
 	}
 
@@ -224,13 +230,15 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			Minz_Error::error(403);
 			return;
 		}
-		/** @var array{c?: string, a?: string, params?: array<string, mixed>} $redirect */
-		$redirect = Minz_Url::unserialize(Minz_Request::paramString('r'));
-		if (!FreshRSS_Auth::needsReauth()) {
-			Minz_Request::forward($redirect, true);
+		if (Minz_Request::paramBoolean('ajax') && !Minz_Request::isPost()) {
+			$this->reauthStatus();
 			return;
 		}
+		$r = Minz_Request::paramString('r');
+		/** @var array{c?: string, a?: string, params?: array<string, mixed>} $redirect */
+		$redirect = Minz_Url::unserialize($r);
 		if (Minz_Request::isPost()) {
+			// Checked even if still valid: the dialog asks shortly before the window ends
 			$username = Minz_User::name() ?? '';
 			$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
 			if (!FreshRSS_FormAuth::checkCredentials(
@@ -238,28 +246,110 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			)) {
 				self::loginFailed(403, _t('feedback.auth.login.invalid'));
 				return;
-			} else {
-				try {
-					Minz_Session::regenerateID('FreshRSS');
-					Minz_Session::_params([
-						'lastReauth' => time(),
-						'lastReauthUser' => $username,
-					]);
-					Minz_Request::forward($redirect, redirect: true);
-					return;
-				} catch (RuntimeException $e) {
-					Minz_Log::error("Session could not be regenerated during reauthentication! {$e->getMessage()}");
-					Minz_Session::_params([
-						'lastReauth' => 0,
-						'lastReauthUser' => false,
-					]);
-					self::loginFailed(500, _t('install.session.nok'));
-					return;
-				}
 			}
+			try {
+				Minz_Session::regenerateID('FreshRSS');
+				Minz_Session::_params([
+					'lastReauth' => time(),
+					'lastReauthUser' => $username,
+				]);
+				if (Minz_Request::paramBoolean('ajax')) {
+					// For the dialog: anything else (e.g. a 403 after a CSRF failure) is not a success
+					header('HTTP/1.1 204 No Content');
+					exit();
+				}
+				Minz_Request::forward($redirect, redirect: true);
+			} catch (RuntimeException $e) {
+				Minz_Log::error("Session could not be regenerated during reauthentication! {$e->getMessage()}");
+				FreshRSS_Auth::endReauth();
+				self::loginFailed(500, _t('install.session.nok'));
+			}
+			return;
+		}
+		if (!FreshRSS_Auth::needsReauth()) {
+			Minz_Request::forward($redirect, true);
+			return;
 		}
 		FreshRSS_View::prependTitle(_t('gen.auth.reauth.title') . ' · ');
 		$this->view->auth_autofills = FreshRSS_FormAuth::getAutofilledFields();
+		$this->view->reauth_cancel = self::previousPageUrl();
+		$this->view->reauth_reason = FreshRSS_Auth::reauthReason($redirect, $r);
+	}
+
+	/**
+	 * The previous page of FreshRSS (from the `cancel` parameter, otherwise the Referer), or the index:
+	 * for the Cancel button of the reauthentication page, and after exiting the reauthentication.
+	 * Never an external URL, nor a page requiring a reauthentication (except the profile, which only asks when saving).
+	 * @return array{c:string,a:string,params:array<string,string>}
+	 */
+	private static function previousPageUrl(): array {
+		// Kept in a parameter: after a failed attempt, the Referer is the reauthentication page itself
+		$url = Minz_Url::unserialize(Minz_Request::paramString('cancel'));
+		if (empty($url)) {
+			$referer = is_string($_SERVER['HTTP_REFERER'] ?? null) ? $_SERVER['HTTP_REFERER'] : '';
+			$referer = parse_url($referer);
+			$requestPath = parse_url(is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH);
+			// Same host, and same entry point as this page
+			if (is_array($referer) && ($referer['host'] ?? '') === parse_url(Minz_Request::guessBaseUrl(), PHP_URL_HOST) &&
+				($referer['path'] ?? '') === $requestPath) {
+				$url = self::controllerUrlOfQuery($referer['query'] ?? '');
+			}
+		}
+
+		$c = is_string($url['c'] ?? null) && $url['c'] !== '' ? $url['c'] : 'index';
+		$a = is_string($url['a'] ?? null) && $url['a'] !== '' ? $url['a'] : 'index';
+		// The parameter may be crafted, and Minz_Url::display() does not encode the controller and action names
+		if (!ctype_alnum(str_replace('_', '', $c)) || !ctype_alnum(str_replace('_', '', $a)) || $c === 'auth') {
+			return ['c' => 'index', 'a' => 'index', 'params' => []];	// Also e.g. login, or the reauthentication page itself
+		}
+		$params = [];
+		foreach (is_array($url['params'] ?? null) ? $url['params'] : [] as $key => $value) {
+			if (is_string($key) && is_string($value) && !in_array($key, ['c', 'a', 'rid', 'ajax', '#'], true)) {
+				$params[$key] = $value;
+			}
+		}
+		$url = ['c' => $c, 'a' => $a, 'params' => $params];
+		if (FreshRSS_Auth::reauthReason($url, r: '') !== '' && !($c === 'user' && $a === 'profile')) {
+			return ['c' => 'index', 'a' => 'index', 'params' => []];
+		}
+		return $url;
+	}
+
+	/** @return array{c:mixed,a:mixed,params:array<int|string,mixed>} */
+	private static function controllerUrlOfQuery(string $query): array {
+		parse_str($query, $params);
+		return ['c' => $params['c'] ?? '', 'a' => $params['a'] ?? '', 'params' => $params];
+	}
+
+	/** JSON status for the reauthentication dialog, with the current CSRF token (see `fetch_reauth_status()`) */
+	private function reauthStatus(): void {
+		$this->view->_layout(null);
+		$this->view->_path('auth/reauth.json.phtml');
+		header('Content-Type: application/json; charset=UTF-8');
+		header('Cache-Control: private, no-cache, no-store, must-revalidate');
+		// `for`: URL of the action requiring the reauthentication
+		$for = parse_url(Minz_Request::paramString('for', plaintext: true), PHP_URL_QUERY);
+		$this->view->reauthStatus = [
+			'secondsLeft' => FreshRSS_Auth::reauthSecondsLeft(),	// Negative once expired
+			'reason' => FreshRSS_Auth::reauthReason(self::controllerUrlOfQuery(is_string($for) ? $for : '')),
+			'csrf' => FreshRSS_Auth::csrfToken(),
+		];
+	}
+
+	/**
+	 * Ends the reauthentication window before it expires, then returns to the previous page (see `previousPageUrl()`).
+	 */
+	public function exitReauthAction(): void {
+		if (!FreshRSS_Auth::hasAccess() || !Minz_Request::isPost()) {
+			Minz_Error::error(403);
+			return;
+		}
+		FreshRSS_Auth::endReauth();
+		Minz_Request::good(
+			_t('feedback.auth.reauth.exited'),
+			self::previousPageUrl(),
+			showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
+		);
 	}
 
 	/**

@@ -106,6 +106,12 @@ class FreshRSS_View extends Minz_View {
 	// Form auth
 	/** @var array{username: string, password: string} */
 	public array $auth_autofills;
+	/** @var array{secondsLeft: int|null, reason: string, csrf: string} for the reauthentication dialog */
+	public array $reauthStatus;
+	/** @var array{c:string,a:string,params:array<string,string>} Target of the Cancel button of the reauthentication page */
+	public array $reauth_cancel;
+	/** What the reauthentication page is shown for (plain text), or '' if unknown */
+	public string $reauth_reason = '';
 
 	// Form login
 	public int $cookie_days;

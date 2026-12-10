@@ -103,7 +103,8 @@ return [
 	# Allow or not Web robots (e.g. search engines) in HTML headers.
 	'allow_robots' => false,
 
-	# If true does nothing, if false restricts HTTP Referer via: meta referrer origin
+	# If true does nothing, if false restricts HTTP Referer via: meta referrer same-origin
+	# (also sent to other applications on the same origin: scheme, host, and port)
 	'allow_referrer' => false,
 
 	# Number of feeds to refresh in parallel from the Web user interface.

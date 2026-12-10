@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>कम से कम 7 अक्षर</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'फिर से प्रमाणीकरण ज़रूरी है',
 			'tip' => 'अगले <u>%d मिनट</u> तक आपसे दोबारा साइन इन करने को नहीं कहा जाएगा',
 			'title' => 'फिर से प्रमाणीकरण',

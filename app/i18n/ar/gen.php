@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>7 أحرف على الأقل</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'يلزم إعادة المصادقة',
 			'tip' => 'لن يُطلب منك تسجيل الدخول مرة أخرى لمدة <u>%d دقيقة</u>',
 			'title' => 'إعادة المصادقة',

@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>At least 7 characters</small>',	// IGNORE
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// IGNORE
+			'exit' => 'Exit reauthentication',	// IGNORE
+			'for' => 'Required for: %s',	// IGNORE
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// IGNORE
 			'header' => 'Reauthentication is required',	// IGNORE
 			'tip' => 'You won’t be asked to sign in again for <u>%d minutes</u>',	// IGNORE
 			'title' => 'Reauthentication',	// IGNORE

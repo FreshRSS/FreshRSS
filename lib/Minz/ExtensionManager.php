@@ -251,6 +251,25 @@ final class Minz_ExtensionManager {
 	}
 
 	/**
+	 * Return the enabled extension providing a controller (registered with `Minz_Extension::registerController()`).
+	 *
+	 * @param string $base_name the base name of the controller (i.e. ./?c=<base_name>).
+	 * @return Minz_Extension|null the corresponding extension or null if no enabled extension provides it.
+	 */
+	public static function findExtensionOfController(string $base_name): ?Minz_Extension {
+		$path = Minz_Dispatcher::registeredPath($base_name);
+		if ($path === null) {
+			return null;
+		}
+		foreach (self::$ext_list_enabled as $ext) {
+			if ($ext->getPath() === $path) {
+				return $ext;
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * Add a hook function to a given hook.
 	 *
 	 * The hook name must be a valid one. For the valid list, see Minz_HookType enum.

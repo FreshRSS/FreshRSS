@@ -151,9 +151,13 @@ input:disabled, select:disabled, textarea:disabled {
 
 input:focus,
 select:focus,
-textarea:focus,
-input[type="password"]:focus + .toggle-password {
+textarea:focus {
 	border: 1px solid var(--form-element-border-color-focus);
+	box-shadow: 0 2px 2px var(--dark-form-element-box-shadow-inset) inset;
+}
+
+.stick > input:focus + .toggle-password {
+	border-color: var(--form-element-border-color-focus);	/* Not the whole border, so that its size does not change */
 	box-shadow: 0 2px 2px var(--dark-form-element-box-shadow-inset) inset;
 }
 

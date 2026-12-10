@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>Vähintään 7 merkkiä</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Uudelleentodentaminen tarvitaan',
 			'tip' => 'Sinun ei tarvitse kirjautua uudelleen sisään <u>%d minuuttiin</u>',
 			'title' => 'Uudelleentodentaminen',

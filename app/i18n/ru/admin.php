@@ -21,6 +21,9 @@ return array(
 		'title' => 'Аутентификации',
 		'token' => 'Главный токен аутентификации',
 		'token_help' => 'Обеспечивает доступ ко всем выходным данным RSS пользователя, а также к обновлению лент без проверки подлинности:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Способ аутентификации',
 	),
 	'extensions' => array(
