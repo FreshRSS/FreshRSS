@@ -75,7 +75,21 @@ if [ -n "$TRUSTED_PROXY" ]; then
 	fi
 fi
 
-if [ -n "$OIDC_ENABLED" ] && [ "$OIDC_ENABLED" -ne 0 ]; then
+# Normalise to 0 or 1, also for the CMD of the Docker images.
+# Refuse to start with an unknown value, instead of possibly running without the expected access control.
+case "$(printf '%s' "$OIDC_ENABLED" | tr '[:upper:]' '[:lower:]')" in
+'' | false | no | off) OIDC_ENABLED=0 ;;
+true | yes | on) OIDC_ENABLED=1 ;;
+*[!0-9]*)
+	echo '❌ Invalid value of OIDC_ENABLED! Use 1 (or true, yes, on) to enable OpenID Connect, or 0 (or false, no, off) to disable it.'
+	exit 13
+	;;
+*[!0]*) OIDC_ENABLED=1 ;; # Number other than zero
+*) OIDC_ENABLED=0 ;;
+esac
+export OIDC_ENABLED
+
+if [ "$OIDC_ENABLED" = 1 ]; then
 	# Default values
 	export OIDC_SESSION_INACTIVITY_TIMEOUT="${OIDC_SESSION_INACTIVITY_TIMEOUT:-300}"
 	export OIDC_SESSION_MAX_DURATION="${OIDC_SESSION_MAX_DURATION:-27200}"
