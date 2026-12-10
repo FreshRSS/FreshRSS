@@ -514,7 +514,7 @@ final class FreshRSS_http_Util {
 
 	/**
 	 * The `Accept` header used for a fetch type.
-	 * @param string $type {html,ico,json,opml,xml} Any other value is treated as HTML.
+	 * @param string $type {html,ico,json,opml,text,xml} Any other value is treated as HTML.
 	 */
 	public static function acceptHeader(string $type): string {
 		return match ($type) {
@@ -522,6 +522,7 @@ final class FreshRSS_http_Util {
 			'ico' => 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1',
 			'json' => 'application/json,application/feed+json,application/javascript;q=0.9,text/javascript;q=0.8,*/*;q=0.7',
 			'opml' => 'text/x-opml,text/xml;q=0.9,application/xml;q=0.9,*/*;q=0.8',
+			'text' => 'text/plain;q=0.9,*/*;q=0.8',
 			'xml' => 'application/xml,application/xhtml+xml,text/xml;q=0.9,*/*;q=0.8',
 			default => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
 		};
@@ -530,7 +531,7 @@ final class FreshRSS_http_Util {
 	/**
 	 * Add the `Accept` header for a fetch type to a list of custom HTTP headers, unless the list already sets one.
 	 * @param array<mixed> $headers List of custom HTTP headers
-	 * @param string $type {html,ico,json,opml,xml} Fetch type for the `Accept` header
+	 * @param string $type {html,ico,json,opml,text,xml} Fetch type for the `Accept` header
 	 * @return array<mixed> Updated list of HTTP headers with the `Accept` header added if not already present
 	 */
 	public static function headersWithAccept(array $headers, string $type): array {
@@ -546,7 +547,7 @@ final class FreshRSS_http_Util {
 	/**
 	 * @param non-empty-string $url
 	 * @param string|null $cachePath path to cache file, or `null` to disable caching
-	 * @param string $type {html,ico,json,opml,xml}
+	 * @param string $type {html,ico,json,opml,text,xml}
 	 * @param array<string,mixed> $attributes May contain user-defined cURL options in `$attributes['curl_params']`
 	 * @param array<int,mixed> $curl_options Internal overrides of cURL options
 	 * @return array{body:string,effective_url:string,redirect_count:int,fail:bool,status:int,error:string,method:string}
@@ -818,10 +819,10 @@ final class FreshRSS_http_Util {
 			} elseif (!is_string($body) || strlen($body) === 0) { // TODO: Implement HTTP 410 Gone
 				$body = '';
 			} else {
-				if (in_array($type, ['html', 'json', 'opml', 'xml'], true)) {
+				if (in_array($type, ['html', 'json', 'opml', 'text', 'xml'], true)) {
 					$body = trim($body, " \n\r\t\v");	// Do not trim \x00 to avoid breaking a BOM
 				}
-				if (in_array($type, ['html', 'xml', 'opml'], true)) {
+				if (in_array($type, ['html', 'xml', 'opml', 'text'], true)) {
 					$body = self::enforceHttpEncoding($body, $c_content_type);
 				}
 				if (in_array($type, ['html'], true)) {
