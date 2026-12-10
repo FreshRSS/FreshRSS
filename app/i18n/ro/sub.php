@@ -185,6 +185,7 @@ return array(
 				'relative' => 'cale cu puncte (relativă la articol) pentru:',
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (implicit)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),

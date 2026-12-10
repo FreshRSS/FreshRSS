@@ -185,6 +185,7 @@ return array(
 				'relative' => 'इसके लिए डॉट नोटेशन वाला पाथ (आइटम के सापेक्ष):',
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (डिफ़ॉल्ट)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
