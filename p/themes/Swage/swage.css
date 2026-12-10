@@ -123,7 +123,6 @@ li.tree-folder span.title {
 
 a {
 	color: var(--color-text-nav);
-	outline: none;
 
 	&#btn-subscription {
 		width: 76%;
@@ -1298,14 +1297,14 @@ main.global {
 	}
 
 	#nav_menu_sort .dropdown-menu,
-	#nav_menu_read_all .dropdown-menu,
+	.nav_menu_read_all .dropdown-menu,
 	#dropdown-search-wrapper .dropdown-menu,
 	#nav_menu_queries .dropdown-menu {
 		top: 4.4rem;
 	}
 
 	#nav_menu_sort .dropdown-menu,
-	#nav_menu_read_all .dropdown-menu,
+	.nav_menu_read_all .dropdown-menu,
 	#nav_menu_actions .dropdown-menu {
 		position: fixed;
 	}
@@ -1542,14 +1541,14 @@ main.global {
 		top: 0;
 	}
 
-	form#mark-read-menu,
+	form.mark-read-menu,
 	a#actualize,
 	div#nav_menu_actions,
 	div#nav_menu_views {
 		position: absolute;
 	}
 
-	form#mark-read-menu {
+	form.mark-read-menu {
 		right: 38px;
 		top: 0;
 	}
@@ -1592,7 +1591,7 @@ main.global {
 			margin-left: 0;
 		}
 
-		.nav_menu form#mark-read-menu,
+		.nav_menu form.mark-read-menu,
 		.nav_menu a#actualize,
 		.nav_menu div#nav_menu_actions,
 		.nav_menu div#nav_menu_views,
@@ -1615,10 +1614,6 @@ main.global {
 	.nav_menu .stick {
 		margin: 0;
 	}
-}
-
-button.as-link {
-	outline: none;
 }
 
 .dropdown-target:target ~ .btn.dropdown-toggle {
@@ -1699,7 +1694,7 @@ button.as-link {
 	}
 }
 
-#nav_menu_read_all {
+.nav_menu_read_all {
 	ul.dropdown-menu {
 		&::after {
 			display: none;

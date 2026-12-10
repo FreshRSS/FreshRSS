@@ -176,7 +176,7 @@ return array(
 			'check_link' => 'بررسی وضعیت از طریق: <kbd><a href="../api/" target="_blank">%s</a></kbd>',
 			'disabled' => 'غیرفعال',
 			'documentation_link' => 'See the <a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target="_blank">مستندات و فهرست برنامه‌های شناخته‌شده</a>',	// IGNORE
-			'help' => 'See <a href="http://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target=_blank>documentation</a>',	// IGNORE
+			'help' => 'See <a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target=_blank>documentation</a>',	// IGNORE
 			'security_warning' => 'از HTTPS استفاده کنید. رمز عبور API به صورت متن ساده ارسال می‌شود و اگر با GET فرستاده شود ممکن است در لاگ‌های سرور ثبت شود.',
 		),
 		'change_password' => 'تغییر رمز عبور',
@@ -201,8 +201,9 @@ return array(
 			'_' => ' فیلتر اعمال شده:',
 			'categories' => 'نمایش بر اساس دسته‌بندی',
 			'feeds' => ' نمایش با فید',
-			'order' => ' مرتب سازی بر اساس تاریخ',
-			'publish_labels_instead_of_tags' => 'در RSS اشتراکی، <i>برچسب‌های فید</i> را با <i>برچسب‌های کاربر</i> جایگزین کنید',
+			'include_article_tags_label' => 'Include article tags from feeds',	// TODO
+			'include_user_labels_label' => 'Include user labels, with prefix:',	// TODO
+			'order' => 'Sort by',	// TODO
 			'search' => ' بیان',
 			'shareOpml' => 'فعال‌سازی اشتراک‌گذاری دسته‌ها و فیدهای مربوطه با OPML',
 			'shareRss' => 'اشتراک‌گذاری RSS',
@@ -243,22 +244,15 @@ return array(
 			'opml' => 'لینک قابل اشتراک‌گذاری برای فهرست OPML فیدها',
 			'rss' => 'لینک قابل اشتراک‌گذاری برای فید RSS',
 		),
-		'state_0' => 'نمایش همه مقالات',
-		'state_1' => 'نمایش مقالات خوانده شده',
-		'state_2' => 'نمایش مقالات خوانده نشده',
-		'state_3' => 'نمایش همه مقالات',
-		'state_4' => ' نمایش مقالات مورد علاقه',
-		'state_5' => ' نمایش مقالات مورد علاقه خوانده شده',
-		'state_6' => 'نمایش مقالات مورد علاقه خوانده نشده',
-		'state_7' => ' نمایش مقالات مورد علاقه',
-		'state_8' => 'نمایش مقاله‌های غیرموردعلاقه',
-		'state_9' => ' نمایش مقالات مورد علاقه خوانده نشده',
-		'state_10' => 'نمایش مقاله‌های خوانده‌نشده و غیرموردعلاقه',
-		'state_11' => 'نمایش مقاله‌های غیرموردعلاقه',
-		'state_12' => ' نمایش همه مقالات',
-		'state_13' => ' نمایش مقالات خوانده شده',
-		'state_14' => ' نمایش مقالات خوانده نشده',
-		'state_15' => ' نمایش همه مقالات',
+		'state_all' => ' نمایش همه مقالات',
+		'state_favorite' => ' نمایش مقالات مورد علاقه',
+		'state_not_favorite' => 'نمایش مقاله‌های غیرموردعلاقه',
+		'state_read' => ' نمایش مقالات خوانده شده',
+		'state_read_favorite' => ' نمایش مقالات مورد علاقه خوانده شده',
+		'state_read_not_favorite' => ' نمایش مقالات مورد علاقه خوانده نشده',
+		'state_unread' => ' نمایش مقالات خوانده نشده',
+		'state_unread_favorite' => 'نمایش مقالات مورد علاقه خوانده نشده',
+		'state_unread_not_favorite' => 'نمایش مقاله‌های خوانده‌نشده و غیرموردعلاقه',
 		'title' => ' پرس و جوهای کاربر',
 	),
 	'reading' => array(
@@ -314,9 +308,10 @@ return array(
 			'when' => 'یک مطلب را به عنوان مورد علاقه علامت‌گذاری کن...',
 		),
 		'sticky_post' => ' وقتی باز شد مقاله را به بالا بچسبانید',
-		'sticky_sort' => 'حفظ ترتیب مرتب‌سازی دستی هنگام پیمایش',	// DIRTY
-		'sticky_sort_help' => 'تعیین می‌کند که آیا آخرین ترتیب مرتب‌سازی دستی فعال بماند یا هر دسته یا خوراک همیشه از تنظیم پیش‌فرض یا سراسری خود استفاده کند.',	// DIRTY
+		'sticky_sort' => 'حفظ ترتیب مرتب‌سازی دستی هنگام پیمایش',	// DIRTY - Keep custom sort order during navigation
+		'sticky_sort_help' => 'تعیین می‌کند که آیا آخرین ترتیب مرتب‌سازی دستی فعال بماند یا هر دسته یا خوراک همیشه از تنظیم پیش‌فرض یا سراسری خود استفاده کند.',	// DIRTY - Determines whether the last custom sort order is kept active or whether each category or feed always uses its own default or global setting.
 		'title' => ' خواندن',
+		'title_opens_website' => 'Clicking on the article title opens it on its original website',	// TODO
 		'view' => array(
 			'default' => ' نمای پیش فرض',
 			'global' => ' نمای جهانی',

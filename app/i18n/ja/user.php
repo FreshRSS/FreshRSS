@@ -41,6 +41,7 @@ return array(
 	),
 	'password' => array(
 		'invalid' => 'このパスワードは無効です。',
+		'provided_password_too_long' => '入力されたパスワードが長すぎます。',
 	),
 	'tos' => array(
 		'feedback' => array(

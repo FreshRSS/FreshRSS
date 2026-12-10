@@ -15,6 +15,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	 * @param int $level
 	 * @param 'AND'|'OR'|'AND NOT'|'OR NOT' $operator
 	 * @param bool $allowUserQueries
+	 * @throws Minz_BadRequestException if the search is too long or if the parentheses are nested too deeply
 	 */
 	public function __construct(
 		string $input,
@@ -32,6 +33,9 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		$this->raw_input = $input;
 
 		if ($level === 0) {
+			if (strlen($input) > FreshRSS_Context::systemConf()->limits['max_search_length']) {
+				throw new Minz_BadRequestException('Search is too long!');
+			}
 			$input = self::escapeLiterals($input);
 			if ($expandUserQueries || !$allowUserQueries) {
 				$input = $this->parseUserQueryNames($input, $allowUserQueries);
@@ -63,7 +67,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if (preg_match_all('/\bsearch:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matchesFound)) {
 			$all_matches[] = $matchesFound;
 		}
-		if (preg_match_all('/\bsearch:(?P<search>[^\s"\']*)/', $input, $matchesFound)) {
+		if (preg_match_all('/\bsearch:(?P<search>(?:[^\s"\'()]|(?<=\\\\)[()])*)/', $input, $matchesFound)) {
 			$all_matches[] = $matchesFound;
 		}
 
@@ -78,9 +82,6 @@ class FreshRSS_BooleanSearch implements \Stringable {
 			$fromS = [];
 			$toS = [];
 			foreach ($all_matches as $matches) {
-				if (empty($matches['search'])) {
-					continue;
-				}
 				for ($i = count($matches['search']) - 1; $i >= 0; $i--) {
 					$name = trim($matches['search'][$i]);
 					$name = self::unescapeLiterals($name);
@@ -93,7 +94,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 				}
 			}
 
-			$input = str_replace($fromS, $toS, $input);
+			$input = strtr($input, array_combine($fromS, $toS));
 		}
 		return $input;
 	}
@@ -141,7 +142,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 				}
 			}
 
-			$input = str_replace($fromS, $toS, $input);
+			$input = strtr($input, array_combine($fromS, $toS));
 		}
 		return $input;
 	}
@@ -220,8 +221,13 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	 * If the query contains a mix of `OR` expressions with and without parentheses,
 	 * then add parentheses to make the query consistent.
 	 * Example: '(ab (cd OR ef)) OR gh OR ij OR (kl)' becomes '(ab ((cd) OR (ef))) OR (gh) OR (ij) OR (kl)'
+	 *
+	 * @throws Minz_BadRequestException if the search is too long or if the parentheses are nested too deeply
 	 */
 	public static function consistentOrParentheses(string $input): string {
+		if (strlen($input) > FreshRSS_Context::systemConf()->limits['max_search_length']) {
+			throw new Minz_BadRequestException('Search is too long!');
+		}
 		if (!preg_match('/(?<!\\\\)\\(/', $input)) {
 			// No unescaped parentheses in the input
 			return trim($input);
@@ -246,6 +252,9 @@ class FreshRSS_BooleanSearch implements \Stringable {
 							$segment = '';
 						}
 						$c = '';
+					}
+					if ($parenthesesCount >= FreshRSS_Context::systemConf()->limits['max_search_parentheses_depth']) {
+						throw new Minz_BadRequestException('Search has too deeply nested parentheses!');
 					}
 					$parenthesesCount++;
 				} elseif ($c === ')') {
@@ -586,6 +595,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 	/**
 	 * @param bool $expandUserQueries Whether to expand user queries (saved searches) or not
+	 * @throws Minz_BadRequestException if the search is too long or if the parentheses are nested too deeply
 	 */
 	public function toString(bool $expandUserQueries = true): string {
 		if ($expandUserQueries) {

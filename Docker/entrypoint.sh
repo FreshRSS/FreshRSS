@@ -44,6 +44,7 @@ echo "$TZ" >/etc/timezone
 find /etc/php*/ -type f -name php.ini -exec sed -i -E \
 	-e "\\#^;?date.timezone#s#^.*#date.timezone = $TZ#" \
 	-e "\\#^;?post_max_size#s#^.*#post_max_size = 32M#" \
+	-e "\\#^;?session.upload_progress.enabled#s#^.*#session.upload_progress.enabled = Off#" \
 	-e "\\#^;?upload_max_filesize#s#^.*#upload_max_filesize = 32M#" {} \;
 
 while read -r config_path _; do
@@ -60,6 +61,10 @@ EOF
 if [ -z "$APACHE_CONFIG" ]; then
 	echo '❌ Apache configuration file not found!'
 	exit 11
+fi
+
+if [ "$ENABLE_ACCESS_LOG" = "0" ]; then
+	sed -E -i '/^[ \t]*CustomLog[ \t]/s/^/#/' "$APACHE_CONFIG"
 fi
 
 if [ -n "$LISTEN" ]; then

@@ -100,7 +100,6 @@ html, body {
 /*=== Links */
 a, .as-link, button.as-link {
 	color: var(--font-color-link-general);
-	outline: none;
 }
 
 /*=== Forms */
@@ -1121,7 +1120,7 @@ a.signin {
 		border-right: 1px solid var(--border-color-grey-dark);
 	}
 
-	.nav_menu .stick #mark-read-menu .dropdown-toggle.btn {
+	.nav_menu .stick .mark-read-menu .dropdown-toggle.btn {
 		border-right: 1px solid var(--border-color-grey-dark);
 		border-top-right-radius: 3px;
 		border-bottom-right-radius: 3px;

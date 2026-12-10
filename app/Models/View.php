@@ -90,7 +90,8 @@ class FreshRSS_View extends Minz_View {
 	public ?FreshRSS_UserQuery $query = null;
 
 	// Export / Import
-	public string $content;
+	public string $content = '';
+	public string $exportPath;
 	public int $feedCount;
 	/** @var array<string,array<string>> */
 	public array $entryIdsTagNames = [];
@@ -101,6 +102,10 @@ class FreshRSS_View extends Minz_View {
 	public ?array $sqliteArchives = null;
 	public string $sqlitePath;
 	public string $sqliteName;
+
+	// Form auth
+	/** @var array{username: string, password: string} */
+	public array $auth_autofills;
 
 	// Form login
 	public int $cookie_days;
@@ -116,7 +121,7 @@ class FreshRSS_View extends Minz_View {
 	// Logs
 	public int $currentPage;
 	public Minz_Paginator $logsPaginator;
-	public int $nbPage;
+	public int $pageCount;
 	public string $logSearch = '';
 
 	// RSS view
@@ -128,7 +133,9 @@ class FreshRSS_View extends Minz_View {
 	public bool $internal_rendering = false;
 	public string $description = '';
 	public string $image_url = '';
-	public bool $publishLabelsInsteadOfTags = false;
+	public bool $includeUserLabels = false;
+	public bool $excludeArticleTags = false;
+	public string $userLabelPrefix = '';
 
 	// Content preview
 	public string $fatalError;

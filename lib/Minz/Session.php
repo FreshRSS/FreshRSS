@@ -15,8 +15,7 @@ class Minz_Session {
 
 	public static function lock(): bool {
 		if (!self::$volatile && !self::$locked) {
-			session_start();
-			self::$locked = true;
+			self::$locked = session_start();
 		}
 		return self::$locked;
 	}
@@ -55,11 +54,22 @@ class Minz_Session {
 
 		session_name($name);
 
+		// A browser session from before FreshRSS 1.29.0
+		$hasDuplicatedCookie = self::hasDuplicatedSessionCookie($name);
+
+		// Reject an uninitialized (e.g. attacker-supplied) session ID
+		ini_set('session.use_strict_mode', '1');
+
 		// When using cookies (default value), session_start() sends HTTP headers
 		session_start();
 		session_write_close();
 		// Use cookie only the first time the session is started to avoid resending HTTP headers
 		ini_set('session.use_cookies', '0');
+
+		if ($hasDuplicatedCookie) {
+			// Must be done after session_start(), which replaces the pending Set-Cookie header
+			self::deleteLegacyCookie($name);
+		}
 	}
 
 	/**
@@ -197,38 +207,83 @@ class Minz_Session {
 		return $cookie_dir;
 	}
 
-	/** Delete legacy cookie (before 1.29.0) if it exists */
-	public static function deleteLegacyCookie(string $name): void {
+	/**
+	 * Delete legacy cookie (before 1.29.0) if it exists
+	 * @return bool true if the cookie has been expired
+	 */
+	public static function deleteLegacyCookie(string $name): bool {
 		if (isset($_COOKIE[$name])) {
 			$legacyDir = self::getLegacyCookieDir();
 			if ($legacyDir !== '' && $legacyDir !== '/') {
 				setcookie($name, '', ['expires' => 1, 'path' => $legacyDir]);
+				return true;
 			}
 		}
+		return false;
+	}
+
+	/**
+	 * Whether the request carries the session cookie twice, which happens when a browser profile
+	 * has the legacy cookie next to the current one with two different paths.
+	 */
+	protected static function hasDuplicatedSessionCookie(string $name): bool {
+		$header = $_SERVER['HTTP_COOKIE'] ?? null;
+		return is_string($header) && substr_count($header, $name . '=') > 1;
 	}
 
 	/**
 	 * Regenerate a session id.
+	 *
+	 * @param bool $delete_old_session `true` to delete the old session file; set to `false` if it is known
+	 * not to contain authenticated data, to avoid breaking concurrent in-flight requests
+	 * @throws RuntimeException if the session could not be regenerated (e.g. unwritable session storage)
 	 */
-	public static function regenerateID(string $name): void {
-		if (self::$volatile || self::$locked) {
+	public static function regenerateID(string $name, bool $delete_old_session = true): void {
+		if (self::$volatile) {
 			return;
+		}
+		if (self::$locked) {
+			throw new RuntimeException('Session is locked!');
 		}
 		// Ensure that regenerating the session won't send multiple cookies so we can send one ourselves instead
 		ini_set('session.use_cookies', '0');
-		session_name($name);
-		session_start();
-		session_regenerate_id(true);
+		if (session_name($name) === false || !@session_start()) {
+			throw new RuntimeException("Session {$name} could not be started!");
+		}
+		if (!session_regenerate_id(delete_old_session: $delete_old_session)) {
+			throw new RuntimeException('Session could not be regenerated!');
+		}
 		session_write_close();
 		$newId = session_id();
 		if ($newId === false) {
-			Minz_Error::error(500);
-			return;
+			throw new RuntimeException('Session ID could not be retrieved!');
 		}
 		$params = session_get_cookie_params();
 		$params['expires'] = $params['lifetime'] > 0 ? time() + $params['lifetime'] : 0;
 		unset($params['lifetime']);
-		setcookie($name, $newId, $params);
+
+		// session_start() may already have queued a cookie when there was no session
+		// cookie in the request (e.g. during remember-me auto-login).
+		$setCookieHeaders = [];
+		foreach (headers_list() as $header) {
+			if (stripos($header, 'Set-Cookie:') === 0) {
+				$setCookieHeaders[] = $header;
+			}
+		}
+		if ($setCookieHeaders !== []) {
+			header_remove('Set-Cookie');
+			$prefixLength = strlen('Set-Cookie:');
+			foreach ($setCookieHeaders as $header) {
+				$cookie = ltrim(substr($header, $prefixLength));
+				if (!str_starts_with($cookie, $name . '=')) {
+					header($header, replace: false);
+				}
+			}
+		}
+		if (!setcookie($name, $newId, $params)) {
+			throw new RuntimeException('Failed to set session cookie!');
+		}
+		return;
 	}
 
 	public static function deleteLongTermCookie(string $name): void {

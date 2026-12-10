@@ -28,22 +28,24 @@
 		"markdownlint": "markdownlint-cli2",
 		"markdownlint_fix": "markdownlint-cli2 --fix",
 		"rtlcss": "rtlcss -d p/themes/ && find p/themes/ -type f -name '*.rtl.rtl.css' -delete",
+		"svgo": "find p/ docs/ -name '*.svg' -exec svgo --no-color {} + | awk '/:$/{name=$0;next} /KiB/ && !/ - 0% /{print name; print}'",
 		"stylelint": "stylelint '**/*.css'",
 		"stylelint_fix": "stylelint --fix '**/*.css'",
 		"test": "npm run eslint && npm run stylelint && npm run markdownlint",
-		"fix": "npm run eslint_fix && npm run stylelint_fix && npm run rtlcss && npm run markdownlint_fix"
+		"fix": "npm run eslint_fix && npm run stylelint_fix && npm run rtlcss && npm run markdownlint_fix && npm run svgo"
 	},
 	"devDependencies": {
-		"eslint": "^10.8.0",
 		"@eslint/js": "^10.0.1",
-		"globals": "^17.9.0",
-		"markdownlint-cli2": "^0.23.2",
-		"neostandard": "^0.14.0-next",
+		"@stylistic/stylelint-plugin": "^6.0.1",
+		"eslint": "^10.15.0",
+		"globals": "^17.14.0",
+		"markdownlint-cli2": "^0.24.2",
+		"neostandard": "^0.14.1",
 		"rtlcss": "^4.3.0",
-		"stylelint": "^17.14.1",
-		"stylelint-config-recommended": "^18.0.0",
-		"stylelint-order": "^8.1.1",
-		"@stylistic/stylelint-plugin": "^5.2.1"
+		"stylelint": "^18.1.0",
+		"stylelint-config-recommended": "^19.1.0",
+		"stylelint-order": "^8.1.3",
+		"svgo": "^4.1.0"
 	},
 	"rtlcssConfig": {
 		"options": {

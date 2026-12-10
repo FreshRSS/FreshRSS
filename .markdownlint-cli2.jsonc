@@ -25,6 +25,7 @@
 	],
 	"ignores": [
 		"**/node_modules/**",
+		"docs/.bundle/**",
 		"extensions/**",
 		"lib/marienfressinaud/**",
 		"lib/phpgt/**",

@@ -27,7 +27,7 @@ return array(
 		),
 		'bugs_reports' => '漏洞報告',
 		'documentation' => '說明文件',
-		'freshrss_description' => 'FreshRSS 是個可自託管的 RSS 聚合器和閱讀器。它允許您一次閱讀和追蹤多個新聞網站而無需在不同網站之間切換。FreshRSS 輕量、可配置且易於使用。',
+		'freshrss_description' => 'FreshRSS 是個可自託管的 RSS 聚合器和閱讀器，讓您可以一次閱讀並追蹤多個新聞網站而無需在不同網站之間切換，其輕量、可配置且易於使用。',
 		'github' => '<a href="https://github.com/FreshRSS/FreshRSS/issues">GitHub issues</a>',
 		'license' => '授權',
 		'project_website' => '專案網站',
@@ -37,24 +37,24 @@ return array(
 	'feed' => array(
 		'empty' => '無文章可顯示。',
 		'published' => array(
-			'_' => 'Published',	// TODO
-			'future' => 'Published in the future',	// TODO
-			'today' => 'Published today',	// TODO
-			'yesterday' => 'Published yesterday',	// TODO
+			'_' => '已發布',
+			'future' => '未來發布',
+			'today' => '今日發布',
+			'yesterday' => '昨日發布',
 		),
 		'received' => array(
-			'_' => 'Received',	// TODO
-			'today' => 'Received today',	// TODO
-			'yesterday' => 'Received yesterday',	// TODO
+			'_' => '已接收',
+			'today' => '今日接收',
+			'yesterday' => '昨日接收',
 		),
 		'rss_of' => '%s 的 RSS 訂閱源',
 		'title' => '主資訊流',
 		'title_fav' => '收藏',
 		'title_global' => '全域檢視',
 		'userModified' => array(
-			'_' => 'Modified by user',	// TODO
-			'today' => 'Modified by user today',	// TODO
-			'yesterday' => 'Modified by user yesterday',	// TODO
+			'_' => '使用者修改過',
+			'today' => '使用者今天修改過',
+			'yesterday' => '使用者昨天修改過',
 		),
 	),
 	'log' => array(
@@ -97,15 +97,15 @@ return array(
 				'name_asc' => '訂閱源標題 A→Z',
 				'name_desc' => '訂閱源標題 Z→A',
 			),
-			'id_asc' => 'Freshly received last',	// TODO
-			'id_desc' => 'Freshly received first',	// TODO
+			'id_asc' => '最新接收在後',
+			'id_desc' => '最新接收在前',
 			'length_asc' => '內容長度 1→9',
 			'length_desc' => '內容長度 9→1',
 			'link_asc' => '連結 A→Z',
 			'link_desc' => '連結 Z→A',
 			'primary' => array(
 				'_' => '主要排序標準',
-				'help' => 'Sorting by <em>received</em> date is recommended in most cases, for consistency and performance',	// TODO
+				'help' => '大多數情況下，建議按<em>接收</em>日期排序，確保一致性與效能',
 			),
 			'rand' => '隨機順序',
 			'secondary' => array(
@@ -114,8 +114,8 @@ return array(
 			),
 			'title_asc' => '標題 A→Z',
 			'title_desc' => '標題 Z→A',
-			'user_modified_asc' => 'User modified 1→9',	// TODO
-			'user_modified_desc' => 'User modified 9→1',	// TODO
+			'user_modified_asc' => '使用者修改過 1→9',
+			'user_modified_desc' => '使用者修改過 9→1',
 		),
 		'starred' => '顯示收藏',
 		'stats' => '統計',

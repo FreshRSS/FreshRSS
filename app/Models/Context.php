@@ -100,13 +100,17 @@ final class FreshRSS_Context {
 	 */
 	public static function initUser(string $username = '', bool $userMustExist = true): void {
 		FreshRSS_Context::$user_conf = null;
+		// Per-user caches must not survive a change of user:
+		self::$categories = [];
+		self::$tags = [];
 		if (!isset($_SESSION)) {
 			Minz_Session::init('FreshRSS');
 		}
 
 		Minz_Session::lock();
 		if ($username == '') {
-			$username = Minz_User::name() ?? '';
+			// Do not `Minz_User::change()` until we have verified the user
+			$username = trim(Minz_Session::paramString(Minz_User::CURRENT_USER));
 		}
 		if (($username === Minz_User::INTERNAL_USER || FreshRSS_user_Controller::checkUsername($username)) &&
 			(!$userMustExist || FreshRSS_user_Controller::userExists($username))) {
@@ -122,10 +126,8 @@ final class FreshRSS_Context {
 			}
 		}
 		if (FreshRSS_Context::$user_conf == null) {
-			Minz_Session::_params([
-				'loginOk' => false,
-				Minz_User::CURRENT_USER => false,
-			]);
+			Minz_Session::_param('loginOk', false);
+			Minz_User::change();
 		}
 		Minz_Session::unlock();
 
@@ -233,6 +235,7 @@ final class FreshRSS_Context {
 	 *   - next (default: empty string)
 	 *   - hours (default: 0)
 	 * @throws FreshRSS_Context_Exception
+	 * @throws Minz_BadRequestException if the search is too long or if the parentheses are nested too deeply
 	 * @throws Minz_ConfigurationNamespaceException
 	 * @throws Minz_PDOConnectionException
 	 */
@@ -302,7 +305,7 @@ final class FreshRSS_Context {
 			}
 		}
 
-		self::$number = Minz_Request::paramInt('nb') ?: FreshRSS_Context::userConf()->posts_per_page;
+		self::$number = max(0, Minz_Request::paramInt('nb')) ?: FreshRSS_Context::userConf()->posts_per_page;
 		if (self::$number > FreshRSS_Context::userConf()->max_posts_per_rss) {
 			self::$number = max(
 				FreshRSS_Context::userConf()->max_posts_per_rss,
@@ -314,6 +317,11 @@ final class FreshRSS_Context {
 		$continuation_id = Minz_Request::paramString('cid', plaintext: true);
 		self::$continuation_id = ctype_digit($continuation_id) ? $continuation_id : '0';
 		self::$sinceHours = Minz_Request::paramInt('hours');
+	}
+
+	/** Return the requested navigation state, or 0 to reapply the reading preference after the action. */
+	public static function getStateForRedirect(): int {
+		return Minz_Request::paramIntNull('stateForRedirect') ?? Minz_Request::paramInt('state');
 	}
 
 	/**

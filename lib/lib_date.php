@@ -4,9 +4,9 @@ declare(strict_types=1);
 /**
  * Author: Alexandre Alapetite https://alexandre.alapetite.fr
  * 2014-06-01
- * License: GNU AGPLv3 http://www.gnu.org/licenses/agpl-3.0.html
+ * License: GNU AGPLv3 https://www.gnu.org/licenses/agpl-3.0.html
  *
- * Parser of ISO 8601 time intervals http://en.wikipedia.org/wiki/ISO_8601#Time_intervals
+ * Parser of ISO 8601 time intervals https://en.wikipedia.org/wiki/ISO_8601#Time_intervals
  *	Examples: "2014-02/2014-04", "2014-02/04", "2014-06", "P1M"
  */
 
@@ -100,7 +100,12 @@ function _dateRelative(?string $d1, ?string $d2): ?string {
 		$y2 = substr($d2, 0, 4);
 		if (strlen($y2) < 4 || !ctype_digit($y2)) {	//Does not start by a year
 			$d2 = _noDelimit($d2);
-			return substr($d1, 0, -strlen($d2)) . $d2;	//Add prefix from $d1
+			// Splice without time zones. The end inherits the time zone of the start, unless it has its own.
+			$timezone1 = preg_match('/([+-]\d{4}|Z)$/', $d1, $matches) ? $matches[1] : '';
+			$timezone2 = preg_match('/([+-]\d{4}|Z)$/', $d2, $matches) ? $matches[1] : '';
+			$d1 = substr($d1, 0, strlen($d1) - strlen($timezone1));
+			$d2 = substr($d2, 0, strlen($d2) - strlen($timezone2));
+			return substr($d1, 0, strlen($d1) - strlen($d2)) . $d2 . ($timezone2 !== '' ? $timezone2 : $timezone1);	//Add prefix from $d1
 		}
 	}
 	return _noDelimit($d2);
