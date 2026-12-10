@@ -1,7 +1,7 @@
 name: PR size
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [ PR size trigger ] # Depends on pr-size-trigger.yml
     types: [ completed ]
 
