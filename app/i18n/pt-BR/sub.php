@@ -225,6 +225,7 @@ return array(
 		),
 		'proxy' => 'Defina um proxy para buscar esse feed',
 		'proxy_help' => 'Selecione um protocolo (e.g: SOCKS5) e digite o endereço do proxy (e.g: <kbd>127.0.0.1:1080</kbd> or <kbd>username:password@127.0.0.1:1080</kbd>)',
+		'proxy_http_tunnel' => 'Use HTTP proxy tunnel (CURLOPT_HTTPPROXYTUNNEL)',	// TODO
 		'reset_favicon' => 'Redefinir para o padrão',
 		'selector_preview' => array(
 			'show_raw' => 'Mostrar fonte',

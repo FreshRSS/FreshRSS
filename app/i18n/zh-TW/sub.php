@@ -225,6 +225,7 @@ return array(
 		),
 		'proxy' => '設定擷取此訂閱源使用的代理',
 		'proxy_help' => '選擇協定 (例如: SOCKS5) 並輸入代理位址 (例如: <kbd>127.0.0.1:1080</kbd> 或 <kbd>使用者名稱:密碼@127.0.0.1:1080</kbd>)',
+		'proxy_http_tunnel' => 'Use HTTP proxy tunnel (CURLOPT_HTTPPROXYTUNNEL)',	// TODO
 		'reset_favicon' => '重設至預設',
 		'selector_preview' => array(
 			'show_raw' => '顯示原始碼',

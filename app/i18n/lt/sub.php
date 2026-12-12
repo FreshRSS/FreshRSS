@@ -225,6 +225,7 @@ return array(
 		),
 		'proxy' => 'Nustatyti tarpinį serverį (proxy) šiam kanalui gauti',
 		'proxy_help' => 'Pasirinkite protokolą (pvz.: SOCKS5) ir įveskite tarpinio serverio adresą (pvz.: <kbd>127.0.0.1:1080</kbd> arba <kbd>username:password@127.0.0.1:1080</kbd>)',
+		'proxy_http_tunnel' => 'Use HTTP proxy tunnel (CURLOPT_HTTPPROXYTUNNEL)',	// TODO
 		'reset_favicon' => 'Atkurti numatytąją',
 		'selector_preview' => array(
 			'show_raw' => 'Rodyti pirminį kodą',

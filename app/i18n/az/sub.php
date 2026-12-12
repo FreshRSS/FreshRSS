@@ -225,6 +225,7 @@ return array(
 		),
 		'proxy' => 'Bu lenti gətirmək üçün proxy təyin edin',
 		'proxy_help' => 'Protokol seçin (məsələn: SOCKS5) və proxy ünvanını daxil edin (məsələn: <kbd>127.0.0.1:1080</kbd> və ya <kbd>username:password@127.0.0.1:1080</kbd>)',
+		'proxy_http_tunnel' => 'Use HTTP proxy tunnel (CURLOPT_HTTPPROXYTUNNEL)',	// TODO
 		'reset_favicon' => 'Standarta qaytar',
 		'selector_preview' => array(
 			'show_raw' => 'Mənbə kodunu göstər',
