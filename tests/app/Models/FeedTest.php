@@ -193,4 +193,12 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('Día', $item->get_title());
 		self::assertStringContainsString('Día', $item->get_content() ?? '');
 	}
+
+	public function test_ttl_extremeValuesFromOpml(): void {
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml');
+		$feed->_ttl(PHP_INT_MIN);
+		self::assertSame(-100_000_000, $feed->ttl(raw: true));
+		$feed->_ttl(PHP_INT_MAX);
+		self::assertSame(100_000_000, $feed->ttl(raw: true));
+	}
 }

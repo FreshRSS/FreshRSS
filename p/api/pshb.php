@@ -158,6 +158,7 @@ Minz_ExtensionManager::init();
 Minz_Translate::init();
 
 $nb = 0;
+$nbNotUpdated = 0;
 foreach ($users as $userFilename) {
 	$username = basename($userFilename, '.txt');
 	if (!file_exists(USERS_PATH . '/' . $username . '/config.php')) {
@@ -175,14 +176,18 @@ foreach ($users as $userFilename) {
 		Minz_ExtensionManager::enableByList(FreshRSS_Context::userConf()->extensions_enabled, 'user');
 		Minz_Translate::reset(FreshRSS_Context::userConf()->language);
 
-		[$nbUpdatedFeeds, ] = FreshRSS_feed_Controller::actualizeFeedsAndCommit(feed_url: $canonical, simplePiePush: $simplePie, selfUrl: $self);
+		[$nbUpdatedFeeds, $feed] = FreshRSS_feed_Controller::actualizeFeedsAndCommit(feed_url: $canonical, simplePiePush: $simplePie, selfUrl: $self);
 		if ($nbUpdatedFeeds > 0) {
 			$nb++;
+		} elseif ($feed !== null && !$feed->mute()) {
+			$nbNotUpdated++;
+			Minz_Log::warning('Warning: Push not stored for user ' . $username . ' and feed ' . $canonical, PSHB_LOG);
 		} else {
 			Minz_Log::warning('Warning: User ' . $username . ' does not subscribe anymore to ' . $canonical, PSHB_LOG);
 			unlink($userFilename);
 		}
-	} catch (Exception $e) {
+	} catch (Throwable $e) {
+		$nbNotUpdated++;
 		Minz_Log::error('Error: ' . $e->getMessage() . ' for user ' . $username . ' and feed ' . $canonical, PSHB_LOG);
 	}
 }
@@ -190,7 +195,12 @@ foreach ($users as $userFilename) {
 $simplePie->__destruct();	// https://simplepie.org/wiki/faq/i_m_getting_memory_leaks
 unset($simplePie);
 
-if ($nb === 0) {
+if ($nb === 0 && $nbNotUpdated > 0) {
+	header('HTTP/1.1 503 Service Unavailable');
+	header('Retry-After: 60');
+	Minz_Log::warning('Warning: Push not stored for any user, retry later: ' . $canonical, PSHB_LOG);
+	die('Push not stored, please retry later!');
+} elseif ($nb === 0) {
 	header('HTTP/1.1 410 Gone');
 	Minz_Log::warning('Warning: Nobody subscribes to this feed anymore after all!: ' . $canonical, PSHB_LOG);
 	die('Nobody subscribes to this feed anymore after all!');

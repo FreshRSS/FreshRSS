@@ -95,10 +95,13 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		// Nothing to do for MySQL
 	}
 
+	private bool $mediumBlobUpdated = false;
+
 	private function updateToMediumBlob(): bool {
-		if ($this->pdo->dbType() !== 'mysql') {
+		if ($this->pdo->dbType() !== 'mysql' || $this->mediumBlobUpdated) {
 			return false;
 		}
+		$this->mediumBlobUpdated = true;
 		Minz_Log::warning('Update MySQL table to use MEDIUMBLOB...');
 
 		$sql = <<<'SQL'
@@ -253,7 +256,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			/** @var array{0:string,1:int,2:string} $info */
 			if ($this->autoUpdateDb($info)) {
 				$this->addEntryPrepared = null;
-				return $this->addEntry($valuesTmp);
+				return $this->addEntry($valuesTmp, $useTmpTable);
 			} elseif ((int)((int)$info[0] / 1000) !== 23) {	//Filter out "SQLSTATE Class code 23: Constraint Violation" because of expected duplicate entries
 				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
 					. ' while adding entry in feed ' . $valuesTmp['id_feed'] . ' with title: ' . $valuesTmp['title']);
