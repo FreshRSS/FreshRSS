@@ -3,7 +3,12 @@ declare(strict_types=1);
 
 final class FreshRSS_http_Util {
 
+	/** Maximum length in bytes of a URL: the length of the columns of the URLs of a feed in the database, which SQLite does not enforce */
+	public const MAX_URL_LENGTH = 32768;
+
 	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s]~';
+	/** Maximum length of the proxy address of a feed (`[user[:pass]@]host[:port]`) */
+	public const PROXY_MAX_LENGTH = 2048;
 
 	private const RETRY_AFTER_PATH = DATA_PATH . '/Retry-After/';
 	private const NAT64_PREFIX_RFC6052 = '64:ff9b::/96';
@@ -146,7 +151,8 @@ final class FreshRSS_http_Util {
 			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
 			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
 			// Credentials must be percent-encoded.
-			if ($k === CURLOPT_PROXY && (!is_string($curl_params[$k]) || preg_match(self::PROXY_INVALID_CHARS, $curl_params[$k]) === 1)) {
+			if ($k === CURLOPT_PROXY && (!is_string($curl_params[$k]) || strlen($curl_params[$k]) > self::PROXY_MAX_LENGTH ||
+				preg_match(self::PROXY_INVALID_CHARS, $curl_params[$k]) === 1)) {
 				unset($curl_params[$k], $curl_params[CURLOPT_PROXYTYPE]);
 			}
 		}
@@ -249,6 +255,9 @@ final class FreshRSS_http_Util {
 		}
 
 		$url = self::idn_to_puny($url);	// https://bugs.php.net/bug.php?id=53474
+		if (strlen($url) > self::MAX_URL_LENGTH) {
+			return false;
+		}
 		$urlRelaxed = str_replace('_', 'z', $url);	//PHP discussion #64948 Underscore
 
 		if (is_string(filter_var($urlRelaxed, FILTER_VALIDATE_URL))) {
@@ -608,7 +617,16 @@ final class FreshRSS_http_Util {
 			cleanCache(CLEANCACHE_HOURS);
 		}
 
-		$proxy_options = self::normalizeProxyOptions(array_replace(FreshRSS_Context::systemConf()->curl_options, $options, $curl_options));
+		$system_curl_options = FreshRSS_Context::systemConf()->curl_options;
+		$requested_proxy_type = array_replace($system_curl_options, $options, $curl_options)[CURLOPT_PROXYTYPE] ?? null;
+		if (is_int($requested_proxy_type) && ($requested_proxy_type < 0 || $requested_proxy_type === 3)) {	// NONE (3 is legacy), refused by cURL
+			// Proxy disabled for this feed: no proxy at all, also not the one of the system, as for feeds fetched with SimplePie
+			$no_proxy = [CURLOPT_PROXY => null, CURLOPT_PROXYTYPE => null, CURLOPT_PROXYPORT => null];
+			$system_curl_options = array_diff_key($system_curl_options, $no_proxy);
+			$options = array_diff_key($options, $no_proxy);
+			$curl_options = array_diff_key($curl_options, $no_proxy);
+		}
+		$proxy_options = self::normalizeProxyOptions(array_replace($system_curl_options, $options, $curl_options));
 		$proxy = is_string($proxy_options[CURLOPT_PROXY] ?? null) ? $proxy_options[CURLOPT_PROXY] : '';
 		$proxy_type = is_int($proxy_options[CURLOPT_PROXYTYPE] ?? null) ? $proxy_options[CURLOPT_PROXYTYPE] : 0;
 
@@ -629,7 +647,7 @@ final class FreshRSS_http_Util {
 		$original_url = $url;
 		$fail = false;
 		$redirs = 0;
-		$max_redirs = $curl_options[CURLOPT_MAXREDIRS] ?? $options[CURLOPT_MAXREDIRS] ?? FreshRSS_Context::systemConf()->curl_options[CURLOPT_MAXREDIRS] ?? null;
+		$max_redirs = $curl_options[CURLOPT_MAXREDIRS] ?? $options[CURLOPT_MAXREDIRS] ?? $system_curl_options[CURLOPT_MAXREDIRS] ?? null;
 		if (!is_int($max_redirs)) {
 			$max_redirs = 4;
 		}
@@ -699,8 +717,9 @@ final class FreshRSS_http_Util {
 				//CURLOPT_VERBOSE => 1,	// To debug sent HTTP headers
 			]);
 
-			curl_setopt_array($ch, $options);
-			curl_setopt_array($ch, FreshRSS_Context::systemConf()->curl_options);
+			// `curl_setopt_array()` stops at the first option that cURL refuses (e.g. a string too long): then cancel the request,
+			// instead of sending it without the following options, e.g. without its proxy
+			$options_set = curl_setopt_array($ch, $options) && curl_setopt_array($ch, $system_curl_options);
 
 			$responseHeaders = '';
 			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders) {
@@ -733,11 +752,16 @@ final class FreshRSS_http_Util {
 				}
 			}
 
-			curl_setopt_array($ch, $curl_options);
-			if ($proxy !== '') {	// Same address (with explicit port) as checked above, because the default proxy port of cURL varies
-				curl_setopt_array($ch, [CURLOPT_PROXY => $proxy, CURLOPT_PROXYTYPE => $proxy_type, CURLOPT_PROXYPORT => 0]);
+			$options_set = $options_set && curl_setopt_array($ch, $curl_options) &&
+				// Same address (with explicit port) as checked above, because the default proxy port of cURL varies
+				($proxy === '' || curl_setopt_array($ch, [CURLOPT_PROXY => $proxy, CURLOPT_PROXYTYPE => $proxy_type, CURLOPT_PROXYPORT => 0])) &&
+				curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);	// We handle HTTP redirections manually for security
+			if (!$options_set) {	// E.g. without the proxy or `CURLOPT_RESOLVE`, cURL would connect to an address not checked
+				// With recent versions of libcurl (e.g. 8.14), `curl_error()` names the refused option: `setopt 0x2714 got bad argument` for `CURLOPT_PROXY`
+				Minz_Log::warning('Error fetching content: cURL refused an option: ' . curl_error($ch) . ' [' . \SimplePie\Misc::url_remove_credentials($url) . ']');
+				return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500,
+					'error' => 'cURL refused an option', 'method' => $c_method];
 			}
-			curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);	// We handle HTTP redirections manually for security
 
 			$body = curl_exec($ch);
 			$c_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);

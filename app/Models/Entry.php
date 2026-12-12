@@ -23,6 +23,7 @@ class FreshRSS_Entry extends Minz_Model {
 	private string $content;
 	private string $link;
 	private int $date;
+	private bool $hasExplicitDate;
 	private int $lastSeen = 0;
 	private ?int $lastModified = null;
 	private ?int $lastUserModified = null;
@@ -464,6 +465,11 @@ class FreshRSS_Entry extends Minz_Model {
 		}
 		return timestamptodate($this->date);
 	}
+
+	public function explicitDate(): ?int {
+		return $this->hasExplicitDate ? $this->date : null;
+	}
+
 	public function machineReadableDate(): string {
 		return @date(DATE_ATOM, $this->date);
 	}
@@ -612,7 +618,8 @@ class FreshRSS_Entry extends Minz_Model {
 	/** @param int|numeric-string $value */
 	public function _date(int|string $value): void {
 		$value = (int)$value;
-		$this->date = $value > 1 ? $value : time();
+		$this->hasExplicitDate = $value > 1;
+		$this->date = $this->hasExplicitDate ? $value : time();
 	}
 
 	/**
@@ -997,7 +1004,17 @@ class FreshRSS_Entry extends Minz_Model {
 		}
 
 		$cachePath = $feed->cacheFilename($url . '#' . $feed->pathEntries());
-		$response = FreshRSS_http_Util::httpGet($url, $cachePath, 'html', $feed->attributes(), $feed->curlOptions());
+		$attributes = $feed->attributes();
+		$curlOptions = $feed->curlOptions();
+		$feedUrl = htmlspecialchars_decode($feed->url(), ENT_QUOTES);
+		// Articles on another origin than the feed:
+		// do not send the feed’s credentials, cookies, HTTP headers and POST data there
+		if (is_array($attributes['curl_params'] ?? null)) {
+			$attributes['curl_params'] = \SimplePie\Misc::curl_options_for_origin(
+				array_filter($attributes['curl_params'], is_int(...), ARRAY_FILTER_USE_KEY), $feedUrl, $url);
+		}
+		$curlOptions = \SimplePie\Misc::curl_options_for_origin($curlOptions, $feedUrl, $url);
+		$response = FreshRSS_http_Util::httpGet($url, $cachePath, 'html', $attributes, $curlOptions);
 		$html = $response['body'];
 		if ($html !== '') {
 			$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);

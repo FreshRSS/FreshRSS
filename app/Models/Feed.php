@@ -298,7 +298,8 @@ class FreshRSS_Feed extends Minz_Model {
 	}
 
 	public function name(bool $raw = false): string {
-		return $raw || $this->name != '' ? $this->name :
+		return $raw || $this->name != '' ?
+			\SimplePie\Misc::url_remove_credentials($this->name) :
 			(preg_replace('%^https?://(www[.])?%i', '', $this->url(includeCredentials: false)) ?? '');
 	}
 
@@ -701,7 +702,7 @@ class FreshRSS_Feed extends Minz_Model {
 					if ($this->name(true) === '') {
 						//HTML to HTML-PRE	//ENT_COMPAT except '&'
 						$title = strtr(html_only_entity_decode($simplePie->get_title()), ['<' => '&lt;', '>' => '&gt;', '"' => '&quot;']);
-						$this->_name($title == '' ? $this->url : $title);
+						$this->_name($title == '' ? $this->url(includeCredentials: false) : $title);
 					}
 					if ($this->website() === '') {
 						$this->_website(html_only_entity_decode($simplePie->get_link()));
@@ -970,7 +971,7 @@ class FreshRSS_Feed extends Minz_Model {
 				$authorNames,
 				$content == '' ? '' : $content,
 				$link == null ? '' : $link,
-				$date ?: time()
+				$date
 			);
 			$entry->_tags($tags);
 			$entry->_feed($this);
