@@ -72,12 +72,32 @@ return [
 	#    Default: 1200s (20 min)
 	'reauth_time' => 1200,
 
-	# When using http_auth, automatically register any unknown user
+	# When using http_auth, or oidc unless overridden by `oidc.auto_register` below, automatically register any unknown user
 	'http_auth_auto_register' => true,
 
 	# Optionally, you can specify the $_SERVER key containing the email address used when registering
 	# the user (e.g. REMOTE_USER_EMAIL).
 	'http_auth_auto_register_email_field' => '',
+
+	# OpenID Connect (for `auth_type` `oidc`).
+	# Each value can be overridden by an environment variable, e.g. `OIDC_CLIENT_SECRET` for `client_secret`,
+	# also from a secret file in Docker via `_FILE`-suffixed variables for `client_id` and `client_secret`.
+	# The provider URLs must use HTTPS, unless `allow_insecure_http` is enabled.
+	# See https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html
+	'oidc' => [
+		'provider_metadata_url' => '',	# URL of the provider discovery document, ending with /.well-known/openid-configuration
+		'client_id' => '',
+		'client_secret' => '',	# optional for public clients, which rely on PKCE
+		'redirect_uri' => '',	# optional, if not `base_url` + `/i/oidc/`
+		'scopes' => '',	# default: openid
+		'remote_user_claim' => '',	# default: preferred_username. Must be stable and not editable by end-users at the provider
+		'mail_claim' => '',	# default: email, only used when `email_verified` is true
+		'provider_end_session_endpoint' => '',	# optional, if absent from the provider metadata
+		'session_max_duration' => '',	# seconds after which to authenticate again at the provider. Default: 28800 (8 hours). 0 for no limit
+		'session_inactivity_timeout' => 300,	# seconds of inactivity after which to authenticate again at the provider. Default: 300 (5 minutes). 0 for no limit
+		'auto_register' => '',	# default: same as `http_auth_auto_register` above
+		'allow_insecure_http' => false,	# only for trusted test setups, to accept non-HTTPS provider URLs
+	],
 
 	# Allow or not the use of the API, used for mobile apps.
 	#	End-point is https://freshrss.example.net/api/greader.php

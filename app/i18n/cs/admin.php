@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Povolit anonymní obnovení článků',
 		'api_enabled' => 'Povolit přístup k <abbr>API</abbr> <small>(vyžadováno pro mobilní aplikace and sharing user queries)</small>',	// DIRTY - Allow <abbr>API</abbr> access <small>(required for mobile apps and sharing user queries)</small>
 		'form' => 'Webový formulář (tradiční)',
-		'http' => 'HTTP (advanced: managed by Web server, OIDC, SSO…)',	// TODO
+		'http' => 'HTTP (advanced: managed by Web server, SSO…)',	// TODO
 		'none' => 'Žádný (nebezpečné)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Ověřování',
 		'token' => 'Hlavní ověřovací token',
 		'token_help' => 'Umožňuje přístup ke všem výstupům RSS uživatele i obnovování kanálů bez ověřování:',

@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => '允许匿名刷新文章',
 		'api_enabled' => '允许 <abbr>API</abbr> 访问 <small>（用于手机应用和分享用户查询）</small>',
 		'form' => '网页表单（传统方式)',
-		'http' => 'HTTP（高级：由 Web 服务器、OIDC、SSO 管理…）',
+		'http' => 'HTTP（高级：由 Web 服务器、SSO 管理…）',
 		'none' => '无（危险）',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => '认证',
 		'token' => '主验证 token',
 		'token_help' => '允许不验证而访问用户的全部 RSS 输出以及刷新订阅源：',

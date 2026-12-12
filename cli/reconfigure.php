@@ -111,8 +111,8 @@ foreach ($values as $name => $value) {
 				}
 				break;
 			case 'auth_type':
-				if (!in_array($value, ['form', 'http_auth', 'none'], true)) {
-					fail('FreshRSS invalid authentication method! auth_type must be one of { form, http_auth, none }');
+				if (!in_array($value, ['form', 'http_auth', 'oidc', 'none'], true)) {
+					fail('FreshRSS invalid authentication method! auth_type must be one of { form, http_auth, oidc, none }');
 				}
 				break;
 		}

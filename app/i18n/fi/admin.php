@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Salli kirjautumattomien käyttäjien päivittää artikkelit',
 		'api_enabled' => 'Salli <abbr>API</abbr>-käyttö <small>(pakollinen kännykkäsovelluksille ja käyttäjän kyselyjen jakamiselle)</small>',
 		'form' => 'Web-lomake (perinteinen)',
-		'http' => 'HTTP (lisäasetukset: web-palvelin, OIDC, SSO…)',
+		'http' => 'HTTP (lisäasetukset: web-palvelin, SSO…)',
 		'none' => 'Ei mitään (vaarallinen)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Todentaminen',
 		'token' => 'Todentamisen päätunnisteväline',
 		'token_help' => 'Sallii käyttäjän kaikkien RSS-tulosteiden käyttämisen sekä syötteiden päivityksen ilman todennusta:',

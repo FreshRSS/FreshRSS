@@ -21,6 +21,9 @@ class FreshRSS_Auth {
 			self::removeAccess();
 			Minz_Session::_param('csrf', false);
 		}
+		if (FreshRSS_Context::systemConf()->auth_type === 'oidc') {
+			FreshRSS_OpenIDConnect::handleCallback();
+		}
 
 		self::$login_ok = Minz_Session::paramBoolean('loginOk');
 		$current_user = Minz_User::name();
@@ -82,32 +85,70 @@ class FreshRSS_Auth {
 				if ($current_user == '') {
 					return false;
 				}
-				$login_ok = FreshRSS_UserDAO::exists($current_user);
-				if (!$login_ok && FreshRSS_Context::systemConf()->http_auth_auto_register) {
-					$email = null;
-					if (FreshRSS_Context::systemConf()->http_auth_auto_register_email_field !== '' &&
-						is_string($_SERVER[FreshRSS_Context::systemConf()->http_auth_auto_register_email_field] ?? null)) {
-						$email = $_SERVER[FreshRSS_Context::systemConf()->http_auth_auto_register_email_field];
-					}
-					$language = Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
-					Minz_Translate::init($language);
-					$login_ok = FreshRSS_user_Controller::createUser($current_user, $email, '', [
-					'language' => $language,
-					]);
+				$email = null;
+				if (FreshRSS_Context::systemConf()->http_auth_auto_register_email_field !== '' &&
+					is_string($_SERVER[FreshRSS_Context::systemConf()->http_auth_auto_register_email_field] ?? null)) {
+					$email = $_SERVER[FreshRSS_Context::systemConf()->http_auth_auto_register_email_field];
 				}
-				if ($login_ok) {
-					Minz_Session::_params([
-					Minz_User::CURRENT_USER => $current_user,
-					'csrf' => false,
-					]);
+				return self::checkUserAccess($current_user, $email, FreshRSS_Context::systemConf()->http_auth_auto_register);
+			case 'oidc':
+				$current_user = FreshRSS_OpenIDConnect::sessionUser();
+				if ($current_user == '') {
+					return false;
 				}
-				return $login_ok;
+				$email = Minz_Session::paramString('oidc_email');
+				$sub = Minz_Session::paramString('oidc_sub');
+				return self::checkUserAccess($current_user, $email !== '' ? $email : null,
+					FreshRSS_OpenIDConnect::autoRegisterEnabled(), $sub !== '' ? $sub : null);
 			case 'none':
 				return true;
 			default:
 				// TODO load extension
 				return false;
 		}
+	}
+
+	/**
+	 * Checks that the authenticated remote user is known, auto-registering if needed, and sets up the session.
+	 * When `$oidcSub` is given, the local account is bound to that identity-provider subject (`sub`) on first login,
+	 * so that a later user renamed to the same claim at the provider cannot take over an existing account.
+	 */
+	private static function checkUserAccess(string $current_user, ?string $email, bool $autoRegister, ?string $oidcSub = null): bool {
+		$login_ok = FreshRSS_UserDAO::exists($current_user);
+		if ($login_ok && $oidcSub !== null) {
+			$userConfig = FreshRSS_UserConfiguration::getForUser($current_user);
+			$boundSub = $userConfig?->attributeString('oidc_sub') ?? '';
+			if ($boundSub !== '' && !hash_equals($boundSub, $oidcSub)) {
+				Minz_Log::warning('OpenID Connect: user ' . $current_user . ' is bound to another identity-provider subject.');
+				return false;
+			}
+			if ($boundSub === '' && $userConfig !== null) {
+				$userConfig->_attribute('oidc_sub', $oidcSub);
+				if (!$userConfig->save()) {
+					Minz_Log::warning('OpenID Connect: unable to persist the subject binding of user ' . $current_user . '.');
+				}
+			}
+		}
+		if (!$login_ok && $autoRegister) {
+			if ($email !== null && $email !== '' && !FreshRSS_user_Controller::validateEmailAddress($email)) {
+				Minz_Log::warning('Ignoring an invalid email address for user ' . $current_user . '.');
+				$email = null;
+			}
+			$language = Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
+			Minz_Translate::init($language);
+			$userConfigOverride = ['language' => $language];
+			if ($oidcSub !== null) {
+				$userConfigOverride['oidc_sub'] = $oidcSub;
+			}
+			$login_ok = FreshRSS_user_Controller::createUser($current_user, $email, '', $userConfigOverride);
+		}
+		if ($login_ok) {
+			Minz_Session::_params([
+				Minz_User::CURRENT_USER => $current_user,
+				'csrf' => false,
+			]);
+		}
+		return $login_ok;
 	}
 
 	/**
@@ -128,6 +169,10 @@ class FreshRSS_Auth {
 			case 'http_auth':
 				$current_user = Minz_User::name() ?? '';
 				self::$login_ok = strcasecmp($current_user, FreshRSS_http_Util::httpAuthUser()) === 0;
+				break;
+			case 'oidc':
+				$user = FreshRSS_OpenIDConnect::sessionUser();
+				self::$login_ok = strcasecmp(Minz_User::name() ?? '', $user) === 0;
 				break;
 			case 'none':
 				self::$login_ok = true;
@@ -196,6 +241,7 @@ class FreshRSS_Auth {
 				FreshRSS_FormAuth::deleteCookie();
 				break;
 			case 'http_auth':
+			case 'oidc':
 			case 'none':
 				// Nothing to do…
 				break;
@@ -215,7 +261,7 @@ class FreshRSS_Auth {
 	 * Return if authentication requires a PHP action.
 	 */
 	public static function accessNeedsAction(): bool {
-		return FreshRSS_Context::systemConf()->auth_type === 'form';
+		return in_array(FreshRSS_Context::systemConf()->auth_type, ['form', 'oidc'], true);
 	}
 
 	public static function csrfToken(): string {
