@@ -94,6 +94,7 @@ and with newer packages in general (Apache, PHP).
 * `TZ`: (default is `UTC`) A [server timezone](https://www.php.net/timezones)
 * `CRON_MIN`: (default is disabled) Define minutes for the built-in cron job to automatically refresh feeds (see below for more advanced options)
 * `DATA_PATH`: (default is empty, defined by `./constants.local.php` or `./constants.php`) Defines the path for writable data.
+* `DISABLE_UPDATE`: (default is `1`) Disable the built-in FreshRSS update mechanism, as a Docker image is supposed to be updated as a whole instead. Set to `0` (or `false`/`off`/`no`) to re-enable the built-in updates, unless `disable_update` is set to `true` in the configuration file.
 * `ENABLE_ACCESS_LOG`: (default is `1`) Set to `0` to disable the Apache access log.
 * `FRESHRSS_ENV`: (default is `production`) Enables additional development information if set to `development` (increases the level of logging and ensures that errors are displayed) (see below for more development options)
 * `COPY_LOG_TO_SYSLOG`: (default is `On`) Copy all the logs to syslog
@@ -247,6 +248,9 @@ In the FreshRSS setup, you will then specify the name of the container (`freshrs
 An optional configuration file can be mounted to `/var/www/FreshRSS/data/config.custom.php` to provide custom settings before the FreshRSS setup,
 on the model of [`config.default.php`](../config.default.php).
 
+When this file is not provided, built-in FreshRSS updates are disabled by default in Docker:
+see the [`DISABLE_UPDATE` environment variable](#environment-variables).
+
 ### Provide default user settings
 
 An optional configuration file can be mounted to `/var/www/FreshRSS/data/config-user.default.php` to provide custom user settings before a user is created,
@@ -383,6 +387,7 @@ services:
       # ⚠️ Parameters below are only used at the very first run (so far).
       # So if changes are made (or in .env file), first delete the service and volumes.
       # ℹ️ All the --db-* parameters can be omitted if using built-in SQLite database.
+	  # ℹ️ See also alternative below using safer Docker secrets.
       FRESHRSS_INSTALL: |-
         --api-enabled
         --base-url ${BASE_URL}
@@ -408,6 +413,53 @@ services:
       interval: 75s
       retries: 3
 ```
+
+### Docker secrets
+
+Instead of passwords in plain text in `.env` or `docker-compose.yml`, it is safer to use [Docker secrets](https://docs.docker.com/compose/how-tos/use-secrets/):
+the passwords are stored in separate files, which are mounted under `/run/secrets/` and only their paths appear in the Docker Compose configuration.
+
+Starting from the example above, replace the password parameters as follows:
+
+```yaml
+      FRESHRSS_INSTALL: |-
+        --api-enabled
+        --base-url ${BASE_URL}
+        --db-base ${DB_BASE}
+        --db-host ${DB_HOST}
+        --db-password-file /run/secrets/freshrss_db_pass
+        --db-type pgsql
+        --db-user ${DB_USER}
+        --default-user admin
+        --language en
+      FRESHRSS_USER: |-
+        --api-password-file /run/secrets/freshrss_admin_api_pass
+        --email ${ADMIN_EMAIL}
+        --language en
+        --password-file /run/secrets/freshrss_admin_pass
+        --user admin
+    secrets:
+      - freshrss_db_pass
+      - freshrss_admin_pass
+      - freshrss_admin_api_pass
+
+secrets:
+  freshrss_db_pass:
+    file: ./secrets/freshrss_db_pass.txt
+  freshrss_admin_pass:
+    file: ./secrets/freshrss_admin_pass.txt
+  freshrss_admin_api_pass:
+    file: ./secrets/freshrss_admin_api_pass.txt
+```
+
+ℹ️ Trailing line breaks are ignored in secret files; see the [CLI reference](../cli/README.md).
+
+### OpenID Connect secret files (`_FILE` variables)
+
+For the [OpenID Connect](https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html) variables
+`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_CLIENT_CRYPTO_KEY`,
+you can instead provide a `_FILE` suffixed variable pointing to a file containing the value,
+e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret`.
 
 ### Docker Compose with PostgreSQL
 

@@ -8,11 +8,13 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 	#[\Override]
 	protected function setUp(): void {
 		FreshRSS_Context::initSystem(reload: true);
+		FreshRSS_Context::systemConf()->_attribute('simplepie_syslog_enabled', false);
 	}
 
 	#[\Override]
 	protected function tearDown(): void {
 		FreshRSS_Context::initSystem(reload: true);	// Restore the default curl_options
+		FreshRSS_Context::systemConf()->_attribute('simplepie_syslog_enabled', false);
 	}
 
 	#[DataProvider('provideStoredAndRequestedUrls')]
@@ -110,5 +112,85 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($contents, file_get_contents($legacyPath));
 		unlink($legacyPath);
 		unlink($newPath);
+	}
+
+	public function test_name_urlFallbackDoesNotIncludeCredentials(): void {
+		$feed = new FreshRSS_Feed('https://alice:SYNTHSECRET@example.org/feed.xml', validate: false);
+		self::assertSame('example.org/feed.xml', $feed->name());
+	}
+
+	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
+	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
+		Minz_Translate::init('en');
+		$feed = new FreshRSS_Feed('https://example.net/news.html', validate: false);
+		$feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH);
+		$feed->_attribute('xpath', ['item' => '//article', 'itemTitle' => './h2', 'itemContent' => './p']);
+
+		// Page as cached after download, with “日本語” in Shift_JIS
+		$cacheFile = $feed->cacheFilename();
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html; charset=shift_jis"><title>T</title></head>' .
+			'<body><article><h2>' . "\x93\xFA\x96\x7B" . '</h2><p>' . "\x93\xFA\x96\x7B\x8C\xEA" . '</p></article></body></html>'));
+		try {
+			$simplePie = $feed->loadHtmlXpath();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertNotNull($simplePie);
+		$item = $simplePie->get_item(0);
+		self::assertNotNull($item);
+		self::assertSame('日本', $item->get_title());
+		self::assertStringContainsString('<p>日本語</p>', $item->get_content() ?? '');
+	}
+
+	/**
+	 * The page declares a charset in its HTML that is not converted to UTF-8 before parsing.
+	 * The native parser (PHP 8.4+) decodes `windows-1251`; the polyfill path pre-converts via `mbstring`/`iconv`
+	 */
+	public function test_loadHtmlXpath_returnsUtf8ForUnconvertedCharsetDeclaredInHtml(): void {
+		Minz_Translate::init('en');
+		$feed = new FreshRSS_Feed('https://example.net/news.html', validate: false);
+		$feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH);
+		$feed->_attribute('xpath', ['item' => '//article', 'itemTitle' => './h2', 'itemContent' => './p']);
+
+		// Page as cached after download, with “Привет” in windows-1251
+		$cacheFile = $feed->cacheFilename();
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html; charset=windows-1251"><title>T</title></head>' .
+			'<body><article><h2>' . "\xCC\xE8\xF0" . '</h2><p>' . "\xCF\xF0\xE8\xE2\xE5\xF2" . '</p></article></body></html>'));
+		try {
+			$simplePie = $feed->loadHtmlXpath();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertNotNull($simplePie);
+		$item = $simplePie->get_item(0);
+		self::assertNotNull($item);
+		self::assertSame('Мир', $item->get_title());
+		self::assertStringContainsString('<p>Привет</p>', $item->get_content() ?? '');
+	}
+
+	/** Same as the HTML cases, but with the legacy charset declared by the XML itself, re-encoded by `saveXML()` */
+	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInXml(): void {
+		Minz_Translate::init('en');
+		$feed = new FreshRSS_Feed('https://example.net/news.xml', validate: false);
+		$feed->_kind(FreshRSS_Feed::KIND_XML_XPATH);
+		$feed->_attribute('xpath', ['item' => '//item', 'itemTitle' => './title', 'itemContent' => './description']);
+
+		// Feed as cached after download, with “Día” in ISO-8859-1
+		$cacheFile = $feed->cacheFilename();
+		self::assertNotFalse(file_put_contents($cacheFile, '<?xml version="1.0" encoding="ISO-8859-1"?>' .
+			'<rss version="2.0"><channel><item><title>D' . "\xED" . 'a</title>' .
+			'<description>D' . "\xED" . 'a</description></item></channel></rss>'));
+		try {
+			$simplePie = $feed->loadHtmlXpath();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertNotNull($simplePie);
+		$item = $simplePie->get_item(0);
+		self::assertNotNull($item);
+		self::assertSame('Día', $item->get_title());
+		self::assertStringContainsString('Día', $item->get_content() ?? '');
 	}
 }

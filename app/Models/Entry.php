@@ -23,6 +23,7 @@ class FreshRSS_Entry extends Minz_Model {
 	private string $content;
 	private string $link;
 	private int $date;
+	private bool $hasExplicitDate;
 	private int $lastSeen = 0;
 	private ?int $lastModified = null;
 	private ?int $lastUserModified = null;
@@ -151,7 +152,8 @@ class FreshRSS_Entry extends Minz_Model {
 
 		if ($this->title === '') {
 			// used while fetching the article from feed and store it in the database
-			$title = $this->guid();
+			// The GUID of entries imported by older versions might not be HTML-encoded
+			$title = htmlspecialchars($this->guid, ENT_COMPAT, 'UTF-8', double_encode: false);
 		} else {
 			// used while fetching from the database
 			if ($this->title !== $this->guid) {
@@ -161,7 +163,8 @@ class FreshRSS_Entry extends Minz_Model {
 				$title = trim(mb_substr($content, 0, MAX_CHARS_EMPTY_FEED_TITLE, 'UTF-8'));
 
 				if ($title === '') {
-					$title = $this->guid();
+					// The GUID of entries imported by older versions might not be HTML-encoded
+					$title = htmlspecialchars($this->guid, ENT_COMPAT, 'UTF-8', double_encode: false);
 				} elseif (strlen($content) > strlen($title)) {
 					$title .= '…';
 				}
@@ -446,7 +449,8 @@ class FreshRSS_Entry extends Minz_Model {
 		if ($this->link === '' && !$raw) {
 			// Use the GUID as a fallback if it looks like a URL
 			if (filter_var($this->guid, FILTER_VALIDATE_URL, FILTER_NULL_ON_FAILURE) !== null) {
-				return $this->guid;
+				// The GUID of entries imported by older versions might not be HTML-encoded
+				return htmlspecialchars($this->guid, ENT_COMPAT, 'UTF-8', double_encode: false);
 			}
 		}
 		return $this->link;
@@ -461,6 +465,11 @@ class FreshRSS_Entry extends Minz_Model {
 		}
 		return timestamptodate($this->date);
 	}
+
+	public function explicitDate(): ?int {
+		return $this->hasExplicitDate ? $this->date : null;
+	}
+
 	public function machineReadableDate(): string {
 		return @date(DATE_ATOM, $this->date);
 	}
@@ -609,7 +618,8 @@ class FreshRSS_Entry extends Minz_Model {
 	/** @param int|numeric-string $value */
 	public function _date(int|string $value): void {
 		$value = (int)$value;
-		$this->date = $value > 1 ? $value : time();
+		$this->hasExplicitDate = $value > 1;
+		$this->date = $this->hasExplicitDate ? $value : time();
 	}
 
 	/**
@@ -994,10 +1004,21 @@ class FreshRSS_Entry extends Minz_Model {
 		}
 
 		$cachePath = $feed->cacheFilename($url . '#' . $feed->pathEntries());
-		$response = FreshRSS_http_Util::httpGet($url, $cachePath, 'html', $feed->attributes(), $feed->curlOptions());
+		$attributes = $feed->attributes();
+		$curlOptions = $feed->curlOptions();
+		$feedUrl = htmlspecialchars_decode($feed->url(), ENT_QUOTES);
+		// Articles on another origin than the feed:
+		// do not send the feed’s credentials, cookies, HTTP headers and POST data there
+		if (is_array($attributes['curl_params'] ?? null)) {
+			$attributes['curl_params'] = \SimplePie\Misc::curl_options_for_origin(
+				array_filter($attributes['curl_params'], is_int(...), ARRAY_FILTER_USE_KEY), $feedUrl, $url);
+		}
+		$curlOptions = \SimplePie\Misc::curl_options_for_origin($curlOptions, $feedUrl, $url);
+		$response = FreshRSS_http_Util::httpGet($url, $cachePath, 'html', $attributes, $curlOptions);
 		$html = $response['body'];
 		if ($html !== '') {
 			$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+			$doc->characterSet = 'UTF-8';
 
 			// Account for HTTP redirections
 			$url = $response['effective_url'] ?: $url;
@@ -1073,6 +1094,7 @@ class FreshRSS_Entry extends Minz_Model {
 				// Remove unwanted elements again after sanitizing, for CSS selectors to also match sanitized content
 				$modified = false;
 				$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+				$doc->characterSet = 'UTF-8';
 				$filterednodeList = $doc->querySelectorAll($path_entries_filter);
 				foreach ($filterednodeList as $filterednode) {
 					if (!($filterednode instanceof Dom\Element) || $filterednode->ownerDocument !== $doc || $filterednode->parentNode === null) {
@@ -1144,6 +1166,7 @@ class FreshRSS_Entry extends Minz_Model {
 		} elseif (trim($feed->attributeString('path_entries_filter') ?? '') !== '') {
 			$originalContent = $this->attributeString('original_content') ?? $this->content;
 			$doc = Dom\HTMLDocument::createFromString($originalContent, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+			$doc->characterSet = 'UTF-8';
 			$pathEntriesFilter = $feed->attributeString('path_entries_filter');
 			$filterednodeList = $doc->querySelectorAll($pathEntriesFilter);
 			foreach ($filterednodeList as $filterednode) {
