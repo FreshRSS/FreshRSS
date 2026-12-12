@@ -4508,7 +4508,7 @@ a {
 	--nt-fast: 150ms;
 	--nt-base: 220ms;
 	--nt-ease: cubic-bezier(.165, .84, .44, 1);
-	--nt-font: "DM Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+	--nt-font: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
 
 	--nt-header-height: 60px;
 	--nt-bar-height: 56px;
@@ -5206,7 +5206,7 @@ img.favicon.nt-favicon-default {
 }
 
 :root:root.nt-view-paper #nt-paper {
-	--ntp-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+	--ntp-serif: Georgia, "Times New Roman", "Noto Serif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
 	--ntp-head: 148px;
 	--ntp-bottom: 0px;
 	display: flex;
