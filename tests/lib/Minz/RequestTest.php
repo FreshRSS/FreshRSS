@@ -9,19 +9,19 @@ final class RequestTest extends \PHPUnit\Framework\TestCase {
 	 */
 	public static function provideServerIsPublic(): array {
 		return [
-			['http://example.com/', true],
-			['http://8.8.8.8/', true],
+			['http://[::1]/', false],
 			['http://[2001:4860:4860::8888]/', true],
-			['http://localhost/', false],
+			['http://[fe80::1]/', false],
+			['http://0.0.0.0/', false],
 			['http://10.0.0.1/', false],
 			['http://127.0.0.1/', false],
+			['http://169.254.0.1/', false],
+			['http://169.254.169.254/', false],
 			['http://172.16.0.1/', false],
 			['http://192.168.1.1/', false],
-			['http://169.254.169.254/', false],
-			['http://169.254.0.1/', false],
-			['http://0.0.0.0/', false],
-			['http://[::1]/', false],
-			['http://[fe80::1]/', false],
+			['http://8.8.8.8/', true],
+			['http://example.com/', true],
+			['http://localhost/', false],
 		];
 	}
 
