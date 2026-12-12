@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => 'パスワードが一致しません',
 		'updated' => 'プロフィールが更新されました',
 	),
+	'search' => array(
+		'regex_limit' => 'The search was stopped: its regular expression needs too much processing. Simplify it, or search without a regular expression.',	// TODO
+	),
 	'sub' => array(
 		'actualize' => '更新中',
 		'articles' => array(

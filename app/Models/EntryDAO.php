@@ -76,6 +76,12 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				} else {
 					$matches['pattern'] = '(?-i)' . $matches['pattern'];
 				}
+				// MariaDB uses the default match limit of PCRE2 (10,000,000), so apply the same limit as PHP for SQLite.
+				// A limit hit is a warning for MariaDB: that article does not match, and the search goes on (then answers an error).
+				$matchLimit = (int)(FreshRSS_Context::systemConf()->limits['regex_backtrack_limit'] ?? 0);
+				if ($matchLimit > 0) {
+					$matches['pattern'] = '(*LIMIT_MATCH=' . $matchLimit . ')' . $matches['pattern'];
+				}
 				$values[] = $matches['pattern'];
 				return "{$expression} REGEXP ?";
 			} else {	// MySQL
@@ -93,6 +99,75 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	/** Register any needed SQL function for the query, e.g. application-defined functions for SQLite */
 	protected function registerSqlFunctions(string $sql): void {
 		// Nothing to do for MySQL
+	}
+
+	/**
+	 * Execute the statement of a search, which stops when a regex limit is hit.
+	 * @param array<int|string,mixed>|null $values
+	 * @throws FreshRSS_RegexLimit_Exception
+	 */
+	protected function executeSearch(PDOStatement $stm, ?array $values = null): bool {
+		if (!($this->pdo instanceof Minz_PdoMysql) || !str_contains($stm->queryString, ' REGEXP ')) {	// Only MariaDB uses `REGEXP` (MySQL uses `REGEXP_LIKE()`)
+			if ($stm->execute($values)) {	// SQLite may throw FreshRSS_RegexLimit_Exception from its `regexp()` function
+				return true;
+			}
+		} elseif (preg_match('/^\s*UPDATE\b/i', $stm->queryString) === 1) {
+			// MariaDB reports its regex match limit as an error when changing data only in strict mode, otherwise as a warning,
+			// and the change goes on as if that article did not match: so change data with a regex in strict mode
+			$this->pdo->exec("SET @freshrss_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'STRICT_ALL_TABLES')");
+			try {
+				if ($stm->execute($values)) {
+					return true;
+				}
+			} finally {
+				$this->pdo->exec('SET SESSION sql_mode = @freshrss_sql_mode');
+			}
+		} else {
+			// MariaDB reports its regex match limit as a warning when reading data, which can only be read once all the results are fetched
+			// (FreshRSS uses unbuffered queries with MySQL/MariaDB): so buffer a regex search, to read its warnings before any of its results is used
+			$this->pdo->setBufferedQuery(true);
+			try {
+				$executed = $stm->execute($values);
+			} finally {
+				$this->pdo->setBufferedQuery(false);
+			}
+			if ($executed) {
+				$this->throwOnRegexLimitWarning();
+				return true;
+			}
+		}
+		$info = $stm->errorInfo();
+		self::throwOnRegexLimit($info[1] ?? null, $info[2] ?? null);
+		return false;
+	}
+
+	/** @throws FreshRSS_RegexLimit_Exception if the error (code and message of the database) is a regex limit */
+	private static function throwOnRegexLimit(mixed $code, mixed $message): void {
+		$message = is_string($message) ? $message : '';
+		// MariaDB reports its match limit as an error only when changing data in strict mode (see executeSearch()),
+		// otherwise as a warning (see throwOnRegexLimitWarning())
+		if (in_array($code, [FreshRSS_DatabaseDAO::ER_REGEXP_STACK_OVERFLOW, FreshRSS_DatabaseDAO::ER_REGEXP_TIME_OUT], true) ||
+			($code === FreshRSS_DatabaseDAO::ER_REGEXP_ERROR && str_contains($message, 'limit exceeded'))) {
+			self::regexLimitHit($message);
+		}
+	}
+
+	/**
+	 * MariaDB reports its match limit only as a warning when reading data (that article does not match):
+	 * read the warnings of the search, right after its execution (buffered, see executeSearch()).
+	 * @throws FreshRSS_RegexLimit_Exception
+	 */
+	private function throwOnRegexLimitWarning(): void {
+		foreach ($this->fetchAssoc('SHOW WARNINGS') ?? [] as $warning) {
+			self::throwOnRegexLimit(is_numeric($warning['Code'] ?? null) ? (int)$warning['Code'] : null, $warning['Message'] ?? null);
+		}
+	}
+
+	/** @throws FreshRSS_RegexLimit_Exception */
+	protected static function regexLimitHit(string $message): never {
+		$e = new FreshRSS_RegexLimit_Exception('Regex search halted: ' . $message);
+		Minz_Log::warning($e->getMessage());
+		throw $e;
 	}
 
 	private function updateToMediumBlob(): bool {
@@ -588,6 +663,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 *
 	 * @param numeric-string $idMax fail safe article ID
 	 * @return int|false affected rows
+	 * @throws FreshRSS_RegexLimit_Exception
 	 */
 	public function markReadEntries(string $idMax = '0', bool $onlyFavorites = false, ?int $priorityMin = null, ?int $priorityMax = null,
 		?FreshRSS_BooleanSearch $filters = null, int $state = 0, bool $is_read = true) {
@@ -630,15 +706,9 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
 
 		$stm = $this->pdo->prepare($sql . $search);
-		try {
-			if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
-				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-				return false;
-			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
-			Minz_Log::warning($e->getMessage());
-			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
+		if ($stm === false || !$this->executeSearch($stm, array_merge($values, $searchValues))) {
+			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 			return false;
 		}
 
@@ -660,6 +730,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param numeric-string $idMax fail safe article ID
 	 * @param int $priorityMin minimum feed priority to include
 	 * @return int|false affected rows
+	 * @throws FreshRSS_RegexLimit_Exception
 	 */
 	public function markReadCat(int $id, string $idMax = '0', int $priorityMin = FreshRSS_Feed::PRIORITY_CATEGORY,
 		?FreshRSS_BooleanSearch $filters = null, int $state = 0, bool $is_read = true): int|false {
@@ -680,15 +751,9 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
 
 		$stm = $this->pdo->prepare($sql . $search);
-		try {
-			if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
-				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-				return false;
-			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
-			Minz_Log::warning($e->getMessage());
-			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
+		if ($stm === false || !$this->executeSearch($stm, array_merge($values, $searchValues))) {
+			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 			return false;
 		}
 		$affected = $stm->rowCount();
@@ -708,6 +773,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param int $id_feed feed ID
 	 * @param numeric-string $idMax fail safe article ID
 	 * @return int|false affected rows
+	 * @throws FreshRSS_RegexLimit_Exception
 	 */
 	public function markReadFeed(int $id_feed, string $idMax = '0', ?FreshRSS_BooleanSearch $filters = null, int $state = 0, bool $is_read = true): int|false {
 		FreshRSS_UserDAO::touch();
@@ -731,17 +797,15 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 
 		$stm = $this->pdo->prepare($sql . $search);
 		try {
-			if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
+			if ($stm === false || !$this->executeSearch($stm, array_merge($values, $searchValues))) {
 				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info) . ' with SQL: ' . $sql . $search);
 				$this->pdo->rollBack();
 				return false;
 			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
+		} catch (FreshRSS_RegexLimit_Exception $e) {
 			$this->pdo->rollBack();
-			Minz_Log::warning($e->getMessage());
-			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
-			return false;
+			throw $e;
 		}
 		$affected = $stm->rowCount();
 
@@ -773,6 +837,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param int $id tag ID, or empty for targeting any tag
 	 * @param numeric-string $idMax max article ID
 	 * @return int|false affected rows
+	 * @throws FreshRSS_RegexLimit_Exception
 	 */
 	public function markReadTag(int $id = 0, string $idMax = '0', ?FreshRSS_BooleanSearch $filters = null,
 		int $state = 0, bool $is_read = true) {
@@ -798,15 +863,9 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: 'e.', state: $state, filters: $filters);
 
 		$stm = $this->pdo->prepare($sql . $search);
-		try {
-			if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
-				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-				return false;
-			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
-			Minz_Log::warning($e->getMessage());
-			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
+		if ($stm === false || !$this->executeSearch($stm, array_merge($values, $searchValues))) {
+			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 			return false;
 		}
 		$affected = $stm->rowCount();
@@ -1687,6 +1746,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param 'id'|'date'|'link'|'title' $secondary_sort
 	 * @param 'ASC'|'DESC' $secondary_sort_order
 	 * @throws FreshRSS_EntriesGetter_Exception
+	 * @throws FreshRSS_RegexLimit_Exception
 	 */
 	private function listWhereRaw(string $type = 'a', int $id = 0, int $state = FreshRSS_Entry::STATE_ALL, ?FreshRSS_BooleanSearch $filters = null,
 		string $id_min = '0', string $id_max = '0', string $sort = 'id', string $order = 'DESC',
@@ -1765,28 +1825,39 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$stm->bindValue($index + 1, $value, $paramType);
 			}
 		}
-		try {
-			if ($stm !== false && $stm->execute()) {
-				// TODO: Consider adding an option for SQL debugging
-				// Minz_Log::debug('SQL params ' . __METHOD__ . ' ' . json_encode($values));
-				// Minz_Log::debug('SQL query ' . __METHOD__ . ' ' . json_encode($sql));
-				return $stm;
-			} else {
-				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-				/** @var array{0:string,1:int,2:string} $info */
-				if ($this->autoUpdateDb($info)) {
-					return $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
-						continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset);
-				}
-				Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
-				Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($sql));
-				return false;
+		if ($stm !== false && $this->executeSearch($stm)) {
+			// TODO: Consider adding an option for SQL debugging
+			// Minz_Log::debug('SQL params ' . __METHOD__ . ' ' . json_encode($values));
+			// Minz_Log::debug('SQL query ' . __METHOD__ . ' ' . json_encode($sql));
+			return $stm;
+		} else {
+			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			/** @var array{0:string,1:int,2:string} $info */
+			if ($this->autoUpdateDb($info)) {
+				return $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
+					continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
+					secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
 			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
-			Minz_Log::warning($e->getMessage());
-			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
+			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
+			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($sql));
 			return false;
 		}
+	}
+
+	/**
+	 * Report an error that happened while fetching the results.
+	 * MySQL runs unbuffered queries, so an error during the execution (e.g. its regex time limit) only shows up there.
+	 * @return bool true if there was an error
+	 * @throws FreshRSS_RegexLimit_Exception
+	 */
+	private function checkFetchError(PDOStatement $stm, string $method): bool {
+		if (in_array($stm->errorCode(), [null, '', '00000'], true)) {
+			return false;
+		}
+		$info = $stm->errorInfo();
+		self::throwOnRegexLimit($info[1] ?? null, $info[2] ?? null);
+		Minz_Log::error('SQL error ' . $method . json_encode($info));
+		return true;
 	}
 
 	/**
@@ -1802,6 +1873,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	 * @param 'ASC'|'DESC' $secondary_sort_order
 	 * @return Traversable<FreshRSS_Entry>
 	 * @throws FreshRSS_EntriesGetter_Exception
+	 * @throws FreshRSS_RegexLimit_Exception
 	 */
 	public function listWhere(string $type = 'a', int $id = 0, int $state = FreshRSS_Entry::STATE_ALL, ?FreshRSS_BooleanSearch $filters = null,
 			string $id_min = '0', string $id_max = '0', string $sort = 'id', string $order = 'DESC',
@@ -1817,6 +1889,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				 * 		tags:string,attributes:?string} $row */
 				yield FreshRSS_Entry::fromArray($row);
 			}
+			$this->checkFetchError($stm, __METHOD__);
 		}
 	}
 
@@ -1887,17 +1960,18 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
 		$stm = $this->pdo->prepare($sql);
 		try {
-			if ($stm !== false && $stm->execute($values)) {
+			if ($stm !== false && $this->executeSearch($stm, $values)) {
 				/** @var list<int|numeric-string> $res */
 				$res = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
+				if ($this->checkFetchError($stm, __METHOD__)) {
+					return null;
+				}
 				$res = array_map('strval', $res);
 				/** @var list<numeric-string> $res */
 				return $res;
 			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
-			Minz_Log::warning($e->getMessage());
-			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
-			return null;
+		} catch (FreshRSS_RegexLimit_Exception) {
+			return null;	// Like for an SQL error: the API answers HTTP 500
 		}
 		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
@@ -1907,6 +1981,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	/**
 	 * Get feed IDs that have entries matching the given state and search filters.
 	 * @return array<int,int> The keys are feed IDs, and the values are the number of matching entries for that feed.
+	 * @throws FreshRSS_RegexLimit_Exception
 	 */
 	public function listFeedIdsMatching(int $state, ?FreshRSS_BooleanSearch $filters = null): array {
 		[$values, $search] = $this->sqlListEntriesWhere(alias: 'e.', state: $state, filters: $filters);
@@ -1916,19 +1991,17 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			GROUP BY e.id_feed
 			SQL;
 		$stm = $this->pdo->prepare($sql);
-		try {
-			if ($stm !== false && $stm->execute($values)) {
-				/** @var list<array{id_feed:int|string,count:int}> $res */
-				$res = $stm->fetchAll(PDO::FETCH_ASSOC);
-				$result = [];
-				foreach ($res as $row) {
-					$result[(int)$row['id_feed']] = (int)$row['count'];
-				}
-				return $result;
+		if ($stm !== false && $this->executeSearch($stm, $values)) {
+			/** @var list<array{id_feed:int|string,count:int}> $res */
+			$res = $stm->fetchAll(PDO::FETCH_ASSOC);
+			if ($this->checkFetchError($stm, __METHOD__)) {
+				return [];
 			}
-		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
-			Minz_Log::warning($e->getMessage());
-			return [];
+			$result = [];
+			foreach ($res as $row) {
+				$result[(int)$row['id_feed']] = (int)$row['count'];
+			}
+			return $result;
 		}
 		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 		Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));

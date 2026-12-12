@@ -137,7 +137,7 @@ try {
 			FreshRSS_Context::$search = $combinedSearch;
 		}
 	}
-	$view->entries = FreshRSS_index_Controller::listEntriesByContext();
+	$view->entries = FreshRSS_index_Controller::endOnRegexLimit(FreshRSS_index_Controller::listEntriesByContext());
 	if (!$view->entries->valid()) {	// Init the generator to consume the aggregated search and catch potential exceptions
 		$view->entries = new EmptyIterator();
 	}

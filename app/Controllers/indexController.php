@@ -175,7 +175,8 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		$this->view->callbackBeforeEntries = static function (FreshRSS_View $view) {
 			try {
 				// +1 to account for paging logic
-				$view->entries = FreshRSS_index_Controller::listEntriesByContext(FreshRSS_Context::$number + 1);
+				$view->entries = FreshRSS_index_Controller::redirectOnRegexLimit(
+					FreshRSS_index_Controller::listEntriesByContext(FreshRSS_Context::$number + 1));
 				if (!$view->entries->valid()) {	// Init the generator to catch potential exceptions
 					$view->entries = new EmptyIterator();
 				}
@@ -233,7 +234,12 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		// Filter feed list when searching or when a restrictive state filter is active
 		if (FreshRSS_Context::$search->toString() !== '' || FreshRSS_Context::isStateConsequential(FreshRSS_Context::$state)) {
 			$entryDAO = FreshRSS_Factory::createEntryDao();
-			$this->view->feedIdsMatching = $entryDAO->listFeedIdsMatching(FreshRSS_Context::$state, FreshRSS_Context::$search);
+			try {
+				$this->view->feedIdsMatching = $entryDAO->listFeedIdsMatching(FreshRSS_Context::$state, FreshRSS_Context::$search);
+			} catch (FreshRSS_RegexLimit_Exception) {
+				FreshRSS_RegexLimit_Exception::answerError(redirect: false);
+				return;
+			}
 		}
 
 		$this->view->rss_title = FreshRSS_Context::$name . ' | ' . FreshRSS_View::title();
@@ -270,7 +276,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		}
 
 		try {
-			$this->view->entries = FreshRSS_index_Controller::listEntriesByContext();
+			$this->view->entries = FreshRSS_index_Controller::endOnRegexLimit(FreshRSS_index_Controller::listEntriesByContext());
 			if (!$this->view->entries->valid()) {	// Init the generator to catch potential exceptions
 				$this->view->entries = new EmptyIterator();
 			}
@@ -348,10 +354,46 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 	}
 
 	/**
+	 * The page head is already sent when the articles are listed (to be shown sooner),
+	 * so a search that hits a regex limit redirects from within the page to an HTTP error.
+	 * @param Generator<FreshRSS_Entry> $entries
+	 * @return Generator<FreshRSS_Entry>
+	 */
+	public static function redirectOnRegexLimit(Generator $entries): Generator {
+		try {
+			yield from $entries;
+		} catch (FreshRSS_RegexLimit_Exception) {
+			FreshRSS_RegexLimit_Exception::answerError();
+		}
+	}
+
+	/**
+	 * For outputs other than HTML pages (RSS, Atom, JSON, OPML…), whose articles are listed while they are output:
+	 * a regex limit may only show then (e.g. with MariaDB, after the last article).
+	 * Answers HTTP 500 if the output has not started yet, otherwise ends it there (the details are in the log).
+	 * @param Generator<FreshRSS_Entry> $entries
+	 * @return Generator<FreshRSS_Entry>
+	 */
+	public static function endOnRegexLimit(Generator $entries): Generator {
+		try {
+			yield from $entries;
+		} catch (FreshRSS_RegexLimit_Exception) {
+			if (!headers_sent()) {
+				while (ob_get_level() > 0 && ob_end_clean());
+				header('HTTP/1.1 500 Internal Server Error');
+				header('Content-Type: text/plain; charset=UTF-8');
+				echo _t('feedback.search.regex_limit');
+			}
+			exit();
+		}
+	}
+
+	/**
 	 * This method returns a list of entries based on the Context object.
 	 * @param int $postsPerPage override `FreshRSS_Context::$number`
 	 * @return Generator<FreshRSS_Entry>
 	 * @throws FreshRSS_EntriesGetter_Exception
+	 * @throws FreshRSS_RegexLimit_Exception
 	 */
 	public static function listEntriesByContext(?int $postsPerPage = null): Generator {
 		$entryDAO = FreshRSS_Factory::createEntryDao();

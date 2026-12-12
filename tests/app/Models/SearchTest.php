@@ -1045,7 +1045,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		FreshRSS_DatabaseDAO::setStaticVersion('11.4.3-MariaDB-ubu2404');
 		[$filterValues, $filterSearch] = FreshRSS_EntryDAO::sqlBooleanSearch('e.', new FreshRSS_BooleanSearch($input));
 		self::assertSame(trim($sql), trim($filterSearch));
-		self::assertSame($values, $filterValues);
+		$limit = '(*LIMIT_MATCH=' . FreshRSS_Context::systemConf()->limits['regex_backtrack_limit'] . ')';	// 10000 by default
+		self::assertSame(str_replace('(*LIMIT_MATCH=10000)', $limit, $values), $filterValues);
 	}
 
 	/** @return list<list<mixed>> */
@@ -1054,37 +1055,37 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			[
 				'intitle:/^ab$/',
 				"(e.title REGEXP ?)",
-				['(?-i)^ab$']
+				['(*LIMIT_MATCH=10000)(?-i)^ab$']
 			],
 			[
 				'intitle:/^ab$/i',
 				"(e.title REGEXP ?)",
-				['(?i)^ab$']
+				['(*LIMIT_MATCH=10000)(?i)^ab$']
 			],
 			[
 				'intitle:/^ab$/m',
 				"(e.title REGEXP ?)",
-				['(?-i)(?m)^ab$']
+				['(*LIMIT_MATCH=10000)(?-i)(?m)^ab$']
 			],
 			[
 				'intitle:/\\b\\d+/',
 				"(e.title REGEXP ?)",
-				['(?-i)\\b\\d+']
+				['(*LIMIT_MATCH=10000)(?-i)\\b\\d+']
 			],
 			[
 				'intext:/^ab$/m',
 				'(UNCOMPRESS(e.content_bin) REGEXP ?)',
-				['(?-i)(?m)^ab$']
+				['(*LIMIT_MATCH=10000)(?-i)(?m)^ab$']
 			],
 			[
 				'-intext:/^ab$/m',
 				'(NOT UNCOMPRESS(e.content_bin) REGEXP ?)',
-				['(?-i)(?m)^ab$']
+				['(*LIMIT_MATCH=10000)(?-i)(?m)^ab$']
 			],
 			[
 				'-/^ab$/',
 				'(NOT e.title REGEXP ? AND NOT UNCOMPRESS(e.content_bin) REGEXP ?)',
-				['(?-i)^ab$', '(?-i)^ab$']
+				['(*LIMIT_MATCH=10000)(?-i)^ab$', '(*LIMIT_MATCH=10000)(?-i)^ab$']
 			],
 		];
 	}

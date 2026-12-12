@@ -2275,6 +2275,22 @@ function remove_existing_posts() {
 	});
 }
 
+// A page that cannot list its articles (e.g. a search halted by a regex limit) redirects to an error page from within it,
+// which a request in the background does not follow: show that error page instead
+function follow_error_redirect(doc) {
+	const refresh = doc ? doc.querySelector('meta[http-equiv="refresh"]') : null;
+	const target = refresh ? refresh.content.match(/^\s*0\s*;\s*url=(.+)$/i) : null;
+	if (target === null) {
+		return false;
+	}
+	const url = new URL(target[1], location.href);
+	if (url.origin !== location.origin || url.searchParams.get('c') !== 'error') {
+		return false;
+	}
+	location.href = url.href;
+	return true;
+}
+
 function load_more_posts() {
 	if (load_more || !url_load_more || !box_load_more) {
 		return;
@@ -2286,6 +2302,9 @@ function load_more_posts() {
 	req.open('GET', url_load_more, true);
 	req.responseType = 'document';
 	req.onload = function (e) {
+		if (follow_error_redirect(this.response)) {
+			return;
+		}
 		if (context.sort === 'rand') {
 			document.scrollingElement.scrollTop = 0;
 			remove_existing_posts();

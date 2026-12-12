@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => 'Passwords don’t match',
 		'updated' => 'Your profile has been modified',
 	),
+	'search' => array(
+		'regex_limit' => 'The search was stopped: its regular expression needs too much processing. Simplify it, or search without a regular expression.',
+	),
 	'sub' => array(
 		'actualize' => 'Updating',
 		'articles' => array(
