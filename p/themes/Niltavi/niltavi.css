@@ -4516,6 +4516,23 @@ a {
 	scrollbar-color: color-mix(in oklab, var(--nt-foreground) 24%, transparent) transparent;
 }
 
+/* CJK UI languages: CJK fonts before Latin system fonts, so quotes and punctuation keep their CJK width */
+:root:lang(zh) {
+	--nt-font: "DM Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+}
+
+:root:lang(zh-TW) {
+	--nt-font: "DM Sans", "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Source Han Sans TC", system-ui, sans-serif;
+}
+
+:root:lang(ja) {
+	--nt-font: "DM Sans", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", "Source Han Sans JP", system-ui, sans-serif;
+}
+
+:root:lang(ko) {
+	--nt-font: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif;
+}
+
 * {
 	scrollbar-width: thin;
 }
@@ -5215,6 +5232,18 @@ img.favicon.nt-favicon-default {
 	position: relative;
 	flex-direction: column;
 	min-width: 0;
+}
+
+:root:root:lang(zh) #nt-paper {
+	--ntp-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+}
+
+:root:root:lang(zh-TW) #nt-paper {
+	--ntp-serif: "Noto Serif TC", "Source Han Serif TC", "Songti TC", Georgia, serif;
+}
+
+:root:root:lang(ja) #nt-paper {
+	--ntp-serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Source Han Serif JP", Georgia, serif;
 }
 
 #nt-paper .ntp-viewport {
