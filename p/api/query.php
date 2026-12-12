@@ -96,7 +96,8 @@ foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
 		if (Minz_Request::paramString('order', plaintext: true) === '') {
 			Minz_Request::_param('order', $query->getOrder());
 		}
-		if (Minz_Request::paramString('sort', plaintext: true) === '') {
+		if (in_array(Minz_Request::paramString('sort', plaintext: true), ['', 'lastUserModified'], true)) {
+			// The user sort may not reveal when the owner last acted on the articles (only the user query may sort by that)
 			Minz_Request::_param('sort', $query->getSort());
 		}
 		Minz_Request::_param('state', (string)$query->getState());
@@ -105,6 +106,14 @@ foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
 		// Note: we disallow references to user queries in public user search to avoid sniffing internal user queries
 		try {
 			$userSearch = new FreshRSS_BooleanSearch(Minz_Request::paramString('search', plaintext: true), 0, 'AND', allowUserQueries: false);
+			// The user search may only filter the results of the user query, e.g. `f:` must not include feeds with a lower visibility
+			$userSearch->ignoreVisibility();
+			if (!$userSearch->isAllowedInSharedQuery()) {
+				throw new Minz_BadRequestException('Regular expressions, user labels, and user dates are not allowed in the search of a shared user query!');
+			}
+			if ($userSearch->countTerms() > FreshRSS_Context::systemConf()->limits['max_shared_search_terms']) {
+				throw new Minz_BadRequestException('Too many terms in the search of a shared user query!');
+			}
 		} catch (Minz_BadRequestException $e) {
 			header('HTTP/1.1 400 Bad Request');
 			header('Content-Type: text/plain; charset=UTF-8');

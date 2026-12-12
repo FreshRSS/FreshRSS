@@ -157,6 +157,8 @@ return [
 		'max_search_length' => 16384,
 		# Max depth of parentheses nesting in a Boolean search query
 		'max_search_parentheses_depth' => 32,
+		# Max number of terms in the search that a visitor of a shared user query may add, e.g. 3 for `a intitle:b date:P1W`
+		'max_shared_search_terms' => 10,
 	],
 
 	# Options used by cURL when making HTTP requests, e.g. when the SimplePie library retrieves feeds.

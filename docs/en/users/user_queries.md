@@ -61,6 +61,8 @@ Some parameters can be manually added to the URL:
 * `offset`: Skip a number of articles. Used in particular by the HTML view for pagination.
 * `order`: Show the newest articles at the top with `DESC`, or the oldest articles at the top with `ASC`. By default, will use the sort order defined by the user query.
 * `search`: Filter the user query results based on search filter. See [Filtering articles](./10_filter.md) for more details.
+	* Not available there: regular expressions, and the operators on the private data of the user (`L:`, `label:`, `labels:`, `userdate:`, `S:`, `search:`).
+	* The number of terms is limited (e.g. `a intitle:b date:P1W` has 3 terms): 10 by default, see `max_shared_search_terms` in the `limits` of `data/config.php`.
 
 ## Sharing with a master token (deprecated)
 
