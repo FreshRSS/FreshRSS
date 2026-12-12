@@ -1,6 +1,6 @@
 parameters:
 	phpVersion:
-		min: 80200	# PHP 8.2
+		min: 80400	# PHP 8.4
 		max: 80599	# PHP 8.5
 	level: 10	# https://phpstan.org/user-guide/rule-levels
 	fileExtensions:
@@ -58,11 +58,21 @@ parameters:
 	ignoreErrors:
 		- '#Only booleans are allowed in (a negated boolean|a ternary operator condition|an elseif condition|an if condition|&&|\|\|), (bool|false|int(<[0-9, max]+>)?|true|null|\|)+ given.*#'
 		-
-			# For PHP < 8.4, the `Dom\` classes are approximated by `lib/simplepie/simplepie/compat/`
-			identifier: class.notFound
-			messages:
-				- '#Dom\\\S+#'
+			identifier: missingType.iterableValue
+			message: '#Method Minz_PdoSqlite::prepare\(\) has parameter \$options with no value type specified in iterable type array\.#'
+			path: lib/Minz/PdoTrait.php
+			reportUnmatched: false
 		-
+			# `unset()` is safe on this non-hooked typed property; property hooks (PHP 8.4) cannot be statically ruled out.
+			identifier: unset.possiblyHookedProperty
+			path: lib/Minz/ModelPdo.php
+			reportUnmatched: false
+		-
+			identifier: smaller.alwaysFalse
+			path: tests/app/Models/SimplePieCustomTest.php
+			reportUnmatched: false
+		-
+			# `app/Models/Feed.php` mixes legacy `\DOMNode*` with `Dom\Node` unions; legacy signatures are analysed under both lenses
 			identifier: argument.type
 			messages:
 				- '#Dom\\\S+#'
@@ -70,7 +80,7 @@ parameters:
 			message: '#Access to deprecated#'
 			path: app/Models/Context.php
 		-
-			# For PHP 8.2 and PHP 8.3
+			# For some assert() helping PHP < 8.4
 			identifier: function.alreadyNarrowedType
 			message: '#Call to function is_int\(\) with 1\d{3} will always evaluate to true\.#'
 			paths:

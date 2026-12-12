@@ -6,7 +6,10 @@ declare(strict_types=1);
  * Licensed under AGPL3 <https://www.gnu.org/licenses/>
  */
 
-class Minz_PdoMysql extends Minz_Pdo {
+// TODO: Extend Pdo\Mysql when moving to PHP 8.4+
+class Minz_PdoMysql extends PDO implements Minz_PdoInterface {
+	use Minz_PdoTrait;
+
 	/**
 	 * @param array<int,int|string|bool>|null $options
 	 * @throws PDOException

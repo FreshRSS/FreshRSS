@@ -75,6 +75,9 @@ jobs:
     - name: PHPStan
       run: composer run-script phpstan -- --no-progress
 
+    - name: PHPStan Legacy
+      run: composer run-script phpstan-old -- --no-progress
+
     # - name: PHPStan Next
     #   run: composer run-script phpstan-next -- --no-progress
 

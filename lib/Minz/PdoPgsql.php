@@ -6,7 +6,10 @@ declare(strict_types=1);
  * Licensed under AGPL3 <https://www.gnu.org/licenses/>
  */
 
-class Minz_PdoPgsql extends Minz_Pdo {
+// TODO: Extend Pdo\Pgsql when moving to PHP 8.4+
+class Minz_PdoPgsql extends PDO implements Minz_PdoInterface {
+	use Minz_PdoTrait;
+
 	/**
 	 * @param array<int,int|string|bool>|null $options
 	 * @throws PDOException
@@ -21,9 +24,7 @@ class Minz_PdoPgsql extends Minz_Pdo {
 		return 'pgsql';
 	}
 
-	#[\Override]
-	protected function preSql(string $statement): string {
-		$statement = parent::preSql($statement);
+	protected function preSqlReplace(string $statement): string {
 		return str_replace(['`', ' LIKE '], ['"', ' ILIKE '], $statement);
 	}
 }
