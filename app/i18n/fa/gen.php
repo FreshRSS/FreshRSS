@@ -312,6 +312,7 @@ return array(
 		'movim' => ' Movim',
 		'nextcloud-bookmarks' => 'Nextcloud نشانک‌ها',	// DIRTY - Nextcloud Bookmarks
 		'omnivore' => ' همه چیزخوار',
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => ' پینبرد',
 		'pinterest' => ' پینترست',
 		'print' => ' چاپ',
