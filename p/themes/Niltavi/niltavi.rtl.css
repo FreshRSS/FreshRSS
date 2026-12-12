@@ -1164,7 +1164,7 @@ input[type="radio"] {
 	height: 18px;
 	border-radius: 50%;
 	position: absolute;
-	inset: 3px auto auto 3px;
+	inset: 3px 3px auto auto;
 	background-image: none;
 	transition: translate var(--nt-base) var(--nt-ease);
 }
@@ -1173,7 +1173,7 @@ input[type="radio"] {
 :root:root .switch.active:not([disabled]):hover::before {
 	left: auto;
 	right: 3px;
-	translate: 16px 0;
+	translate: -16px 0;
 }
 
 :root:root .switch::after {
@@ -2732,7 +2732,7 @@ input[type="radio"] {
 	border-radius: var(--nt-r-bubble);
 	box-shadow: 0 0 0 1px var(--nt-border);
 	position: relative;
-	translate: calc(var(--nt-gutter) / 2) 0;
+	translate: calc(-1*(var(--nt-gutter) / 2)) 0;
 	transition: box-shadow var(--nt-fast) var(--nt-ease);
 }
 
@@ -3215,7 +3215,7 @@ input[type="radio"] {
 	border: 0;
 	border-radius: var(--nt-r-menu);
 	box-shadow: 0 0 0 1px var(--nt-border);
-	inset: auto 20px calc(20px + env(safe-area-inset-bottom)) auto;
+	inset: auto auto calc(20px + env(safe-area-inset-bottom)) 20px;
 }
 
 #nav_entries button {
@@ -3817,7 +3817,7 @@ input[type="radio"] {
 	}
 
 	#nav_entries {
-		inset: auto 12px calc(12px + env(safe-area-inset-bottom)) auto;
+		inset: auto auto calc(12px + env(safe-area-inset-bottom)) 12px;
 	}
 }
 
@@ -4744,11 +4744,11 @@ a {
 
 /* Folded: points right. Open: points down. */
 :root:root:root .aside_feed .tree-folder.category > .tree-folder-title > button.dropdown-toggle > img.icon[src*="/down."] {
-	rotate: -90deg;
+	rotate: 90deg;
 }
 
 :root:root:root .aside_feed .tree-folder.category > .tree-folder-title > button.dropdown-toggle > img.icon[src*="/up."] {
-	rotate: 180deg;
+	rotate: -180deg;
 }
 
 :root:root:root .aside_feed .tree-folder.category > .tree-folder-title > .title {
