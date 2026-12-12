@@ -28,3 +28,13 @@ As stated on that page, there is no limitation if you input **0**, thus allowing
 If you input any other number, you will create a limitation on self-registering users.
 That means that as soon as the limit is reached, users cannot self-register but they can still be registered by the *admin* user.
 Using the value **1**, disables the self-registration since the spot is used by the *admin* user.
+
+## Several instances on the same host
+
+Browsers share cookies between the ports of a host (e.g. `https://example.net:8080/` and `https://example.net:8081/`).
+So that several FreshRSS instances on the same host do not log each other out, the names of the login cookies are specific to each instance:
+`FreshRSS_<id>` for the session, and `FreshRSS_login_<id>` for *Keep me logged in*, where `<id>` is derived from the `salt` in `./data/config.php`
+(the names were `FreshRSS` and `FreshRSS_login` before FreshRSS 1.31.1).
+Copies of an instance with the same `./data/config.php` keep the same names.
+
+Rules that match these cookies (e.g. in a reverse proxy, or in a fail2ban filter) need to match the new names, e.g. with a pattern like `FreshRSS_[0-9a-f]+=`.

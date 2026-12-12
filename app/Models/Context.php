@@ -73,6 +73,7 @@ final class FreshRSS_Context {
 
 	/**
 	 * Initialize the context for the global system.
+	 * @throws Minz_FileNotExistException
 	 */
 	public static function initSystem(bool $reload = false): void {
 		if ($reload || FreshRSS_Context::$system_conf === null) {
@@ -104,7 +105,7 @@ final class FreshRSS_Context {
 		self::$categories = [];
 		self::$tags = [];
 		if (!isset($_SESSION)) {
-			Minz_Session::init('FreshRSS');
+			FreshRSS_Auth::initSession();
 		}
 
 		Minz_Session::lock();

@@ -10,7 +10,59 @@ class FreshRSS_Auth {
 	 */
 	public const DEFAULT_COOKIE_DURATION = 7_776_000;
 
+	/** Name of the session cookie before it was specific to each instance (FreshRSS < 1.31.1) */
+	public const LEGACY_SESSION_NAME = 'FreshRSS';
+
 	private static bool $login_ok = false;
+
+	/**
+	 * Name of a cookie of this FreshRSS instance, e.g. `FreshRSS_1a2b3c4d`, so that several instances on the same host
+	 * (browsers share cookies between ports) do not overwrite each other’s cookies.
+	 * The suffix is derived from the salt of the system configuration, without revealing it.
+	 * Without a salt (e.g. during the installation, before `data/config.php` exists), the prefix alone.
+	 */
+	public static function cookieName(string $prefix): string {
+		$salt = FreshRSS_Context::hasSystemConf() ? FreshRSS_Context::systemConf()->salt : '';
+		return $salt === '' ? $prefix : $prefix . '_' . substr(hash_hmac('sha256', 'cookie', $salt), 0, 8);
+	}
+
+	public static function sessionName(): string {
+		return self::cookieName(self::LEGACY_SESSION_NAME);
+	}
+
+	/**
+	 * Start the session of the Web interface, with the cookie name of this instance.
+	 */
+	public static function initSession(): void {
+		try {
+			FreshRSS_Context::initSystem();
+			$name = self::sessionName();
+		} catch (Minz_FileNotExistException) {
+			$name = self::LEGACY_SESSION_NAME;	// The error is reported where the system configuration is required
+		}
+		Minz_Session::init($name);
+		if ($name !== self::LEGACY_SESSION_NAME) {
+			Minz_Session::importSession(self::LEGACY_SESSION_NAME, self::isLoginOnThisInstance(...));
+		}
+	}
+
+	/**
+	 * Whether the data of a session are those of a login on this instance (form authentication):
+	 * its user exists here, is enabled, and has the same password hash.
+	 * Used to continue a session of the cookie name from before FreshRSS 1.31.1, which other instances on the same host had too.
+	 * @param array<mixed> $session
+	 */
+	private static function isLoginOnThisInstance(array $session): bool {
+		$username = $session[Minz_User::CURRENT_USER] ?? null;
+		$passwordHash = $session['passwordHash'] ?? null;
+		if (!FreshRSS_Context::hasSystemConf() || FreshRSS_Context::systemConf()->auth_type !== 'form' || ($session['loginOk'] ?? null) !== true ||
+			!is_string($username) || !is_string($passwordHash) || $passwordHash === '' ||
+			!FreshRSS_user_Controller::checkUsername($username) || !FreshRSS_user_Controller::userExists($username)) {
+			return false;
+		}
+		$userConf = FreshRSS_UserConfiguration::getForUser($username);
+		return $userConf !== null && $userConf->enabled && hash_equals($userConf->passwordHash, $passwordHash);
+	}
 
 	/**
 	 * This method initializes authentication system.
@@ -39,7 +91,7 @@ class FreshRSS_Auth {
 			// Keep the old session (not authenticated) to not break concurrent in-flight requests.
 			if (FreshRSS_Context::systemConf()->auth_type !== 'none') {
 				try {
-					Minz_Session::regenerateID('FreshRSS', delete_old_session: false);
+					Minz_Session::regenerateID(self::sessionName(), delete_old_session: false);
 				} catch (RuntimeException $e) {
 					Minz_Log::error('Session could not be regenerated during access restoration: ' . $e->getMessage());
 				}

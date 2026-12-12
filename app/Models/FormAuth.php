@@ -4,6 +4,8 @@ declare(strict_types=1);
 class FreshRSS_FormAuth {
 	public const MIN_PASSWORD_LENGTH = 7; // Only to be enforced when setting new passwords.
 	public const MAX_PASSWORD_LENGTH = 72; // Bcrypt limits password lengths to 72 bytes.
+	/** Name of the long-term login cookie before it was specific to each instance (FreshRSS < 1.31.1) */
+	private const LEGACY_COOKIE_NAME = 'FreshRSS_login';
 
 	/**
 	 * @param array{enforceMinLength?: bool} $options
@@ -85,9 +87,32 @@ class FreshRSS_FormAuth {
 		return $fields;
 	}
 
+	public static function cookieName(): string {
+		return FreshRSS_Auth::cookieName(self::LEGACY_COOKIE_NAME);
+	}
+
+	/**
+	 * Token of a long-term login cookie of the name from before FreshRSS 1.31.1, which other instances on the same host had too,
+	 * only if it is a token of this instance.
+	 */
+	private static function getLegacyToken(): string {
+		if (self::cookieName() === self::LEGACY_COOKIE_NAME) {
+			return '';
+		}
+		$token = Minz_Session::getLongTermCookie(self::LEGACY_COOKIE_NAME);
+		return ctype_alnum($token) && is_file(DATA_PATH . '/tokens/' . $token . '.txt') ? $token : '';
+	}
+
 	/** @return list<string> */
 	public static function getCredentialsFromCookie(): array {
-		$token = Minz_Session::getLongTermCookie('FreshRSS_login');
+		$token = Minz_Session::getLongTermCookie(self::cookieName());
+		if ($token === '') {
+			$token = self::getLegacyToken();
+			if ($token !== '') {
+				// Continued with the cookie name of this instance (see `renewCookie()`)
+				Minz_Session::deleteLongTermCookie(self::LEGACY_COOKIE_NAME);
+			}
+		}
 		if (!ctype_alnum($token)) {
 			return [];
 		}
@@ -115,7 +140,7 @@ class FreshRSS_FormAuth {
 			$limits = FreshRSS_Context::systemConf()->limits;
 			$cookie_duration = empty($limits['cookie_duration']) ? FreshRSS_Auth::DEFAULT_COOKIE_DURATION : $limits['cookie_duration'];
 			$expire = time() + $cookie_duration;
-			Minz_Session::setLongTermCookie('FreshRSS_login', $token, $expire);
+			Minz_Session::setLongTermCookie(self::cookieName(), $token, $expire);
 			return $token;
 		}
 		return false;
@@ -135,10 +160,16 @@ class FreshRSS_FormAuth {
 	}
 
 	public static function deleteCookie(): void {
-		$token = Minz_Session::getLongTermCookie('FreshRSS_login');
-		if (ctype_alnum($token)) {
-			Minz_Session::deleteLongTermCookie('FreshRSS_login');
-			@unlink(DATA_PATH . '/tokens/' . $token . '.txt');
+		$tokens = [self::cookieName() => Minz_Session::getLongTermCookie(self::cookieName())];
+		$legacyToken = self::getLegacyToken();
+		if ($legacyToken !== '') {
+			$tokens[self::LEGACY_COOKIE_NAME] = $legacyToken;
+		}
+		foreach ($tokens as $name => $token) {
+			if (ctype_alnum($token)) {
+				Minz_Session::deleteLongTermCookie($name);
+				@unlink(DATA_PATH . '/tokens/' . $token . '.txt');
+			}
 		}
 
 		if (rand(0, 10) === 1) {
