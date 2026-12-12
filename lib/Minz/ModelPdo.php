@@ -27,7 +27,7 @@ class Minz_ModelPdo {
 
 	protected PDO&Minz_PdoInterface $pdo;
 
-	protected ?string $current_user;
+	protected ?string $current_user = null;
 
 	/**
 	 * @throws Minz_ConfigurationNamespaceException
