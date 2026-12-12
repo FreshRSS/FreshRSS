@@ -27,7 +27,7 @@
 		"eslint_fix": "eslint --fix .",
 		"markdownlint": "markdownlint-cli2",
 		"markdownlint_fix": "markdownlint-cli2 --fix",
-		"rtlcss": "rtlcss -d p/themes/ && find p/themes/ -type f -name '*.rtl.rtl.css' -delete",
+		"rtlcss": "find p/themes/ -type f -name '*.css' ! -name '*.rtl.css' -print0 | xargs -0 -n 1 -P 4 rtlcss",
 		"svgo": "find p/ docs/ -name '*.svg' -exec svgo --no-color {} + | awk '/:$/{name=$0;next} /KiB/ && !/ - 0% /{print name; print}'",
 		"stylelint": "stylelint '**/*.css'",
 		"stylelint_fix": "stylelint --fix '**/*.css'",
