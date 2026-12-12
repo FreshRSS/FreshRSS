@@ -182,6 +182,30 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	#[DataProvider('provideCurlSslVersions')]
+	public function test_supportsSslSecurityLevel(string $sslVersion, bool $expected): void {
+		self::assertSame($expected, FreshRSS_http_Util::supportsSslSecurityLevel($sslVersion));
+	}
+
+	/** @return array<string,array{string,bool}> */
+	public static function provideCurlSslVersions(): array {
+		return [
+			'OpenSSL 1.0 has no security levels' => ['OpenSSL/1.0.2u', false],
+			'OpenSSL 1.1.0 has security levels' => ['OpenSSL/1.1.0', true],
+			'OpenSSL 1.1.1 has security levels' => ['OpenSSL/1.1.1w', true],
+			'OpenSSL 3 has security levels' => ['OpenSSL/3.0.13', true],
+			'quictls has security levels' => ['quictls/3.1.4', true],
+			'MultiSSL with OpenSSL selected' => ['(GnuTLS/3.8.9) OpenSSL/3.5.7', true],
+			'MultiSSL with OpenSSL selected first' => ['OpenSSL/3.3.1 (Schannel)', true],
+			'MultiSSL with Schannel selected' => ['(OpenSSL/3.3.1) Schannel', false],
+			'LibreSSL is skipped' => ['LibreSSL/3.8.2', false],
+			'GnuTLS rejects the suffix' => ['GnuTLS/3.8.9', false],
+			'BoringSSL has no security levels' => ['BoringSSL', false],
+			'Schannel has no security levels' => ['Schannel', false],
+			'unknown backend has no security levels' => ['', false],
+		];
+	}
+
 	/** An ambiguous feed proxy must be rejected by sanitization, before the port check of `getCurlResolveInfo()`. */
 	#[DataProvider('provideAmbiguousFeedProxies')]
 	public function test_feedProxyIsNotAmbiguousForAllowlistCheck(string $proxy): void {
