@@ -22,6 +22,22 @@ More information can be found in [README](README.md) and in the [documentation](
 * To reduce duplication, refer to enforceable configuration files instead of excessive free-text repetitions.
 * **Note:** Please limit AI-assisted pull requests to **10 open at a time** per contributor.
 
+## Pull requests
+
+Maintainers review every changed line, so the best pull request is the smallest diff that solves the problem.
+
+* Change only the lines needed for the task at hand: one topic per pull request.
+* Do not refactor, rename, reformat, reorder, or fix unrelated issues in passing: mention them in the pull request description instead.
+* Prefer adapting an existing line over adding new code, and do not add abstractions, options, or defensive checks that the task does not require.
+* Do not add comments, unless the code would otherwise be misleading to a maintainer.
+	In particular, no comments that restate the code or describe the change, the bug, or its history: that belongs in the pull request description.
+* Do not edit or remove existing comments unless the change makes them wrong.
+* Keep tests minimal: cover the changed behaviour once, preferably by extending an existing test, and do not test each function individually.
+	Excessive tests bury reviewers and make the code harder to change.
+* Before submitting, review the full diff (`git diff edge...HEAD`) once more, to simplify it: a first working version can usually be made considerably smaller.
+	Revert every hunk that is not strictly needed.
+* Read [`_general.instructions.md`](.github/instructions/_general.instructions.md), and the instructions in the same folder matching the types of the files changed.
+
 ## Code structure
 
 * `app/Controllers/` – Controllers extend `FreshRSS_ActionController`, named as `{name}Controller.php` with class `FreshRSS_{name}_Controller`
