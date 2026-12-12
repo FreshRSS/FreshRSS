@@ -92,13 +92,24 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * A feed without last update (e.g. after an import, or when reloading its articles) whose new metadata
-	 * cannot be saved, e.g. a value too long for its column in MySQL or PostgreSQL, must be kept with its articles.
+	 * An existing feed with articles has no last update while its articles are being reloaded,
+	 * or until the first refresh after an import. If saving its new metadata fails,
+	 * e.g. a value too long for its column in MySQL or PostgreSQL, the feed must be kept, with its articles and stars.
 	 */
 	public function testDatabaseErrorDoesNotDeleteFeed(): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
 		$entryDAO = FreshRSS_Factory::createEntryDao();
 		$entry = $this->refresh('2024-02-01T12:30:00Z');
 		self::assertSame(1, $entryDAO->markFavorite($entry->id()));
+
+		// An already established feed, as after previous refreshes
+		self::assertSame(1, $feedDAO->updateLastUpdate($this->feedId, time() - 3600));
+
+		// *Reload articles* resets the last update, then refreshes the feed
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['lastUpdate' => 1]));
+		$feed = $feedDAO->searchById($this->feedId);
+		self::assertNotNull($feed);
+		self::assertSame(1, $feed->lastUpdate());
 
 		// SQLite does not enforce the length of columns: reject the new description of the feed instead
 		$pdo = new PDO('sqlite:' . DATA_PATH . '/users/' . $this->username . '/db.sqlite');
@@ -108,14 +119,10 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 			SQL);
 		unset($pdo);
 
-		$feed = FreshRSS_Factory::createFeedDao()->searchById($this->feedId);
-		self::assertNotNull($feed);
-		self::assertLessThanOrEqual(0, $feed->lastUpdate());
-
 		$after = $this->refresh('2024-02-01T12:30:00Z', subtitle: 'Rejected');
 		self::assertSame($entry->id(), $after->id());
 		self::assertTrue($after->isFavorite());
-		$feed = FreshRSS_Factory::createFeedDao()->searchById($this->feedId);
+		$feed = $feedDAO->searchById($this->feedId);
 		self::assertNotNull($feed);
 		self::assertSame('', $feed->description());
 	}
