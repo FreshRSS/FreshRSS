@@ -21,6 +21,8 @@
 ^http://rss-bridge\.lan/
 ^https://198\.51\.100\.7/
 ^https://198\.51\.100\.7:8443/
+^http://0\.0\.0\.0/
+^http://8\.8\.8\.8/
 
 # URLs that likely exist, but will be published in the future
 ^https://github\.com/FreshRSS/FreshRSS/security/advisories/.*
