@@ -71,13 +71,18 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 	}
 
 	public function updateTagName(int $id, string $name): int|false {
+		$name = mb_strcut(trim($name), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
+
+		if ($this->fetchInt('SELECT 1 FROM `_category` WHERE name=:name', [':name' => $name]) === 1) {
+			return false;
+		}
+
 		// No category of the same name
 		$sql = <<<'SQL'
 			UPDATE `_tag` SET name = :name1 WHERE id = :id
 			AND NOT EXISTS (SELECT 1 FROM `_category` WHERE name = :name2)
 			SQL;
 
-		$name = mb_strcut(trim($name), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
 		$stm = $this->pdo->prepare($sql);
 		if ($stm !== false &&
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
@@ -389,6 +394,9 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 	 * @return list<array{id_entry:int|numeric-string,id_tag:int,name:string}>|null
 	 */
 	public function getTagsForEntries(array $entries): array|null {
+		if ($entries === []) {
+			return [];
+		}
 		$sql = <<<'SQL'
 		SELECT et.id_entry, et.id_tag, t.name
 		FROM `_tag` t

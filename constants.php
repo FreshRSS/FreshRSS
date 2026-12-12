@@ -60,11 +60,13 @@ defined('MAX_LOG_SIZE') or define('MAX_LOG_SIZE', 1048576);
 defined('MAX_CHARS_EMPTY_FEED_TITLE') or define('MAX_CHARS_EMPTY_FEED_TITLE', 75);
 
 //This directory must be writable
-$dataPath = getenv('DATA_PATH');
-if (is_string($dataPath) && $dataPath !== '') {
-	define('DATA_PATH', $dataPath);
-} else {
-	defined('DATA_PATH') or define('DATA_PATH', FRESHRSS_PATH . '/data');
+if (!defined('DATA_PATH')) {
+	$dataPath = getenv('DATA_PATH');
+	if (is_string($dataPath) && $dataPath !== '') {
+		define('DATA_PATH', $dataPath);
+	} else {
+		define('DATA_PATH', FRESHRSS_PATH . '/data');
+	}
 }
 
 defined('UPDATE_FILENAME') or define('UPDATE_FILENAME', DATA_PATH . '/update.php');
@@ -77,7 +79,15 @@ defined('CACHE_PATH') or define('CACHE_PATH', DATA_PATH . '/cache');
 defined('PSHB_LOG') or define('PSHB_LOG', USERS_PATH . '/_/log_pshb.txt');
 defined('PSHB_PATH') or define('PSHB_PATH', DATA_PATH . '/PubSubHubbub');
 defined('EXTENSIONS_DATA') or define('EXTENSIONS_DATA', DATA_PATH . '/extensions-data');
-defined('THIRDPARTY_EXTENSIONS_PATH') or define('THIRDPARTY_EXTENSIONS_PATH', FRESHRSS_PATH . '/extensions');
+
+if (!defined('THIRDPARTY_EXTENSIONS_PATH')) {
+	$thirdpartyExtensionsPath = getenv('THIRDPARTY_EXTENSIONS_PATH');
+	if (is_string($thirdpartyExtensionsPath) && $thirdpartyExtensionsPath !== '') {
+		define('THIRDPARTY_EXTENSIONS_PATH', $thirdpartyExtensionsPath);
+	} else {
+		define('THIRDPARTY_EXTENSIONS_PATH', FRESHRSS_PATH . '/extensions');
+	}
+}
 
 //Deprecated constants
 defined('EXTENSIONS_PATH') or define('EXTENSIONS_PATH', FRESHRSS_PATH . '/extensions');

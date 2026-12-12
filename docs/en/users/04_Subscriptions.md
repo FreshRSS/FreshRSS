@@ -95,6 +95,7 @@ The selector `article` would also retrieve the title (which FreshRSS already sho
 * Like the content of the feeds, the retrieved content is sanitized: for instance, scripts are removed, and the `id` and `class` attributes are renamed `data-sanitized-id` and `data-sanitized-class`.
 * Some websites show the full article only when some cookies are sent (such as a consent cookie), or only to some browsers.
 	See “Use Cookies when fetching the article content” and “Set the user agent for fetching this feed” in the “Advanced” section.
+	The cookies, HTTP headers, POST data, and HTTP login of the feed are only sent to articles on the same origin (scheme, host, and port) as the address of the feed.
 
 ##### Removing unwanted parts
 

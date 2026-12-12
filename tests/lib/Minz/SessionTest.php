@@ -44,4 +44,44 @@ final class SessionTest extends \PHPUnit\Framework\TestCase {
 		$this->expectException(RuntimeException::class);
 		Minz_Session::regenerateID('FreshRSS');
 	}
+
+	public function testDeleteLegacyCookie(): void {
+		$requestUri = $_SERVER['REQUEST_URI'] ?? null;
+		$cookie = $_COOKIE['FreshRSS'] ?? null;
+
+		$_SERVER['REQUEST_URI'] = '/i/index.php';
+		unset($_COOKIE['FreshRSS']);
+		self::assertFalse(Minz_Session::deleteLegacyCookie('FreshRSS'));
+
+		$_COOKIE['FreshRSS'] = 'stale';
+		self::assertTrue(Minz_Session::deleteLegacyCookie('FreshRSS'));
+
+		if ($cookie === null) {
+			unset($_COOKIE['FreshRSS']);
+		} else {
+			$_COOKIE['FreshRSS'] = $cookie;
+		}
+		if ($requestUri === null) {
+			unset($_SERVER['REQUEST_URI']);
+		} else {
+			$_SERVER['REQUEST_URI'] = $requestUri;
+		}
+	}
+
+	public function testDetectDuplicatedSessionCookie(): void {
+		$hasDuplicatedSessionCookie = new ReflectionMethod(Minz_Session::class, 'hasDuplicatedSessionCookie');
+		$header = $_SERVER['HTTP_COOKIE'] ?? null;
+
+		$_SERVER['HTTP_COOKIE'] = 'FreshRSS_login=token; FreshRSS=only-one';
+		self::assertFalse($hasDuplicatedSessionCookie->invoke(null, 'FreshRSS'));
+
+		$_SERVER['HTTP_COOKIE'] = 'FreshRSS=stale; FreshRSS_login=token; FreshRSS=current';
+		self::assertTrue($hasDuplicatedSessionCookie->invoke(null, 'FreshRSS'));
+
+		if ($header === null) {
+			unset($_SERVER['HTTP_COOKIE']);
+		} else {
+			$_SERVER['HTTP_COOKIE'] = $header;
+		}
+	}
 }

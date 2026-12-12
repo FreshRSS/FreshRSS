@@ -5,6 +5,9 @@
 Draft a [new security advisory](https://github.com/FreshRSS/FreshRSS/security/advisories) online (preferred),
 or report security issues to <alexandre@alapetite.fr> ([PGP public key if relevant](https://alexandre.alapetite.fr/cv/pgp.asc)).
 
+If the vulnerability is in an official extension or in the extension list shown by FreshRSS, report it to FreshRSS/Extensions instead:
+draft a [new security advisory there](https://github.com/FreshRSS/Extensions/security/advisories/new), and see [its security policy](https://github.com/FreshRSS/Extensions/blob/main/SECURITY.md).
+
 ## AI-assisted security scanning
 
 Include:
