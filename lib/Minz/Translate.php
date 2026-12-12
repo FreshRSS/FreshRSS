@@ -124,8 +124,7 @@ class Minz_Translate {
 	 * @return string containing the language to use
 	 */
 	public static function getLanguage(?string $user, array $preferred, ?string $default): string {
-		if (null !== $user) {
-			if (!self::exists($user)) return self::DEFAULT_LANGUAGE;
+		if (null !== $user && self::exists($user)) {
 			return $user;
 		}
 
