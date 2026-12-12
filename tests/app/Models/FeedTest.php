@@ -119,6 +119,63 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('example.org/feed.xml', $feed->name());
 	}
 
+	public function test_lock_isPerUserAndOutlivesAnError(): void {
+		$feed = new FreshRSS_Feed('http://example.net/feed.xml', validate: false);
+		$sameUrl = new FreshRSS_Feed('http://example.net/feed.xml', validate: false);
+		$alice = 'phpunit-lock-alice-' . bin2hex(random_bytes(4));
+		$bob = 'phpunit-lock-bob-' . bin2hex(random_bytes(4));
+		try {
+			Minz_User::change($alice);
+			self::assertTrue($feed->lock());
+			self::assertFalse($sameUrl->lock(), 'Another refresh of the same feed by the same user must wait');
+			Minz_User::change($bob);
+			self::assertTrue($sameUrl->lock(), 'The refresh of the same feed URL by another user must not wait');
+			self::assertTrue($sameUrl->unlock());
+			Minz_User::change($alice);
+			self::assertTrue($feed->unlock());
+			self::assertTrue($feed->lock());
+			// A refresh that ends without unlocking (e.g. a fatal error)
+			self::assertFalse($sameUrl->lock(), 'The same user must wait for the lock left by a refresh that has ended with an error');
+		} finally {
+			Minz_User::change($alice);
+			@unlink(TMP_PATH . '/' . sha1($feed->hash() . "\0" . $alice) . '.freshrss.lock');
+			Minz_User::change();
+		}
+	}
+
+	public function test_lockFetch_isSharedByUsersAndReleasedWithItsHolder(): void {
+		$url = 'http://example.net/feed-' . bin2hex(random_bytes(4)) . '.xml';
+		$feed = new FreshRSS_Feed($url, validate: false);
+		$path = TMP_PATH . '/' . $feed->hash() . '.freshrss.lock';
+		try {
+			self::assertTrue($feed->lockFetch());
+			$other = new FreshRSS_Feed($url, validate: false);	// Of any user: the lock does not depend on the user
+			self::assertFalse($other->lockFetch(), 'Another fetch of the same feed URL must wait, for the shared cache');
+			$feed->unlockFetch();
+			self::assertFileDoesNotExist($path);
+			self::assertTrue($other->lockFetch());
+			$other->unlockFetch();
+
+			// A fetch that ends without unlocking (e.g. a fatal error): the system releases the lock, its file stays
+			$crashed = new FreshRSS_Feed($url, validate: false);
+			self::assertTrue($crashed->lockFetch());
+			unset($crashed);
+			self::assertFileExists($path);
+			self::assertTrue($other->lockFetch(), 'A fetch must not wait for the lock of a fetch that has ended');
+			self::assertFalse($feed->lockFetch());
+			$other->unlockFetch();
+			self::assertFileDoesNotExist($path);
+
+			// Read-only is enough, e.g. for a file left by another system user
+			self::assertTrue(touch($path) && chmod($path, 0444));
+			self::assertTrue($feed->lockFetch());
+			self::assertFalse($other->lockFetch());
+			$feed->unlockFetch();
+		} finally {
+			@unlink($path);
+		}
+	}
+
 	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
 	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
 		Minz_Translate::init('en');

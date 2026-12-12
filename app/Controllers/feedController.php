@@ -552,6 +552,11 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				Minz_Log::notice('Feed already being actualized: ' . $feed->url(false));
 				continue;
 			}
+			if ($simplePiePush === null && !$feed->lockFetch()) {	// A push is not fetched
+				Minz_Log::notice('Feed already being fetched: ' . $feed->url(false));
+				$feed->unlock();
+				continue;
+			}
 
 			$feedIsNew = $feed->lastUpdate() <= 0;	// New feed, never actualized yet
 			$noCache = $feed->lastUpdate() <= 1;	// Feed being reloaded or new
@@ -613,6 +618,9 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				}
 				$feed->unlock();
 				continue;
+			} finally {
+				// Fetched, and its shared cache updated: other users may fetch it now, while this refresh goes on
+				$feed->unlockFetch();
 			}
 
 			$needFeedCacheRefresh = false;

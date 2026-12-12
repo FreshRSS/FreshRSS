@@ -68,6 +68,9 @@ class FreshRSS_Feed extends Minz_Model {
 	private string $hash = '';
 	private string $hashFavicon = '';
 	private string $lockPath = '';
+	/** @var resource|null Lock of the feed URL shared by all users, see lockFetch() */
+	private $fetchLock = null;
+	private string $fetchLockPath = '';
 	private string $hubUrl = '';
 	private string $selfUrl = '';
 
@@ -1369,21 +1372,70 @@ class FreshRSS_Feed extends Minz_Model {
 		return @filemtime($filename);
 	}
 
+	/**
+	 * Lock against a concurrent refresh of this feed by the same user:
+	 * a lock file, which outlives an error for an hour, so that a refresh that ends PHP is not run again for that user at each refresh.
+	 * Other users are not blocked by it, see lockFetch().
+	 */
 	public function lock(): bool {
-		$this->lockPath = TMP_PATH . '/' . $this->hash() . '.freshrss.lock';
+		$this->lockPath = TMP_PATH . '/' . sha1($this->hash() . "\0" . Minz_User::name()) . '.freshrss.lock';
 		if (file_exists($this->lockPath) && ((time() - (@filemtime($this->lockPath) ?: 0)) > 3600)) {
 			@unlink($this->lockPath);
 		}
 		if (($handle = @fopen($this->lockPath, 'x')) === false) {
 			return false;
 		}
-		//register_shutdown_function('unlink', $this->lockPath);
-		@fclose($handle);
+		fclose($handle);
 		return true;
 	}
 
 	public function unlock(): bool {
+		$this->unlockFetch();
 		return @unlink($this->lockPath);
+	}
+
+	/**
+	 * Lock against a concurrent fetch of the feed URL (and proxy) by any user, so that one at a time fetches it and updates its shared cache.
+	 * An `flock()`, which the system releases when its holder ends, even with a fatal error, so that it never blocks other users longer.
+	 */
+	public function lockFetch(): bool {
+		$path = TMP_PATH . '/' . $this->hash() . '.freshrss.lock';
+		for ($attempt = 0; $attempt < 3; $attempt++) {
+			// Read-only is enough for flock(), also for a file created by another system user (e.g. the Web server and the cron job).
+			// Not inherited by programs started meanwhile (`e`), which would keep the lock after the refresh.
+			$handle = @fopen($path, 're') ?: @fopen($path, 'xe');
+			if ($handle === false) {
+				continue;	// Deleted or created meanwhile
+			}
+			if (!flock($handle, LOCK_EX | LOCK_NB, $wouldBlock)) {
+				fclose($handle);
+				if ($wouldBlock === 1) {
+					return false;
+				}
+				Minz_Log::warning('Cannot lock ' . $path . ' (flock), fetching without it: ' . $this->url(false));
+				return true;
+			}
+			// The holder deletes the file before releasing it: a lock on a file no longer at that path does not count
+			$locked = fstat($handle);
+			clearstatcache(true, $path);
+			$current = @stat($path);
+			if ($locked !== false && $current !== false && $locked['ino'] === $current['ino'] && $locked['dev'] === $current['dev']) {
+				$this->fetchLock = $handle;
+				$this->fetchLockPath = $path;
+				return true;
+			}
+			fclose($handle);
+		}
+		Minz_Log::warning('Cannot open ' . $path . ', fetching without it: ' . $this->url(false));
+		return true;
+	}
+
+	public function unlockFetch(): void {
+		if (is_resource($this->fetchLock)) {
+			@unlink($this->fetchLockPath);	// While still locked, see lockFetch()
+			fclose($this->fetchLock);
+		}
+		$this->fetchLock = null;
 	}
 
 	//<WebSub>
