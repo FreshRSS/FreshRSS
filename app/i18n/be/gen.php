@@ -310,6 +310,7 @@ return array(
 		'email' => 'Электронная пошта',
 		'email-webmail-firefox-fix' => 'Пошта (вэб-пошта — выпраўленне для Firefox)',
 		'facebook' => 'Facebook',	// IGNORE
+		'firesidefolio' => 'Fireside Folio',	// IGNORE
 		'gnusocial' => 'GNU social',	// IGNORE
 		'jdh' => 'Journal du hacker',	// IGNORE
 		'lemmy' => 'Lemmy',	// IGNORE
