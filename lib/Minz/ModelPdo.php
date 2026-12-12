@@ -25,6 +25,7 @@ class Minz_ModelPdo {
 
 	private static string $sharedCurrentUser = '';
 
+	// @phpstan-ignore property.uninitialized
 	protected PDO&Minz_PdoInterface $pdo;
 
 	protected ?string $current_user = null;
