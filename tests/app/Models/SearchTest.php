@@ -1282,6 +1282,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'"x.OR.y"',
 				'"x.OR.y"',
 			],
+			[
+				'intitle:\'5" screen\'',
+				'intitle:\'5" screen\'',
+			],
 		];
 	}
 
