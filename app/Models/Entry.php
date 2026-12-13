@@ -147,7 +147,10 @@ class FreshRSS_Entry extends Minz_Model {
 	public function guid(): string {
 		return $this->guid;
 	}
-	public function title(): string {
+	public function title(bool $raw = false): string {
+		if ($raw) {
+			return $this->title;
+		}
 		$title = '';
 
 		if ($this->title === '') {
