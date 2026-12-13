@@ -171,7 +171,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 			'section' => [],
 			'select' => ['disabled', 'multiple', 'size'],
 			'small' => [],
-			'source' => ['type', 'src', 'media', 'height', 'width'],
+			'source' => ['type', 'src', 'srcset', 'media', 'height', 'width'],
 			'span' => [],
 			'strike' => [],
 			'strong' => [],
