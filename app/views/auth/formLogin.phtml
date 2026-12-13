@@ -22,6 +22,8 @@
 		<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
 		<input type="hidden" name="original_request" value="<?= Minz_Request::paramString('original_request') ?: Minz_Url::serialize(Minz_Request::originalRequest()) ?>" />
 
+		<?= Minz_ExtensionManager::callHookString(Minz_HookType::BeforeLoginFields) ?>
+
 		<div class="form-group">
 			<label for="username"><?= _t('gen.auth.username') ?></label>
 			<input type="text" id="username" name="username"<?= $this->auth_autofills['username'] !== '' ? ' value="' . $this->auth_autofills['username'] . '"' : '' ?>
