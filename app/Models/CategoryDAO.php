@@ -181,7 +181,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 	}
 
 	/**
-	 * @param array{name:string,kind:int,attributes?:array<string,mixed>|mixed|null} $valuesTmp
+	 * @param array{name:string,kind:int,priority?:int,attributes?:array<string,mixed>|mixed|null} $valuesTmp
 	 */
 	public function updateCategory(int $id, array $valuesTmp): int|false {
 		// No tag of the same name
