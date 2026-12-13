@@ -9,15 +9,6 @@ declare(strict_types=1);
  * Common PDO behaviour shared by all database drivers.
  */
 trait Minz_PdoTrait {
-	/**
-	 * @param array<int,int|string|bool>|null $options
-	 * @throws PDOException
-	 */
-	public function __construct(string $dsn, ?string $username = null, #[\SensitiveParameter] ?string $passwd = null, ?array $options = null) {
-		parent::__construct($dsn, $username, $passwd, $options);
-		$this->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
-	}
-
 	abstract public function dbType(): string;
 
 	private string $prefix = '';

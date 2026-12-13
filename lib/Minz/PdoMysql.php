@@ -16,6 +16,7 @@ class Minz_PdoMysql extends PDO implements Minz_PdoInterface {
 	 */
 	public function __construct(string $dsn, ?string $username = null, #[\SensitiveParameter] ?string $passwd = null, ?array $options = null) {
 		parent::__construct($dsn, $username, $passwd, $options);
+		$this->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
 		if (class_exists('Pdo\Mysql')) {
 			assert(is_int(Pdo\Mysql::ATTR_USE_BUFFERED_QUERY));	// For PHPStan with PHP 8.4+
 			$this->setAttribute(Pdo\Mysql::ATTR_USE_BUFFERED_QUERY, false);

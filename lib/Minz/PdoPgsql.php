@@ -16,6 +16,7 @@ class Minz_PdoPgsql extends PDO implements Minz_PdoInterface {
 	 */
 	public function __construct(string $dsn, ?string $username = null, #[\SensitiveParameter] ?string $passwd = null, ?array $options = null) {
 		parent::__construct($dsn, $username, $passwd, $options);
+		$this->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
 		$this->exec("SET NAMES 'UTF8';");
 	}
 
