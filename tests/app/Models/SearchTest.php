@@ -1282,6 +1282,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'"x.OR.y"',
 				'"x.OR.y"',
 			],
+			[
+				'intitle:\'5" screen\'',
+				'intitle:\'5" screen\'',
+			],
 		];
 	}
 
@@ -1301,6 +1305,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['intitle:"(x)" author:"a OR b"'],
 			['"x.OR.y" OR z'],
 			['intitle:/^(ab|cd)/ "e)f"'],
+			['intitle:\'5" screen\''],
+			['intitle:\'the "best" screen\' OR author:Alice'],
+			['intitle:"O\'Neil" author:"a OR b"'],
+			['#"25\' egg" intitle:\'17" screen\''],
 		];
 	}
 
