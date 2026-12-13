@@ -66,6 +66,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['word1 intitle:"word2 word3"', ['word2 word3'], ['word1']],
 			["word1 intitle:'word2 word3'", ['word2 word3'], ['word1']],
 			['intitle:word1 intitle:word2', ['word1', 'word2'], null],
+			['intitle:word1 intitle:word10', ['word1', 'word10'], null],
 			['intitle: word1 word2', null, ['word1', 'word2']],
 			['intitle:123', ['123'], null],
 			['intitle:"word1 word2" word3"', ['word1 word2'], ['word3"']],
@@ -125,6 +126,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['word1 author:"word2 word3"', ['word2 word3'], ['word1']],
 			["word1 author:'word2 word3'", ['word2 word3'], ['word1']],
 			['author:word1 author:word2', ['word1', 'word2'], null],
+			['author:word1 author:word10', ['word1', 'word10'], null],
 			['author: word1 word2', null, ['word1', 'word2']],
 			['author:123', ['123'], null],
 			['author:"word1 word2" word3"', ['word1 word2'], ['word3"']],
@@ -158,6 +160,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['inurl:word1 word2', ['word1'], ['word2']],
 			['inurl:"word1 word2"', ['word1 word2'], null],
 			['inurl:word1 word2 inurl:word3', ['word1', 'word3'], ['word2']],
+			['inurl:word1 inurl:word10', ['word1', 'word10'], null],
 			["inurl:word1 'word2 word3' word4", ['word1'], ['word2 word3', 'word4']],
 			['inurl:word1+word2', ['word1+word2'], null],
 		];
@@ -263,6 +266,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['#word1 word2', ['word1'], ['word2']],
 			['#"word1 word2"', ['word1 word2'], null],
 			['#word1 #word2', ['word1', 'word2'], null],
+			['#word1 #word10', ['word1', 'word10'], null],
+			['#word10 #word1', ['word10', 'word1'], null],
 			["#word1 'word2 word3' word4", ['word1'], ['word2 word3', 'word4']],
 			['#word1+word2', ['word1 word2'], null]
 		];
@@ -355,6 +360,29 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 					['%Alice%', '%World%'],
 				],
 				'(search:"A or B") OR (search:"(C OR D)")',
+			],
+			'expanded name inside parentheses' => [
+				[
+					['search' => 'author:Alice', 'name' => 'First'],
+					['search' => 'intitle:World', 'name' => 'Second'],
+				],
+				'(inurl:a OR search:First) (-search:Second)',
+				[
+					'(((e.link LIKE ?)) OR ((e.author LIKE ?))) AND (NOT ((e.title LIKE ?)))',
+					['%a%', '%Alice%', '%World%'],
+				],
+				'(inurl:a OR search:First) (-search:Second)',
+			],
+			'expanded negated name as saved by a user query' => [
+				[
+					['search' => 'author:Alice', 'name' => 'First'],
+				],
+				'(-search:First) (inurl:a OR inurl:b)',
+				[
+					'(NOT ((e.author LIKE ?))) AND ((e.link LIKE ?) OR (e.link LIKE ?))',
+					['%Alice%', '%a%', '%b%'],
+				],
+				'(-search:First) (inurl:a OR inurl:b)',
 			],
 			'separate groups with AND' => [
 				[
@@ -549,7 +577,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'#tag Hello OR (author:Alice inurl:example) OR (f:3 intitle:World) OR L:12',
 				" ((TRIM(e.tags) || ' #' LIKE ? AND (e.title LIKE ? OR e.content LIKE ?))) OR ((e.author LIKE ? AND e.link LIKE ?)) OR" .
 					' ((e.id_feed IN (?) AND e.title LIKE ?)) OR ((e.id IN (SELECT et.id_entry FROM `_entrytag` et WHERE et.id_tag IN (?)))) ',
-				['%tag #%', '%Hello%', '%Hello%', '%Alice%', '%example%', 3, '%World%', 12]
+				['%#tag #%', '%Hello%', '%Hello%', '%Alice%', '%example%', 3, '%World%', 12]
 			],
 			[
 				'#tag Hello (author:Alice inurl:example) (f:3 intitle:World) label:Bleu',
@@ -557,7 +585,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 					' ((e.author LIKE ? AND e.link LIKE ?)) AND' .
 					' ((e.id_feed IN (?) AND e.title LIKE ?)) AND' .
 					' ((e.id IN (SELECT et.id_entry FROM `_entrytag` et, `_tag` t WHERE et.id_tag = t.id AND t.name IN (?)))) ',
-				['%tag #%', '%Hello%', '%Hello%', '%Alice%', '%example%', 3, '%World%', 'Bleu']
+				['%#tag #%', '%Hello%', '%Hello%', '%Alice%', '%example%', 3, '%World%', 'Bleu']
 			],
 			[
 				'!((author:Alice intitle:hello) OR (author:Bob intitle:world))',
@@ -679,10 +707,36 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				['^(ab|cd)']
 			],
 			[
+				'!e:9 !e:90 !f:1 !f:10 !c:2 !c:20',
+				'(e.id NOT IN (?,?) AND e.id_feed NOT IN (?,?) AND e.id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN (?,?)))',
+				['9', '90', 1, 10, 2, 20]
+			],
+			[
+				'!intitle:word1 !intitle:word10',
+				'(e.title NOT LIKE ? AND e.title NOT LIKE ?)',
+				['%word1%', '%word10%']
+			],
+			[
 				'L:1 L:2',
 				'(e.id IN (SELECT et.id_entry FROM `_entrytag` et WHERE et.id_tag IN (?)) AND ' .
 					'e.id IN (SELECT et.id_entry FROM `_entrytag` et WHERE et.id_tag IN (?)))',
 				[1, 2]
+			],
+			[
+				'e:1 e:10',
+				'(e.id IN (?,?))',
+				['1', '10']
+			],
+			[
+				'f:1 f:10 c:2 c:20',
+				'(e.id_feed IN (?,?) AND e.id_feed IN (SELECT f.id FROM `_feed` f WHERE f.category IN (?,?)))',
+				[1, 10, 2, 20]
+			],
+			[
+				'L:1 L:10',
+				'(e.id IN (SELECT et.id_entry FROM `_entrytag` et WHERE et.id_tag IN (?)) AND ' .
+					'e.id IN (SELECT et.id_entry FROM `_entrytag` et WHERE et.id_tag IN (?)))',
+				[1, 10]
 			],
 			[
 				'L:1,2',
@@ -725,6 +779,15 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		$filterSearch = preg_replace('/\s+/', ' ', trim($filterSearch)) ?? '';
 		self::assertSame('(e.id >= ?) OR (e.`lastModified` >= ?)', $filterSearch);
 		self::assertSame([$startTime . '000000', $startTime], $filterValues);
+	}
+	public function test__add_boolean_searches_combines_with_and(): void {
+		$combined = new FreshRSS_BooleanSearch('');
+		$combined->add(new FreshRSS_BooleanSearch('ab'));
+		$combined->add(new FreshRSS_BooleanSearch('cd OR ef', 0, 'AND', allowUserQueries: false));
+		self::assertSame('ab (cd OR ef)', $combined->toString());
+
+		[$filterValues] = FreshRSS_EntryDAOPGSQL::sqlBooleanSearch('e.', $combined);
+		self::assertSame(['%ab%', '%ab%', '%cd%', '%cd%', '%ef%', '%ef%'], $filterValues);
 	}
 
 	/**
@@ -775,7 +838,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			// Basic modified date operator tests
 			[
 				'mdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'(e.`lastModified` >= ? AND COALESCE(e.`lastModified`, 0) <= ?)',
+				'(e.`lastModified` >= ? AND (e.`lastModified` IS NULL OR e.`lastModified` <= ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
@@ -785,7 +848,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'mdate:/2008-05-11',
-				'(COALESCE(e.`lastModified`, 0) <= ?)',
+				'((e.`lastModified` IS NULL OR e.`lastModified` <= ?))',
 				[strtotime('2008-05-11T23:59:59Z')],
 			],
 			// Basic userdate operator tests
@@ -817,12 +880,12 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'!mdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'((COALESCE(e.`lastModified`, 0) < ? OR e.`lastModified` > ?))',
+				'((e.`lastModified` IS NULL OR e.`lastModified` < ? OR e.`lastModified` > ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
 				'!userdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'((COALESCE(e.`lastUserModified`, 0) < ? OR e.`lastUserModified` > ?))',
+				'((e.`lastUserModified` IS NULL OR e.`lastUserModified` < ? OR e.`lastUserModified` > ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			// Combined date operators
@@ -838,7 +901,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'userdate:2007-03-01/ mdate:/2008-05-11',
-				'(COALESCE(e.`lastModified`, 0) <= ? AND e.`lastUserModified` >= ?)',
+				'((e.`lastModified` IS NULL OR e.`lastModified` <= ?) AND e.`lastUserModified` >= ?)',
 				[strtotime('2008-05-11T23:59:59Z'), strtotime('2007-03-01T00:00:00Z')],
 			],
 			[
@@ -1203,8 +1266,52 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'intitle:/^A B OR C D/i',
 				'intitle:/^A B OR C D/i',
 			],
+			[
+				'"a(b"',
+				'"a(b"',
+			],
+			[
+				'intitle:"(test)"',
+				'intitle:"(test)"',
+			],
+			[
+				'"a)OR(b"',
+				'"a)OR(b"',
+			],
+			[
+				'"x.OR.y"',
+				'"x.OR.y"',
+			],
+			[
+				'intitle:\'5" screen\'',
+				'intitle:\'5" screen\'',
+			],
 		];
 	}
+
+	#[DataProvider('provideBooleanSearchToStringRoundTrip')]
+	public static function testBooleanSearchToStringRoundTrip(string $input): void {
+		$search = new FreshRSS_BooleanSearch($input);
+		$reparsed = new FreshRSS_BooleanSearch($search->toString());
+		self::assertSame($search->toString(), $reparsed->toString());
+	}
+
+	/** @return list<list{string}> */
+	public static function provideBooleanSearchToStringRoundTrip(): array {
+		return [
+			['"a(b"'],
+			['"a)OR(b"'],
+			['"a b" ("cd)OR(ef")'],
+			['intitle:"(x)" author:"a OR b"'],
+			['"x.OR.y" OR z'],
+			['intitle:/^(ab|cd)/ "e)f"'],
+			['intitle:\'5" screen\''],
+			['intitle:\'the "best" screen\' OR author:Alice'],
+			['intitle:"O\'Neil" author:"a OR b"'],
+			['#"25\' egg" intitle:\'17" screen\''],
+		];
+	}
+
 
 	/**
 	 * @param list<array{search:string,name?:string}> $queries
@@ -1324,6 +1431,18 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'-search:News -search:Newsletter',
 				'-search:News -search:Newsletter',
 				'-author:Alice -author:Bob',
+			],
+			'Names inside parentheses' => [
+				$overlappingQueries,
+				'(-search:News) (a OR search:Newsletter)',
+				'(-search:News) (a OR search:Newsletter)',
+				'(-author:Alice) (a OR author:Bob)',
+			],
+			'Negated name before parentheses is saved inside parentheses' => [
+				$overlappingQueries,
+				'-search:News (a OR b)',
+				'(-search:News) (a OR b)',
+				'-author:Alice (a OR b)',
 			],
 		];
 	}

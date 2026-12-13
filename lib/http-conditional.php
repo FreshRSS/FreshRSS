@@ -209,7 +209,7 @@ function httpConditionalRefresh(int $UnixTimeStamp): void {
 	if (is_string($_SERVER['QUERY_STRING'] ?? null)) $myQuery = '?' . $_SERVER['QUERY_STRING'];
 	else $myQuery = '';
 	global $_sessionMode;
-	if ($_sessionMode && isset($_SESSION))
+	if (!empty($_sessionMode) && isset($_SESSION))
 		$myQuery .= print_r($_SESSION, true) . session_name() . '=' . session_id();
 	$etagServer = '"' . md5($scriptName . $myQuery . '#' . $dateLastModif) . '"';
 

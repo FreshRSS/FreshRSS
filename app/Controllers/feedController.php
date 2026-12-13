@@ -553,7 +553,8 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				continue;
 			}
 
-			$feedIsNew = $feed->lastUpdate() <= 0;
+			$feedIsNew = $feed->lastUpdate() <= 0;	// New feed, never actualized yet
+			$noCache = $feed->lastUpdate() <= 1;	// Feed being reloaded or new
 
 			try {
 				if ($simplePiePush !== null) {
@@ -584,7 +585,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 						throw new FreshRSS_Feed_Exception('HTML+XPath+JSON parsing failed for [' . $feed->url(false) . ']');
 					}
 				} else {
-					$simplePie = $feed->load(false, $feedIsNew);
+					$simplePie = $feed->load(false, $noCache);
 				}
 
 				if ($simplePie === null) {
@@ -648,7 +649,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				$mark_updated_article_unread = $feed->attributeBoolean('mark_updated_article_unread') ?? FreshRSS_Context::userConf()->mark_updated_article_unread;
 
 				// For this feed, check existing GUIDs already in database.
-				$existingHashForGuids = $entryDAO->listHashForFeedGuids($feed->id(), $newGuids);
+				$existingEntryInfos = $entryDAO->listHashAndDateForFeedGuids($feed->id(), $newGuids);
 				/** @var array<string,bool> $newGuids */
 				$newGuids = [];
 
@@ -661,9 +662,11 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					$newGuids[$entry->guid()] = true;
 					$entry->_lastSeen($mtime);
 
-					if (isset($existingHashForGuids[$entry->guid()])) {
-						$existingHash = $existingHashForGuids[$entry->guid()];
-						if (strcasecmp($existingHash, $entry->hash()) !== 0) {
+					['hash' => $existingHash, 'date' => $existingDate] = $existingEntryInfos[$entry->guid()] ?? ['hash' => null, 'date' => null];
+					if ($existingHash !== null) {
+						// A generated fallback date is not a change from the publisher.
+						$dateChanged = ($entry->explicitDate() ?? $existingDate) !== $existingDate;
+						if ($dateChanged || strcasecmp($existingHash, $entry->hash()) !== 0) {
 							//This entry already exists but has been updated
 							$entry->_isUpdated(true);
 							$entry->_lastModified($mtime);
@@ -824,10 +827,11 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					$feed->_name($name);
 					$feedProperties['name'] = $feed->name(false);
 				}
-				if ($feed->website() === '' || $feed->website() === $feed->url()) {
-					$website = html_only_entity_decode($simplePie->get_link());
+				$website = $feed->website();
+				if ($website === '' || $website === $feed->url() || strlen($website) > FreshRSS_http_Util::MAX_URL_LENGTH) {
+					// Also replace a Web site too long, legacy from before its length was limited
+					$feed->_website(html_only_entity_decode($simplePie->get_link()));	// Empty if invalid
 					if ($website !== $feed->website()) {
-						$feed->_website($website);
 						$feedProperties['website'] = $feed->website();
 						$feed->faviconPrepare();
 					}
@@ -842,15 +846,9 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			}
 			if (!empty($feedProperties) || $feedIsNew) {
 				$feedProperties['attributes'] = $feed->attributes();
-				$ok = $feedDAO->updateFeed($feed->id(), $feedProperties);
+				// In case of error, a database error is logged, and neither deletes the feed nor stops the refresh of the other feeds
+				$feedDAO->updateFeed($feed->id(), $feedProperties);
 				// No need to update $feed object, since $feedProperties are taken from the object itself
-				if (!$ok && $feedIsNew) {
-					//Cancel adding new feed in case of database error at first actualize
-					$feedDAO->deleteFeed($feed->id());
-					// TODO: Reflect in the $feed object the feed has been deleted.
-					$feed->unlock();
-					break;
-				}
 			}
 
 			$feed->faviconPrepare();
@@ -1186,6 +1184,9 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				break;
 			default:
 				$redirect_url = ['c' => 'subscription', 'a' => 'index'];
+				if (Minz_Request::paramBoolean('error')) {
+					$redirect_url['params'] = ['error' => 1];
+				}
 				if (!Minz_Request::isPost()) {
 					Minz_Request::forward($redirect_url, true);
 				}
@@ -1259,8 +1260,9 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			return;
 		}
 
-		//Re-fetch articles as if the feed was new.
-		$feedDAO->updateFeed($feed->id(), [ 'lastUpdate' => 0 ]);
+		// Re-fetch articles similarly to as if the feed was new;
+		// lastUpdate 1 to reload, different from an actual new feed (0)
+		$feedDAO->updateFeed($feed->id(), [ 'lastUpdate' => 1 ]);
 		self::actualizeFeedsAndCommit($feed_id);
 
 		//Extract all feed entries from database, load complete content and store them back in database.

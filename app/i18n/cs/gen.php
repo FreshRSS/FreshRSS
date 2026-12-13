@@ -43,6 +43,7 @@ return array(
 		'open_url' => 'Otevřít adresu URL',
 		'promote' => 'Zvýšit úroveň',
 		'purge' => 'Vymazat',
+		'read_in_freshrss' => 'Read in FreshRSS',	// TODO
 		'refresh_opml' => 'Aktualizovat OPML',
 		'remove' => 'Odebrat',
 		'rename' => 'Přejmenovat',
@@ -180,14 +181,14 @@ return array(
 		'confirm_exit_slider' => 'Are you sure you want to discard unsaved settings?',	// TODO
 		'feedback' => array(
 			'body_new_articles' => array(
-				0 => 'Ve FreshRSS je %d nových článků k přečtení.',	// DIRTY
-				1 => 'Ve FreshRSS je %d nových článků k přečtení.',	// DIRTY
-				2 => 'Ve FreshRSS je %d nových článků k přečtení.',	// DIRTY
+				0 => 'Ve FreshRSS je %d nových článků k přečtení.',	// DIRTY - There is %d new article to read on FreshRSS.
+				1 => 'Ve FreshRSS je %d nových článků k přečtení.',	// DIRTY - There are %d new articles to read on FreshRSS.
+				2 => 'Ve FreshRSS je %d nových článků k přečtení.',	// DIRTY - There are %d new articles to read on FreshRSS.
 			),
 			'body_unread_articles' => array(
-				0 => '(nepřečtené: %d)',	// DIRTY
-				1 => '(nepřečtené: %d)',	// DIRTY
-				2 => '(nepřečtené: %d)',	// DIRTY
+				0 => '(nepřečtené: %d)',	// DIRTY - (unread: %d)
+				1 => '(nepřečtené: %d)',	// DIRTY - (unread: %d)
+				2 => '(nepřečtené: %d)',	// DIRTY - (unread: %d)
 			),
 			'request_failed' => 'Požadavek selhal, to může být způsobeno problémy s připojení k internetu.',
 			'title_new_articles' => 'FreshRSS: nové články!',
@@ -211,6 +212,7 @@ return array(
 		'fi' => 'Suomi',	// IGNORE
 		'fr' => 'Français',	// IGNORE
 		'he' => 'עברית',	// IGNORE
+		'hi' => 'हिन्दी',	// IGNORE
 		'hu' => 'Magyar',	// IGNORE
 		'id' => 'Bahasa Indonesia',	// IGNORE
 		'it' => 'Italiano',	// IGNORE
@@ -223,6 +225,7 @@ return array(
 		'pl' => 'Polski',	// IGNORE
 		'pt-BR' => 'Português (Brasil)',	// IGNORE
 		'pt-PT' => 'Português (Portugal)',	// IGNORE
+		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
@@ -315,7 +318,7 @@ return array(
 		'linkedin' => 'LinkedIn',	// IGNORE
 		'mastodon' => 'Mastodon',	// IGNORE
 		'movim' => 'Movim',	// IGNORE
-		'nextcloud-bookmarks' => 'Nextcloud Záložky',	// DIRTY
+		'nextcloud-bookmarks' => 'Nextcloud Záložky',	// DIRTY - Nextcloud Bookmarks
 		'omnivore' => 'Omnivore',	// IGNORE
 		'pinboard' => 'Pinboard',	// IGNORE
 		'pinterest' => 'Pinterest',	// IGNORE

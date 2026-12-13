@@ -286,6 +286,23 @@ class I18nData {
 	}
 
 	/**
+	 * Verify that each language directory of an extension is a language of FreshRSS, case-sensitively,
+	 * since the translations of an extension are only loaded for the language that FreshRSS uses.
+	 *
+	 * @param list<string> $freshRSSLanguages The language directories of `app/i18n`
+	 * @param list<string>|null $languages The languages to check (e.g. one to add), all the languages of the extension by default
+	 * @return list<string> Human-readable mismatches; empty when consistent.
+	 */
+	public function validateExtensionLanguages(array $freshRSSLanguages, ?array $languages = null): array {
+		$issues = [];
+		foreach (array_diff($languages ?? $this->getAvailableLanguages(), $freshRSSLanguages) as $unknownDir) {
+			$issues[] = "Language directory `{$unknownDir}/` is not a language of FreshRSS (`app/i18n/`), "
+				. 'so it is never used. Possible causes: case mismatch (e.g. `pt-br` instead of `pt-BR`) or typo.';
+		}
+		return $issues;
+	}
+
+	/**
 	 * Return all available languages without the reference language
 	 * @return list<string>
 	 */
@@ -336,19 +353,27 @@ class I18nData {
 
 	/**
 	 * Return the siblings for a specified key.
-	 * To get the siblings, we need to find all matches with the parent.
+	 * To get the siblings, we need to find all keys under the parent (starting with the parent and a dot).
 	 *
 	 * @return list<string>
 	 */
 	private function getSiblings(string $key): array {
-		if (!array_key_exists($this->getFilenamePrefix($key), $this->data[static::REFERENCE_LANGUAGE])) {
-			return [];
-		}
+		return $this->getChildren($this->getParentKey($key));
+	}
 
-		$keys = array_keys($this->data[static::REFERENCE_LANGUAGE][$this->getFilenamePrefix($key)]);
-		$parent = $this->getParentKey($key);
+	/**
+	 * Return the keys under a key in the reference language, i.e. starting with the key followed by a dot
+	 * (e.g. `a.b.c` is a child of `a.b`, but `a.bc` is not).
+	 *
+	 * @return list<string>
+	 */
+	private function getChildren(string $key): array {
+		$keys = array_keys($this->data[static::REFERENCE_LANGUAGE][$this->getFilenamePrefix($key)] ?? []);
+		return array_values(array_filter($keys, static fn(string $element) => self::isChildKey($element, $key)));
+	}
 
-		return array_values(array_filter($keys, static fn(string $element) => str_contains($element, $parent)));
+	private static function isChildKey(string $candidate, string $key): bool {
+		return str_starts_with($candidate, $key . '.');
 	}
 
 	/**
@@ -376,23 +401,10 @@ class I18nData {
 
 	/**
 	 * Check if a key is a parent key.
-	 * To be a parent key, there must be at least one key starting with the key
-	 * under test. Of course, it cannot be itself.
+	 * To be a parent key, there must be at least one child key.
 	 */
 	private function isParent(string $key): bool {
-		if (!array_key_exists($this->getFilenamePrefix($key), $this->data[static::REFERENCE_LANGUAGE])) {
-			return false;
-		}
-
-		$keys = array_keys($this->data[static::REFERENCE_LANGUAGE][$this->getFilenamePrefix($key)]);
-		$children = array_values(array_filter($keys, static function (string $element) use ($key) {
-			if ($element === $key) {
-				return false;
-			}
-			return str_contains($element, $key);
-		}));
-
-		return count($children) !== 0;
+		return $this->getChildren($key) !== [];
 	}
 
 	/**
@@ -462,11 +474,11 @@ class I18nData {
 			throw new Exception('Cannot move key to a location that already exists.');
 		}
 
-		$keyPrefix = $this->isParent($key) ? $key . '.' : $key;
+		$isParent = $this->isParent($key);
 		foreach ($this->getAvailableLanguages() as $language) {
 			foreach ($this->data[$language][$this->getFilenamePrefix($key)] as $k => $v) {
-				if (str_starts_with($k, $keyPrefix)) {
-					$this->data[$language][$this->getFilenamePrefix($newKey)][str_replace($key, $newKey, $k)] = $v;
+				if ($isParent ? self::isChildKey($k, $key) : $k === $key) {
+					$this->data[$language][$this->getFilenamePrefix($newKey)][$newKey . substr($k, strlen($key))] = $v;
 					unset($this->data[$language][$this->getFilenamePrefix($key)][$k]);
 				}
 			}
@@ -531,9 +543,11 @@ class I18nData {
 
 	/**
 	 * Ignore a key from a language, or revert an existing ignore on a key.
+	 * @throws Exception
 	 */
 	public function ignore(string $key, string $language, bool $revert = false): void {
-		$value = $this->data[$language][$this->getFilenamePrefix($key)][$key];
+		$value = $this->getLanguage($language)[$this->getFilenamePrefix($key)][$key]
+			?? throw new Exception('The selected key does not exist for the selected language.');
 		if ($revert) {
 			$value->unmarkAsIgnore();
 		} else {
@@ -543,6 +557,7 @@ class I18nData {
 
 	/**
 	 * Ignore all unmodified keys from a language, or revert all existing ignores on unmodified keys.
+	 * @throws Exception
 	 */
 	public function ignore_unmodified(string $language, bool $revert = false): void {
 		$my_language = $this->getLanguage($language);
@@ -559,9 +574,10 @@ class I18nData {
 
 	/**
 	 * @return array<string,array<string,I18nValue>>
+	 * @throws Exception
 	 */
 	public function getLanguage(string $language): array {
-		return $this->data[$language];
+		return $this->data[$language] ?? throw new Exception('The selected language does not exist.');
 	}
 
 	/**

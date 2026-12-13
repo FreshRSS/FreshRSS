@@ -30,6 +30,12 @@ final class TranslateTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($expected, Minz_Translate::plural('gen.interval.day', $value));
 	}
 
+	public function testGetLanguageFallsBackWhenUserLanguageIsUnavailable(): void {
+		self::assertSame('fr', Minz_Translate::getLanguage('xx-NOT-A-LANG', ['fr'], null));
+		self::assertSame('de', Minz_Translate::getLanguage('xx-NOT-A-LANG', [], 'de'));
+		self::assertSame('pt-BR', Minz_Translate::getLanguage('pt-br', ['pt-BR'], null));
+	}
+
 	public function testTimeagoUsesPluralCatalogues(): void {
 		Minz_Translate::init('ru');
 

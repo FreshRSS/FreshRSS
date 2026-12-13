@@ -19,7 +19,7 @@ $no_cache = file_exists(DATA_PATH . '/no-cache.txt');
 function show_default_favicon(int $cacheSeconds = 3600): void {
 	global $no_cache;
 	$default_mtime = @filemtime(DEFAULT_FAVICON) ?: 0;
-	if ($no_cache || !httpConditional($default_mtime, $cacheSeconds, 2)) {
+	if (!empty($no_cache) || !httpConditional($default_mtime, $cacheSeconds, 2)) {
 		header('Content-Type: image/x-icon');
 		header('Content-Disposition: attachment; filename="default_favicon.ico"');
 		readfile(DEFAULT_FAVICON);
@@ -27,7 +27,7 @@ function show_default_favicon(int $cacheSeconds = 3600): void {
 }
 
 $id = $_GET['h'] ?? '0';
-if (!is_string($id) || !ctype_xdigit($id)) {
+if (!is_string($id) || preg_match('/\\A[A-Za-z0-9_-]{1,11}\\z/', $id) !== 1) {
 	$id = '0';
 }
 

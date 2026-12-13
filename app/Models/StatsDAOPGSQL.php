@@ -34,7 +34,9 @@ class FreshRSS_StatsDAOPGSQL extends FreshRSS_StatsDAO {
 	 */
 	#[\Override]
 	public function calculateEntryRepartitionPerFeedPerDayOfWeek(?int $feed = null): array {
-		return $this->calculateEntryRepartitionPerFeedPerPeriod('day', $feed);
+		// PostgreSQL uses `dow` (0 = Sunday .. 6 = Saturday) for the day of week,
+		// whereas `day` would extract the day of the month.
+		return $this->calculateEntryRepartitionPerFeedPerPeriod('dow', $feed);
 	}
 
 	/**
@@ -43,7 +45,8 @@ class FreshRSS_StatsDAOPGSQL extends FreshRSS_StatsDAO {
 	 */
 	#[\Override]
 	public function calculateEntryRepartitionPerFeedPerMonth(?int $feed = null): array {
-		return $this->calculateEntryRepartitionPerFeedPerPeriod('month', $feed);
+		$monthRepartition = $this->calculateEntryRepartitionPerFeedPerPeriod('month', $feed);
+		return $this->normalizeMonthRepartition($monthRepartition);
 	}
 
 	/**
@@ -73,7 +76,7 @@ class FreshRSS_StatsDAOPGSQL extends FreshRSS_StatsDAO {
 
 		$periodMax = match ($period) {
 			'hour' => 24,
-			'day' => 7,
+			'dow' => 7,
 			'month' => 12,
 			default => 30,
 		};

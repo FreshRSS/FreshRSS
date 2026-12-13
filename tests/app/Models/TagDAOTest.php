@@ -27,4 +27,24 @@ final class TagDAOTest extends \PHPUnit\Framework\TestCase {
 			FreshRSS_TagDAOPGSQL::sqlIgnoreConflict(self::SQL),
 		);
 	}
+
+	/**
+	 * A label and a category cannot share a name. When the requested name is already used by a
+	 * category, the update is refused and the callers must be able to tell it from a success.
+	 */
+	public function test_updateTagName_failsWhenTheNameIsAlreadyUsedByACategory(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		$pdo->exec('CREATE TABLE category (id INTEGER PRIMARY KEY, name TEXT, kind INTEGER DEFAULT 0)');
+		$pdo->exec('CREATE TABLE tag (id INTEGER PRIMARY KEY AUTOINCREMENT, name VARCHAR(191) NOT NULL UNIQUE, attributes TEXT)');
+		$pdo->exec("INSERT INTO category (id, name) VALUES (2, 'News')");
+		$pdo->exec("INSERT INTO tag (id, name) VALUES (1, 'Reading')");
+		$dao = new FreshRSS_TagDAOSQLite(currentPdo: $pdo);
+
+		self::assertFalse($dao->updateTagName(1, 'News'));
+		self::assertSame('Reading', $dao->searchById(1)?->name());
+
+		self::assertSame(1, $dao->updateTagName(1, 'Books'));
+		$renamed = $dao->searchById(1);
+		self::assertSame('Books', $renamed->name());
+	}
 }

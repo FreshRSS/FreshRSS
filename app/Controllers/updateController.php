@@ -5,6 +5,10 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 
 	private const LASTUPDATEFILE = 'last_update.txt';
 
+	public static function updateDisabled(): bool {
+		return FreshRSS_Context::systemConf()->disable_update || filter_var(getenv('DISABLE_UPDATE'), FILTER_VALIDATE_BOOLEAN);
+	}
+
 	public static function isGit(): bool {
 		return is_dir(FRESHRSS_PATH . '/.git/');
 	}
@@ -297,7 +301,7 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 	}
 
 	public function applyAction(): void {
-		if (FreshRSS_Context::systemConf()->disable_update || !file_exists(UPDATE_FILENAME) || !touch(FRESHRSS_PATH . '/index.html')) {
+		if (self::updateDisabled() || !file_exists(UPDATE_FILENAME) || !touch(FRESHRSS_PATH . '/index.html')) {
 			Minz_Request::forward(['c' => 'update'], true);
 		}
 
