@@ -17,7 +17,6 @@ if (!FreshRSS_Context::hasSystemConf()) {
 	die('Invalid system init!');
 }
 if (!FreshRSS_Context::systemConf()->pubsubhubbub_enabled) {
-	Minz_Log::warning('Warning: WebSub is disabled!', PSHB_LOG);
 	header('HTTP/1.1 503 Service Unavailable');
 	die('Service Unavailable!');
 }
