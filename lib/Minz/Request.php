@@ -654,7 +654,7 @@ class Minz_Request {
 	}
 
 	/**
-	 * @return list<string>
+	 * @return list<non-empty-string>
 	 */
 	public static function getPreferredLanguages(): array {
 		$acceptLanguage = is_string($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? null) ? $_SERVER['HTTP_ACCEPT_LANGUAGE'] : '';
