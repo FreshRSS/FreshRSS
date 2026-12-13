@@ -35,7 +35,7 @@
 			<label for="passwordPlain"><?= _t('gen.auth.password') ?></label>
 			<div class="stick">
 				<input type="password"<?= $this->auth_autofills['password'] !== '' ? ' value="' . $this->auth_autofills['password'] . '"' : '' ?>
-					id="passwordPlain" name="passwordPlain" class="passwordPlain" required="required" />
+					id="passwordPlain" name="passwordPlain" class="passwordPlain" autocomplete="current-password" required="required" />
 				<button type="button" class="btn toggle-password"><?= _i('key') ?></button>
 			</div>
 		</div>
