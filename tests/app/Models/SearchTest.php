@@ -838,7 +838,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			// Basic modified date operator tests
 			[
 				'mdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'(e.`lastModified` >= ? AND COALESCE(e.`lastModified`, 0) <= ?)',
+				'(e.`lastModified` >= ? AND (e.`lastModified` IS NULL OR e.`lastModified` <= ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
@@ -848,7 +848,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'mdate:/2008-05-11',
-				'(COALESCE(e.`lastModified`, 0) <= ?)',
+				'((e.`lastModified` IS NULL OR e.`lastModified` <= ?))',
 				[strtotime('2008-05-11T23:59:59Z')],
 			],
 			// Basic userdate operator tests
@@ -880,12 +880,12 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'!mdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'((COALESCE(e.`lastModified`, 0) < ? OR e.`lastModified` > ?))',
+				'((e.`lastModified` IS NULL OR e.`lastModified` < ? OR e.`lastModified` > ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
 				'!userdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'((COALESCE(e.`lastUserModified`, 0) < ? OR e.`lastUserModified` > ?))',
+				'((e.`lastUserModified` IS NULL OR e.`lastUserModified` < ? OR e.`lastUserModified` > ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			// Combined date operators
@@ -901,7 +901,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'userdate:2007-03-01/ mdate:/2008-05-11',
-				'(COALESCE(e.`lastModified`, 0) <= ? AND e.`lastUserModified` >= ?)',
+				'((e.`lastModified` IS NULL OR e.`lastModified` <= ?) AND e.`lastUserModified` >= ?)',
 				[strtotime('2008-05-11T23:59:59Z'), strtotime('2007-03-01T00:00:00Z')],
 			],
 			[
