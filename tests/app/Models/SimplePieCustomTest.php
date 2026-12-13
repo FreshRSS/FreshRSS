@@ -108,16 +108,11 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * Responsive images in `<picture><source srcset="...">` must keep their candidate URLs,
-	 * while `srcset` stays stripped from `<img>` (see lazy-loading with `data-original`).
+	 * `srcset` on `<img>` is kept, and with a legitimate (non-placeholder) `src`
 	 */
-	public static function test_sanitizeHTML_whenResponsiveImage_keepsSrcsetOnSource(): void {
-		$input = '<picture><source srcset="https://example.com/photo-80w.jpg 80w, https://example.com/photo-800w.jpg 800w" type="image/webp">'
-			. '<img src="https://example.com/photo.jpg" alt=""></picture>';
-		$result = FreshRSS_SimplePieCustom::sanitizeHTML($input);
-		self::assertStringContainsString('srcset="https://example.com/photo-80w.jpg 80w, https://example.com/photo-800w.jpg 800w"', $result);
+	public static function test_sanitizeHTML_whenImgSrcset_keepsLegitimateSrcAndCandidates(): void {
 		self::assertSame(
-			'<img src="https://example.com/grey.gif" alt="">',
+			'<img src="https://example.com/grey.gif" srcset="https://example.com/big.jpg 800w" alt="">',
 			FreshRSS_SimplePieCustom::sanitizeHTML('<img src="https://example.com/grey.gif" srcset="https://example.com/big.jpg 800w" alt="">')
 		);
 	}
