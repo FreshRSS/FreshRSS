@@ -107,6 +107,21 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('poster="' . $png . '"', FreshRSS_SimplePieCustom::sanitizeHTML('<video poster="' . $png . '"></video>'));
 	}
 
+	/**
+	 * Responsive images in `<picture><source srcset="...">` must keep their candidate URLs,
+	 * while `srcset` stays stripped from `<img>` (see lazy-loading with `data-original`).
+	 */
+	public static function test_sanitizeHTML_whenResponsiveImage_keepsSrcsetOnSource(): void {
+		$input = '<picture><source srcset="https://example.com/photo-80w.jpg 80w, https://example.com/photo-800w.jpg 800w" type="image/webp">'
+			. '<img src="https://example.com/photo.jpg" alt=""></picture>';
+		$result = FreshRSS_SimplePieCustom::sanitizeHTML($input);
+		self::assertStringContainsString('srcset="https://example.com/photo-80w.jpg 80w, https://example.com/photo-800w.jpg 800w"', $result);
+		self::assertSame(
+			'<img src="https://example.com/grey.gif" alt="">',
+			FreshRSS_SimplePieCustom::sanitizeHTML('<img src="https://example.com/grey.gif" srcset="https://example.com/big.jpg 800w" alt="">')
+		);
+	}
+
 	public static function test_sanitizeHTML_whenDisallowedScheme_prefixesUnsafe(): void {
 		$result = FreshRSS_SimplePieCustom::sanitizeHTML('<a href="data:text/html,x">click</a>');
 		self::assertStringContainsString('href="unsafe:data:text/html,x"', $result);
