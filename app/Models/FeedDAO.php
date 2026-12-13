@@ -64,7 +64,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		if ($this->pdo->query('SELECT priority FROM `_category` LIMIT 1') === false) {
 			/** @var array{0:string,1:int,2:string} $info */
 			$info = $this->pdo->errorInfo();
-			if (!FreshRSS_Factory::createCategoryDao($this->current_user ?? null)->autoUpdateDb($info)) {
+			if (!FreshRSS_Factory::createCategoryDao($this->current_user)->autoUpdateDb($info)) {
 				Minz_Log::error(__METHOD__ . ' error: cannot add the visibility of categories ' . json_encode($info));
 				return false;
 			}
@@ -186,7 +186,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info) || FreshRSS_Factory::createCategoryDao($this->current_user ?? null)->autoUpdateDb($info)) {
+			if ($this->autoUpdateDb($info) || FreshRSS_Factory::createCategoryDao($this->current_user)->autoUpdateDb($info)) {
 				return $this->addFeed($valuesTmp);
 			}
 			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
@@ -676,7 +676,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info) || FreshRSS_Factory::createCategoryDao($this->current_user ?? null)->autoUpdateDb($info)) {
+			if ($this->autoUpdateDb($info) || FreshRSS_Factory::createCategoryDao($this->current_user)->autoUpdateDb($info)) {
 				return $this->updateCachedPriority($feedId, $categoryId);
 			}
 			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
