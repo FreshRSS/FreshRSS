@@ -1263,7 +1263,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getTags() !== null) {
 				foreach ($filter->getTags() as $tag) {
 					$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' LIKE ? ';
-					$values[] = "%{$tag} #%";
+					$values[] = "%#{$tag} #%";
 				}
 			}
 			if ($filter->getTagsRegex() !== null) {
@@ -1332,7 +1332,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getNotTags() !== null) {
 				foreach ($filter->getNotTags() as $tag) {
 					$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' NOT LIKE ? ';
-					$values[] = "%{$tag} #%";
+					$values[] = "%#{$tag} #%";
 				}
 			}
 			if ($filter->getNotTagsRegex() !== null) {
