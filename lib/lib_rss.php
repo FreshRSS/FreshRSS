@@ -186,8 +186,21 @@ function echoJson($json, int $optimisationDepth = -1): void {
 	}
 }
 
-function safe_ascii(?string $text): string {
-	return $text === null ? '' : (filter_var($text, FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH) ?: '');
+/**
+ * @param int $maxLength Maximum length of the returned string
+ * @param bool $trunc Set to true to truncate the string if it exceeds the maximum length (unsafe for URLs),
+ * 	false (default) for failing with an empty string
+ */
+function safe_ascii(?string $text, int $maxLength = -1, bool $trunc = false): string {
+	$text = $text === null ? '' : (filter_var($text, FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH) ?: '');
+	if ($maxLength >= 0 && strlen($text) > $maxLength) {
+		if ($trunc) {
+			$text = substr($text, 0, $maxLength);
+		} else {
+			$text = '';
+		}
+	}
+	return $text;
 }
 
 if (function_exists('mb_convert_encoding')) {

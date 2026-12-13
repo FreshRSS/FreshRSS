@@ -23,6 +23,7 @@ $cliOptions = new class extends CliOptionsParser {
 	public string $dbHost;
 	public string $dbUser;
 	public string $dbPassword;
+	public string $dbPasswordFile;
 	public string $dbBase;
 	public string $dbPrefix;
 
@@ -57,6 +58,7 @@ $cliOptions = new class extends CliOptionsParser {
 		$this->addOption('dbHost', (new CliOption('db-host')));
 		$this->addOption('dbUser', (new CliOption('db-user')));
 		$this->addOption('dbPassword', (new CliOption('db-password')));
+		$this->addOption('dbPasswordFile', (new CliOption('db-password-file')));
 		$this->addOption('dbBase', (new CliOption('db-base')));
 		$this->addOption('dbPrefix', (new CliOption('db-prefix'))->withValueRequired());
 		parent::__construct();
@@ -65,6 +67,12 @@ $cliOptions = new class extends CliOptionsParser {
 
 if (!empty($cliOptions->errors)) {
 	fail('FreshRSS error: ' . array_shift($cliOptions->errors) . "\n" . $cliOptions->usage);
+}
+
+if (($cliOptions->dbPassword ?? '') !== '' && ($cliOptions->dbPasswordFile ?? '') !== '') {
+	fail('FreshRSS error: --db-password and --db-password-file are mutually exclusive!');
+} elseif (($cliOptions->dbPasswordFile ?? '') !== '') {
+	$cliOptions->dbPassword = cliReadSecretFile($cliOptions->dbPasswordFile);
 }
 
 fwrite(STDERR, 'FreshRSS install…' . "\n");

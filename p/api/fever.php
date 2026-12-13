@@ -156,9 +156,9 @@ final class FeverAPI
 	public const STATUS_OK = 1;
 	public const STATUS_ERR = 0;
 
-	private FreshRSS_EntryDAO $entryDAO;
+	private FreshRSS_EntryDAO $entryDAO;	// @phpstan-ignore property.uninitialized (set by authenticate(), without which process() stops before any use)
 
-	private FreshRSS_FeedDAO $feedDAO;
+	private FreshRSS_FeedDAO $feedDAO;	// @phpstan-ignore property.uninitialized (see above)
 
 	/**
 	 * Authenticate the user
@@ -188,15 +188,15 @@ final class FeverAPI
 				Minz_Log::error('Fever API: Please reset your API password!');
 				Minz_User::change();
 			}
+			// The client address last, e.g. for fail2ban (the Fever API replies to failed logins with HTTP 200)
 			Minz_Log::warning('Fever API: wrong credentials! Remote IP address=' .
-				Minz_Request::connectionRemoteAddress(), API_LOG);
+				Minz_Request::connectionRemoteAddress() . ', client IP address=' . Minz_Request::clientRemoteAddress(), API_LOG);
 		}
 		return false;
 	}
 
 	public function isAuthenticatedApiUser(): bool {
-		$this->authenticate();
-		return FreshRSS_Context::hasUserConf();
+		return $this->authenticate();
 	}
 
 	/**

@@ -287,6 +287,16 @@ class Minz_Request {
 	}
 
 	/**
+	 * Address of the client as determined by the Web server (`REMOTE_ADDR`), as in its access log:
+	 * behind trusted proxies (e.g. Apache mod_remoteip or nginx `real_ip`), the address they forward instead of the one of the connection.
+	 * Not for access decisions (see `connectionRemoteAddress()`), but e.g. to log failed logins for fail2ban.
+	 */
+	public static function clientRemoteAddress(): string {
+		$remoteIp = is_string($_SERVER['REMOTE_ADDR'] ?? null) ? $_SERVER['REMOTE_ADDR'] : '';
+		return filter_var($remoteIp, FILTER_VALIDATE_IP) === false ? '' : $remoteIp;
+	}
+
+	/**
 	 * Returns `PATH_INFO` accounting for a bug when sometimes it may contain `SCRIPT_NAME` value instead of blank
 	 */
 	public static function pathInfo(): string {
@@ -445,7 +455,7 @@ class Minz_Request {
 
 		$is_public = (str_contains($host, '.') || str_contains($host, ':'))	// TLD
 			&& !preg_match('/(^|\\.)(ipv6-)?(internal|intranet|lan|local|localdomain|localhost)6?$/', $host)	// DNS
-			&& !preg_match('/^(10|127|172[.](1[6-9]|2[0-9]|3[01])|192[.]168)[.]/', $host)	// IPv4
+			&& !preg_match('/^(0|10|127|169[.]254|172[.](1[6-9]|2[0-9]|3[01])|192[.]168)[.]/', $host)	// IPv4
 			&& !preg_match('/^(\\[)?(::1|f[c-d][0-9a-f]{2}:|fe80:)(\\])?/i', $host);	// IPv6
 
 		// If $host looks public and is not an IP address, try to resolve it
@@ -644,7 +654,7 @@ class Minz_Request {
 	}
 
 	/**
-	 * @return list<string>
+	 * @return list<non-empty-string>
 	 */
 	public static function getPreferredLanguages(): array {
 		$acceptLanguage = is_string($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? null) ? $_SERVER['HTTP_ACCEPT_LANGUAGE'] : '';

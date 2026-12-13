@@ -122,6 +122,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 	 * 	pathEntries?:string,httpAuth?:string,error:int|bool,ttl?:int,attributes?:string|array<string|mixed>} $valuesTmp
 	 */
 	public function addFeed(array $valuesTmp): int|false {
+		if (strlen($valuesTmp['url']) > FreshRSS_http_Util::MAX_URL_LENGTH) {
+			Minz_Log::warning(__METHOD__ . ': URL of feed too long!');
+			return false;
+		}
 		$priority = isset($valuesTmp['priority']) ? (int)$valuesTmp['priority'] : FreshRSS_Feed::PRIORITY_USE_CATEGORY_SETTING;
 		// Cached visibility saved in the same query, so that it cannot be missed
 		$sqlCachePriority = self::sqlCachePriority((string)$priority, ':category2');
@@ -159,8 +163,9 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$ok &= $stm->bindValue(':category', $valuesTmp['category'], PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':category2', $valuesTmp['category'], PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':name', mb_strcut(trim($valuesTmp['name']), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8'), PDO::PARAM_STR);
-			$ok &= $stm->bindValue(':website', safe_ascii($valuesTmp['website']), PDO::PARAM_STR);
-			$ok &= $stm->bindValue(':description', FreshRSS_SimplePieCustom::sanitizeHTML($valuesTmp['description'], ''), PDO::PARAM_STR);
+			$ok &= $stm->bindValue(':website', safe_ascii($valuesTmp['website'], maxLength: FreshRSS_http_Util::MAX_URL_LENGTH, trunc: false), PDO::PARAM_STR);
+			$ok &= $stm->bindValue(':description', FreshRSS_SimplePieCustom::sanitizeHTML(
+				$valuesTmp['description'], maxLength: FreshRSS_DatabaseDAO::LENGTH_TEXT), PDO::PARAM_STR);
 			$ok &= $stm->bindValue(':last_update', $valuesTmp['lastUpdate'], PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':priority', $priority, PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':path_entries', mb_strcut($valuesTmp['pathEntries'], 0, 4096, 'UTF-8'), PDO::PARAM_STR);
@@ -259,10 +264,17 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$valuesTmp['name'] = mb_strcut(trim($valuesTmp['name']), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
 		}
 		if (isset($valuesTmp['url'])) {
+			if (strlen($valuesTmp['url']) > FreshRSS_http_Util::MAX_URL_LENGTH) {
+				Minz_Log::warning(__METHOD__ . ': URL of feed ' . $id . ' too long');
+				return false;
+			}
 			$valuesTmp['url'] = safe_ascii($valuesTmp['url']);
 		}
 		if (isset($valuesTmp['website'])) {
-			$valuesTmp['website'] = safe_ascii($valuesTmp['website']);
+			$valuesTmp['website'] = safe_ascii($valuesTmp['website'], maxLength: FreshRSS_http_Util::MAX_URL_LENGTH, trunc: false);
+		}
+		if (isset($valuesTmp['description'])) {
+			$valuesTmp['description'] = FreshRSS_SimplePieCustom::sanitizeHTML($valuesTmp['description'], maxLength: FreshRSS_DatabaseDAO::LENGTH_TEXT);
 		}
 
 		$set = '';
