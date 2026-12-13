@@ -169,11 +169,7 @@ function initDb(): string {
 	return $databaseDAO->testConnection();
 }
 
-function setupMigrations(): bool {
-	$migrations_path = APP_PATH . '/migrations';
-	$migrations_version_path = DATA_PATH . '/applied_migrations.txt';
-
-	$migrator = new Minz_Migrator($migrations_path);
-	$versions = implode("\n", $migrator->versions());
-	return @file_put_contents($migrations_version_path, $versions) !== false;
+/** Marks the installation as done, see `INSTALLED_FILENAME` */
+function markInstalled(): bool {
+	return @file_put_contents(INSTALLED_FILENAME, '') !== false;
 }
