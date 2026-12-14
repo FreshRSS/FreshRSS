@@ -1262,6 +1262,8 @@ class FreshRSS_Feed extends Minz_Model {
 		if (strlen($text) <= 0) {
 			return null;
 		}
+		// Normalize line endings to LF, so that a change of only CRLF/CR to LF does not create a new GUID
+		$text = strtr($text, ["\r\n" => "\n", "\r" => "\n"]);
 
 		$view = new FreshRSS_View();
 		$view->_path('index/rss.phtml');
@@ -1276,7 +1278,6 @@ class FreshRSS_Feed extends Minz_Model {
 		$item['link'] = htmlspecialchars($feedSourceUrl, ENT_COMPAT, 'UTF-8');
 		$item['guid'] = htmlspecialchars('urn:sha1:' . sha1($item['content']), ENT_COMPAT, 'UTF-8');
 		$attributesByGuid = [];
-		$diff = '';
 		$entryDAO = FreshRSS_Factory::createEntryDao();
 		$previous = $entryDAO->latestExceptGuid($this->id(), $item['guid']);
 		if ($previous !== null) {
@@ -1290,18 +1291,11 @@ class FreshRSS_Feed extends Minz_Model {
 				if ($lines === false) {
 					throw new FreshRSS_Feed_Exception();
 				}
-				$insertions = array_diff($lines, $previousLines);
-				$deletions = array_diff($previousLines, $lines);
-				if (!empty($insertions)) {
-					$diff .= '➕<pre class="text-plain">' . htmlspecialchars(implode("\n", $insertions)) . '</pre>';
-				}
-				if (!empty($deletions)) {
-					$diff .= '➖<pre class="text-plain">' . htmlspecialchars(implode("\n", $deletions)) . '</pre>';
+				$diffContent = FreshRSS_text_Util::diffPlainText($previousLines, $lines);
+				if ($diffContent !== '') {
+					$attributesByGuid[$item['guid']] = ['diff' => '<pre class="text-plain">' . $diffContent . '</pre>'];
 				}
 			}
-		}
-		if ($diff !== '') {
-			$attributesByGuid[$item['guid']] = ['diff' => $diff];
 		}
 		$view->entries = [FreshRSS_Entry::fromArray($item)];
 		return [$this->simplePieFromContent($view->renderToString()), $attributesByGuid];

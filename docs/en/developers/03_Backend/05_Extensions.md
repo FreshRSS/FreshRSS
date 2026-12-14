@@ -220,6 +220,7 @@ Example response for a `query_icon_info` request:
 * `Minz_HookType::NavEntries` (`function() -> string`): will add DOM elements before the navigation buttons.
 * `Minz_HookType::NavMenu` (`function() -> string`): will be executed if the navigation was built.
 * `Minz_HookType::NavReadingModes` (`function($reading_modes) -> array | null`): **TODO** add documentation.
+* `Minz_HookType::PlainTextDiff` (`function(list<string> $previousLines, list<string> $lines): string | null`): called when a diff of the lines of a plain text feed (feed kind “Plain text (show diff)”) is computed during actualization. The hook must return null when it declines to handle the case, in which case the next extension or a basic list of inserted (➕) and deleted (➖) lines is used; otherwise it returns a string of already HTML-escaped inner HTML, which FreshRSS core wraps in `<pre class="text-plain">` (an empty string means a handled case with no changes).
 * `Minz_HookType::PostUpdate` (`function(none) -> none`): **TODO** add documentation.
 * `Minz_HookType::SimplepieAfterInit` (`function(FreshRSS_SimplePieCustom $simplePie, FreshRSS_Feed $feed, bool $result): void`): Triggered after fetching an RSS/Atom feed with SimplePie. Useful for instance to get the HTTP response headers (e.g. `$simplePie->data['headers']`).
 * `Minz_HookType::SimplepieBeforeInit` (`function(FreshRSS_SimplePieCustom $simplePie, FreshRSS_Feed $feed): void`): Triggered before fetching an RSS/Atom feed with SimplePie.
