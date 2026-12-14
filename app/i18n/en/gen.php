@@ -312,6 +312,7 @@ return array(
 		'movim' => 'Movim',
 		'nextcloud-bookmarks' => 'Nextcloud Bookmarks',
 		'omnivore' => 'Omnivore',
+		'piefed' => 'PieFed',
 		'pinboard' => 'Pinboard',
 		'pinterest' => 'Pinterest',
 		'print' => 'Print',
