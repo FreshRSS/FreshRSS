@@ -114,6 +114,8 @@ class FreshRSS_View extends Minz_View {
 	// Registration
 	public bool $can_register = false;
 	public string $preferred_language = '';
+	/** @var array{email: string, timezone: string, accept_tos: bool} Not escaped */
+	public array $register_autofills = ['email' => '', 'timezone' => '', 'accept_tos' => false];
 	public bool $show_tos_checkbox = false;
 	public string $terms_of_service = '';
 	public string $site_title = '';
