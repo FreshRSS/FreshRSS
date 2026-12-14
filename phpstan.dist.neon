@@ -19,6 +19,7 @@ parameters:
 			- extensions/node_modules?
 			- extensions/symbolic?
 			- extensions/vendor?
+			- lib/Minz/PdoSqliteNative.php	# TODO: Enable for PHP 8.4+
 			- node_modules/*?
 			- vendor/*
 	bootstrapFiles:
@@ -61,7 +62,7 @@ parameters:
 	ignoreErrors:
 		- '#Only booleans are allowed in (a negated boolean|a ternary operator condition|an elseif condition|an if condition|&&|\|\|), (bool|false|int(<[0-9, max]+>)?|true|null|\|)+ given.*#'
 		-
-			# For PHP < 8.4, the `Dom\` classes are approximated by `lib/simplepie/simplepie/compat/`
+			# For PHP < 8.4, the `Dom\` classes are approximated by a polyfill
 			identifier: class.notFound
 			messages:
 				- '#Dom\\\S+#'
@@ -78,7 +79,7 @@ parameters:
 			message: '#Access to deprecated#'
 			path: app/Models/Context.php
 		-
-			# For PHP 8.2 and PHP 8.3
+			# For PHP < 8.4
 			identifier: function.alreadyNarrowedType
 			message: '#Call to function is_int\(\) with 1\d{3} will always evaluate to true\.#'
 			paths:
