@@ -31,7 +31,8 @@
 		"svgo": "find p/ docs/ -name '*.svg' -exec svgo --no-color {} + | awk '/:$/{name=$0;next} /KiB/ && !/ - 0% /{print name; print}'",
 		"stylelint": "stylelint '**/*.css'",
 		"stylelint_fix": "stylelint --fix '**/*.css'",
-		"test": "npm run eslint && npm run stylelint && npm run markdownlint",
+		"test-js": "node --test tests/p/scripts/actualize-commit.test.mjs",
+		"test": "npm run test-js && npm run eslint && npm run stylelint && npm run markdownlint",
 		"fix": "npm run eslint_fix && npm run stylelint_fix && npm run rtlcss && npm run markdownlint_fix && npm run svgo"
 	},
 	"devDependencies": {

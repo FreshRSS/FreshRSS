@@ -1901,6 +1901,11 @@ function refreshFeed(feeds, feeds_count) {
 			const req2 = new XMLHttpRequest();
 			req2.open('POST', './?c=feed&a=actualize&id=-1&ajax=1', true);
 			req2.onloadend = function (e) {
+				if (this.status != 200) {
+					context.ajax_loading = false;
+					document.getElementById('actualizeProgress')?.remove();
+					return badAjax(false);
+				}
 				delayedFunction(function () {
 					feeds_processed = 0; // New articles were committed, allow exiting the page without confirmation.
 					location.reload();
@@ -1923,13 +1928,22 @@ function refreshFeed(feeds, feeds_count) {
 }
 
 function refreshFeeds(json) {
-	feeds_processed = 0;
 	if (!json.feeds || json.feeds.length === 0) {
 		// Empty request to commit new articles
 		const req2 = new XMLHttpRequest();
 		req2.open('POST', './?c=feed&a=actualize&id=-1&ajax=1', true);
 		req2.onloadend = function (e) {
 			context.ajax_loading = false;
+			if (this.status != 200) {
+				document.getElementById('actualizeProgress')?.remove();
+				return badAjax(false);
+			}
+			if (feeds_processed > 0) {
+				delayedFunction(function () {
+					feeds_processed = 0;
+					location.reload();
+				});
+			}
 		};
 		req2.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
 		req2.send(JSON.stringify({
@@ -1937,6 +1951,7 @@ function refreshFeeds(json) {
 			noCommit: 0,
 		}));
 	} else {
+		feeds_processed = 0;
 		const feeds_count = json.feeds.length;
 		for (let i = context.nb_parallel_refresh; i > 0; i--) {
 			refreshFeed(json.feeds, feeds_count);
@@ -2014,7 +2029,7 @@ function init_actualize() {
 			if (!json) {
 				return badAjax(false);
 			}
-			if (auto && json.categories.length < 1 && json.feeds.length < 1) {
+			if (auto && feeds_processed === 0 && json.categories.length < 1 && json.feeds.length < 1) {
 				auto = false;
 				context.ajax_loading = false;
 				return false;
