@@ -33,6 +33,8 @@ final class FreshRSS_http_Util {
 	private static array $resolve_ok = [];
 	/** @var array<string, bool> $retry_after_domain_wide */
 	private static array $retry_after_domain_wide = [];
+	/** Whether the `@SECLEVEL` cipher suffix may still be tried, as answered by the first transfer that rejects it. */
+	private static bool $ssl_security_level_supported = true;
 
 	private static function getRetryAfterFile(string $url, string $proxy): string {
 		$domain = parse_url($url, PHP_URL_HOST);
@@ -206,21 +208,28 @@ final class FreshRSS_http_Util {
 	}
 
 	/**
-	 * Whether the cURL TLS backend understands the `@SECLEVEL` suffix.
+	 * Whether the cURL TLS backend understands the `@SECLEVEL` suffix, judged
+	 * before a transfer runs.
 	 *
 	 * The suffix lowers the security level of the TLS handshake (e.g. to accept
 	 * 1024-bit DH parameters) on a feed whose SSL verification is disabled.
 	 * Other backends, such as OpenSSL older than 1.1.0, LibreSSL older than 3.6
 	 * or GnuTLS, reject it, and cURL then fails the whole request (error 59
-	 * "failed setting cipher list", or error 35 with GnuTLS) instead of ignoring
-	 * the option, so it must not be set there. LibreSSL 3.6+ understands it,
-	 * but its default level is already 1.
+	 * "failed setting cipher list") instead of ignoring the option.
+	 * libcurl exposes no capability query for this and `curl_setopt()` stores the
+	 * value without validating it, so a transfer is the only way to ask. Callers
+	 * that own the transfer use `shouldRetryWithoutSslSecurityLevel()` instead;
+	 * this pre-flight is for the SimplePie fetcher, which aborts on the failed
+	 * transfer and cannot retry it.
 	 * With MultiSSL, the backend in use is the one without parentheses.
 	 *
 	 * @param string|null $sslVersion The cURL TLS backend name and version, as
 	 *   reported by `curl_version()['ssl_version']`, or null to read it now.
 	 */
 	public static function supportsSslSecurityLevel(?string $sslVersion = null): bool {
+		if (!self::$ssl_security_level_supported) {
+			return false;	// Already rejected by a transfer in this process
+		}
 		if ($sslVersion === null) {
 			$curlVersion = curl_version();
 			$sslVersion = is_array($curlVersion) ? ($curlVersion['ssl_version'] ?? '') : '';
@@ -229,6 +238,38 @@ final class FreshRSS_http_Util {
 			return false;
 		}
 		return version_compare($matches[1], '1.1.0', '>=');
+	}
+
+	/**
+	 * Whether a transfer failed only because the TLS backend rejects the suffix.
+	 *
+	 * This is the capability detection for a caller that owns the transfer: the
+	 * request is retried once without the suffix and the rest of the process
+	 * skips it, so the version of the backend never has to be known.
+	 * Backends that ignore cipher names (Schannel, BoringSSL, SecureTransport)
+	 * transfer normally, and the ones that do not understand the suffix answer
+	 * with `CURLE_SSL_CIPHER`.
+	 *
+	 * @param bool $suffix_applied Whether the suffix was set on this transfer.
+	 * @param int $curl_errno The cURL error number of the failed transfer.
+	 */
+	public static function shouldRetryWithoutSslSecurityLevel(bool $suffix_applied, int $curl_errno): bool {
+		return $suffix_applied && $curl_errno === CURLE_SSL_CIPHER;
+	}
+
+	/** Whether the `@SECLEVEL` cipher suffix may still be tried in this process. */
+	public static function sslSecurityLevelSupported(): bool {
+		return self::$ssl_security_level_supported;
+	}
+
+	/** @internal Records that the TLS backend of this process rejects the suffix. */
+	public static function markSslSecurityLevelUnsupported(): void {
+		self::$ssl_security_level_supported = false;
+	}
+
+	/** @internal Only for tests. */
+	public static function resetSslSecurityLevelSupport(): void {
+		self::$ssl_security_level_supported = true;
 	}
 
 	private static function idn_to_puny(string $url): string {
@@ -732,11 +773,12 @@ final class FreshRSS_http_Util {
 				return strlen($header);
 			});
 
+			$seclevel_applied = false;
 			if (isset($attributes['ssl_verify'])) {
 				curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, empty($attributes['ssl_verify']) ? 0 : 2);
 				curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, (bool)$attributes['ssl_verify']);
-				if (empty($attributes['ssl_verify']) && self::supportsSslSecurityLevel()) {
-					curl_setopt($ch, CURLOPT_SSL_CIPHER_LIST, 'DEFAULT@SECLEVEL=1');
+				if (empty($attributes['ssl_verify']) && self::sslSecurityLevelSupported()) {
+					$seclevel_applied = curl_setopt($ch, CURLOPT_SSL_CIPHER_LIST, 'DEFAULT@SECLEVEL=1');
 				}
 			}
 
@@ -771,6 +813,12 @@ final class FreshRSS_http_Util {
 			$c_content_type = '' . curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
 			$c_effective_url = curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
 			$c_error = curl_error($ch);
+
+			if ($body === false && self::shouldRetryWithoutSslSecurityLevel($seclevel_applied, curl_errno($ch))) {
+				// This TLS backend rejects the suffix: run the same request without it, and skip it for the rest of the process
+				self::markSslSecurityLevelUnsupported();
+				continue;
+			}
 
 			$headers = [];
 			if ($body !== false) {
