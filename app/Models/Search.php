@@ -174,7 +174,8 @@ class FreshRSS_Search implements \Stringable {
 			return $s;
 		}
 		if (strpbrk($s, ' "\'\\/:()') !== false || $s === '' || preg_match('/\bOR\b/i', $s) === 1) {
-			return '"' . addcslashes($s, '"') . '"';
+			$delimiter = str_contains($s, '"') ? "'" : '"';
+			return $delimiter . $s . $delimiter;
 		}
 		return $s;
 	}

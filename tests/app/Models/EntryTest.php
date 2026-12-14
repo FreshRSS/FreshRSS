@@ -311,4 +311,22 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 			self::assertSame($encoded, $entry->title());
 		}
 	}
+
+	#[DataProvider('provideSearches')]
+	public function test_matches(string $search, bool $expected): void {
+		$entry = new FreshRSS_Entry(title: 'Hello world', pubdate: strtotime('2026-01-05') ?: 0);
+		Minz_ModelPdo::$dummyConnection = true;
+		$matches = $entry->matches(new FreshRSS_BooleanSearch($search));
+		Minz_ModelPdo::$dummyConnection = false;
+		self::assertSame($expected, $matches);
+	}
+
+	/** @return list<array{string,bool}> */
+	public static function provideSearches(): array {
+		return [
+			['!pubdate:2026-01-01/2026-01-10', false],
+			['!pubdate:2026-01-10/2026-01-20', true],
+			['intitle:hello OR (intitle:foo) intitle:bar', true],
+		];
+	}
 }
