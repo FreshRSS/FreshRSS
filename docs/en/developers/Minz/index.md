@@ -185,9 +185,3 @@ Minz_Request::bad($feedback_bad, $url_array);
 ## Translation Management
 
 This part [is explained here](../../internationalization.md).
-
-## Migration
-
-Existing documentation includes:
-
-* [How to manage migrations](migrations.md)
