@@ -2,6 +2,12 @@
 declare(strict_types=1);
 
 final class PdoTest extends \PHPUnit\Framework\TestCase {
+	public function test_sqliteImplementations_differOnlyByParentClass(): void {
+		$body = static fn(string $file): string =>
+			preg_replace('/^.*?\nclass Minz_PdoSqlite extends \S+/s', '', file_get_contents(LIB_PATH . "/Minz/$file") ?: '') ?? '';
+		self::assertSame($body('PdoSqliteCompat.php'), $body('PdoSqliteNative.php'));
+	}
+
 	public function test_nativePreparedStatements_withPostgreSQL(): void {
 		$dsn = getenv('FRESHRSS_TEST_PGSQL_DSN');
 		if ($dsn === false || $dsn === '') {
