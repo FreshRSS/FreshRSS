@@ -16,6 +16,10 @@ if (!FreshRSS_Context::hasSystemConf()) {
 	header('HTTP/1.1 500 Internal Server Error');
 	die('Invalid system init!');
 }
+if (!FreshRSS_Context::systemConf()->pubsubhubbub_enabled) {
+	header('HTTP/1.1 503 Service Unavailable');
+	die('Service Unavailable!');
+}
 FreshRSS_Context::systemConf()->auth_type = 'none';	// avoid necessity to be logged in (not saved!)
 
 // Minz_Log::debug(print_r(['_SERVER' => $_SERVER, '_GET' => $_GET, '_POST' => $_POST, 'INPUT' => $ORIGINAL_INPUT], true), PSHB_LOG);
