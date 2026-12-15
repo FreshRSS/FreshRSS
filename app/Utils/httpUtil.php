@@ -397,6 +397,27 @@ final class FreshRSS_http_Util {
 	}
 
 	/**
+	 * Whether cURL may send a request once connected to that address, with the same rules as `getCurlResolveInfo()`.
+	 * Complements `getCurlResolveInfo()` but cannot replace it, as `getCurlResolveInfo()` refuses an address before connecting:
+	 * - it is called once the connection is made (for HTTPS, after the TLS handshake): an internal address refused here
+	 *   has still been reached on that port, and its open ports could be guessed from the errors or the timing;
+	 * - with a proxy, it only sees the address of the proxy, not of the destination, which the proxy reaches itself;
+	 *   with a `CONNECT` or SOCKS proxy, the proxy handshake is already sent;
+	 * - it needs PHP 8.4+ with cURL 7.80+.
+	 * libcurl's `CURLOPT_OPENSOCKETFUNCTION` would be called with the resolved address before connecting, and could refuse it,
+	 * but PHP does not expose it (nor `CURLOPT_SOCKOPTFUNCTION` or `CURLOPT_RESOLVER_START_FUNCTION`, as of PHP 8.5).
+	 * @param string $url The requested URL, or the URL of the proxy when one is used
+	 */
+	public static function isAllowedConnection(string $url, string $ip, int $port): bool {
+		if ($port === 0 && filter_var($ip, FILTER_VALIDATE_IP) === false) {
+			return true;	// A Unix socket, given as its path: only the cURL options of the system can set one, not those of a feed
+		}
+		$internal_host_allowlist = self::internalHostAllowlist();
+		$host = trim((string)parse_url(strtolower($url), PHP_URL_HOST), '[]');
+		return in_array('*', $internal_host_allowlist, true) || self::isAllowedIp($ip, $host, $port, $internal_host_allowlist);
+	}
+
+	/**
 	 * Returns a value for CURLOPT_RESOLVE as an array, null if no allowed IPs were found, false if the domain failed to resolve.
 	 * For proxy URLs, cURL options must be passed through `FreshRSS_http_Util::normalizeProxyOptions(...)` first.
 	 *
@@ -616,6 +637,7 @@ final class FreshRSS_http_Util {
 			$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';	// Can change after a redirect has changed the method
 			$url = is_string($url) ? self::idn_to_puny($url) : '';	// Like cURL would do, but before the host is checked
 			$resolve = [];
+			$checked_url = $url;
 			if ($proxy === '') {
 				$resolve = $allowInternalHosts ? [] : self::getCurlResolveInfo($url);
 				if ($resolve === null) {
@@ -645,6 +667,7 @@ final class FreshRSS_http_Util {
 					return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500, 'error' => '', 'method' => $c_method];
 				}
 				$proxy_url = "$proxy_scheme://$proxy"; // `$proxy` is formatted as [user[:pass]@]host:port] (cURL proxy options are normalized before).
+				$checked_url = $proxy_url;
 				$resolve = $allowInternalHosts ? [] : self::getCurlResolveInfo($proxy_url);
 				if ($resolve === null) {
 					Minz_Log::warning('Failed to fetch this URL, because the proxy’s IP is not in the allowlist [' .
@@ -661,6 +684,19 @@ final class FreshRSS_http_Util {
 					// since the domain is resolved outside of the proxy.
 					$curl_options[CURLOPT_RESOLVE] = $resolve;
 				}
+			}
+			if (!$allowInternalHosts && defined('CURLOPT_PREREQFUNCTION') && is_int(CURLOPT_PREREQFUNCTION)) {
+				// PHP 8.4+ with cURL 7.80+: also check the address (of the host, or of the proxy) that cURL is really connected to,
+				// before it sends the request, in case cURL reads the URL or its options differently than the checks above
+				// (not instead of them: see what it does not cover in `isAllowedConnection()`)
+				$curl_options[CURLOPT_PREREQFUNCTION] = static function (\CurlHandle $ch, string $ip, string $local_ip, int $port) use ($checked_url, $url): int {
+					if (self::isAllowedConnection($checked_url, $ip, $port)) {
+						return CURL_PREREQFUNC_OK;
+					}
+					Minz_Log::warning("Request cancelled, because the connected address is not in the allowlist [$ip:$port] [" .
+						\SimplePie\Misc::url_remove_credentials($url) . ']');
+					return CURL_PREREQFUNC_ABORT;
+				};
 			}
 			// TODO: Implement HTTP 1.1 conditional GET If-Modified-Since
 			$ch = curl_init();

@@ -115,6 +115,68 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	/**
+	 * When cURL connects to another address than the one checked and pinned (here because of an option of the system),
+	 * the request must not be sent, unless that address is in the allowlist.
+	 */
+	public function test_httpGetChecksTheConnectedAddress(): void {
+		if (!defined('CURLOPT_PREREQFUNCTION')) {
+			self::markTestSkipped('PHP 8.4+ with cURL 7.80+ is required');
+		}
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		$resolveOk = new ReflectionProperty(FreshRSS_http_Util::class, 'resolve_ok');
+		try {
+			foreach (['' => false, $address => true] as $allowlist => $requestExpected) {
+				putenv('INTERNAL_HOST_ALLOWLIST=' . $allowlist);
+				FreshRSS_Context::initSystem(reload: true);
+				FreshRSS_Context::systemConf()->_attribute('curl_options', [CURLOPT_CONNECT_TO => ['example.test:80:' . $address]]);
+				$resolveOk->setValue(null, ['example.test' => ['192.0.66.96']]);
+				$result = FreshRSS_http_Util::httpGet('http://example.test/feed.xml', attributes: ['timeout' => 1]);
+				self::assertTrue($result['fail']);
+				$client = @stream_socket_accept($server, 0);
+				self::assertNotFalse($client, 'No connection to the other address');
+				stream_set_timeout($client, 0, 100_000);
+				self::assertSame($requestExpected, str_starts_with((string)fread($client, 8192), 'GET /feed.xml '));
+				fclose($client);
+			}
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			FreshRSS_Context::initSystem(reload: true);
+			fclose($server);
+		}
+	}
+
+	/** A Unix socket of the system configuration is allowed: cURL gives its path instead of an IP address */
+	public function test_httpGetAllowsTheUnixSocketOfTheSystem(): void {
+		if (!defined('CURLOPT_PREREQFUNCTION')) {
+			self::markTestSkipped('PHP 8.4+ with cURL 7.80+ is required');
+		}
+		$path = tempnam(sys_get_temp_dir(), 'freshrss-test-');
+		self::assertIsString($path);
+		unlink($path);
+		$server = stream_socket_server('unix://' . $path);
+		self::assertIsResource($server);
+		$resolveOk = new ReflectionProperty(FreshRSS_http_Util::class, 'resolve_ok');
+		try {
+			FreshRSS_Context::initSystem(reload: true);
+			FreshRSS_Context::systemConf()->_attribute('curl_options', [CURLOPT_UNIX_SOCKET_PATH => $path]);
+			$resolveOk->setValue(null, ['example.test' => ['192.0.66.96']]);
+			FreshRSS_http_Util::httpGet('http://example.test/feed.xml', attributes: ['timeout' => 1]);
+			$client = @stream_socket_accept($server, 0);
+			self::assertNotFalse($client, 'No connection to the Unix socket');
+			stream_set_timeout($client, 0, 100_000);
+			self::assertStringStartsWith('GET /feed.xml ', (string)fread($client, 8192));
+			fclose($client);
+		} finally {
+			FreshRSS_Context::initSystem(reload: true);
+			fclose($server);
+			unlink($path);
+		}
+	}
+
 	/** @return list<array{string}> */
 	public static function provideInternationalizedHosts(): array {
 		return [['bücher.example'], ['b%C3%BCcher.example']];	// The second form is the one of the links given by SimplePie
