@@ -297,8 +297,16 @@ class FreshRSS_Feed extends Minz_Model {
 		return $this->category?->id() ?: $this->categoryId;
 	}
 
+	/**
+	 * @param bool $raw Set to true to return the name as it is in the database
+	 * @return string HTML-encoded name of the feed, falling back to the URL if the name is blank
+	 */
 	public function name(bool $raw = false): string {
-		return $raw || $this->name != '' ? $this->name :
+		if ($raw) {
+			return $this->name;
+		}
+		return $this->name != '' ?
+			\SimplePie\Misc::url_remove_credentials($this->name) :
 			(preg_replace('%^https?://(www[.])?%i', '', $this->url(includeCredentials: false)) ?? '');
 	}
 
@@ -701,7 +709,7 @@ class FreshRSS_Feed extends Minz_Model {
 					if ($this->name(true) === '') {
 						//HTML to HTML-PRE	//ENT_COMPAT except '&'
 						$title = strtr(html_only_entity_decode($simplePie->get_title()), ['<' => '&lt;', '>' => '&gt;', '"' => '&quot;']);
-						$this->_name($title == '' ? $this->url : $title);
+						$this->_name($title == '' ? $this->url(includeCredentials: false) : $title);
 					}
 					if ($this->website() === '') {
 						$this->_website(html_only_entity_decode($simplePie->get_link()));

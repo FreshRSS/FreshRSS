@@ -147,7 +147,10 @@ class FreshRSS_Entry extends Minz_Model {
 	public function guid(): string {
 		return $this->guid;
 	}
-	public function title(): string {
+	public function title(bool $raw = false): string {
+		if ($raw) {
+			return $this->title;
+		}
 		$title = '';
 
 		if ($this->title === '') {
@@ -683,14 +686,17 @@ class FreshRSS_Entry extends Minz_Model {
 			$databaseDao = FreshRSS_Factory::createDatabaseDAO();
 		}
 		$ok = true;
-		foreach ($booleanSearch->searches() as $filter) {
+		foreach ($booleanSearch->searches() as $i => $filter) {
 			if ($filter instanceof FreshRSS_BooleanSearch) {
 				// BooleanSearches are combined by AND (default) or OR or AND NOT (special cases) operators and are recursive
+				if ($ok && $i > 0 && in_array($filter->operator(), ['OR', 'OR NOT'], true)) {
+					return true;	// AND has precedence over OR
+				}
 				match ($filter->operator()) {
 					'AND' => $ok &= $this->matches($filter),
-					'OR' => $ok |= $this->matches($filter),
+					'OR' => $ok = $this->matches($filter),
 					'AND NOT' => $ok &= !$this->matches($filter),
-					'OR NOT' => $ok |= !$this->matches($filter),
+					'OR NOT' => $ok = !$this->matches($filter),
 					default => $ok &= $this->matches($filter),
 				};
 			} elseif ($filter instanceof FreshRSS_Search) {
@@ -705,50 +711,42 @@ class FreshRSS_Entry extends Minz_Model {
 				if ($ok && $filter->getMinDate() !== null) {
 					$ok &= strnatcmp($this->id, $filter->getMinDate() . '000000') >= 0;
 				}
-				if ($ok && $filter->getNotMinDate() !== null) {
-					$ok &= strnatcmp($this->id, $filter->getNotMinDate() . '000000') < 0;
-				}
 				if ($ok && $filter->getMaxDate() !== null) {
 					$ok &= strnatcmp($this->id, $filter->getMaxDate() . '000000') <= 0;
 				}
-				if ($ok && $filter->getNotMaxDate() !== null) {
-					$ok &= strnatcmp($this->id, $filter->getNotMaxDate() . '000000') > 0;
+				if ($ok && ($filter->getNotMinDate() !== null || $filter->getNotMaxDate() !== null)) {
+					$ok &= ($filter->getNotMinDate() !== null && strnatcmp($this->id, $filter->getNotMinDate() . '000000') < 0) ||
+						($filter->getNotMaxDate() !== null && strnatcmp($this->id, $filter->getNotMaxDate() . '000000') > 0);
 				}
 				if ($ok && $filter->getMinPubdate() !== null) {
 					$ok &= $this->date >= $filter->getMinPubdate();
 				}
-				if ($ok && $filter->getNotMinPubdate() !== null) {
-					$ok &= $this->date < $filter->getNotMinPubdate();
-				}
 				if ($ok && $filter->getMaxPubdate() !== null) {
 					$ok &= $this->date <= $filter->getMaxPubdate();
 				}
-				if ($ok && $filter->getNotMaxPubdate() !== null) {
-					$ok &= $this->date > $filter->getNotMaxPubdate();
+				if ($ok && ($filter->getNotMinPubdate() !== null || $filter->getNotMaxPubdate() !== null)) {
+					$ok &= ($filter->getNotMinPubdate() !== null && $this->date < $filter->getNotMinPubdate()) ||
+						($filter->getNotMaxPubdate() !== null && $this->date > $filter->getNotMaxPubdate());
 				}
 				if ($ok && $filter->getMinModifiedDate() !== null) {
 					$ok &= ($this->lastModified ?? 0) >= $filter->getMinModifiedDate();
 				}
-				if ($ok && $filter->getNotMinModifiedDate() !== null) {
-					$ok &= ($this->lastModified ?? 0) < $filter->getNotMinModifiedDate();
-				}
 				if ($ok && $filter->getMaxModifiedDate() !== null) {
 					$ok &= ($this->lastModified ?? 0) <= $filter->getMaxModifiedDate();
 				}
-				if ($ok && $filter->getNotMaxModifiedDate() !== null) {
-					$ok &= ($this->lastModified ?? 0) > $filter->getNotMaxModifiedDate();
+				if ($ok && ($filter->getNotMinModifiedDate() !== null || $filter->getNotMaxModifiedDate() !== null)) {
+					$ok &= ($filter->getNotMinModifiedDate() !== null && ($this->lastModified ?? 0) < $filter->getNotMinModifiedDate()) ||
+						($filter->getNotMaxModifiedDate() !== null && ($this->lastModified ?? 0) > $filter->getNotMaxModifiedDate());
 				}
 				if ($ok && $filter->getMinUserdate() !== null) {
 					$ok &= ($this->lastUserModified ?? 0) >= $filter->getMinUserdate();
 				}
-				if ($ok && $filter->getNotMinUserdate() !== null) {
-					$ok &= ($this->lastUserModified ?? 0) < $filter->getNotMinUserdate();
-				}
 				if ($ok && $filter->getMaxUserdate() !== null) {
 					$ok &= ($this->lastUserModified ?? 0) <= $filter->getMaxUserdate();
 				}
-				if ($ok && $filter->getNotMaxUserdate() !== null) {
-					$ok &= ($this->lastUserModified ?? 0) > $filter->getNotMaxUserdate();
+				if ($ok && ($filter->getNotMinUserdate() !== null || $filter->getNotMaxUserdate() !== null)) {
+					$ok &= ($filter->getNotMinUserdate() !== null && ($this->lastUserModified ?? 0) < $filter->getNotMinUserdate()) ||
+						($filter->getNotMaxUserdate() !== null && ($this->lastUserModified ?? 0) > $filter->getNotMaxUserdate());
 				}
 				if ($ok && $filter->getFeedIds() !== null) {
 					$ok &= in_array($this->feedId, $filter->getFeedIds(), true);
@@ -1004,7 +1002,17 @@ class FreshRSS_Entry extends Minz_Model {
 		}
 
 		$cachePath = $feed->cacheFilename($url . '#' . $feed->pathEntries());
-		$response = FreshRSS_http_Util::httpGet($url, $cachePath, 'html', $feed->attributes(), $feed->curlOptions());
+		$attributes = $feed->attributes();
+		$curlOptions = $feed->curlOptions();
+		$feedUrl = htmlspecialchars_decode($feed->url(), ENT_QUOTES);
+		// Articles on another origin than the feed:
+		// do not send the feed’s credentials, cookies, HTTP headers and POST data there
+		if (is_array($attributes['curl_params'] ?? null)) {
+			$attributes['curl_params'] = \SimplePie\Misc::curl_options_for_origin(
+				array_filter($attributes['curl_params'], is_int(...), ARRAY_FILTER_USE_KEY), $feedUrl, $url);
+		}
+		$curlOptions = \SimplePie\Misc::curl_options_for_origin($curlOptions, $feedUrl, $url);
+		$response = FreshRSS_http_Util::httpGet($url, $cachePath, 'html', $attributes, $curlOptions);
 		$html = $response['body'];
 		if ($html !== '') {
 			$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);

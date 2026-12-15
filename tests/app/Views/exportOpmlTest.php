@@ -43,6 +43,23 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('https://user:' . self::SECRET . '@example.org/feed.xml', $opml);
 	}
 
+	/** A feed with a stored name that is a credential-bearing URL, as produced by a title-less feed or an OPML import. */
+	public function testPublicOpmlDoesNotLeakCredentialsInFeedName(): void {
+		self::initContext();
+		$url = 'https://user:' . self::SECRET . '@example.org/private.xml';
+		$feed = new FreshRSS_Feed($url, validate: false);
+		$feed->_name($url);
+		$view = new FreshRSS_View();
+		$view->_path('helpers/export/opml.phtml');
+		$view->categories = [];
+		$view->feeds = [$feed];
+		$view->excludeMutedFeeds = false;
+		$view->includeSensitiveCurlParams = false;
+		$opml = $view->renderToString();
+		self::assertStringContainsString('text="https://example.org/private.xml"', $opml);
+		self::assertStringNotContainsString(self::SECRET, $opml);
+	}
+
 	public function testPublicDynamicOpmlOmitsUpstreamUrl(): void {
 		self::initContext();	// Needed before the category creation because of the default-category translation
 		$category = new FreshRSS_Category('dyn', 1, []);

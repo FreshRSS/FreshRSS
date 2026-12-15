@@ -118,6 +118,26 @@ If you want to move/rename a key, you can use:
 make i18n-move-key key=the.key.to.move new-key=new.location.of.the.key
 ```
 
+## Translations of an extension
+
+The same commands work on the translations of an [extension](./developers/03_Backend/05_Extensions.md), with the `i18n-path` variable set to the `i18n` directory of the extension:
+
+```sh
+make i18n-add-key key=ext.hello_world.greeting value='Greeting' i18n-path=extensions/xExtension-HelloWorld/i18n
+make i18n-format i18n-path=extensions/xExtension-HelloWorld/i18n
+```
+
+* Only the languages that the extension already has are changed: a new key is added to each of them, in English and marked with `// TODO`.
+* `make i18n-add-language lang=pl i18n-path=…` adds a language to the extension. It must be one of the languages of FreshRSS (the directories of `app/i18n/`, e.g. `pt-BR`), since the translations of an extension are only used for those.
+* The path is relative to the FreshRSS directory. When the commands run with Docker (the default if it is installed), only the FreshRSS directory is available, so the extension must be inside it (e.g. in `extensions/`), otherwise add `NO_DOCKER=1`.
+* The first `make i18n-format` may change the existing files of an extension a lot: the keys get sorted, the comment explaining the markers is added at the top, and the texts identical to English are marked with `// TODO` (use `make i18n-ignore-key` for those that need no translation).
+
+To check the translations of an extension (untranslated keys, and English keys that the code of the extension does not use):
+
+```sh
+./cli/check.translation.php --i18n-path extensions/xExtension-HelloWorld/i18n --display-result --display-report
+```
+
 ## How to access a translation programmatically
 
 To access these translations, you must use the `_t()` function (which is a shortcut for `Minz_Translate::t()`). Code example:

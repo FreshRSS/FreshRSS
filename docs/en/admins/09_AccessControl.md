@@ -97,6 +97,63 @@ It is never advisable to not use any form of authentication, but **never** choos
 
 * See [dedicated section](16_OpenID-Connect.md).
 
+## Protection against brute-force attacks with fail2ban
+
+FreshRSS replies to failed logins with HTTP status `403` (Web interface, also for the reauthentication and refused forms such as an expired CSRF token)
+and `401` (Google Reader API), which [fail2ban](https://github.com/fail2ban/fail2ban) can find in the access log of the Web server or of the reverse proxy
+(common or combined log format, e.g. Apache, nginx, Traefik).
+
+Count any `POST` request answered with `401` or `403`, rather than the URL of the login form:
+the same login is also reachable through other URLs (parameters in another order, in the body of the request, percent-encoded…), which a pattern on the URL would miss.
+Use a log with only the requests of FreshRSS (e.g. its own virtual host).
+
+`/etc/fail2ban/filter.d/freshrss.conf`:
+
+```ini
+[Definition]
+# The optional prefix is for logs read from the systemd journal
+failregex = ^(?:\S+ \S+\[\d+\]: )?<HOST> \S+ \S+ \[[^\]]*\] "POST [^"]*" 40[13](?:\s|$)
+ignoreregex =
+```
+
+`/etc/fail2ban/jail.d/freshrss.local`:
+
+```ini
+[freshrss]
+enabled = true
+filter = freshrss
+port = http,https
+logpath = /var/log/apache2/freshrss_access.log
+maxretry = 10
+findtime = 10m
+bantime = 1h
+```
+
+Test the filter with `fail2ban-regex /var/log/apache2/freshrss_access.log freshrss`.
+
+With the official Docker image:
+
+* The access log goes to the standard output of the container: use the log of your reverse proxy, or the [journald logging driver](https://docs.docker.com/engine/logging/drivers/journald/) of Docker
+	(`logging: driver: journald` in Docker Compose) with `backend = systemd` and `journalmatch = CONTAINER_NAME=freshrss` in the jail instead of `logpath`.
+* The log shows the client address given in `X-Forwarded-For` by the proxies of `TRUSTED_PROXY` (private networks by default):
+	if clients can also reach the container directly from such a network, restrict `TRUSTED_PROXY` to the address of your reverse proxy,
+	otherwise they can make fail2ban ban another address.
+* Bans in the default `input` chain do not apply to the ports published by Docker: add `banaction = nftables[chain_hook=forward]` to the jail
+	(default firewall of fail2ban in Debian and Ubuntu), or `chain = DOCKER-USER` with `banaction = iptables-multiport`.
+	There, `port` is the port inside the container (80).
+
+The Fever API replies to failed logins with `200` and `"auth":0` (as its clients expect), so they are not in the access log as such,
+but FreshRSS logs them in `./data/users/_/log_api.txt` (and in the output of the Docker container), with the address of the client as determined by the Web server last.
+`/etc/fail2ban/filter.d/freshrss-fever.conf`:
+
+```ini
+[Definition]
+failregex = \[warning\] --- Fever API: wrong credentials! Remote IP address=\S*, client IP address=<HOST>$
+ignoreregex =
+```
+
+And a second jail, `[freshrss-fever]` with `filter = freshrss-fever` and `logpath = /path/to/FreshRSS/data/users/_/log_api.txt` (or the same `journalmatch` with Docker).
+
 ## Hints
 
 You can switch your authentication method at any time by editing the `./data/config.php` file, on the line that begins `'auth_type'`.
