@@ -1906,6 +1906,7 @@ function refreshFeed(feeds, feeds_count) {
 					feeds_processed = 0;	// Allow leaving the page, commit_pending keeps the retry
 					context.ajax_loading = false;
 					document.getElementById('actualizeProgress')?.remove();
+					closeNotification();	// An open notification, e.g. of no feeds to refresh, would hide the error
 					return badAjax(this.status == 403);
 				}
 				delayedFunction(function () {
@@ -1938,6 +1939,7 @@ function refreshFeeds(json) {
 			context.ajax_loading = false;
 			if (this.status != 200) {
 				document.getElementById('actualizeProgress')?.remove();
+				closeNotification();	// An open notification, e.g. of no feeds to refresh, would hide the error
 				return badAjax(this.status == 403);
 			}
 			if (commit_pending) {
