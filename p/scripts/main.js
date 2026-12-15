@@ -1458,7 +1458,11 @@ function init_stream(stream) {
 			if (!el.closest('div').classList.contains('author')) {
 				const flux = el.closest('.flux');
 				const old_href = el.getAttribute('href');
-				const el_fragment = URL.parse(old_href)?.hash || '';
+				let el_fragment = '';
+				try {
+					el_fragment = new URL(old_href).hash;
+				} catch (_) {	// Not an absolute URL
+				}
 				if (el_fragment == '' || !old_href.startsWith(flux.dataset.link + '#')) {
 					el.target = '_blank';
 					el.rel = 'noreferrer';
@@ -2629,7 +2633,7 @@ function init_navigation_handler() {
 			return;
 		}
 
-		let dest = URL.parse(e.destination.url)?.hash || e.destination.url;
+		let dest = new URL(e.destination.url).hash || e.destination.url;
 		if (!dest.startsWith('#')) {
 			dest = '';
 		} else {
