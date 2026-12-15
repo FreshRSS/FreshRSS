@@ -793,7 +793,7 @@ final class FreshRSS_http_Util {
 			$c_error = curl_error($ch);
 
 			$headers = [];
-			if ($curlOk) {
+			if ($responseHeaders !== '') {	// Also when the transfer failed after the headers, e.g. stopped by the size limit, for `Retry-After`
 				$responseHeaders .= "\r\n";
 				$responseHeaders = \SimplePie\HTTP\Parser::prepareHeaders($responseHeaders);
 				$parser = new \SimplePie\HTTP\Parser($responseHeaders);
@@ -802,7 +802,7 @@ final class FreshRSS_http_Util {
 				}
 			}
 
-			if (in_array($c_status, [301, 302, 303, 307, 308], true)) {
+			if ($curlOk && in_array($c_status, [301, 302, 303, 307, 308], true)) {
 				// Handle the redirect by making another request
 				$location = \SimplePie\Misc::absolutize_url($headers['location'] ?? $url, $url);
 				if ($location === false || !\SimplePie\Misc::is_remote_uri($location)) {
