@@ -416,17 +416,18 @@ final class FreshRSS_http_Util {
 		$resolve_str = "$host:$port:";
 		$ips_ok = [];
 		$ips = [];
-		$records = [];
 		if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
 			$ips[] = $host;
 		} elseif (isset(self::$resolve_ok[$host])) {
 			$ips = self::$resolve_ok[$host];
 		} else {
-			$records = @dns_get_record($host, DNS_A + DNS_AAAA);
-			if ($records === false) {
+			// Separate queries, because `dns_get_record()` returns false when one of them fails (e.g. a DNS server failing only for AAAA)
+			$records_a = @dns_get_record($host, DNS_A);
+			$records_aaaa = @dns_get_record($host, DNS_AAAA);
+			if ($records_a === false && $records_aaaa === false) {
 				return false;
 			}
-			foreach ($records as $record) {
+			foreach (array_merge($records_a ?: [], $records_aaaa ?: []) as $record) {
 				$ip = $record['ip'] ?? $record['ipv6'];
 				if (is_string($ip)) {
 					$ips[] = $ip;
@@ -485,7 +486,7 @@ final class FreshRSS_http_Util {
 		}
 
 		if (count($ips_ok) > 0) {
-			if (count($records) > 0 || isset(self::$resolve_ok[$host])) {
+			if (isset(self::$resolve_ok[$host])) {
 				$resolve_str .= implode(',', $ips_ok);
 				return [$resolve_str];
 			}
