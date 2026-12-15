@@ -1907,6 +1907,7 @@ function refreshFeed(feeds, feeds_count) {
 					context.ajax_loading = false;
 					document.getElementById('actualizeProgress')?.remove();
 					closeNotification();	// An open notification, e.g. of no feeds to refresh, would hide the error
+					refreshUnreads();	// The articles may have been committed anyway, e.g. before a failing extension hook
 					return badAjax(this.status == 403);
 				}
 				delayedFunction(function () {
@@ -1940,6 +1941,7 @@ function refreshFeeds(json) {
 			if (this.status != 200) {
 				document.getElementById('actualizeProgress')?.remove();
 				closeNotification();	// An open notification, e.g. of no feeds to refresh, would hide the error
+				refreshUnreads();	// The articles may have been committed anyway, e.g. before a failing extension hook
 				return badAjax(this.status == 403);
 			}
 			if (commit_pending) {
