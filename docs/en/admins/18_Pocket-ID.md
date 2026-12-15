@@ -66,6 +66,6 @@ Back in your Pocket ID window, once your Pocket ID credentials are copied over, 
 If you are setting up a new instance of FreshRSS, simply start the container with the OIDC variables and navigate to your FreshRSS URL.
 If you are adding OIDC to an existing FreshRSS instance, recreate the container with the docker-compose file with the OIDC variables in it and navigate to your FreshRSS URL.
 If after adding to existing it still redirects to a login form after successful PocketID login, you will need to login as an admin and change the Authentication Method.
-Go to Settings->Administration->Authentication and if not already set change the Authentication Method to "HTTP."
+Go to Settings->Administration->Authentication and if not already set change the Authentication Method to “HTTP”.
 
 See [FreshRSS’ OpenID Connect documentation](16_OpenID-Connect.md) for more information.
