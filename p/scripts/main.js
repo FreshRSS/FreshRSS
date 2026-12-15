@@ -1471,19 +1471,18 @@ function init_stream(stream) {
 				const entry_id = flux.dataset.entry;
 				const new_fragment = `#${entry_id}-${decodeOrUnescape(el_fragment.substring(1))}`;
 				const reference_el = document.getElementById(new_fragment.substring(1));
-				if (!reference_el) {
+				if (!reference_el || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) {
+					// Allow default modified click behaviour such as open in background-tab
 					el.target = '_blank';
 					el.rel = 'noreferrer';
 					return true;
 				}
-				el.setAttribute('href', new_fragment);
-				window.addEventListener('hashchange', () => {
-					el.setAttribute('href', old_href);
-				}, { once: true });
-				if (new_fragment === location.hash) {
-					location.hash = 'foo';
-					location.replace(new_fragment);
+				if (new_fragment === decodeOrUnescape(location.hash)) {
+					reference_el.scrollIntoView();
+				} else {
+					location.hash = new_fragment;
 				}
+				return false;
 			}
 			return true;
 		}
