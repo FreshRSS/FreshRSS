@@ -152,6 +152,13 @@ class CliOptionsParserTest extends TestCase {
 		self::assertTrue($result->optionalValueWithDefault);
 	}
 
+	public static function testOptionWithOptionalValueDefaultSetMultipleTimesWithoutValueReturnsOptionalValueDefault(): void {
+		$result = self::runOptionalOptions('--optional-value-with-default=false --optional-value-with-default');
+		self::assertTrue($result->optionalValueWithDefault);
+		$result = self::runOptionalOptions('-e -e');
+		self::assertSame('optional', $result->defaultInputAndOptionalValueWithDefault);
+	}
+
 	public static function testNotSetOptionWithOptionalValueDefaultAndDefaultInputReturnsDefaultInput(): void {
 		$result = self::runOptionalOptions('');
 		self::assertSame('default', $result->defaultInputAndOptionalValueWithDefault);

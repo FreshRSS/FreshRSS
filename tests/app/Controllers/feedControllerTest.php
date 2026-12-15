@@ -33,12 +33,14 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		recursive_unlink(USERS_PATH . '/' . $this->username);
 	}
 
-	private function refresh(string $published): FreshRSS_Entry {
+	private function refresh(string $published, string $subtitle = ''): FreshRSS_Entry {
 		$publishedTag = $published === '' ? '' : "<published>$published</published>";
+		$subtitleTag = $subtitle === '' ? '' : "<subtitle>$subtitle</subtitle>";
 		$xml = <<<XML
 			<feed xmlns="http://www.w3.org/2005/Atom">
 				<id>https://example.net/video.xml</id>
 				<title>Videos</title>
+				$subtitleTag
 				<entry>
 					<id>video-001</id>
 					<title>Scheduled video</title>
@@ -87,5 +89,41 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($before->id(), $after->id());
 		self::assertSame($before->date(raw: true), $after->date(raw: true));
 		self::assertTrue($after->isRead());
+	}
+
+	/**
+	 * An existing feed with articles has no last update while its articles are being reloaded,
+	 * or until the first refresh after an import. If saving its new metadata fails,
+	 * e.g. a value too long for its column in MySQL or PostgreSQL, the feed must be kept, with its articles and stars.
+	 */
+	public function testDatabaseErrorDoesNotDeleteFeed(): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$entryDAO = FreshRSS_Factory::createEntryDao();
+		$entry = $this->refresh('2024-02-01T12:30:00Z');
+		self::assertSame(1, $entryDAO->markFavorite($entry->id()));
+
+		// An already established feed, as after previous refreshes
+		self::assertSame(1, $feedDAO->updateLastUpdate($this->feedId, time() - 3600));
+
+		// *Reload articles* resets the last update, then refreshes the feed
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['lastUpdate' => 1]));
+		$feed = $feedDAO->searchById($this->feedId);
+		self::assertNotNull($feed);
+		self::assertSame(1, $feed->lastUpdate());
+
+		// SQLite does not enforce the length of columns: reject the new description of the feed instead
+		$pdo = new PDO('sqlite:' . DATA_PATH . '/users/' . $this->username . '/db.sqlite');
+		$pdo->exec(<<<'SQL'
+			CREATE TRIGGER reject_feed_description BEFORE UPDATE OF description ON feed
+			WHEN NEW.description = 'Rejected' BEGIN SELECT RAISE(ABORT, 'Rejected description'); END
+			SQL);
+		unset($pdo);
+
+		$after = $this->refresh('2024-02-01T12:30:00Z', subtitle: 'Rejected');
+		self::assertSame($entry->id(), $after->id());
+		self::assertTrue($after->isFavorite());
+		$feed = $feedDAO->searchById($this->feedId);
+		self::assertNotNull($feed);
+		self::assertSame('', $feed->description());
 	}
 }

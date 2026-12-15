@@ -742,7 +742,7 @@ function printStep5(): void {
 ?>
 	<p class="alert alert-error">
 		<span class="alert-head"><?= _t('gen.short.damn') ?></span>
-		<?= _t('install.missing_applied_migrations', DATA_PATH . '/applied_migrations.txt') ?>
+		<?= _t('install.missing_applied_migrations', INSTALLED_FILENAME) ?>
 	</p>
 <?php
 }
@@ -768,7 +768,7 @@ case 3:
 case 4:
 	break;
 case 5:
-	if (setupMigrations()) {
+	if (markInstalled()) {
 		header('Location: index.php');
 	}
 	break;
