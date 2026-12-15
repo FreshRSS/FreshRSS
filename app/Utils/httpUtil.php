@@ -19,6 +19,7 @@ final class FreshRSS_http_Util {
 	 * @var list<string>
 	 */
 	private const ADDITIONAL_NON_GLOBAL_RANGES = [
+		'::/96',	// RFC 4291 (deprecated IPv4-compatible addresses)
 		'3fff::/20',	// RFC 9637 (Documentation)
 		'5f00::/16',	// RFC 9602 (SRv6 SIDs)
 		'64:ff9b:1::/48',	// RFC 8215 (Local-Use IPv4/IPv6 Translation Prefix)

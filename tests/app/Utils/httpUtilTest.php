@@ -533,6 +533,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			'2002::/16 upper' => ['2002:ffff:ffff:ffff:ffff:ffff:ffff:ffff'],
 			'::/128' => ['::'],	// Unspecified address
 			'::1/128' => ['::1'],	// Loopback
+			'::/96' => ['::7f00:1'],	// RFC4291 (deprecated IPv4-compatible addresses)
 			'::ffff:0:0/96' => ['::ffff:10.0.0.5'],	// IPv4 translations
 			'fc00::/7' => ['fc00::5'],	// Unique Local Address
 			'fe80::/10' => ['fe80::5'],	// Link Local Address
