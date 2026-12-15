@@ -66,7 +66,7 @@ See our reference [Apache configuration](https://github.com/FreshRSS/FreshRSS/bl
 
 ## Adding to existing installation
 
-Follow the instructions above and make sure your admin username matches the original admin username used to install FreshRSS. Upon logging in after starting with OIDC enabled go to Settings->Administration->Authentication and if not already set change the Authentication Method to "HTTP." 
+Follow the instructions above and make sure your admin username matches the original admin username used to install FreshRSS. Upon logging in after starting with OIDC enabled go to Settings->Administration->Authentication and if not already set change the Authentication Method to "HTTP."
 
 ## Identity Provider
 
