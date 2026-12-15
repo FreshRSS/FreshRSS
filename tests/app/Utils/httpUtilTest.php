@@ -47,6 +47,9 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			'rejects a space' => ['127.0.0.1 :80', false],
 			'rejects a tab' => ["127.0.0.1\t:80", false],
 			'rejects a newline' => ["127.0.0.1\n:80", false],
+			// cURL refuses a null byte with an exception
+			'rejects a null byte' => ["127.0.0.1\0:80", false],
+			'rejects a control character' => ["127.0.0.1\x7F:80", false],
 			'accepts percent-encoded credentials' => ['user:p%3Fss%23w%40rd@proxy.example.com:3128', true],
 			'accepts bare host:port' => ['127.0.0.1:8080', true],
 			'accepts hostname:port' => ['proxy.example.com:3128', true],

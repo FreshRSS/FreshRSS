@@ -10,7 +10,7 @@ final class FreshRSS_http_Util {
 	/** Maximum timeout of a feed in seconds, unless the default timeout `limits.timeout` is longer */
 	public const MAX_FEED_TIMEOUT = 900;
 
-	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s]~';
+	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s\x00-\x1F\x7F]~';
 	/** Maximum length of the proxy address of a feed (`[user[:pass]@]host[:port]`) */
 	public const PROXY_MAX_LENGTH = 2048;
 	/** Characters that end an HTTP header line (or the string in libcurl) */
@@ -191,7 +191,7 @@ final class FreshRSS_http_Util {
 				unset($curl_params[$k]);
 				continue;
 			}
-			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
+			// Forbid '/', '?', '#', '\', whitespace and control characters in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
 			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
 			// Credentials must be percent-encoded.
 			if ($k === CURLOPT_PROXY && (!is_string($curl_params[$k]) || strlen($curl_params[$k]) > self::PROXY_MAX_LENGTH ||
