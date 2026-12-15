@@ -64,6 +64,10 @@ If you need a different method, you can set `OIDCProviderTokenEndpointAuth` your
 
 See our reference [Apache configuration](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/FreshRSS.Apache.conf) for more information.
 
+## Adding to existing installation
+
+Follow the instructions above and make sure your admin username matches the original admin username used to install FreshRSS. Upon logging in after starting with OIDC enabled go to Settings->Administration->Authentication and if not already set change the Authentication Method to "HTTP." 
+
 ## Identity Provider
 
 See specific instructions for:
