@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * MINZ - Copyright 2011 Marien Fressinaud
- * Sous licence AGPL3 <https://www.gnu.org/licenses/>
+ * Licensed under AGPL3 <https://www.gnu.org/licenses/>
  */
 
 /**
@@ -89,7 +89,7 @@ class Minz_Translate {
 
 	/**
 	 * Return the list of available languages.
-	 * @return list<string> containing langs found in different registered paths.
+	 * @return list<non-empty-string> containing langs found in different registered paths.
 	 */
 	public static function availableLanguages(): array {
 		$list_langs = [];
@@ -99,9 +99,9 @@ class Minz_Translate {
 		foreach (self::$path_list as $path) {
 			$scan = scandir($path);
 			if (is_array($scan)) {
-				$path_langs = array_values(array_diff(
+				$path_langs = array_values(array_filter(
 					$scan,
-					['..', '.']
+					static fn(string $lang) => !in_array($lang, ['..', '.', ''], true),
 				));
 				$list_langs = array_merge($list_langs, $path_langs);
 			}
@@ -118,26 +118,26 @@ class Minz_Translate {
 	 * Return the language to use in the application.
 	 * It returns the connected language if it exists then returns the first match from the
 	 * preferred languages then returns the default language
-	 * @param string|null $user the connected user language (nullable)
-	 * @param array<string> $preferred an array of the preferred languages
-	 * @param string|null $default the preferred language to use
-	 * @return string containing the language to use
+	 * @param string|null $userLang the connected user language (nullable)
+	 * @param array<string> $preferredLang an array of the preferred languages
+	 * @param string|null $defaultLang the preferred language to use
+	 * @return non-empty-string containing the language to use
 	 */
-	public static function getLanguage(?string $user, array $preferred, ?string $default): string {
-		if (null !== $user) {
-			if (!self::exists($user)) return self::DEFAULT_LANGUAGE;
-			return $user;
+	public static function getLanguage(?string $userLang, array $preferredLang, ?string $defaultLang): string {
+		if (null != $userLang && self::exists($userLang)) {
+			return $userLang;
 		}
 
 		$languages = Minz_Translate::availableLanguages();
-		foreach ($preferred as $language) {
-			$language = strtolower($language);
-			if (in_array($language, $languages, true)) {
-				return $language;
+		foreach ($preferredLang as $language) {
+			foreach ($languages as $available) {
+				if (strcasecmp($available, $language) === 0) {
+					return $available;
+				}
 			}
 		}
 
-		return $default ?: self::DEFAULT_LANGUAGE;
+		return $defaultLang ?: self::DEFAULT_LANGUAGE;
 	}
 
 	/**

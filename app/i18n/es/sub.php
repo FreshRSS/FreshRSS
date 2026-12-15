@@ -266,6 +266,7 @@ return array(
 		'validator' => 'Verifica la validez de la fuente',
 		'website' => 'Web de la URL',
 		'websub' => 'Notificación inmediata con WebSub',
+		'websub_pending' => 'Suscrito a WebSub. Esperando la primera notificación.',
 	),
 	'import_export' => array(
 		'export' => array(

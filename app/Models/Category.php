@@ -16,7 +16,7 @@ class FreshRSS_Category extends Minz_Model {
 
 	private int $id = 0;
 	private int $kind = 0;
-	private string $name;
+	private string $name = '';
 	private int $nbFeeds = -1;
 	/** Number of unread articles in feeds with visibility FreshRSS_Feed::PRIORITY_FEED */
 	private int $nbNotRead = -1;
@@ -73,7 +73,11 @@ class FreshRSS_Category extends Minz_Model {
 		return $this->error;
 	}
 
-	public function _error(bool|int $value): void {
+	/**
+	 * @param bool|int|numeric-string $value
+	 * 32-bit systems provide a string and will fail in year 2038
+	 */
+	public function _error(bool|int|string $value): void {
 		$this->error = (bool)$value;
 	}
 	public function isDefault(): bool {

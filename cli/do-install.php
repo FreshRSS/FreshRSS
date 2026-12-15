@@ -3,7 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/_cli.php';
 
-if (file_exists(DATA_PATH . '/applied_migrations.txt')) {
+if (file_exists(INSTALLED_FILENAME)) {
 	fail('FreshRSS seems to be already installed!' . "\n" . 'Please use `./cli/reconfigure.php` instead.', EXIT_CODE_ALREADY_EXISTS);
 }
 
@@ -23,6 +23,7 @@ $cliOptions = new class extends CliOptionsParser {
 	public string $dbHost;
 	public string $dbUser;
 	public string $dbPassword;
+	public string $dbPasswordFile;
 	public string $dbBase;
 	public string $dbPrefix;
 
@@ -57,6 +58,7 @@ $cliOptions = new class extends CliOptionsParser {
 		$this->addOption('dbHost', (new CliOption('db-host')));
 		$this->addOption('dbUser', (new CliOption('db-user')));
 		$this->addOption('dbPassword', (new CliOption('db-password')));
+		$this->addOption('dbPasswordFile', (new CliOption('db-password-file')));
 		$this->addOption('dbBase', (new CliOption('db-base')));
 		$this->addOption('dbPrefix', (new CliOption('db-prefix'))->withValueRequired());
 		parent::__construct();
@@ -65,6 +67,12 @@ $cliOptions = new class extends CliOptionsParser {
 
 if (!empty($cliOptions->errors)) {
 	fail('FreshRSS error: ' . array_shift($cliOptions->errors) . "\n" . $cliOptions->usage);
+}
+
+if (($cliOptions->dbPassword ?? '') !== '' && ($cliOptions->dbPasswordFile ?? '') !== '') {
+	fail('FreshRSS error: --db-password and --db-password-file are mutually exclusive!');
+} elseif (($cliOptions->dbPasswordFile ?? '') !== '') {
+	$cliOptions->dbPassword = cliReadSecretFile($cliOptions->dbPasswordFile);
 }
 
 fwrite(STDERR, 'FreshRSS install…' . "\n");
@@ -158,17 +166,17 @@ $ok = false;
 try {
 	$error = initDb();
 	if ($error != '') {
-		$_SESSION['bd_error'] = $error;
+		$_SESSION['db_error'] = $error;
 	} else {
 		$ok = true;
 	}
 } catch (Exception $ex) {
-	$_SESSION['bd_error'] = $ex->getMessage();
+	$_SESSION['db_error'] = $ex->getMessage();
 }
 
 if (!$ok) {
 	@unlink(join_path(DATA_PATH, 'config.php'));
-	fail('FreshRSS database error: ' . (is_string($_SESSION['bd_error'] ?? null) ? $_SESSION['bd_error'] : 'Unknown error'));
+	fail('FreshRSS database error: ' . (is_string($_SESSION['db_error'] ?? null) ? $_SESSION['db_error'] : 'Unknown error'));
 }
 
 if (!is_string($config['default_user'] ?? null)) {
@@ -179,8 +187,8 @@ echo 'ℹ️ Remember to create the default user: ', $config['default_user'],
 
 accessRights();
 
-if (!setupMigrations()) {
-	fail('FreshRSS access right problem while creating migrations version file!');
+if (!markInstalled()) {
+	fail('FreshRSS access right problem while creating the file ' . INSTALLED_FILENAME . '!');
 }
 
 done();

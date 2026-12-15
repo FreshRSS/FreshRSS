@@ -5,6 +5,10 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 
 	private const LASTUPDATEFILE = 'last_update.txt';
 
+	public static function updateDisabled(): bool {
+		return FreshRSS_Context::systemConf()->disable_update || filter_var(getenv('DISABLE_UPDATE'), FILTER_VALIDATE_BOOLEAN);
+	}
+
 	public static function isGit(): bool {
 		return is_dir(FRESHRSS_PATH . '/.git/');
 	}
@@ -133,8 +137,7 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 			Minz_Error::error(403);
 		}
 
-		if (!(Minz_Request::actionName() === 'apply' && Minz_Request::paramBoolean('post_conf')) &&
-			FreshRSS_Auth::requestReauth()) {
+		if (FreshRSS_Auth::requestReauth()) {
 			return;
 		}
 
@@ -187,6 +190,11 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 		Else via system configuration  auto_update_url
 	*/
 	public function checkAction(): void {
+		if (!Minz_Request::isPost()) {
+			Minz_Request::forward(['c' => 'update', 'a' => 'index'], true);
+			return;
+		}
+
 		FreshRSS_View::prependTitle(_t('admin.update.title') . ' · ');
 		$this->view->_path('update/index.phtml');
 
@@ -215,45 +223,16 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 		} else {
 			$auto_update_url = FreshRSS_Context::systemConf()->auto_update_url . '/?v=' . FRESHRSS_VERSION;
 			Minz_Log::debug('HTTP GET ' . $auto_update_url);
-			$curlResource = curl_init($auto_update_url);
+			// With the cURL options of the system (e.g. a proxy), but always verifying the certificate.
+			// The address is set by the administrator, so it may be on an internal network.
+			$response = FreshRSS_http_Util::httpGet($auto_update_url, type: 'text', curl_options: [
+				CURLOPT_SSL_VERIFYPEER => true,
+				CURLOPT_SSL_VERIFYHOST => 2,
+			], allowInternalHosts: true);
 
-			if ($curlResource === false) {
-				Minz_Log::warning('curl_init() failed');
-				$this->view->message = [
-					'status' => 'bad',
-					'title' => _t('gen.short.damn'),
-					'body' => _t('feedback.update.server_not_found', $auto_update_url)
-				];
-				return;
-			}
-			curl_setopt($curlResource, CURLOPT_RETURNTRANSFER, true);
-			curl_setopt($curlResource, CURLOPT_SSL_VERIFYPEER, true);
-			curl_setopt($curlResource, CURLOPT_SSL_VERIFYHOST, 2);
-
-			$curl_options = [];
-			if (defined('CURLOPT_PROTOCOLS_STR') && is_int(CURLOPT_PROTOCOLS_STR)) {
-				$curl_options[CURLOPT_PROTOCOLS_STR] = 'http,https';
-				if (defined('CURLOPT_REDIR_PROTOCOLS_STR') && is_int(CURLOPT_REDIR_PROTOCOLS_STR)) {
-					$curl_options[CURLOPT_REDIR_PROTOCOLS_STR] = 'http,https';
-				}
-			} elseif (defined('CURLPROTO_HTTP') && defined('CURLPROTO_HTTPS')) {
-				// Legacy PHP 8.2-
-				if (defined('CURLOPT_PROTOCOLS')) {
-					$curl_options[CURLOPT_PROTOCOLS] = CURLPROTO_HTTP | CURLPROTO_HTTPS;
-				}
-				if (defined('CURLOPT_REDIR_PROTOCOLS')) {
-					$curl_options[CURLOPT_REDIR_PROTOCOLS] = CURLPROTO_HTTP | CURLPROTO_HTTPS;
-				}
-			}
-			curl_setopt_array($curlResource, $curl_options);
-
-			$result = curl_exec($curlResource);
-			$curlGetinfo = curl_getinfo($curlResource, CURLINFO_HTTP_CODE);
-			$curlError = curl_error($curlResource);
-
-			if ($curlGetinfo !== 200) {
+			if ($response['fail'] || $response['status'] !== 200) {
 				Minz_Log::warning(
-					'Error during update (HTTP code ' . $curlGetinfo . '): ' . $curlError
+					'Error during update (HTTP code ' . $response['status'] . '): ' . $response['error']
 				);
 
 				$this->view->message = [
@@ -263,7 +242,7 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 				return;
 			}
 
-			$res_array = explode("\n", (string)$result, 2);
+			$res_array = explode("\n", $response['body'], 2);
 			$status = $res_array[0];
 			if (!str_starts_with($status, 'UPDATE')) {
 				$this->view->message = [
@@ -293,11 +272,17 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 	}
 
 	public function applyAction(): void {
-		if (FreshRSS_Context::systemConf()->disable_update || !file_exists(UPDATE_FILENAME) || !touch(FRESHRSS_PATH . '/index.html')) {
+		if (self::updateDisabled() || !file_exists(UPDATE_FILENAME) || !touch(FRESHRSS_PATH . '/index.html')) {
 			Minz_Request::forward(['c' => 'update'], true);
 		}
 
 		if (Minz_Request::paramBoolean('post_conf')) {
+			if (!Minz_Session::paramBoolean('update_post_conf_ok')) {
+				Minz_Request::forward(['c' => 'update', 'a' => 'index'], true);
+				return;
+			}
+			Minz_Session::_param('update_post_conf_ok', false);
+
 			if (self::isGit()) {
 				$res = !self::hasGitUpdate();
 			} else {
@@ -321,16 +306,19 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 				Minz_Request::bad(_t('feedback.update.error', is_string($res) ? $res : 'unknown'), [ 'c' => 'update', 'a' => 'index' ]);
 			}
 		} else {
+			if (!Minz_Request::isPost()) {
+				Minz_Request::forward(['c' => 'update', 'a' => 'index'], true);
+				return;
+			}
+
 			$res = false;
 
 			if (self::isGit()) {
 				$res = self::gitPull();
 			} else {
 				require UPDATE_FILENAME;
-				if (Minz_Request::isPost()) {
-					// @phpstan-ignore function.notFound
-					save_info_update();
-				}
+				// @phpstan-ignore function.notFound
+				save_info_update();
 				// @phpstan-ignore function.notFound
 				if (!need_info_update()) {
 					// @phpstan-ignore function.notFound
@@ -345,6 +333,8 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 			}
 
 			if ($res === true) {
+				// Authorise the single internal post-configuration redirect that follows.
+				Minz_Session::_param('update_post_conf_ok', true);
 				Minz_Request::forward([
 					'c' => 'update',
 					'a' => 'apply',

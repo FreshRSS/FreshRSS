@@ -48,6 +48,7 @@ in the formats HTML, RSS, and OPML:
 
 > ℹ️ Note that the sharing as OPML is only available for user queries based on all feeds, a category, or a feed.
 > Sharing by OPML is **not** available for queries based on user labels or favourites or important feeds,
+> nor for queries narrowed by a search filter or by the favourite state,
 > to avoid leaking some feed details in an unintended manner.
 
 ### Additional parameters for shared user queries

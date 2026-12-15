@@ -4,7 +4,9 @@ declare(strict_types=1);
 enum Minz_HookType: string {
 	case ActionExecute = 'action_execute'; // function(Minz_ActionController $controller): bool
 	case ApiMisc = 'api_misc';	// function(): void
+	case AutofillField = 'autofill_field';	// function(string $field_name): string | bool | null
 	case BeforeLoginBtn = 'before_login_btn';	// function(): string
+	case BeforeLoginFields = 'before_login_fields';	// function(): string
 	case CheckUrlBeforeAdd = 'check_url_before_add';	// function(string $url) -> string | null
 	case CustomFaviconBtnUrl = 'custom_favicon_btn_url';	// function(FreshRSS_Feed $feed): string | null
 	case CustomFaviconHash = 'custom_favicon_hash';	// function(FreshRSS_Feed $feed): string | null
@@ -18,6 +20,7 @@ enum Minz_HookType: string {
 	case EntryBeforeUpdate = 'entry_before_update';	// function(FreshRSS_Entry $entry) -> FreshRSS_Entry | null
 	case FeedBeforeActualize = 'feed_before_actualize';	// function(FreshRSS_Feed $feed) -> FreshRSS_Feed | null
 	case FeedBeforeInsert = 'feed_before_insert';	// function(FreshRSS_Feed $feed) -> FreshRSS_Feed | null
+	case FeedsAfterActualize = 'feeds_after_actualize';	// function(array $feeds, int $nbNewArticles): void
 	case FeedsListBeforeActualize = 'feeds_list_before_actualize';	// function(array $feedsList) -> array
 	case FreshrssInit = 'freshrss_init';	// function() -> none
 	case FreshrssUserMaintenance = 'freshrss_user_maintenance';	// function() -> none
@@ -41,6 +44,7 @@ enum Minz_HookType: string {
 			case self::PostUpdate:
 				return Minz_HookSignature::NoneToNone;
 			case self::BeforeLoginBtn:
+			case self::BeforeLoginFields:
 			case self::MenuAdminEntry:
 			case self::MenuConfigurationEntry:
 			case self::MenuOtherEntry:
@@ -60,12 +64,14 @@ enum Minz_HookType: string {
 			case self::NavReadingModes:
 			case self::ViewModes:
 				return Minz_HookSignature::OneToOne;
+			case self::AutofillField:
 			case self::CustomFaviconBtnUrl:
 			case self::CustomFaviconHash:
 			case self::EntriesFavorite:
 			case self::EntriesRead:
 			case self::EntryAutoRead:
 			case self::EntryAutoUnread:
+			case self::FeedsAfterActualize:
 			case self::SimplepieAfterInit:
 			case self::SimplepieBeforeInit:
 				return Minz_HookSignature::PassArguments;

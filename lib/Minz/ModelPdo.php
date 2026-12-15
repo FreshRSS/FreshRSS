@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * MINZ - Copyright 2011 Marien Fressinaud
- * Sous licence AGPL3 <https://www.gnu.org/licenses/>
+ * Licensed under AGPL3 <https://www.gnu.org/licenses/>
  */
 
 /**
@@ -21,13 +21,14 @@ class Minz_ModelPdo {
 	 */
 	public static bool $dummyConnection = false;
 
-	private static ?Minz_Pdo $sharedPdo = null;
+	private static (PDO&Minz_PdoInterface)|null $sharedPdo = null;
 
 	private static string $sharedCurrentUser = '';
 
-	protected Minz_Pdo $pdo;
+	// @phpstan-ignore property.uninitialized
+	protected PDO&Minz_PdoInterface $pdo;
 
-	protected ?string $current_user;
+	protected ?string $current_user = null;
 
 	/**
 	 * @throws Minz_ConfigurationNamespaceException
@@ -76,9 +77,9 @@ class Minz_ModelPdo {
 				$this->pdo->setPrefix('');
 				break;
 			case 'pgsql':
-				$dsn = 'pgsql:host=' . (empty($dbServer['host']) ? $db['host'] : $dbServer['host']);
+				$dsn = "pgsql:host='" . addcslashes(empty($dbServer['host']) ? $db['host'] : $dbServer['host'], "'\\") . "'";
 				if (!empty($db['base'])) {
-					$dsn .= ';dbname=' . $db['base'];
+					$dsn .= ";dbname='" . addcslashes($db['base'], "'\\") . "'";
 				}
 				if (!empty($dbServer['port'])) {
 					$dsn .= ';port=' . $dbServer['port'];
@@ -100,7 +101,7 @@ class Minz_ModelPdo {
 	 * @throws Minz_ConfigurationException
 	 * @throws Minz_PDOConnectionException
 	 */
-	public function __construct(?string $currentUser = null, ?Minz_Pdo $currentPdo = null) {
+	public function __construct(?string $currentUser = null, (PDO&Minz_PdoInterface)|null $currentPdo = null) {
 		if ($currentUser === null) {
 			$currentUser = Minz_User::name();
 		}

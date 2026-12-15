@@ -20,6 +20,9 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 	// https://dev.mysql.com/doc/refman/26.7/en/innodb-restrictions-limitations.html
 	public const LENGTH_INDEX_UNICODE = 191;
 
+	/** Maximum length in bytes of some text fields: using the limit of `TEXT` in MySQL (not enforced by PostgreSQL and SQLite) */
+	public const LENGTH_TEXT = 65535;
+
 	public function create(): string {
 		require_once APP_PATH . '/SQL/install.sql.' . $this->pdo->dbType() . '.php';
 		$db = FreshRSS_Context::systemConf()->db;
@@ -59,13 +62,7 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			SELECT * FROM `_entry` LIMIT 1
 			SQL;
 		$stm = $this->pdo->query($sql);
-		if ($stm !== false) {
-			$res = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
-			if ($res !== false) {
-				return true;
-			}
-		}
-		return false;
+		return $stm !== false;
 	}
 
 	public function tablesAreCorrect(): bool {

@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 /**
  * MINZ - Copyright 2011 Marien Fressinaud
- * Sous licence AGPL3 <https://www.gnu.org/licenses/>
+ * Licensed under AGPL3 <https://www.gnu.org/licenses/>
 */
 
 /**
- * Request représente la requête http
+ * The Minz_Request class represents the HTTP request
  */
 class Minz_Request {
 
@@ -23,7 +23,7 @@ class Minz_Request {
 	private static array $originalRequest = [];
 
 	/**
-	 * Getteurs
+	 * Getters
 	 */
 	public static function controllerName(): string {
 		return self::$controller_name;
@@ -145,12 +145,15 @@ class Minz_Request {
 
 	/**
 	 * @param bool $plaintext `true` to return special characters without any escaping (unsafe), `false` (default) to XML-encode them
+	 * @param bool $trim `false` to skip trimming whitespace surrounding the parameter, `true` (default) to trim whitespace
 	 */
-	public static function paramStringNull(string $key, bool $plaintext = false): ?string {
+	public static function paramStringNull(string $key, bool $plaintext = false, bool $trim = true): ?string {
 		if (isset(self::$params[$key])) {
 			$s = self::$params[$key];
 			if (is_string($s)) {
-				$s = trim($s);
+				if ($trim) {
+					$s = trim($s);
+				}
 				return $plaintext ? $s : htmlspecialchars($s, ENT_COMPAT, 'UTF-8');
 			}
 			if (is_int($s) || is_bool($s)) {
@@ -162,9 +165,10 @@ class Minz_Request {
 
 	/**
 	 * @param bool $plaintext `true` to return special characters without any escaping (unsafe), `false` (default) to XML-encode them
+	 * @param bool $trim `false` to skip trimming whitespace surrounding the parameter, `true` (default) to trim whitespace
 	 */
-	public static function paramString(string $key, bool $plaintext = false): string {
-		return self::paramStringNull($key, $plaintext) ?? '';
+	public static function paramString(string $key, bool $plaintext = false, bool $trim = true): string {
+		return self::paramStringNull($key, $plaintext, $trim) ?? '';
 	}
 
 	/**
@@ -232,7 +236,7 @@ class Minz_Request {
 	}
 
 	/**
-	 * Setteurs
+	 * Setters
 	 */
 	public static function _controllerName(string $controller_name): void {
 		self::$controller_name = ctype_alnum($controller_name) ? $controller_name : '';
@@ -256,7 +260,7 @@ class Minz_Request {
 	}
 
 	/**
-	 * Initialise la Request
+	 * Initializes the request
 	 */
 	public static function init(): void {
 		self::_params(array_filter($_GET, 'is_string', ARRAY_FILTER_USE_KEY));
@@ -280,6 +284,16 @@ class Minz_Request {
 			$remoteIp = '';
 		}
 		return $remoteIp;
+	}
+
+	/**
+	 * Address of the client as determined by the Web server (`REMOTE_ADDR`), as in its access log:
+	 * behind trusted proxies (e.g. Apache mod_remoteip or nginx `real_ip`), the address they forward instead of the one of the connection.
+	 * Not for access decisions (see `connectionRemoteAddress()`), but e.g. to log failed logins for fail2ban.
+	 */
+	public static function clientRemoteAddress(): string {
+		$remoteIp = is_string($_SERVER['REMOTE_ADDR'] ?? null) ? $_SERVER['REMOTE_ADDR'] : '';
+		return filter_var($remoteIp, FILTER_VALIDATE_IP) === false ? '' : $remoteIp;
 	}
 
 	/**
@@ -430,7 +444,7 @@ class Minz_Request {
 	 * @param string $address the address to test, which can be an URL with a DNS or an IP.
 	 * @return bool true if server does not appear to be on some kind of local network, false otherwise (probably public).
 	 */
-	public static function serverIsPublic(string $address): bool {
+	public static function serverIsPublic(string $address, bool $allowDnsResolve = true): bool {
 		if (strlen($address) < strlen('http://a.bc')) {
 			return false;
 		}
@@ -441,16 +455,16 @@ class Minz_Request {
 
 		$is_public = (str_contains($host, '.') || str_contains($host, ':'))	// TLD
 			&& !preg_match('/(^|\\.)(ipv6-)?(internal|intranet|lan|local|localdomain|localhost)6?$/', $host)	// DNS
-			&& !preg_match('/^(10|127|172[.](1[6-9]|2[0-9]|3[01])|192[.]168)[.]/', $host)	// IPv4
+			&& !preg_match('/^(0|10|127|169[.]254|172[.](1[6-9]|2[0-9]|3[01])|192[.]168)[.]/', $host)	// IPv4
 			&& !preg_match('/^(\\[)?(::1|f[c-d][0-9a-f]{2}:|fe80:)(\\])?/i', $host);	// IPv6
 
 		// If $host looks public and is not an IP address, try to resolve it
-		if ($is_public && filter_var($host, FILTER_VALIDATE_IP) === false) {
+		if ($allowDnsResolve && $is_public && filter_var($host, FILTER_VALIDATE_IP) === false) {
 			$resolvedIp = self::resolveHostname($host);
 			if ($resolvedIp !== null && $resolvedIp !== $host) {
 				$resolvedAddress = str_contains($resolvedIp, ':') ? "http://[{$resolvedIp}]/" : "http://{$resolvedIp}/";
 				if ($resolvedAddress !== $address) {
-					$is_public &= self::serverIsPublic($resolvedAddress);
+					$is_public &= self::serverIsPublic($resolvedAddress, $allowDnsResolve);
 				}
 			}
 		}
@@ -514,9 +528,11 @@ class Minz_Request {
 	 * Restart a request
 	 * @param array{c?:string,a?:string,params?:array<string,mixed>} $url an array presentation of the URL to route to
 	 * @param bool $redirect If true, uses an HTTP redirection, and if false (default), performs an internal dispatcher redirection.
+	 * @param int $httpCode Only for a redirection: an HTTP error status code (4xx, 5xx) to send instead of a 3xx redirection.
+	 * 	Since browsers do not follow the `Location` header of such a response, an HTML redirection (with JS or `<meta http-equiv="refresh">`) is used instead.
 	 * @throws Minz_ConfigurationException
 	 */
-	public static function forward(array $url = [], bool $redirect = false): void {
+	public static function forward(array $url = [], bool $redirect = false, int $httpCode = 0): void {
 		if (empty(Minz_Request::originalRequest())) {
 			self::$originalRequest = $url;
 		}
@@ -525,7 +541,39 @@ class Minz_Request {
 		$url['params']['rid'] = self::requestId();
 
 		if ($redirect) {
-			header('Location: ' . Minz_Url::display($url, 'php', 'root'));
+			$location = Minz_Url::display($url, 'php', 'root'); // `/i/...`
+			if ($httpCode >= 400 && $httpCode <= 599) {
+				$nonce = bin2hex(random_bytes(16));
+
+				http_response_code($httpCode);
+				header('Content-Type: text/html; charset=UTF-8');
+				header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; script-src 'nonce-$nonce'");
+				header('X-Content-Type-Options: nosniff');
+				$location = htmlspecialchars($location, ENT_QUOTES, 'UTF-8');
+
+				// JavaScript helps prevent the redirect page from flashing.
+				// See: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script#blocking
+				echo <<<HTML
+				<!DOCTYPE html>
+				<html>
+				<head>
+					<meta charset="UTF-8">
+					<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+					<meta name="color-scheme" content="light dark">
+					<meta http-equiv="refresh" content="0; url=$location">
+					<script nonce="$nonce" blocking="render" data-target="$location">
+						location.replace(document.currentScript.dataset.target);
+					</script>
+					<title>$httpCode</title>
+				</head>
+				<body>
+					<p>Redirecting.</p>
+				</body>
+				</html>
+				HTML;
+			} else {
+				header('Location: ' . $location);
+			}
 			exit();
 		} else {
 			self::_controllerName($url['c']);
@@ -599,14 +647,14 @@ class Minz_Request {
 			return false;
 		}
 		$conf = FreshRSS_UserConfiguration::getForUser($username);
-		if ($conf === null || !hash_equals($conf->token, $token_param)) {
+		if ($conf === null || !$conf->enabled || !hash_equals($conf->token, $token_param)) {
 			return false;
 		}
 		return true;
 	}
 
 	/**
-	 * @return list<string>
+	 * @return list<non-empty-string>
 	 */
 	public static function getPreferredLanguages(): array {
 		$acceptLanguage = is_string($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? null) ? $_SERVER['HTTP_ACCEPT_LANGUAGE'] : '';

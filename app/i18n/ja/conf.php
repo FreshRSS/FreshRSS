@@ -69,7 +69,7 @@ return array(
 			'help' => '対応テーマのみ',
 			'no' => '無効',
 		),
-		'display_enclosures' => 'Show enclosures',	// TODO
+		'display_enclosures' => '添付ファイルを表示',
 		'headline' => array(
 			'articles_header_footer' => '記事：ヘッダー/フッター',
 		),
@@ -201,9 +201,9 @@ return array(
 			'_' => 'フィルターを適用：',
 			'categories' => 'カテゴリごとに表示する',
 			'feeds' => 'フィードごとに表示する',
-			'include_article_tags_label' => 'Include article tags from feeds',	// TODO
-			'include_user_labels_label' => 'Include user labels, with prefix:',	// TODO
-			'order' => '日付ごとにソートする',
+			'include_article_tags_label' => 'フィードの記事タグを含める',
+			'include_user_labels_label' => 'プレフィックスを付けてユーザーラベルを含める：',
+			'order' => '並び替え',
 			'search' => '検索式',
 			'shareOpml' => 'カテゴリとフィードのOPMLによる共有を有効にする',
 			'shareRss' => 'HTMLとRSSによる共有を有効にする',
@@ -311,6 +311,7 @@ return array(
 		'sticky_sort' => 'ナビゲーション中も手動の並び順を保持する',
 		'sticky_sort_help' => '最後に指定した並べ替え順を保持するか、カテゴリやフィードごとに既定または全体設定の並べ替え順を使用するかを指定します。',
 		'title' => '閲覧',
+		'title_opens_website' => '記事タイトルをクリックすると元のウェブサイトで開く',
 		'view' => array(
 			'default' => 'デフォルトビュー',
 			'global' => 'グローバルビュー',

@@ -20,7 +20,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 
 		// Fallback to 'normal' if the preferred mode was not found
 		if ($viewMode === null) {
-			Minz_Request::setBadNotification(_t('feedback.extensions.invalid_view_mode', $preferred_output));
+			Minz_Request::setBadNotification(_t('feedback.extensions.invalid_view_mode', htmlspecialchars($preferred_output, ENT_COMPAT, 'UTF-8')));
 			$viewMode = FreshRSS_ViewMode::getAllModes()['normal'];
 		}
 
@@ -112,7 +112,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		}
 
 		$id = Minz_Request::paramInt('id');
-		if ($id !== 0) {
+		if ($id !== 0 && FreshRSS_Auth::hasAccess()) {
 			if (Minz_Request::paramString('type') === 'tag') {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchById($id);
@@ -389,7 +389,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 					'date' => $pagingEntry->date(raw: true),
 					'f.name' => $pagingEntry->feed()?->name(raw: true) ?? '',
 					'link' => $pagingEntry->link(raw: true),
-					'title' => $pagingEntry->title(),
+					'title' => $pagingEntry->title(raw: true),
 					'lastUserModified' => $pagingEntry->lastUserModified() ?? 0,
 					'length' => $pagingEntry->sqlContentLength() ?? 0,
 				};
@@ -403,7 +403,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 						'id' => $pagingEntry->id(),
 						'date' => $pagingEntry->date(raw: true),
 						'link' => $pagingEntry->link(raw: true),
-						'title' => $pagingEntry->title(),
+						'title' => $pagingEntry->title(raw: true),
 					};
 				}
 			} elseif (FreshRSS_Context::$sort === 'rand') {
@@ -468,10 +468,10 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		}
 		$this->view->logSearch = $search;
 
-		//gestion pagination
+		// Pagination handling
 		$page = Minz_Request::paramInt('page') ?: 1;
 		$this->view->logsPaginator = new Minz_Paginator($logs);
-		$this->view->logsPaginator->_nbItemsPerPage(50);
+		$this->view->logsPaginator->_itemsPerPage(50);
 		$this->view->logsPaginator->_currentPage($page);
 	}
 }
