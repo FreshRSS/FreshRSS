@@ -177,7 +177,11 @@ final class FreshRSS_http_Util {
 					unset($curl_params[$k]);
 				}
 			}
-			if ($k === CURLOPT_HTTPHEADER && is_array($curl_params[$k])) {
+			if ($k === CURLOPT_HTTPHEADER) {
+				if (!is_array($curl_params[$k])) {
+					unset($curl_params[$k]);
+					continue;
+				}
 				$curl_params[$k] = array_values(array_filter($curl_params[$k],
 					fn($header) => is_string($header) && preg_match(self::HEADER_LINE_BREAK, $header) !== 1 &&
 						preg_match(self::FORBIDDEN_HEADERS, $header) !== 1));

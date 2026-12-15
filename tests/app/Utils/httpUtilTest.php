@@ -315,7 +315,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			CURLOPT_HTTPHEADER => ['Accept: application/atom+xml', "Authorization: Bearer x\ty"],
 		];
 		self::assertSame($params, FreshRSS_http_Util::sanitizeCurlParams($params));
-		self::assertSame([], FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_USERAGENT => ['a'], CURLOPT_COOKIE => 1]));
+		self::assertSame([], FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_USERAGENT => ['a'], CURLOPT_COOKIE => 1, CURLOPT_HTTPHEADER => 'X-Test: a']));
 	}
 
 	/**
