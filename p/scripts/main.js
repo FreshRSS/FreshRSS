@@ -2645,14 +2645,11 @@ function init_navigation_handler() {
 			dest = decodeOrUnescape(dest);
 		}
 		if (dest !== '') {
-			const dest_el = document.getElementById(dest.substring(1));
+			const dest_el = get_article_fragment_target(dest);
 			if (!dest_el) {
 				return;
 			}
 			const flux_el = dest_el.closest('div.flux');
-			if (!flux_el) {
-				return;
-			}
 			if (!flux_el.classList.contains('active')) {
 				toggleContent(flux_el, document.querySelector('.flux.active'), false);
 				dest_el.scrollIntoView();
