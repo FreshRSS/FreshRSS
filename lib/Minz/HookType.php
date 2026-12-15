@@ -4,8 +4,9 @@ declare(strict_types=1);
 enum Minz_HookType: string {
 	case ActionExecute = 'action_execute'; // function(Minz_ActionController $controller): bool
 	case ApiMisc = 'api_misc';	// function(): void
-	case AutofillField = 'autofill_field';	// function(string $field_name): string | null
+	case AutofillField = 'autofill_field';	// function(string $field_name): string | bool | null
 	case BeforeLoginBtn = 'before_login_btn';	// function(): string
+	case BeforeLoginFields = 'before_login_fields';	// function(): string
 	case CheckUrlBeforeAdd = 'check_url_before_add';	// function(string $url) -> string | null
 	case CustomFaviconBtnUrl = 'custom_favicon_btn_url';	// function(FreshRSS_Feed $feed): string | null
 	case CustomFaviconHash = 'custom_favicon_hash';	// function(FreshRSS_Feed $feed): string | null
@@ -43,6 +44,7 @@ enum Minz_HookType: string {
 			case self::PostUpdate:
 				return Minz_HookSignature::NoneToNone;
 			case self::BeforeLoginBtn:
+			case self::BeforeLoginFields:
 			case self::MenuAdminEntry:
 			case self::MenuConfigurationEntry:
 			case self::MenuOtherEntry:

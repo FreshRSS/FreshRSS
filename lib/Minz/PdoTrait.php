@@ -2,20 +2,13 @@
 declare(strict_types=1);
 
 /**
- * MINZ - Copyright 2011 Marien Fressinaud
  * Licensed under AGPL3 <https://www.gnu.org/licenses/>
  */
 
-abstract class Minz_Pdo extends PDO {
-	/**
-	 * @param array<int,int|string|bool>|null $options
-	 * @throws PDOException
-	 */
-	public function __construct(string $dsn, ?string $username = null, #[\SensitiveParameter] ?string $passwd = null, ?array $options = null) {
-		parent::__construct($dsn, $username, $passwd, $options);
-		$this->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
-	}
-
+/**
+ * Common PDO behaviour shared by all database drivers.
+ */
+trait Minz_PdoTrait {
 	abstract public function dbType(): string;
 
 	private string $prefix = '';
@@ -34,7 +27,14 @@ abstract class Minz_Pdo extends PDO {
 		if (preg_match('/^(?:UPDATE|INSERT|DELETE)/i', $statement) === 1) {
 			invalidateHttpCache();
 		}
-		return $this->autoPrefix($statement);
+		return $this->preSqlReplace($this->autoPrefix($statement));
+	}
+
+	/**
+	 * Applied after {@see Minz_PdoTrait::autoPrefix()}.
+	 */
+	protected function preSqlReplace(string $statement): string {
+		return $statement;
 	}
 
 	/**
