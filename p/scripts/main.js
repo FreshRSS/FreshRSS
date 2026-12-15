@@ -1906,7 +1906,7 @@ function refreshFeed(feeds, feeds_count) {
 					feeds_processed = 0;	// Allow leaving the page, commit_pending keeps the retry
 					context.ajax_loading = false;
 					document.getElementById('actualizeProgress')?.remove();
-					return badAjax(false);
+					return badAjax(this.status == 403);
 				}
 				delayedFunction(function () {
 					feeds_processed = 0; // New articles were committed, allow exiting the page without confirmation.
@@ -1938,7 +1938,7 @@ function refreshFeeds(json) {
 			context.ajax_loading = false;
 			if (this.status != 200) {
 				document.getElementById('actualizeProgress')?.remove();
-				return badAjax(false);
+				return badAjax(this.status == 403);
 			}
 			if (commit_pending) {
 				delayedFunction(function () {
