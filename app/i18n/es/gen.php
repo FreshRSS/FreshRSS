@@ -316,6 +316,7 @@ return array(
 		'movim' => 'Movim',	// IGNORE
 		'nextcloud-bookmarks' => 'Marcadores de Nextcloud',
 		'omnivore' => 'Omnivore',	// IGNORE
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => 'Pinboard',	// IGNORE
 		'pinterest' => 'Pinterest',	// IGNORE
 		'print' => 'Imprimir',

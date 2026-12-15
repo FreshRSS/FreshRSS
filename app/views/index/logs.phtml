@@ -16,12 +16,12 @@
 
 	<?php
 		/** @var list<FreshRSS_Log> $items */
-		$items = $this->logsPaginator->items();
+		$items = $this->logsPaginator?->items() ?? [];
 	?>
 
 	<?php if (!empty($items)) { ?>
 		<form method="post" action="<?= _url('index', 'logs') ?>">
-			<?php $this->logsPaginator->render('logs_pagination.phtml', 'page'); ?>
+			<?php $this->logsPaginator?->render('logs_pagination.phtml', 'page'); ?>
 
 			<div id="loglist-wrapper" class="table-wrapper scrollbar-thin">
 				<table id="loglist">
@@ -49,7 +49,7 @@
 				</tbody>
 				</table>
 			</div>
-			<?php $this->logsPaginator->render('logs_pagination.phtml', 'page'); ?>
+			<?php $this->logsPaginator?->render('logs_pagination.phtml', 'page'); ?>
 
 			<div class="form-group form-actions">
 			<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />

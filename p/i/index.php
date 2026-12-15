@@ -27,10 +27,7 @@ require LIB_PATH . '/lib_rss.php';	//Includes class autoloader
 
 header('X-Content-Type-Options: nosniff');
 
-$migrations_path = APP_PATH . '/migrations';
-$applied_migrations_path = DATA_PATH . '/applied_migrations.txt';
-
-if (!file_exists($applied_migrations_path)) {
+if (!file_exists(INSTALLED_FILENAME)) {
 	require APP_PATH . '/install.php';
 } else {
 	session_cache_limiter('');
@@ -49,24 +46,13 @@ if (!file_exists($applied_migrations_path)) {
 		exit();	//No need to send anything
 	}
 
-	$error = false;
 	try {
-		// Apply the migrations if any
-		$result = Minz_Migrator::execute($migrations_path, $applied_migrations_path);
-		if ($result === true) {
-			FreshRSS_Context::initSystem();
-			$front_controller = new FreshRSS();
-			$front_controller->init();
-			$front_controller->run();
-		} else {
-			$error = $result;
-		}
+		FreshRSS_Context::initSystem();
+		$front_controller = new FreshRSS();
+		$front_controller->init();
+		$front_controller->run();
 	} catch (Exception $e) {
-		$error = $e->getMessage();
-	}
-
-	if ($error !== false) {
-		syslog(LOG_INFO, 'FreshRSS Fatal error! ' . $error);
-		FreshRSS::killApp($error);
+		syslog(LOG_INFO, 'FreshRSS Fatal error! ' . $e->getMessage());
+		FreshRSS::killApp($e->getMessage());
 	}
 }

@@ -42,11 +42,10 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git -c core.quotePath=false diff --name-only --diff-filter=ACMR \
             "$BASE_SHA" \
-            "$HEAD_SHA" \
+            HEAD \
             > changed-files.txt
 
           # Lychee does not apply `extensions` from the config to files passed via `--files-from`.

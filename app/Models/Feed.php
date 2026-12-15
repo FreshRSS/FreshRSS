@@ -34,6 +34,7 @@ class FreshRSS_Feed extends Minz_Model {
 	public const KIND_JSON_DOTNOTATION = 30;
 	/** JSON embedded in HTML */
 	public const KIND_HTML_XPATH_JSON_DOTNOTATION = 35;
+	public const KIND_PLAIN_TEXT = 40;
 
 	public const PRIORITY_IMPORTANT = 20;
 	public const PRIORITY_MAIN_STREAM = 10;
@@ -297,8 +298,15 @@ class FreshRSS_Feed extends Minz_Model {
 		return $this->category?->id() ?: $this->categoryId;
 	}
 
+	/**
+	 * @param bool $raw Set to true to return the name as it is in the database
+	 * @return string HTML-encoded name of the feed, falling back to the URL if the name is blank
+	 */
 	public function name(bool $raw = false): string {
-		return $raw || $this->name != '' ?
+		if ($raw) {
+			return $this->name;
+		}
+		return $this->name != '' ?
 			\SimplePie\Misc::url_remove_credentials($this->name) :
 			(preg_replace('%^https?://(www[.])?%i', '', $this->url(includeCredentials: false)) ?? '');
 	}
@@ -1238,6 +1246,59 @@ class FreshRSS_Feed extends Minz_Model {
 			return null;
 		}
 		return $this->simplePieFromContent($view->renderToString());
+	}
+
+	/** @return array{FreshRSS_SimplePieCustom, array<string, array{diff: non-empty-string}>}|null */
+	public function loadPlainText(): ?array {
+		if ($this->url == '') {
+			return null;
+		}
+		$feedSourceUrl = htmlspecialchars_decode($this->url, ENT_QUOTES);
+		if ($feedSourceUrl == null) {
+			return null;
+		}
+
+		$text = FreshRSS_http_Util::httpGet($feedSourceUrl, $this->cacheFilename(), 'text', $this->attributes(), $this->curlOptions())['body'];
+		if (strlen($text) <= 0) {
+			return null;
+		}
+		// Normalize line endings to LF, so that a change of only CRLF/CR to LF does not create a new GUID
+		$text = strtr($text, ["\r\n" => "\n", "\r" => "\n"]);
+
+		$view = new FreshRSS_View();
+		$view->_path('index/rss.phtml');
+		$view->internal_rendering = true;
+		$view->rss_url = htmlspecialchars($feedSourceUrl, ENT_COMPAT, 'UTF-8');
+		$view->html_url = $view->rss_url;
+		$view->rss_title = $this->name();
+
+		$item = [];
+		$item['title'] = htmlspecialchars(explode('?', basename($feedSourceUrl))[0], ENT_COMPAT, 'UTF-8');
+		$item['content'] = '<pre class="text-plain">' . htmlspecialchars($text) . '</pre>';
+		$item['link'] = htmlspecialchars($feedSourceUrl, ENT_COMPAT, 'UTF-8');
+		$item['guid'] = htmlspecialchars('urn:sha1:' . sha1($item['content']), ENT_COMPAT, 'UTF-8');
+		$attributesByGuid = [];
+		$entryDAO = FreshRSS_Factory::createEntryDao();
+		$previous = $entryDAO->latestExceptGuid($this->id(), $item['guid']);
+		if ($previous !== null) {
+			$previousRaw = htmlspecialchars_decode(strip_tags($previous->originalContent()));
+			if ($previousRaw !== '') {
+				$previousLines = preg_split('/[\r\n]+/', $previousRaw);
+				if ($previousLines === false) {
+					throw new FreshRSS_Feed_Exception();
+				}
+				$lines = preg_split('/[\r\n]+/', $text);
+				if ($lines === false) {
+					throw new FreshRSS_Feed_Exception();
+				}
+				$diffContent = FreshRSS_text_Util::diffPlainText($previousLines, $lines);
+				if ($diffContent !== '') {
+					$attributesByGuid[$item['guid']] = ['diff' => '<pre class="text-plain">' . $diffContent . '</pre>'];
+				}
+			}
+		}
+		$view->entries = [FreshRSS_Entry::fromArray($item)];
+		return [$this->simplePieFromContent($view->renderToString()), $attributesByGuid];
 	}
 
 	/**

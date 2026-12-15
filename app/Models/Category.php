@@ -16,7 +16,7 @@ class FreshRSS_Category extends Minz_Model {
 
 	private int $id = 0;
 	private int $kind = 0;
-	private string $name;
+	private string $name = '';
 	private int $nbFeeds = -1;
 	/** Number of unread articles in feeds with visibility FreshRSS_Feed::PRIORITY_FEED */
 	private int $nbNotRead = -1;

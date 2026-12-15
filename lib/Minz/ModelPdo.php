@@ -21,13 +21,14 @@ class Minz_ModelPdo {
 	 */
 	public static bool $dummyConnection = false;
 
-	private static ?Minz_Pdo $sharedPdo = null;
+	private static (PDO&Minz_PdoInterface)|null $sharedPdo = null;
 
 	private static string $sharedCurrentUser = '';
 
-	protected Minz_Pdo $pdo;
+	// @phpstan-ignore property.uninitialized
+	protected PDO&Minz_PdoInterface $pdo;
 
-	protected ?string $current_user;
+	protected ?string $current_user = null;
 
 	/**
 	 * @throws Minz_ConfigurationNamespaceException
@@ -100,7 +101,7 @@ class Minz_ModelPdo {
 	 * @throws Minz_ConfigurationException
 	 * @throws Minz_PDOConnectionException
 	 */
-	public function __construct(?string $currentUser = null, ?Minz_Pdo $currentPdo = null) {
+	public function __construct(?string $currentUser = null, (PDO&Minz_PdoInterface)|null $currentPdo = null) {
 		if ($currentUser === null) {
 			$currentUser = Minz_User::name();
 		}

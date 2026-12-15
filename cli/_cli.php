@@ -25,6 +25,23 @@ function fail(string $message, int $exitCode = 1): never {
 	die($exitCode);
 }
 
+/**
+ * Read a secret, e.g. a password, from the given file, so it does not appear on the command line.
+ * Use `-` to read from standard input. Trailing line breaks are ignored.
+ */
+function cliReadSecretFile(string $path): string {
+	$source = $path === '-' ? 'standard input' : 'file: ' . $path;
+	$contents = $path === '-' ? stream_get_contents(STDIN) : @file_get_contents($path);
+	if (!is_string($contents)) {
+		fail('FreshRSS error: could not read secret from ' . $source);
+	}
+	$secret = rtrim($contents, "\n\r");
+	if ($secret === '') {
+		fail('FreshRSS error: empty secret in ' . $source);
+	}
+	return $secret;
+}
+
 function cliInitUser(string $username): string {
 	if (!FreshRSS_user_Controller::checkUsername($username)) {
 		fail('FreshRSS error: invalid username: ' . $username . "\n");
