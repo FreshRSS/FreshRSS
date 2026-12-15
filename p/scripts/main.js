@@ -2643,7 +2643,7 @@ function init_navigation_handler() {
 			}
 			const flux_el = dest_el.closest('div.flux');
 			if (!flux_el.classList.contains('active')) {
-				toggleContent(flux_el, document.querySelector('.flux.active'), false);
+				toggleContent(flux_el, document.querySelector('.flux.current'), false);
 				dest_el.scrollIntoView();
 				return;
 			}
