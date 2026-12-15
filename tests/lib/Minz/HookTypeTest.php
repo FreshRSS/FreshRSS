@@ -26,6 +26,15 @@ class HookTypeTest extends TestCase
 		self::assertFalse($actual_is_read);
 	}
 
+	public static function testBeforeLoginFieldsHookReturnsTheHtmlOfEveryHook(): void {
+		Minz_ExtensionManager::addHook(Minz_HookType::BeforeLoginFields, static fn(): string => '<p id="first">A</p>');
+		Minz_ExtensionManager::addHook('before_login_fields', static fn(): string => '<p id="second">B</p>');
+
+		$html = Minz_ExtensionManager::callHookString(Minz_HookType::BeforeLoginFields);
+
+		self::assertStringContainsString('<p id="first">A</p><p id="second">B</p>', $html);
+	}
+
 	public static function testFeedsAfterActualizeHookUsesPassArgumentsSignature(): void {
 		self::assertSame(Minz_HookSignature::PassArguments, Minz_HookType::FeedsAfterActualize->signature());
 	}

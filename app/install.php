@@ -743,7 +743,7 @@ function printStep5(): void {
 ?>
 	<p class="alert alert-error">
 		<span class="alert-head"><?= _t('gen.short.damn') ?></span>
-		<?= _t('install.missing_applied_migrations', DATA_PATH . '/applied_migrations.txt') ?>
+		<?= _t('install.missing_applied_migrations', INSTALLED_FILENAME) ?>
 	</p>
 <?php
 }
@@ -769,7 +769,7 @@ case 3:
 case 4:
 	break;
 case 5:
-	if (setupMigrations()) {
+	if (markInstalled()) {
 		try {
 			// Continue the session (e.g. its language) with the cookie name of this instance
 			FreshRSS_Context::initSystem();

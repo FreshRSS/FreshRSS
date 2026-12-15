@@ -67,15 +67,20 @@ class FreshRSS_FormAuth {
 	}
 
 	/**
+	 * The value given by an extension (`Minz_HookType::AutofillField`) for a field of a form, not escaped, or an empty string
+	 */
+	public static function getAutofilledField(string $field): string {
+		$value = Minz_ExtensionManager::callHook(Minz_HookType::AutofillField, $field);
+		return is_string($value) || is_bool($value) ? (string)$value : '';
+	}
+
+	/**
 	 * @return array{username: string, password: string}
 	 */
 	public static function getAutofilledFields(bool $raw = false): array {
-		$username = Minz_ExtensionManager::callHook(Minz_HookType::AutofillField, 'username');
-		$password = Minz_ExtensionManager::callHook(Minz_HookType::AutofillField, 'password');
-
 		$fields = [
-			'username' => is_string($username) ? $username : '',
-			'password' => is_string($password) ? $password : '',
+			'username' => self::getAutofilledField('username'),
+			'password' => self::getAutofilledField('password'),
 		];
 
 		if (!$raw) {

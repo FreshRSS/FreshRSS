@@ -303,8 +303,17 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 
 		$this->view->show_tos_checkbox = file_exists(TOS_FILENAME);
 		$this->view->show_email_field = FreshRSS_Context::systemConf()->force_email_validation;
-		$this->view->preferred_language = Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
 		$this->view->auth_autofills = FreshRSS_FormAuth::getAutofilledFields();
+		// The other fields can also be filled in by extensions, e.g. when one shows the form again
+		$language = FreshRSS_FormAuth::getAutofilledField('language');
+		$this->view->preferred_language = in_array($language, Minz_Translate::availableLanguages(), true) ? $language :
+			Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
+		$timezone = FreshRSS_FormAuth::getAutofilledField('timezone');
+		$this->view->register_autofills = [
+			'email' => FreshRSS_FormAuth::getAutofilledField('email'),
+			'timezone' => in_array($timezone, DateTimeZone::listIdentifiers(), true) ? $timezone : '',
+			'accept_tos' => FreshRSS_FormAuth::getAutofilledField('accept_tos') !== '',
+		];
 		FreshRSS_View::prependTitle(_t('gen.auth.registration.title') . ' · ');
 	}
 
