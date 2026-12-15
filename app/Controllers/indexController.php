@@ -431,7 +431,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 					'date' => $pagingEntry->date(raw: true),
 					'f.name' => $pagingEntry->feed()?->name(raw: true) ?? '',
 					'link' => $pagingEntry->link(raw: true),
-					'title' => $pagingEntry->title(),
+					'title' => $pagingEntry->title(raw: true),
 					'lastUserModified' => $pagingEntry->lastUserModified() ?? 0,
 					'length' => $pagingEntry->sqlContentLength() ?? 0,
 				};
@@ -445,7 +445,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 						'id' => $pagingEntry->id(),
 						'date' => $pagingEntry->date(raw: true),
 						'link' => $pagingEntry->link(raw: true),
-						'title' => $pagingEntry->title(),
+						'title' => $pagingEntry->title(raw: true),
 					};
 				}
 			} elseif (FreshRSS_Context::$sort === 'rand') {

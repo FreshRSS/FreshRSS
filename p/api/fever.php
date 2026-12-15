@@ -156,9 +156,9 @@ final class FeverAPI
 	public const STATUS_OK = 1;
 	public const STATUS_ERR = 0;
 
-	private FreshRSS_EntryDAO $entryDAO;
+	private FreshRSS_EntryDAO $entryDAO;	// @phpstan-ignore property.uninitialized (set by authenticate(), without which process() stops before any use)
 
-	private FreshRSS_FeedDAO $feedDAO;
+	private FreshRSS_FeedDAO $feedDAO;	// @phpstan-ignore property.uninitialized (see above)
 
 	/**
 	 * Authenticate the user
@@ -196,8 +196,7 @@ final class FeverAPI
 	}
 
 	public function isAuthenticatedApiUser(): bool {
-		$this->authenticate();
-		return FreshRSS_Context::hasUserConf();
+		return $this->authenticate();
 	}
 
 	/**
@@ -557,7 +556,7 @@ final class FeverAPI
 				'feed_id' => $entry->feedId(),
 				'title' => escapeToUnicodeAlternative($entry->title(), false),
 				'author' => escapeToUnicodeAlternative(trim($entry->authors(true), '; '), false),
-				'html' => $entry->content($entry->feed()?->attributeBoolean('display_enclosures') ?? true),
+				'html' => $entry->attributeString('diff') ?? $entry->content($entry->feed()?->attributeBoolean('display_enclosures') ?? true),
 				'url' => htmlspecialchars_decode($entry->link(), ENT_QUOTES),
 				'is_saved' => $entry->isFavorite() ? 1 : 0,
 				'is_read' => $entry->isRead() ? 1 : 0,

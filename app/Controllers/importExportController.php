@@ -424,6 +424,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			return false;
 		}
 		$items = $article_object['items'] ?? $article_object;
+		unset($article_object);
 		if (!is_array($items)) {
 			$items = [];
 		}
@@ -503,6 +504,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				$newFeedGuids['f_' . $feed->id()][] = safe_ascii($item['guid']);
 			}
 		}
+		unset($item);
 
 		$tagDAO = FreshRSS_Factory::createTagDao();
 		$labels = FreshRSS_Context::labels();
@@ -523,7 +525,8 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 		// Then, articles are imported.
 		$newGuids = [];
 		$this->entryDAO->beginTransaction();
-		foreach ($items as &$item) {
+		foreach ($items as $k => $item) {
+			unset($items[$k]);
 			if (!is_array($item) || empty($item['guid']) || !is_string($item['guid']) || empty($article_to_feed[$item['guid']])) {
 				// Related feed does not exist for this entry, do nothing.
 				continue;
@@ -675,7 +678,9 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			}
 
 			$error |= ($ok === false);
+			unset($entry, $tags, $enclosures, $content);
 		}
+		unset($items, $existingHashForGuids, $article_to_feed, $newGuids);
 		$this->entryDAO->commit();
 
 		$this->entryDAO->beginTransaction();

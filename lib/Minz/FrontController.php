@@ -35,7 +35,7 @@ class Minz_FrontController {
 	 */
 	public function __construct() {
 		try {
-			$this->setReporting();
+			self::setReporting();
 
 			Minz_Request::init();
 
@@ -94,7 +94,7 @@ class Minz_FrontController {
 		die('### Application problem ###<br />' . "\n" . $txt);
 	}
 
-	private function setReporting(): void {
+	public static function setReporting(): void {
 		$envType = getenv('FRESHRSS_ENV');
 		if ($envType == '') {
 			$conf = Minz_Configuration::get('system');

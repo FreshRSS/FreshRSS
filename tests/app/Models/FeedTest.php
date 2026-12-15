@@ -119,6 +119,15 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('example.org/feed.xml', $feed->name());
 	}
 
+	/** The raw getter, e.g. for SQL comparisons during keyset paging, must return the name as it is in the database */
+	public function test_name_credentialsRemovedForDisplayButKeptRaw(): void {
+		$url = 'https://alice:SYNTHSECRET@example.org/feed.xml';
+		$feed = new FreshRSS_Feed($url, validate: false);
+		$feed->_name($url);
+		self::assertSame('https://example.org/feed.xml', $feed->name());
+		self::assertSame($url, $feed->name(raw: true));
+	}
+
 	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
 	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
 		Minz_Translate::init('en');

@@ -3,7 +3,12 @@ declare(strict_types=1);
 
 final class FreshRSS_http_Util {
 
+	/** Maximum length in bytes of a URL: the length of the columns of the URLs of a feed in the database, which SQLite does not enforce */
+	public const MAX_URL_LENGTH = 32768;
+
 	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s]~';
+	/** Maximum length of the proxy address of a feed (`[user[:pass]@]host[:port]`) */
+	public const PROXY_MAX_LENGTH = 2048;
 
 	private const RETRY_AFTER_PATH = DATA_PATH . '/Retry-After/';
 	private const NAT64_PREFIX_RFC6052 = '64:ff9b::/96';
@@ -146,7 +151,8 @@ final class FreshRSS_http_Util {
 			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
 			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
 			// Credentials must be percent-encoded.
-			if ($k === CURLOPT_PROXY && (!is_string($curl_params[$k]) || preg_match(self::PROXY_INVALID_CHARS, $curl_params[$k]) === 1)) {
+			if ($k === CURLOPT_PROXY && (!is_string($curl_params[$k]) || strlen($curl_params[$k]) > self::PROXY_MAX_LENGTH ||
+				preg_match(self::PROXY_INVALID_CHARS, $curl_params[$k]) === 1)) {
 				unset($curl_params[$k], $curl_params[CURLOPT_PROXYTYPE]);
 			}
 		}
@@ -223,6 +229,9 @@ final class FreshRSS_http_Util {
 		}
 
 		$url = self::idn_to_puny($url);	// https://bugs.php.net/bug.php?id=53474
+		if (strlen($url) > self::MAX_URL_LENGTH) {
+			return false;
+		}
 		$urlRelaxed = str_replace('_', 'z', $url);	//PHP discussion #64948 Underscore
 
 		if (is_string(filter_var($urlRelaxed, FILTER_VALIDATE_URL))) {
@@ -505,7 +514,7 @@ final class FreshRSS_http_Util {
 
 	/**
 	 * The `Accept` header used for a fetch type.
-	 * @param string $type {html,ico,json,opml,xml} Any other value is treated as HTML.
+	 * @param string $type {html,ico,json,opml,text,xml} Any other value is treated as HTML.
 	 */
 	public static function acceptHeader(string $type): string {
 		return match ($type) {
@@ -513,6 +522,7 @@ final class FreshRSS_http_Util {
 			'ico' => 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1',
 			'json' => 'application/json,application/feed+json,application/javascript;q=0.9,text/javascript;q=0.8,*/*;q=0.7',
 			'opml' => 'text/x-opml,text/xml;q=0.9,application/xml;q=0.9,*/*;q=0.8',
+			'text' => 'text/plain,*/*;q=0.8',
 			'xml' => 'application/xml,application/xhtml+xml,text/xml;q=0.9,*/*;q=0.8',
 			default => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
 		};
@@ -521,7 +531,7 @@ final class FreshRSS_http_Util {
 	/**
 	 * Add the `Accept` header for a fetch type to a list of custom HTTP headers, unless the list already sets one.
 	 * @param array<mixed> $headers List of custom HTTP headers
-	 * @param string $type {html,ico,json,opml,xml} Fetch type for the `Accept` header
+	 * @param string $type {html,ico,json,opml,text,xml} Fetch type for the `Accept` header
 	 * @return array<mixed> Updated list of HTTP headers with the `Accept` header added if not already present
 	 */
 	public static function headersWithAccept(array $headers, string $type): array {
@@ -537,9 +547,10 @@ final class FreshRSS_http_Util {
 	/**
 	 * @param non-empty-string $url
 	 * @param string|null $cachePath path to cache file, or `null` to disable caching
-	 * @param string $type {html,ico,json,opml,xml}
+	 * @param string $type {html,ico,json,opml,text,xml}
 	 * @param array<string,mixed> $attributes May contain user-defined cURL options in `$attributes['curl_params']`
 	 * @param array<int,mixed> $curl_options Internal overrides of cURL options
+	 * @param bool $allowInternalHosts Skip the checks of the internal host allowlist (also for the proxy)
 	 * @return array{body:string,effective_url:string,redirect_count:int,fail:bool,status:int,error:string,method:string}
 	 *   `status` is the HTTP response code (e.g. 200, 404), or a custom negative value:
 	 *   * `-200` served from local cache;
@@ -548,7 +559,8 @@ final class FreshRSS_http_Util {
 	 *
 	 *   `method` is the HTTP method used for the request producing `status` ('GET' or 'POST').
 	 */
-	public static function httpGet(string $url, ?string $cachePath = null, string $type = 'html', array $attributes = [], array $curl_options = []): array {
+	public static function httpGet(string $url, ?string $cachePath = null, string $type = 'html', array $attributes = [], array $curl_options = [],
+		bool $allowInternalHosts = false): array {
 		$options = is_array($attributes['curl_params'] ?? null) ?
 			self::sanitizeCurlParams($attributes['curl_params']) : [];	// User-defined cURL options
 		$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';
@@ -582,7 +594,16 @@ final class FreshRSS_http_Util {
 			cleanCache(CLEANCACHE_HOURS);
 		}
 
-		$proxy_options = self::normalizeProxyOptions(array_replace(FreshRSS_Context::systemConf()->curl_options, $options, $curl_options));
+		$system_curl_options = FreshRSS_Context::systemConf()->curl_options;
+		$requested_proxy_type = array_replace($system_curl_options, $options, $curl_options)[CURLOPT_PROXYTYPE] ?? null;
+		if (is_int($requested_proxy_type) && ($requested_proxy_type < 0 || $requested_proxy_type === 3)) {	// NONE (3 is legacy), refused by cURL
+			// Proxy disabled for this feed: no proxy at all, also not the one of the system, as for feeds fetched with SimplePie
+			$no_proxy = [CURLOPT_PROXY => null, CURLOPT_PROXYTYPE => null, CURLOPT_PROXYPORT => null];
+			$system_curl_options = array_diff_key($system_curl_options, $no_proxy);
+			$options = array_diff_key($options, $no_proxy);
+			$curl_options = array_diff_key($curl_options, $no_proxy);
+		}
+		$proxy_options = self::normalizeProxyOptions(array_replace($system_curl_options, $options, $curl_options));
 		$proxy = is_string($proxy_options[CURLOPT_PROXY] ?? null) ? $proxy_options[CURLOPT_PROXY] : '';
 		$proxy_type = is_int($proxy_options[CURLOPT_PROXYTYPE] ?? null) ? $proxy_options[CURLOPT_PROXYTYPE] : 0;
 
@@ -603,7 +624,7 @@ final class FreshRSS_http_Util {
 		$original_url = $url;
 		$fail = false;
 		$redirs = 0;
-		$max_redirs = $curl_options[CURLOPT_MAXREDIRS] ?? $options[CURLOPT_MAXREDIRS] ?? FreshRSS_Context::systemConf()->curl_options[CURLOPT_MAXREDIRS] ?? null;
+		$max_redirs = $curl_options[CURLOPT_MAXREDIRS] ?? $options[CURLOPT_MAXREDIRS] ?? $system_curl_options[CURLOPT_MAXREDIRS] ?? null;
 		if (!is_int($max_redirs)) {
 			$max_redirs = 4;
 		}
@@ -612,7 +633,7 @@ final class FreshRSS_http_Util {
 			$url = is_string($url) ? $url : '';
 			$resolve = [];
 			if ($proxy === '') {
-				$resolve = self::getCurlResolveInfo($url);
+				$resolve = $allowInternalHosts ? [] : self::getCurlResolveInfo($url);
 				if ($resolve === null) {
 					Minz_Log::warning('Fetching this URL is not allowed, because the host’s IP is not in the allowlist [' .
 						\SimplePie\Misc::url_remove_credentials($url) . ']');
@@ -640,7 +661,7 @@ final class FreshRSS_http_Util {
 					return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500, 'error' => '', 'method' => $c_method];
 				}
 				$proxy_url = "$proxy_scheme://$proxy"; // `$proxy` is formatted as [user[:pass]@]host:port] (cURL proxy options are normalized before).
-				$resolve = self::getCurlResolveInfo($proxy_url);
+				$resolve = $allowInternalHosts ? [] : self::getCurlResolveInfo($proxy_url);
 				if ($resolve === null) {
 					Minz_Log::warning('Failed to fetch this URL, because the proxy’s IP is not in the allowlist [' .
 						\SimplePie\Misc::url_remove_credentials($url) . '] [' .
@@ -673,8 +694,9 @@ final class FreshRSS_http_Util {
 				//CURLOPT_VERBOSE => 1,	// To debug sent HTTP headers
 			]);
 
-			curl_setopt_array($ch, $options);
-			curl_setopt_array($ch, FreshRSS_Context::systemConf()->curl_options);
+			// `curl_setopt_array()` stops at the first option that cURL refuses (e.g. a string too long): then cancel the request,
+			// instead of sending it without the following options, e.g. without its proxy
+			$options_set = curl_setopt_array($ch, $options) && curl_setopt_array($ch, $system_curl_options);
 
 			$responseHeaders = '';
 			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders) {
@@ -707,11 +729,16 @@ final class FreshRSS_http_Util {
 				}
 			}
 
-			curl_setopt_array($ch, $curl_options);
-			if ($proxy !== '') {	// Same address (with explicit port) as checked above, because the default proxy port of cURL varies
-				curl_setopt_array($ch, [CURLOPT_PROXY => $proxy, CURLOPT_PROXYTYPE => $proxy_type, CURLOPT_PROXYPORT => 0]);
+			$options_set = $options_set && curl_setopt_array($ch, $curl_options) &&
+				// Same address (with explicit port) as checked above, because the default proxy port of cURL varies
+				($proxy === '' || curl_setopt_array($ch, [CURLOPT_PROXY => $proxy, CURLOPT_PROXYTYPE => $proxy_type, CURLOPT_PROXYPORT => 0])) &&
+				curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);	// We handle HTTP redirections manually for security
+			if (!$options_set) {	// E.g. without the proxy or `CURLOPT_RESOLVE`, cURL would connect to an address not checked
+				// With recent versions of libcurl (e.g. 8.14), `curl_error()` names the refused option: `setopt 0x2714 got bad argument` for `CURLOPT_PROXY`
+				Minz_Log::warning('Error fetching content: cURL refused an option: ' . curl_error($ch) . ' [' . \SimplePie\Misc::url_remove_credentials($url) . ']');
+				return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500,
+					'error' => 'cURL refused an option', 'method' => $c_method];
 			}
-			curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);	// We handle HTTP redirections manually for security
 
 			$body = curl_exec($ch);
 			$c_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -794,10 +821,10 @@ final class FreshRSS_http_Util {
 			} elseif (!is_string($body) || strlen($body) === 0) { // TODO: Implement HTTP 410 Gone
 				$body = '';
 			} else {
-				if (in_array($type, ['html', 'json', 'opml', 'xml'], true)) {
+				if (in_array($type, ['html', 'json', 'opml', 'text', 'xml'], true)) {
 					$body = trim($body, " \n\r\t\v");	// Do not trim \x00 to avoid breaking a BOM
 				}
-				if (in_array($type, ['html', 'xml', 'opml'], true)) {
+				if (in_array($type, ['html', 'xml', 'opml', 'text'], true)) {
 					$body = self::enforceHttpEncoding($body, $c_content_type);
 				}
 				if (in_array($type, ['html'], true)) {

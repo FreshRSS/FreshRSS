@@ -577,7 +577,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'#tag Hello OR (author:Alice inurl:example) OR (f:3 intitle:World) OR L:12',
 				" ((TRIM(e.tags) || ' #' LIKE ? AND (e.title LIKE ? OR e.content LIKE ?))) OR ((e.author LIKE ? AND e.link LIKE ?)) OR" .
 					' ((e.id_feed IN (?) AND e.title LIKE ?)) OR ((e.id IN (SELECT et.id_entry FROM `_entrytag` et WHERE et.id_tag IN (?)))) ',
-				['%tag #%', '%Hello%', '%Hello%', '%Alice%', '%example%', 3, '%World%', 12]
+				['%#tag #%', '%Hello%', '%Hello%', '%Alice%', '%example%', 3, '%World%', 12]
 			],
 			[
 				'#tag Hello (author:Alice inurl:example) (f:3 intitle:World) label:Bleu',
@@ -585,7 +585,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 					' ((e.author LIKE ? AND e.link LIKE ?)) AND' .
 					' ((e.id_feed IN (?) AND e.title LIKE ?)) AND' .
 					' ((e.id IN (SELECT et.id_entry FROM `_entrytag` et, `_tag` t WHERE et.id_tag = t.id AND t.name IN (?)))) ',
-				['%tag #%', '%Hello%', '%Hello%', '%Alice%', '%example%', 3, '%World%', 'Bleu']
+				['%#tag #%', '%Hello%', '%Hello%', '%Alice%', '%example%', 3, '%World%', 'Bleu']
 			],
 			[
 				'!((author:Alice intitle:hello) OR (author:Bob intitle:world))',
@@ -838,7 +838,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			// Basic modified date operator tests
 			[
 				'mdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'(e.`lastModified` >= ? AND COALESCE(e.`lastModified`, 0) <= ?)',
+				'(e.`lastModified` >= ? AND (e.`lastModified` IS NULL OR e.`lastModified` <= ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
@@ -848,7 +848,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'mdate:/2008-05-11',
-				'(COALESCE(e.`lastModified`, 0) <= ?)',
+				'((e.`lastModified` IS NULL OR e.`lastModified` <= ?))',
 				[strtotime('2008-05-11T23:59:59Z')],
 			],
 			// Basic userdate operator tests
@@ -880,12 +880,12 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'!mdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'((COALESCE(e.`lastModified`, 0) < ? OR e.`lastModified` > ?))',
+				'((e.`lastModified` IS NULL OR e.`lastModified` < ? OR e.`lastModified` > ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
 				'!userdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'((COALESCE(e.`lastUserModified`, 0) < ? OR e.`lastUserModified` > ?))',
+				'((e.`lastUserModified` IS NULL OR e.`lastUserModified` < ? OR e.`lastUserModified` > ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			// Combined date operators
@@ -901,7 +901,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'userdate:2007-03-01/ mdate:/2008-05-11',
-				'(COALESCE(e.`lastModified`, 0) <= ? AND e.`lastUserModified` >= ?)',
+				'((e.`lastModified` IS NULL OR e.`lastModified` <= ?) AND e.`lastUserModified` >= ?)',
 				[strtotime('2008-05-11T23:59:59Z'), strtotime('2007-03-01T00:00:00Z')],
 			],
 			[
@@ -1283,6 +1283,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'"x.OR.y"',
 				'"x.OR.y"',
 			],
+			[
+				'intitle:\'5" screen\'',
+				'intitle:\'5" screen\'',
+			],
 		];
 	}
 
@@ -1302,6 +1306,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['intitle:"(x)" author:"a OR b"'],
 			['"x.OR.y" OR z'],
 			['intitle:/^(ab|cd)/ "e)f"'],
+			['intitle:\'5" screen\''],
+			['intitle:\'the "best" screen\' OR author:Alice'],
+			['intitle:"O\'Neil" author:"a OR b"'],
+			['#"25\' egg" intitle:\'17" screen\''],
 		];
 	}
 
