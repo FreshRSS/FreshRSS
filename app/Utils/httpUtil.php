@@ -550,7 +550,7 @@ final class FreshRSS_http_Util {
 	 * @param string $type {html,ico,json,opml,text,xml}
 	 * @param array<string,mixed> $attributes May contain user-defined cURL options in `$attributes['curl_params']`
 	 * @param array<int,mixed> $curl_options Internal overrides of cURL options
-	 * @param bool $allowInternalHosts Skip the checks of the internal host allowlist (also for the proxy), only for an address set by the administrator
+	 * @param bool $allowInternalHosts Skip the checks of the internal host allowlist (also for the proxy)
 	 * @return array{body:string,effective_url:string,redirect_count:int,fail:bool,status:int,error:string,method:string}
 	 *   `status` is the HTTP response code (e.g. 200, 404), or a custom negative value:
 	 *   * `-200` served from local cache;
