@@ -145,9 +145,11 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			$username = Minz_Request::paramString('username');
 			$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
 			$ip_address = Minz_Request::connectionRemoteAddress();
+			// Log only a valid user name, which cannot forge other parts of the line (e.g. `ip_address=` for fail2ban)
+			$log_username = FreshRSS_user_Controller::checkUsername($username) ? $username : '(invalid)';
 
 			if (!Minz_Session::paramBoolean('sessionOk')) {
-				Minz_Log::warning("Invalid session during login for user={$username}, ip_address={$ip_address}");
+				Minz_Log::warning("Invalid session during login for user={$log_username}, ip_address={$ip_address}");
 				self::loginFailed(403, _t('install.session.nok'));
 				return;
 			}
@@ -158,6 +160,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			$userConf = FreshRSS_user_Controller::checkUsername($username) && FreshRSS_user_Controller::userExists($username) ?
 				FreshRSS_UserConfiguration::getForUser($username) : null;
 			if ($userConf === null) {
+				Minz_Log::warning("Invalid user name for user={$log_username}, ip_address={$ip_address}");
 				self::loginFailed(403, _t('feedback.auth.login.invalid'));
 				return;
 			}
