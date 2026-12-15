@@ -4,12 +4,9 @@ declare(strict_types=1);
 final class FreshRSS_http_Util {
 
 	/**
-	 * Ceiling on the decoded response body buffered from a remote fetch, and on the
-	 * accumulated response headers. Defence against a malicious/misbehaving server
-	 * exhausting memory with a very large — or highly compressed (decompression bomb)
-	 * — response. Generous enough for any realistic feed/HTML/favicon.
+	 * Ceiling on the accumulated response headers. Defence against a malicious/misbehaving server
+	 * exhausting memory with unbounded response headers. The body is bounded by `maxResponseSize()`.
 	 */
-	private const RESPONSE_BODY_MAX_SIZE = 32 * 1024 * 1024;
 	private const RESPONSE_HEADERS_MAX_SIZE = 256 * 1024;
 
 	/** Maximum length in bytes of a URL: the length of the columns of the URLs of a feed in the database, which SQLite does not enforce */
@@ -554,6 +551,24 @@ final class FreshRSS_http_Util {
 	}
 
 	/**
+	 * Maximum size in bytes of a downloaded response body, after decompression, or 0 for no limit:
+	 * `limits.max_response_size`, a smaller `CURLOPT_MAXFILESIZE` or `CURLOPT_MAXFILESIZE_LARGE` of the system `curl_options`,
+	 * and at most a quarter of the PHP memory limit, as a larger body could not be parsed, and would end the process with a fatal error.
+	 */
+	public static function maxResponseSize(): int {
+		$curl_options = FreshRSS_Context::systemConf()->curl_options;
+		$memoryLimit = ini_parse_quantity(ini_get('memory_limit') ?: '-1');	// E.g. `128M`, or `-1` for unlimited
+		$maxSize = 0;
+		foreach ([FreshRSS_Context::systemConf()->limits['max_response_size'] ?? 0, $curl_options[CURLOPT_MAXFILESIZE_LARGE] ?? 0,
+			$curl_options[CURLOPT_MAXFILESIZE] ?? 0, intdiv($memoryLimit, 4)] as $size) {
+			if (is_int($size) && $size > 0 && ($maxSize === 0 || $size < $maxSize)) {
+				$maxSize = $size;
+			}
+		}
+		return $maxSize;
+	}
+
+	/**
 	 * @param non-empty-string $url
 	 * @param string|null $cachePath path to cache file, or `null` to disable caching
 	 * @param string $type {html,ico,json,opml,text,xml}
@@ -580,6 +595,7 @@ final class FreshRSS_http_Util {
 
 		$limits = FreshRSS_Context::systemConf()->limits;
 		$feed_timeout = empty($attributes['timeout']) || !is_numeric($attributes['timeout']) ? 0 : intval($attributes['timeout']);
+		$maxSize = self::maxResponseSize();
 
 		if ($cachePath !== null) {
 			$cacheMtime = @filemtime($cachePath);
@@ -757,11 +773,13 @@ final class FreshRSS_http_Util {
 			$body = '';
 			$bodyLimitExceeded = false;
 			curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
-			curl_setopt($ch, CURLOPT_MAXFILESIZE, self::RESPONSE_BODY_MAX_SIZE);
+			if ($maxSize > 0) {
+				curl_setopt($ch, CURLOPT_MAXFILESIZE_LARGE, $maxSize);
+			}
 			curl_setopt($ch, CURLOPT_WRITEFUNCTION,
-				function (\CurlHandle $ch, string $data) use (&$body, &$bodyLimitExceeded): int {
+				function (\CurlHandle $ch, string $data) use (&$body, &$bodyLimitExceeded, $maxSize): int {
 					$body .= $data;
-					if (strlen($body) > self::RESPONSE_BODY_MAX_SIZE) {
+					if ($maxSize > 0 && strlen($body) > $maxSize) {
 						$bodyLimitExceeded = true;
 						return 0;	// Abort the transfer (CURLE_WRITE_ERROR)
 					}
@@ -835,7 +853,7 @@ final class FreshRSS_http_Util {
 			if ($fail) {
 				$body = '';
 				if ($bodyLimitExceeded) {
-					Minz_Log::warning('Response exceeded the ' . self::RESPONSE_BODY_MAX_SIZE . '-byte limit; aborted [' . $url . ']');
+					Minz_Log::warning('Response exceeded the ' . $maxSize . '-byte limit; aborted [' . $url . ']');
 				}
 				Minz_Log::warning('Error fetching content: HTTP code ' . $c_status . ': ' . $c_error . ' ' . $url);
 				if (in_array($c_status, [429, 503], true)) {

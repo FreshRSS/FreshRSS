@@ -694,4 +694,34 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			],
 		];
 	}
+
+	/** @return iterable<string,array{int,array<int,mixed>,string,int}> */
+	public static function provideResponseSizeLimits(): iterable {
+		yield 'limit' => [32 << 20, [], '-1', 32 << 20];
+		yield 'smaller CURLOPT_MAXFILESIZE' => [32 << 20, [CURLOPT_MAXFILESIZE => 1 << 20], '-1', 1 << 20];
+		yield 'smaller CURLOPT_MAXFILESIZE_LARGE' => [32 << 20, [CURLOPT_MAXFILESIZE_LARGE => 2 << 20], '-1', 2 << 20];
+		yield 'larger CURLOPT_MAXFILESIZE' => [32 << 20, [CURLOPT_MAXFILESIZE => 64 << 20], '-1', 32 << 20];
+		yield 'quarter of the memory limit' => [32 << 20, [], '64M', 16 << 20];
+		yield 'no limit but the memory limit' => [0, [], '256M', 64 << 20];
+		yield 'no limit' => [0, [], '-1', 0];
+	}
+
+	/** @param array<int,mixed> $curlOptions */
+	#[DataProvider('provideResponseSizeLimits')]
+	public function test_maxResponseSize(int $maxResponseSize, array $curlOptions, string $memoryLimit, int $expected): void {
+		$conf = FreshRSS_Context::systemConf();
+		$limits = $conf->limits;
+		$systemCurlOptions = $conf->curl_options;
+		$previousMemoryLimit = ini_get('memory_limit') ?: '-1';
+		try {
+			$conf->_attribute('limits', ['max_response_size' => $maxResponseSize] + $limits);
+			$conf->_attribute('curl_options', $curlOptions);
+			ini_set('memory_limit', $memoryLimit);
+			self::assertSame($expected, FreshRSS_http_Util::maxResponseSize());
+		} finally {
+			ini_set('memory_limit', $previousMemoryLimit);
+			$conf->_attribute('limits', $limits);
+			$conf->_attribute('curl_options', $systemCurlOptions);
+		}
+	}
 }
