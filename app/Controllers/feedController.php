@@ -189,6 +189,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			$proxy_address = Minz_Request::paramString('curl_params', plaintext: true);
 			$proxy_address = preg_replace('#^.*://#', '', $proxy_address) ?? $proxy_address;
 			$proxy_type = Minz_Request::paramIntNull('proxy_type');
+			$proxy_http_tunnel = Minz_Request::paramBoolean('proxy_http_tunnel');
 			$request_method = Minz_Request::paramString('curl_method', plaintext: true);
 			$request_fields = Minz_Request::paramString('curl_fields', plaintext: true);
 			$headers = Minz_Request::paramTextToArray('http_headers', plaintext: true);
@@ -199,6 +200,9 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			}
 			if ($proxy_address !== '') {
 				$opts[CURLOPT_PROXY] = $proxy_address;
+			}
+			if ($proxy_http_tunnel) {
+				$opts[CURLOPT_HTTPPROXYTUNNEL] = true;
 			}
 			if ($cookie !== '') {
 				$opts[CURLOPT_COOKIE] = $cookie;
