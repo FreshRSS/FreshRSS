@@ -324,7 +324,7 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 	/**
 	 * @return list<int> the lengths of the URL, Web site, and description of the feed
 	 */
-	private static function lengths(Minz_Pdo $pdo, int $id): array {
+	private static function lengths(PDO&Minz_PdoInterface $pdo, int $id): array {
 		$stm = $pdo->query('SELECT LENGTH(url), LENGTH(website), LENGTH(description) FROM feed WHERE id=' . $id);
 		$row = $stm === false ? false : $stm->fetch(PDO::FETCH_NUM);
 		return is_array($row) ? array_map(static fn($length): int => is_numeric($length) ? (int)$length : -1, $row) : [];

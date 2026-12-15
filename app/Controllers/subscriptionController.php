@@ -327,10 +327,9 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 			$feed->_attribute('path_entries_conditions', empty($conditions) ? null : $conditions);
 			$feed->_attribute('path_entries_filter', Minz_Request::paramString('path_entries_filter', true));
 
-			// @phpstan-ignore offsetAccess.nonOffsetAccessible
-			$favicon_path = isset($_FILES['newFavicon']) ? $_FILES['newFavicon']['tmp_name'] : '';
-			// @phpstan-ignore offsetAccess.nonOffsetAccessible
-			$favicon_size = isset($_FILES['newFavicon']) ? $_FILES['newFavicon']['size'] : 0;
+			$newFavicon = $_FILES['newFavicon'] ?? null;
+			$favicon_path = is_array($newFavicon) && is_string($newFavicon['tmp_name'] ?? null) ? $newFavicon['tmp_name'] : '';
+			$favicon_size = is_array($newFavicon) && is_int($newFavicon['size'] ?? null) ? $newFavicon['size'] : 0;
 
 			$favicon_uploaded = $favicon_path !== '';
 
@@ -411,7 +410,7 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 					return;
 				}
 				try {
-					$feed->setCustomFavicon(tmpPath: is_string($favicon_path) ? $favicon_path : '', values: $values);
+					$feed->setCustomFavicon(tmpPath: $favicon_path, values: $values);
 				} catch (FreshRSS_UnsupportedImageFormat_Exception $_) {
 					Minz_Request::bad(_t('feedback.sub.feed.favicon.unsupported_format'), $url_redirect);
 					return;

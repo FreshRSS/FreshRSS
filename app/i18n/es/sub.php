@@ -185,6 +185,7 @@ return array(
 				'relative' => 'ruta de notación con puntos (relativa al elemento) para:',
 			),
 			'jsonfeed' => 'Fuente JSON',
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (por defecto)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -258,7 +259,7 @@ return array(
 		'validator' => 'Verifica la validez de la fuente',
 		'website' => 'Web de la URL',
 		'websub' => 'Notificación inmediata con WebSub',
-		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
+		'websub_pending' => 'Suscrito a WebSub. Esperando la primera notificación.',
 	),
 	'import_export' => array(
 		'export' => array(

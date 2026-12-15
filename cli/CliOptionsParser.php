@@ -24,7 +24,6 @@ abstract class CliOptionsParser {
 
 	private function parseInput(): void {
 		$getoptInputs = $this->getGetoptInputs();
-		// @phpstan-ignore argument.type
 		$this->getoptOutputTransformer(getopt($getoptInputs['short'], $getoptInputs['long']));
 		$this->checkForDeprecatedAliasUse();
 	}
@@ -114,20 +113,21 @@ abstract class CliOptionsParser {
 		}
 	}
 
-	/** @param array<string,string|false>|false $getoptOutput */
+	/** @param array<string,string|false|list<mixed>>|false $getoptOutput */
 	private function getoptOutputTransformer($getoptOutput): void {
 		$getoptOutput = is_array($getoptOutput) ? $getoptOutput : [];
 
 		foreach ($getoptOutput as $alias => $value) {
 			foreach ($this->options as $name => $data) {
 				if (in_array($alias, $data->getAliases(), true)) {
-					$this->inputs[$name]['aliasUsed'] = $alias;
-					// @phpstan-ignore assign.propertyType (PHPStan error?)
-					$this->inputs[$name]['values'] = $value === false
-						? [$data->getOptionalValueDefault()]
-						: (is_array($value)
-							? $value
-							: [$value]);
+					$this->inputs[$name] = [
+						...$this->inputs[$name],
+						'aliasUsed' => $alias,
+						'values' => array_map(
+							static fn(mixed $v): string => is_string($v) ? $v : $data->getOptionalValueDefault(),
+							is_array($value) ? $value : [$value]
+						),
+					];
 				}
 			}
 		}

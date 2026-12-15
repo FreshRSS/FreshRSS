@@ -107,6 +107,7 @@ People are sorted by name so please keep this order.
 * [Dezponia](https://github.com/dezponia): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:dezponia)
 * [Divinelink](https://github.com/Divinelink): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Divinelink)
 * [Django Janny](https://github.com/keltroth): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:keltroth)
+* [Drake Pham](https://github.com/drakempham): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:drakempham)
 * [drosoCode](https://github.com/drosoCode): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:drosoCode), [Web](https://thomasz.me/)
 * [dswd](https://github.com/dswd): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:dswd)
 * [DuncanBennie](https://github.com/DuncanBennie): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:DuncanBennie), [Web](https://duncanbennie.com)
