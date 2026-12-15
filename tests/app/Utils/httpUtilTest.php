@@ -115,6 +115,41 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	/** @return array<string,array{string}> */
+	public static function provideFailingRedirects(): array {
+		return [
+			'redirect loop' => ["Location: /feed.xml\r\n"],
+			'not a remote URL' => ["Location: file:///etc/passwd\r\n"],
+			'no location' => [''],
+		];
+	}
+
+	/** A redirect that is not followed must be a failure, instead of returning the body of the redirect response as content. */
+	#[DataProvider('provideFailingRedirects')]
+	public function test_httpGetFailsWhenRedirectIsNotFollowed(string $locationHeader): void {
+		$server = proc_open([PHP_BINARY, '-r', '$server = stream_socket_server("tcp://127.0.0.1:0");
+			echo stream_socket_get_name($server, false), "\n";
+			while ($client = @stream_socket_accept($server, 5)) {
+				fread($client, 8192);
+				fwrite($client, "HTTP/1.1 302 Found\r\n" . $argv[1] . "Content-Length: 5\r\nConnection: close\r\n\r\nMoved");
+				fclose($client);
+			}', $locationHeader], [1 => ['pipe', 'w']], $pipes);
+		self::assertIsResource($server);
+		$address = trim((string)fgets($pipes[1]));
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			$result = FreshRSS_http_Util::httpGet('http://' . $address . '/feed.xml', attributes: ['timeout' => 2]);
+			self::assertSame(302, $result['status']);
+			self::assertTrue($result['fail']);
+			self::assertSame('', $result['body']);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			proc_terminate($server);
+			proc_close($server);
+		}
+	}
+
 	public function test_checkUrl_refusesTooLongUrls(): void {
 		$url = 'https://example.net/?' . str_repeat('a', FreshRSS_http_Util::MAX_URL_LENGTH - 21);
 		self::assertSame($url, FreshRSS_http_Util::checkUrl($url));

@@ -760,9 +760,11 @@ final class FreshRSS_http_Util {
 
 			if (in_array($c_status, [301, 302, 303, 307, 308], true)) {
 				// Handle the redirect by making another request
-				$location = \SimplePie\Misc::absolutize_url($headers['location'] ?? $url, $url);
+				$location = isset($headers['location']) ? \SimplePie\Misc::absolutize_url($headers['location'], $url) : false;
 				if ($location === false || !\SimplePie\Misc::is_remote_uri($location)) {
-					Minz_Log::warning('Invalid redirect location: malformed URL “' . ($headers['location'] ?? $url) . '“');
+					Minz_Log::warning('Invalid redirect location: malformed URL “' . ($headers['location'] ?? '') . '“');
+					$fail = true;
+					$body = '';
 					break;
 				}
 				if (!self::compareURLOrigins($url, $location)) {
@@ -784,6 +786,8 @@ final class FreshRSS_http_Util {
 				}
 				if ($redirs > $max_redirs) {
 					Minz_Log::warning('Error fetching content: Too many redirects were hit [' . \SimplePie\Misc::url_remove_credentials($original_url) . ']');
+					$fail = true;
+					$body = '';
 					break;
 				}
 				if (self::isPost($options, $curl_options) &&
@@ -845,7 +849,7 @@ final class FreshRSS_http_Util {
 			Minz_Log::warning("Error saving cache for $url");
 		}
 
-		return ['body' => is_string($body) ? $body : '', 'effective_url' => $c_effective_url, 'redirect_count' => $redirs,
+		return ['body' => $body, 'effective_url' => $c_effective_url, 'redirect_count' => $redirs,
 			'fail' => $fail, 'status' => $c_status, 'error' => $c_error, 'method' => $c_method];
 	}
 
