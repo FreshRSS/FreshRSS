@@ -2638,6 +2638,12 @@ function init_navigation_handler() {
 			return;
 		}
 
+		// Prevent closing slider via back/forward button if not confirmed
+		if (location.hash.substring(1) === 'slider' && !close_slider_listener()) {
+			e.preventDefault();
+			return;
+		}
+
 		let dest = new URL(e.destination.url).hash || e.destination.url;
 		if (!dest.startsWith('#')) {
 			dest = '';
@@ -2658,13 +2664,6 @@ function init_navigation_handler() {
 		}
 		if (dest in window.hashPos) {
 			scroll_target.scrollTop = window.hashPos[dest];
-		}
-
-		// Prevent closing slider via back/forward button if not confirmed
-		const hash = location.hash.substring(1);
-
-		if (hash === 'slider' && !close_slider_listener()) {
-			e.preventDefault();
 		}
 	});
 }
