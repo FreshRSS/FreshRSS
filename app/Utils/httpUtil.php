@@ -117,7 +117,7 @@ final class FreshRSS_http_Util {
 
 		@mkdir(self::RETRY_AFTER_PATH);
 		if (!touch($txt, $retryAfter)) {
-			Minz_Log::error('Failed to set Retry-After for ' . $url);
+			Minz_Log::error('Failed to set Retry-After for ' . \SimplePie\Misc::url_remove_credentials($url));
 			return 0;
 		}
 		return $retryAfter;
@@ -589,7 +589,7 @@ final class FreshRSS_http_Util {
 			self::sanitizeCurlParams($attributes['curl_params']) : [];	// User-defined cURL options
 		$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';
 		if (!\SimplePie\Misc::is_remote_uri($url)) {
-			Minz_Log::warning('Error fetching content: malformed URL “' . $url . '“');
+			Minz_Log::warning('Error fetching content: malformed URL “' . \SimplePie\Misc::url_remove_credentials($url) . '“');
 			return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500, 'error' => '', 'method' => $c_method];
 		}
 
@@ -806,7 +806,7 @@ final class FreshRSS_http_Util {
 				// Handle the redirect by making another request
 				$location = \SimplePie\Misc::absolutize_url($headers['location'] ?? $url, $url);
 				if ($location === false || !\SimplePie\Misc::is_remote_uri($location)) {
-					Minz_Log::warning('Invalid redirect location: malformed URL “' . ($headers['location'] ?? $url) . '“');
+					Minz_Log::warning('Invalid redirect location: malformed URL “' . \SimplePie\Misc::url_remove_credentials($headers['location'] ?? $url) . '“');
 					break;
 				}
 				if (!self::compareURLOrigins($url, $location)) {
@@ -853,9 +853,9 @@ final class FreshRSS_http_Util {
 			if ($fail) {
 				$body = '';
 				if ($bodyLimitExceeded) {
-					Minz_Log::warning('Response exceeded the ' . $maxSize . '-byte limit; aborted [' . $url . ']');
+					Minz_Log::warning('Response exceeded the ' . $maxSize . '-byte limit; aborted [' . \SimplePie\Misc::url_remove_credentials($url) . ']');
 				}
-				Minz_Log::warning('Error fetching content: HTTP code ' . $c_status . ': ' . $c_error . ' ' . $url);
+				Minz_Log::warning('Error fetching content: HTTP code ' . $c_status . ': ' . $c_error . ' ' . \SimplePie\Misc::url_remove_credentials($url));
 				if (in_array($c_status, [429, 503], true)) {
 					$retryAfter = FreshRSS_http_Util::setRetryAfter($url, $proxy, $headers['retry-after'] ?? '');
 					if ($c_status === 429) {
@@ -889,7 +889,7 @@ final class FreshRSS_http_Util {
 		}
 
 		if ($cachePath !== null && file_put_contents($cachePath, $body) === false) {
-			Minz_Log::warning("Error saving cache for $url");
+			Minz_Log::warning('Error saving cache for ' . \SimplePie\Misc::url_remove_credentials($url));
 		}
 
 		return ['body' => $body, 'effective_url' => $c_effective_url, 'redirect_count' => $redirs,
