@@ -359,6 +359,43 @@ final class FreshRSS_http_Util {
 		return $normalizeScheme($url1) <=> $normalizeScheme($url2);
 	}
 
+	/** @return array<string> */
+	private static function internalHostAllowlist(): array {
+		$internal_host_allowlist = getenv('INTERNAL_HOST_ALLOWLIST');
+		if (is_string($internal_host_allowlist) && $internal_host_allowlist !== '') {
+			$internal_host_allowlist = preg_split('/\s+/', $internal_host_allowlist, -1, PREG_SPLIT_NO_EMPTY);
+		}
+		if (!is_array($internal_host_allowlist) || empty($internal_host_allowlist)) {
+			$internal_host_allowlist = FreshRSS_Context::systemConf()->internal_host_allowlist;
+		}
+		return $internal_host_allowlist;
+	}
+
+	/**
+	 * Whether an IP address of a host may be contacted on that port: a global address, or an entry of the internal host allowlist.
+	 * @param array<string> $internal_host_allowlist
+	 */
+	private static function isAllowedIp(string $ip, string $host, int $port, array $internal_host_allowlist): bool {
+		foreach ($internal_host_allowlist as $cidr) {
+			if (str_contains($cidr, '/') && self::checkCIDR($ip, $cidr)) {
+				return true;
+			}
+		}
+		if (in_array(str_contains($ip, ':') ? "[$ip]:$port" : "$ip:$port", $internal_host_allowlist, true) ||
+			in_array("$host:$port", $internal_host_allowlist, true)) {
+			return true;
+		}
+		// NAT64 addresses use the RFC 6052 well-known prefix.
+		// Validate the embedded IPv4 address because the NAT64 IPv6 address itself
+		// is globally routable even when it maps to a private/reserved IPv4 address.
+		if (self::checkCIDR($ip, self::NAT64_PREFIX_RFC6052)) {
+			$packed = @inet_pton($ip);
+			$embedded_ipv4 = $packed === false || strlen($packed) !== 16 ? false : @inet_ntop(substr($packed, 12, 4));
+			return $embedded_ipv4 !== false && !self::isNonGlobalIp($embedded_ipv4);
+		}
+		return !self::isNonGlobalIp($ip);
+	}
+
 	/**
 	 * Returns a value for CURLOPT_RESOLVE as an array, null if no allowed IPs were found, false if the domain failed to resolve.
 	 * For proxy URLs, cURL options must be passed through `FreshRSS_http_Util::normalizeProxyOptions(...)` first.
@@ -376,20 +413,8 @@ final class FreshRSS_http_Util {
 		if ($host === null || $scheme === null) {
 			return false;
 		}
-		if (str_starts_with($host, '[') && str_ends_with($host, ']')) {
-			if (strlen($host) === 2) {
-				return false;
-			}
-			$host = substr($host, 1, strlen($host) - 2);
-		}
-
-		$internal_host_allowlist = getenv('INTERNAL_HOST_ALLOWLIST');
-		if (is_string($internal_host_allowlist) && $internal_host_allowlist !== '') {
-			$internal_host_allowlist = preg_split('/\s+/', $internal_host_allowlist, -1, PREG_SPLIT_NO_EMPTY);
-		}
-		if (!is_array($internal_host_allowlist) || empty($internal_host_allowlist)) {
-			$internal_host_allowlist = FreshRSS_Context::systemConf()->internal_host_allowlist;
-		}
+		$host = trim($host, '[]');	// IPv6 address
+		$internal_host_allowlist = self::internalHostAllowlist();
 
 		// Fill in default port for website URLs if missing.
 		// Not for proxy URLs: their default port varies by cURL version
@@ -436,53 +461,10 @@ final class FreshRSS_http_Util {
 			self::$resolve_ok[$host] = $ips;
 		}
 
-		$cidr_allowlist = array_filter($internal_host_allowlist, fn($v, $_) => str_contains($v, '/'), ARRAY_FILTER_USE_BOTH);
 		foreach ($ips as $ip) {
-			$allowlist_str = "$ip:$port";
-			$add_ip = $ip;
-			if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
-				$allowlist_str = "[$ip]:$port";
-				$add_ip = "[$ip]";
+			if (self::isAllowedIp($ip, $host, $port, $internal_host_allowlist)) {
+				$ips_ok[] = str_contains($ip, ':') ? "[$ip]" : $ip;
 			}
-			foreach ($cidr_allowlist as $cidr) {
-				if (self::checkCIDR($ip, $cidr)) {
-					$ips_ok[] = $add_ip;
-					continue 2;
-				}
-			}
-			if (in_array($allowlist_str, $internal_host_allowlist, true) ||
-				in_array("$host:$port", $internal_host_allowlist, true)) {
-				$ips_ok[] = $add_ip;
-				continue;
-			}
-
-			// NAT64 addresses use the RFC 6052 well-known prefix.
-			// Validate the embedded IPv4 address because the NAT64 IPv6 address itself
-			// is globally routable even when it maps to a private/reserved IPv4 address.
-			if (self::checkCIDR($ip, self::NAT64_PREFIX_RFC6052)) {
-				$packed = @inet_pton($ip);
-				if ($packed === false || strlen($packed) !== 16) {
-					continue;
-				}
-
-				$embedded_ipv4 = @inet_ntop(substr($packed, 12, 4));
-				if ($embedded_ipv4 === false) {
-					continue;
-				}
-
-				if (self::isNonGlobalIp($embedded_ipv4)) {
-					continue;
-				}
-
-				$ips_ok[] = $add_ip;
-				continue;
-			}
-
-			if (self::isNonGlobalIp($ip)) {
-				continue;
-			}
-
-			$ips_ok[] = $add_ip;
 		}
 
 		if (count($ips_ok) > 0) {
