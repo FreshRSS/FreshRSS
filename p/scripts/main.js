@@ -2622,17 +2622,8 @@ function init_navigation_handler() {
 		if (context.current_view === 'global') {
 			scroll_target = document.querySelector('#panel');
 		}
-		if (e.navigationType === 'push' || e.navigationType === 'replace') {
-			if (e.sourceElement?.tagName === 'A' && e.sourceElement?.hasAttribute('href')) {
-				const href = e.sourceElement.getAttribute('href');
-				if (href.startsWith('#')) {
-					window.addEventListener('hashchange', () => {
-						window.hashPos[decodeOrUnescape(href)] = scroll_target.scrollTop;
-					}, { once: true });
-				}
-			}
-		}
-		window.hashPos[decodeOrUnescape(location.hash)] = scroll_target.scrollTop;
+		// By history entry: several of them have the same hash (e.g. none)
+		window.hashPos[window.navigation.currentEntry.key] = scroll_target.scrollTop;
 
 		if (e.navigationType !== 'traverse') {
 			return;
@@ -2644,12 +2635,7 @@ function init_navigation_handler() {
 			return;
 		}
 
-		let dest = new URL(e.destination.url).hash || e.destination.url;
-		if (!dest.startsWith('#')) {
-			dest = '';
-		} else {
-			dest = decodeOrUnescape(dest);
-		}
+		const dest = new URL(e.destination.url).hash;
 		if (dest !== '') {
 			const dest_el = get_article_fragment_target(dest);
 			if (!dest_el) {
@@ -2662,8 +2648,8 @@ function init_navigation_handler() {
 				return;
 			}
 		}
-		if (dest in window.hashPos) {
-			scroll_target.scrollTop = window.hashPos[dest];
+		if (e.destination.key in window.hashPos) {
+			scroll_target.scrollTop = window.hashPos[e.destination.key];
 		}
 	});
 }
