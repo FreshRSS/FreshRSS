@@ -145,6 +145,143 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('B &amp; C', $item['author']);
 	}
 
+	/** @return array<string,array{string,string,string}> Link of the entry (HTML-encoded), content, expected */
+	public static function provideLinkedIds(): array {
+		$link = 'https://example.net/article';
+		$toc = '<ul><li><a href="https://example.net/article#intro">Intro</a></li></ul>';
+		return [
+			'table of contents' => [
+				$link,
+				$toc . '<h2 data-sanitized-id="intro">Intro</h2><h2 data-sanitized-id="other">Other</h2>',
+				$toc . '<h2 id="intro">Intro</h2><h2 data-sanitized-id="other">Other</h2>',
+			],
+			'other attributes' => [
+				$link,
+				$toc . '<h2 title="a" data-sanitized-id="intro" data-sanitized-class="b">Intro</h2>',
+				$toc . '<h2 title="a" id="intro" data-sanitized-class="b">Intro</h2>',
+			],
+			'footnote and its backlink' => [
+				$link,
+				'<sup data-sanitized-id="fnref1"><a href="https://example.net/article#fn1">1</a></sup>' .
+					'<ol><li data-sanitized-id="fn1">Note <a href="https://example.net/article#fnref1">↩</a></li></ol>',
+				'<sup id="fnref1"><a href="https://example.net/article#fn1">1</a></sup>' .
+					'<ol><li id="fn1">Note <a href="https://example.net/article#fnref1">↩</a></li></ol>',
+			],
+			'percent-encoded fragments' => [
+				$link,
+				'<a href="https://example.net/article#caf%C3%A9">1</a><a href="https://example.net/article#my%20heading">2</a>' .
+					'<a href="https://example.net/article#100%">3</a><a href="https://example.net/article#a%26b">4</a>' .
+					'<h2 data-sanitized-id="café">1</h2><h2 data-sanitized-id="my heading">2</h2>' .
+					'<h2 data-sanitized-id="100%">3</h2><h2 data-sanitized-id="a&amp;b">4</h2>',
+				'<a href="https://example.net/article#caf%C3%A9">1</a><a href="https://example.net/article#my%20heading">2</a>' .
+					'<a href="https://example.net/article#100%">3</a><a href="https://example.net/article#a%26b">4</a>' .
+					'<h2 id="café">1</h2><h2 id="my heading">2</h2>' .
+					'<h2 id="100%">3</h2><h2 id="a&amp;b">4</h2>',
+			],
+			'non-encoded fragment' => [
+				$link,
+				'<a href="https://example.net/article#café">1</a><h2 data-sanitized-id="café">1</h2>',
+				'<a href="https://example.net/article#café">1</a><h2 id="café">1</h2>',
+			],
+			'link with a query string' => [
+				'https://example.net/?p=1&amp;lang=en',
+				'<a href="https://example.net/?p=1&amp;lang=en#intro">Intro</a><h2 data-sanitized-id="intro">Intro</h2>',
+				'<a href="https://example.net/?p=1&amp;lang=en#intro">Intro</a><h2 id="intro">Intro</h2>',
+			],
+			'missing target' => [
+				$link,
+				'<a href="https://example.net/article#missing">Missing</a><h2 data-sanitized-id="intro">Intro</h2>',
+				'<a href="https://example.net/article#missing">Missing</a><h2 data-sanitized-id="intro">Intro</h2>',
+			],
+			'links to other pages' => [
+				$link,
+				'<a href="https://example.net/article2#intro">1</a><a href="https://example.net/article?page=2#intro">2</a>' .
+					'<a href="https://example.org/#intro">3</a><a href="https://example.net/article">4</a><h2 data-sanitized-id="intro">Intro</h2>',
+				'<a href="https://example.net/article2#intro">1</a><a href="https://example.net/article?page=2#intro">2</a>' .
+					'<a href="https://example.org/#intro">3</a><a href="https://example.net/article">4</a><h2 data-sanitized-id="intro">Intro</h2>',
+			],
+			'no link to the ID' => [
+				$link,
+				'<p data-sanitized-id="main">Text <a href="https://example.net/">home</a></p>',
+				'<p data-sanitized-id="main">Text <a href="https://example.net/">home</a></p>',
+			],
+			'not the href attribute' => [
+				$link,
+				'<a data-href="https://example.net/article#intro" href="https://example.net/">Intro</a><h2 data-sanitized-id="intro">Intro</h2>',
+				'<a data-href="https://example.net/article#intro" href="https://example.net/">Intro</a><h2 data-sanitized-id="intro">Intro</h2>',
+			],
+			'no ID' => [$link, $toc . '<h2>Intro</h2>', $toc . '<h2>Intro</h2>'],
+			'entry without link' => [
+				'',
+				'<a href="#intro">Intro</a><h2 data-sanitized-id="intro">Intro</h2>',
+				'<a href="#intro">Intro</a><h2 data-sanitized-id="intro">Intro</h2>',
+			],
+			'only in an element' => [
+				$link,
+				$toc . '<p>&lt;h2 data-sanitized-id="intro"&gt; and data-sanitized-id="intro"</p><h2 data-sanitized-id="intro">Intro</h2>',
+				$toc . '<p>&lt;h2 data-sanitized-id="intro"&gt; and data-sanitized-id="intro"</p><h2 id="intro">Intro</h2>',
+			],
+		];
+	}
+
+	#[DataProvider('provideLinkedIds')]
+	public function test_restoreLinkedIds(string $link, string $content, string $expected): void {
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', $content, $link);
+		self::assertSame($expected, $entry->restoreLinkedIds($entry->content(false)));
+	}
+
+	public function test_toGReader_restoresLinkedIdsForApiClientsOnly(): void {
+		$rss = <<<XML
+			<?xml version="1.0" encoding="UTF-8"?>
+			<rss version="2.0">
+				<channel>
+					<title>Feed</title>
+					<link>https://example.net/</link>
+					<description>Feed with a table of contents</description>
+					<item>
+						<title>Article</title>
+						<link>https://example.net/article</link>
+						<guid isPermaLink="false">toc-1</guid>
+						<description><![CDATA[
+							<ul id="toc">
+								<li><a href="https://example.net/article#intro">Intro</a></li>
+								<li><a href="#caf%C3%A9">Café</a></li>
+								<li><a href="https://example.net/other#details">Details elsewhere</a></li>
+							</ul>
+							<h2 id="intro" class="title">Intro</h2>
+							<h2 id="café">Café</h2>
+							<h2 id="details">Details</h2>
+						]]></description>
+					</item>
+				</channel>
+			</rss>
+			XML;
+		$entries = self::entriesFromRss($rss);
+		self::assertCount(1, $entries);
+		$entry = $entries[0];
+		$entry->_id('1731312000000000');
+
+		$stored = $entry->content(false);
+		self::assertStringContainsString('<h2 data-sanitized-id="intro" data-sanitized-class="title">', $stored);
+		self::assertStringNotContainsString(' id="', $stored);
+
+		$summary = $entry->toGReader('compat')['summary'] ?? null;
+		self::assertIsArray($summary);
+		$api = $summary['content'] ?? null;
+		self::assertIsString($api);
+		self::assertStringContainsString('<h2 id="intro" data-sanitized-class="title">', $api);
+		self::assertStringContainsString('<h2 id="café">', $api);
+		self::assertStringContainsString('<ul data-sanitized-id="toc">', $api);
+		self::assertStringContainsString('<h2 data-sanitized-id="details">', $api);
+		// The links are kept as they are, for the clients opening them in a browser
+		self::assertStringContainsString('<a href="https://example.net/article#intro">', $api);
+		self::assertStringContainsString('<a href="https://example.net/article#caf%C3%A9">', $api);
+
+		$content = $entry->toGReader('freshrss')['content'] ?? null;
+		self::assertIsArray($content);
+		self::assertSame($stored, $content['content'] ?? null);
+	}
+
 	/** Above PHP_INT_MAX, an integer literal is a float on 32-bit platforms, so an entry ID is only ever a string */
 	public function test_idRejectsAFloat(): void {
 		$entry = new FreshRSS_Entry(1, 'guid-1', 'Title', '', '', 'https://example.net/1', 1700000000);
