@@ -497,7 +497,7 @@ function toggleContent(new_active, old_active, skipping) {
 	if (old_active !== new_active) {
 		if (!skipping) {
 			new_active.classList.add('active');
-			if (location.hash != '') location.hash = '';
+			if (get_article_fragment_target(location.hash)) location.hash = '';
 			focusArticleContent(new_active);
 		}
 		new_active.classList.add('current');
@@ -510,7 +510,7 @@ function toggleContent(new_active, old_active, skipping) {
 		}
 	} else {
 		new_active.classList.toggle('active');
-		if (location.hash != '') location.hash = '';
+		if (get_article_fragment_target(location.hash)) location.hash = '';
 		if (!skipping && new_active.classList.contains('active')) {
 			focusArticleContent(new_active);	// Restore focus lost when the article was collapsed
 		}
@@ -2492,6 +2492,12 @@ function enforce_referrer_allowlist(stream) {
 			iframe.src = iframe.src; // eslint-disable-line no-self-assign
 		}
 	}
+}
+
+function get_article_fragment_target(hash) {
+	// Only the IDs set by set_ids_from_sanitized(), not e.g. #slider or the dropdowns of an article
+	const el = document.getElementById(decodeOrUnescape(hash.substring(1)));
+	return el?.matches('div.flux div.text [data-sanitized-id]') ? el : null;
 }
 
 function set_ids_from_sanitized(stream) {
