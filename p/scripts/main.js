@@ -2642,7 +2642,7 @@ function init_navigation_handler() {
 				return;
 			}
 			const flux_el = dest_el.closest('div.flux');
-			if (!flux_el.classList.contains('active')) {
+			if (flux_el.querySelector(':scope > .flux_content').offsetParent === null) {	// In a collapsed article
 				toggleContent(flux_el, document.querySelector('.flux.current'), false);
 				dest_el.scrollIntoView();
 				return;
