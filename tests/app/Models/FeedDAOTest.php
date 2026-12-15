@@ -35,7 +35,7 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/** Make the DAOs created by the factory use the given connection */
-	private function shareConnection(?Minz_Pdo $pdo, string $user): void {
+	private function shareConnection((PDO&Minz_PdoInterface)|null $pdo, string $user): void {
 		(new ReflectionProperty(Minz_User::class, 'name'))->setValue(null, $user === '' ? null : $user);
 		(new ReflectionProperty(Minz_ModelPdo::class, 'sharedPdo'))->setValue(null, $pdo);
 		(new ReflectionProperty(Minz_ModelPdo::class, 'sharedCurrentUser'))->setValue(null, $user);
