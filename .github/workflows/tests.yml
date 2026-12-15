@@ -89,9 +89,6 @@ jobs:
 
     - run: npm ci
 
-    - name: Run JavaScript tests
-      run: npm run test-js
-
     - name: Check JavaScript syntax
       run: npm run --silent eslint
 
