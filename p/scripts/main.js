@@ -1877,6 +1877,7 @@ async function loadDynamicTags(div) {
 
 // <actualize>
 let feeds_processed = 0;
+let commit_pending = false;	// Refreshed articles not committed yet
 let categories_processed = 0;
 let to_process = 0;
 
@@ -1902,6 +1903,7 @@ function refreshFeed(feeds, feeds_count) {
 			req2.open('POST', './?c=feed&a=actualize&id=-1&ajax=1', true);
 			req2.onloadend = function (e) {
 				if (this.status != 200) {
+					feeds_processed = 0;	// Allow leaving the page, commit_pending keeps the retry
 					context.ajax_loading = false;
 					document.getElementById('actualizeProgress')?.remove();
 					return badAjax(false);
@@ -1938,9 +1940,8 @@ function refreshFeeds(json) {
 				document.getElementById('actualizeProgress')?.remove();
 				return badAjax(false);
 			}
-			if (feeds_processed > 0) {
+			if (commit_pending) {
 				delayedFunction(function () {
-					feeds_processed = 0;
 					location.reload();
 				});
 			}
@@ -1952,6 +1953,7 @@ function refreshFeeds(json) {
 		}));
 	} else {
 		feeds_processed = 0;
+		commit_pending = true;
 		const feeds_count = json.feeds.length;
 		for (let i = context.nb_parallel_refresh; i > 0; i--) {
 			refreshFeed(json.feeds, feeds_count);
@@ -2029,7 +2031,7 @@ function init_actualize() {
 			if (!json) {
 				return badAjax(false);
 			}
-			if (auto && feeds_processed === 0 && json.categories.length < 1 && json.feeds.length < 1) {
+			if (auto && !commit_pending && json.categories.length < 1 && json.feeds.length < 1) {
 				auto = false;
 				context.ajax_loading = false;
 				return false;
