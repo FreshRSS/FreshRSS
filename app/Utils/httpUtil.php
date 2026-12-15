@@ -210,7 +210,7 @@ final class FreshRSS_http_Util {
 		if (function_exists('idn_to_ascii')) {
 			$idn = parse_url($url, PHP_URL_HOST);
 			if (is_string($idn) && $idn != '') {
-				$puny = idn_to_ascii($idn);
+				$puny = idn_to_ascii(rawurldecode($idn));	// Percent-encoded e.g. in the links given by SimplePie
 				$pos = strpos($url, $idn);
 				if ($pos !== false && is_string($puny) && preg_match('/^[a-z0-9._-]+$/iD', $puny) === 1) {
 					$url = substr_replace($url, $puny, $pos, strlen($idn));
@@ -632,7 +632,7 @@ final class FreshRSS_http_Util {
 		}
 		while (true) {
 			$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';	// Can change after a redirect has changed the method
-			$url = is_string($url) ? $url : '';
+			$url = is_string($url) ? self::idn_to_puny($url) : '';	// Like cURL would do, but before the host is checked
 			$resolve = [];
 			if ($proxy === '') {
 				$resolve = $allowInternalHosts ? [] : self::getCurlResolveInfo($url);

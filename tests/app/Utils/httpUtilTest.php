@@ -115,6 +115,38 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	/** @return list<array{string}> */
+	public static function provideInternationalizedHosts(): array {
+		return [['bücher.example'], ['b%C3%BCcher.example']];	// The second form is the one of the links given by SimplePie
+	}
+
+	/** An internationalized host must be converted to Punycode before it is checked and pinned, instead of being refused. */
+	#[DataProvider('provideInternationalizedHosts')]
+	public function test_httpGetConvertsInternationalizedHost(string $host): void {
+		if (!function_exists('idn_to_ascii')) {
+			self::markTestSkipped('The intl extension is required');
+		}
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		$port = substr($address, strlen('127.0.0.1:'));
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		$resolveOk = new ReflectionProperty(FreshRSS_http_Util::class, 'resolve_ok');
+		$resolveOk->setValue(null, ['xn--bcher-kva.example' => ['127.0.0.1']]);
+		try {
+			FreshRSS_http_Util::httpGet("http://$host:$port/feed.xml", attributes: ['timeout' => 1]);
+			$client = @stream_socket_accept($server, 0);
+			self::assertNotFalse($client, 'No connection to the pinned address');
+			self::assertStringContainsString("\r\nHost: xn--bcher-kva.example:$port\r\n", (string)fread($client, 8192));
+			fclose($client);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			fclose($server);
+		}
+	}
+
 	/** @return array<string,array{string}> */
 	public static function provideFailingRedirects(): array {
 		return [
@@ -262,6 +294,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		yield 'IPv6' => ['https://[2001:db8::1]/feed', 'https://[2001:db8::1]/feed'];
 		if (function_exists('idn_to_ascii')) {
 			yield 'IDN' => ['https://bücher.example/feed', 'https://xn--bcher-kva.example/feed'];
+			yield 'percent-encoded IDN' => ['https://b%C3%BCcher.example/feed', 'https://xn--bcher-kva.example/feed'];
 			yield 'IDN with ideographic full stop' => ['https://日本語。example/', 'https://xn--wgv71a119e.example/'];
 		}
 		// IDNA (UTS #46) maps fullwidth punctuation to ASCII: must not produce characters absent from the (possibly HTML-encoded) input
