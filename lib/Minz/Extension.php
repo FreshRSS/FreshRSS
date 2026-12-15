@@ -93,6 +93,7 @@ abstract class Minz_Extension {
 	 * Call at the initialization of the extension (i.e. when the extension is
 	 * enabled by the extension manager).
 	 * @return void
+	 * @throws Minz_Exception
 	 */
 	public function init() {
 		$this->migrateExtensionUserPath();
@@ -137,6 +138,7 @@ abstract class Minz_Extension {
 	/**
 	 * Handle the configure action.
 	 * @return void
+	 * @throws Minz_Exception
 	 */
 	public function handleConfigureAction() {
 		$this->migrateExtensionUserPath();
