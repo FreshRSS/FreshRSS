@@ -8,7 +8,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * End-to-end test using the SyntheticData core extension, self-consumed over HTTP by the same FreshRSS instance:
  * a dynamic OPML is served by FreshRSS itself, imported as a category,
  * its Atom feeds are refreshed into articles,
- * and the result is published through the public output of a shared user query.
+ * and the result is published through the public output of a shared user query,
+ * exported back as OPML, and served by a minimum set of the GReader API.
  */
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -109,9 +110,61 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame(6, substr_count($rss, '<item>'));
 		self::assertSame(2, substr_count($rss, '#2</title>'), 'Each feed must contain the article #2');
 		self::assertStringContainsString('<channel>', $rss);
+
+		// 6. Export the same data as OPML, as done by the account export in the Web UI.
+		$exportService = new FreshRSS_Export_Service($this->username);
+		[$exportFilename, $exportFile] = $exportService->generateOpml();
+		$exportedOpml = (string)file_get_contents($exportFile);
+		unlink($exportFile);
+		self::assertMatchesRegularExpression('/^feeds_[0-9]{4}-[0-9]{2}-[0-9]{2}\.opml\.xml$/', $exportFilename);
+		$decodedExport = html_entity_decode($exportedOpml);	// OPML attributes are XML-encoded
+		self::assertStringContainsString('<outline text="Synthetic"', $exportedOpml);	// The dynamic OPML category
+		self::assertStringContainsString('frss:opmlUrl=', $exportedOpml);	// Private export keeps the dynamic OPML address
+		self::assertSame(2, substr_count($decodedExport, 'text="Synthetic feed '));
+		self::assertSame(3, substr_count($decodedExport, 'ext=SyntheticData&mode='));	// 2 Atom feeds plus the dynamic OPML address
+
+		// 7. Test a minimum set of the GReader API over HTTP, as a mobile client would.
+		$apiPassword = 'API password ' . $this->username;
+		FreshRSS_Context::userConf()->apiPasswordHash = FreshRSS_password_Util::hash($apiPassword);
+		self::assertTrue(FreshRSS_Context::userConf()->save(), 'Cannot save the API password');
+
+		$clientLogin = $this->fetch('/api/greader.php/accounts/ClientLogin', [
+			CURLOPT_POST => true,
+			CURLOPT_POSTFIELDS => http_build_query(['Email' => $this->username, 'Passwd' => $apiPassword]),
+		]);
+		$auth = '';
+		foreach (explode("\n", $clientLogin) as $line) {
+			[$key, $value] = array_pad(explode('=', trim($line), 2), 2, '');
+			if ($key === 'Auth') {
+				// The auth string is salted with the private salt of the test server, so can only be obtained through ClientLogin
+				$auth = $value;
+			}
+		}
+		self::assertStringStartsWith($this->username . '/', $auth);
+
+		$headers = ['Authorization: GoogleLogin auth=' . $auth];
+		$userInfo = json_decode($this->fetch('/api/greader.php/reader/api/0/user-info', [CURLOPT_HTTPHEADER => $headers]),
+			true, 8, JSON_THROW_ON_ERROR);
+		self::assertIsArray($userInfo);
+		$userId = $userInfo['userId'] ?? '';
+		self::assertIsString($userId);
+		self::assertSame($this->username, $userId);
+
+		$subscriptions = $this->fetch('/api/greader.php/reader/api/0/subscription/list?output=json', [CURLOPT_HTTPHEADER => $headers]);
+		self::assertSame(1, substr_count($subscriptions, '"subscriptions":['));
+		self::assertSame(2, substr_count($subscriptions, '"label":"Synthetic"'), 'One subscription per synthetic feed');
+		self::assertSame(2, substr_count($subscriptions, '"title":"Synthetic feed '));
+		self::assertSame(2, substr_count($subscriptions, 'ext=SyntheticData&mode=atom&seed=1&feed='));
+
+		$unreadCounts = json_decode($this->fetch('/api/greader.php/reader/api/0/unread-count?output=json', [CURLOPT_HTTPHEADER => $headers]),
+			true, 8, JSON_THROW_ON_ERROR);
+		self::assertIsArray($unreadCounts);
+		$max = $unreadCounts['max'] ?? -1;
+		self::assertIsInt($max);
+		self::assertSame(6, $max);
 	}
 
-	/** Starts a loopback test server serving the real `/api/misc.php` and `/api/query.php` endpoints. */
+	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
 	private function startServer(int $port): void {
 		$this->serverPort = $port;
 		$testPath = FRESHRSS_PATH;
@@ -121,7 +174,19 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			declare(strict_types=1);
 			/* Test-only router: let the real FreshRSS public API endpoints bootstrap FreshRSS themselves. */
 			\$_SERVER['PATH_INFO'] = '';
-			switch (parse_url(\$_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH)) {
+			\$apiPath = (string)parse_url(\$_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+			if (str_starts_with(\$apiPath, '/api/greader.php')) {
+				try {
+					\$_SERVER['PATH_INFO'] = \$apiPath;	// The GReader API relies on sub-paths, e.g. /api/greader.php/reader/api/0/user-info
+					require '{$testPath}/p/api/greader.php';
+				} catch (Throwable \$t) {
+					header('HTTP/1.1 500 Internal Server Error', true, 500);
+					header('Content-Type: text/plain; charset=UTF-8');
+					echo get_class(\$t) . ': ' . \$t->getMessage() . PHP_EOL . \$t->getTraceAsString();
+					exit(1);
+				}
+			}
+			switch (\$apiPath) {
 				case '/api/misc.php':
 					require '{$testPath}/p/api/misc.php';
 					break;
@@ -163,17 +228,20 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		$this->serverProcess = $process;
 	}
 
-  /**
-   * Fetches through the loopback server, re-trying while the server is starting.
-   * @param non-empty-string $request
-   */
-	private function fetch(string $request): string {
+	/**
+	 * Fetches through the loopback server, re-trying while the server is starting.
+	 * @param non-empty-string $request
+	 * @param array<int,mixed> $curlOptions cURL options, e.g. for a POST request or an Authorization header
+	 */
+	private function fetch(string $request, array $curlOptions = []): string {
 		$url = 'http://127.0.0.1:' . $this->serverPort . $request;
 		$deadline = microtime(true) + 8;
 		while (microtime(true) < $deadline) {
-			$fetched = FreshRSS_http_Util::httpGet($url, null, 'xml');	// Raw body, without the HTML post-processing
+			$fetched = FreshRSS_http_Util::httpGet($url, null, 'xml', [], $curlOptions);	// Raw body, without the HTML post-processing
 			if (!$fetched['fail'] && $fetched['status'] === 200) {
-				return $fetched['body'];
+				// `httpGet` prepends a UTF-8 BOM to text-like bodies; remove it for JSON decoding and byte-level checks
+				$body = $fetched['body'];
+				return str_starts_with($body, "\xEF\xBB\xBF") ? substr($body, 3) : $body;
 			}
 			usleep(100_000);
 		}
