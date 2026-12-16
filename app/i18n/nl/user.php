@@ -27,7 +27,7 @@ return array(
 				'unnecessary' => 'Het emailadres is al eerder gevalideerd.',
 				'wrong_token' => 'Het emailadres kon niet worden gevalideerd vanwege een fout token.',
 			),
-			'need_to' => 'Het emailadres %1 moet worden gevalideerd voordat het kan worden gebruikt.',
+			'need_to' => 'Het emailadres moet worden gevalideerd voordat %s kan worden gebruikt.',
 			'resend_email' => 'Email opnieuw sturen',
 			'title' => 'Emailadresvalidatie',
 		),

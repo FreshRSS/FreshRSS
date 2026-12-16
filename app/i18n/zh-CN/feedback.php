@@ -130,7 +130,7 @@ return array(
 	'update' => array(
 		'can_apply' => 'FreshRSS 将更新到 <strong>版本 %s</strong>。',
 		'error' => '更新出错：%s',
-		'file_is_nok' => '请检查 <em>%s</em> 目录权限。HTTP 服务器必须拥有写入权限。',
+		'file_is_nok' => '请检查 <em>%2$s</em> 目录权限。HTTP 服务器必须拥有写入权限。',
 		'finished' => '更新完成！',
 		'none' => '没有可用更新',
 		'server_not_found' => '找不到更新服务器。 [%s]',
