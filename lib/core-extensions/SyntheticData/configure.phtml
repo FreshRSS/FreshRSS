@@ -23,7 +23,7 @@
 		'hlen' => $hlen, 'dist' => $dist, 'delay' => $delay]);
 	$esc = static fn(string $s): string => Minz_Helper::htmlspecialchars_utf8($s);
 ?>
-<form id="synthetic-data-form" method="get" action="#slider">
+<form id="synthetic-data-form" method="get">
 	<input type="hidden" name="c" value="extension" />
 	<input type="hidden" name="a" value="configure" />
 	<input type="hidden" name="e" value="<?= $esc($this->getName()) ?>" />
@@ -124,4 +124,5 @@
 			<button type="submit" class="btn btn-important"><?= _t('gen.action.submit') ?></button>
 		</div>
 	</div>
+	<input type="hidden" name="slider" value="0" />
 </form>
