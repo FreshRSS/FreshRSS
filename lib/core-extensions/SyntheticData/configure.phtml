@@ -1,0 +1,127 @@
+<?php
+	declare(strict_types=1);
+	/** @var SyntheticDataExtension $this */
+	$intParam = static fn(string $key, int $default): int => Minz_Request::paramIntNull($key) ?? $default;
+	$seed = $intParam('seed', 1);
+	$feeds = $intParam('feeds', 5);
+	$n = $intParam('n', 10);
+	$feed = $intParam('feed', 2);
+	$i = $intParam('i', 3);
+	$len = $intParam('len', 200);
+	$hlen = $intParam('hlen', 100);
+	$delay = $intParam('delay', 0);
+	$dist = Minz_Request::paramStringNull('dist', plaintext: true) ?? 'exp';
+	$dist = $dist === 'exp' ? 'exp' : '';
+	$base = Minz_Request::paramStringNull('base', plaintext: true) ?: Minz_Request::getBaseUrl();
+	$syntheticUrl = static fn(array $params): string =>
+		$base . '/api/misc.php?' . http_build_query(['ext' => 'SyntheticData', 'base' => $base] + $params, '', '&');
+	$opmlUrl = $syntheticUrl(['mode' => 'opml', 'seed' => $seed, 'feeds' => $feeds, 'n' => $n,
+		'len' => $len, 'hlen' => $hlen, 'dist' => $dist, 'delay' => $delay]);
+	$atomUrl = $syntheticUrl(['mode' => 'atom', 'seed' => $seed, 'feed' => $feed, 'n' => $n,
+		'len' => $len, 'dist' => $dist, 'delay' => $delay]);
+	$htmlUrl = $syntheticUrl(['mode' => 'html', 'seed' => $seed, 'feed' => $feed, 'i' => $i,
+		'hlen' => $hlen, 'dist' => $dist, 'delay' => $delay]);
+	$esc = static fn(string $s): string => Minz_Helper::htmlspecialchars_utf8($s);
+?>
+<form id="synthetic-data-form" method="get" action="#slider">
+	<input type="hidden" name="c" value="extension" />
+	<input type="hidden" name="a" value="configure" />
+	<input type="hidden" name="e" value="<?= $esc($this->getName()) ?>" />
+
+	<fieldset>
+		<legend><?= _t('ext.synthetic_data.api_urls') ?></legend>
+		<div class="form-group">
+			<div class="group-controls">
+				<ul>
+					<li><a id="synthetic-link-opml" href="<?= $esc($opmlUrl) ?>"><?= _t('sub.category.dynamic_opml') ?></a></li>
+					<li><a id="synthetic-link-atom" href="<?= $esc($atomUrl) ?>"><?= _t('ext.synthetic_data.atom_feed') ?></a></li>
+					<li><a id="synthetic-link-html" href="<?= $esc($htmlUrl) ?>"><?= _t('ext.synthetic_data.article_page') ?></a></li>
+				</ul>
+			</div>
+		</div>
+	</fieldset>
+
+	<fieldset>
+		<legend><?= _t('ext.synthetic_data.parameters') ?></legend>
+		<div class="form-group">
+			<label class="group-name" for="synthetic-base"><code>base</code></label>
+			<div class="group-controls">
+				<input type="text" id="synthetic-base" name="base" class="long" value="<?= $esc($base) ?>" />
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.help_base') ?></p>
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.base_help') ?></p>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="group-name" for="synthetic-seed"><code>seed</code></label>
+			<div class="group-controls">
+				<input type="number" id="synthetic-seed" name="seed" min="1" value="<?= $esc((string) $seed) ?>" />
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.help_seed') ?></p>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="group-name" for="synthetic-feeds"><code>feeds</code></label>
+			<div class="group-controls">
+				<input type="number" id="synthetic-feeds" name="feeds" min="1" value="<?= $esc((string) $feeds) ?>" />
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.help_feeds') ?></p>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="group-name" for="synthetic-n"><code>n</code></label>
+			<div class="group-controls">
+				<input type="number" id="synthetic-n" name="n" min="1" value="<?= $esc((string) $n) ?>" />
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.help_n') ?></p>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="group-name" for="synthetic-feed"><code>feed</code></label>
+			<div class="group-controls">
+				<input type="number" id="synthetic-feed" name="feed" min="1" value="<?= $esc((string) $feed) ?>" />
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.help_feed') ?></p>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="group-name" for="synthetic-i"><code>i</code></label>
+			<div class="group-controls">
+				<input type="number" id="synthetic-i" name="i" min="1" value="<?= $esc((string) $i) ?>" />
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.help_i') ?></p>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="group-name" for="synthetic-len"><code>len</code></label>
+			<div class="group-controls">
+				<input type="number" id="synthetic-len" name="len" min="0" value="<?= $esc((string) $len) ?>" />
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.help_len') ?></p>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="group-name" for="synthetic-hlen"><code>hlen</code></label>
+			<div class="group-controls">
+				<input type="number" id="synthetic-hlen" name="hlen" min="0" value="<?= $esc((string) $hlen) ?>" />
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.help_hlen') ?></p>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="group-name" for="synthetic-dist"><code>dist</code></label>
+			<div class="group-controls">
+				<select id="synthetic-dist" name="dist">
+					<option value=""><?= _t('ext.synthetic_data.dist_fixed') ?></option>
+					<option value="exp"<?= $dist === 'exp' ? ' selected="selected"' : '' ?>><?= _t('ext.synthetic_data.dist_exp') ?></option>
+				</select>
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.help_dist') ?></p>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="group-name" for="synthetic-delay"><code>delay</code></label>
+			<div class="group-controls">
+				<input type="number" id="synthetic-delay" name="delay" min="0" value="<?= $esc((string) $delay) ?>" />
+				<p class="help"><?= _i('help') ?> <?= _t('ext.synthetic_data.help_delay') ?></p>
+			</div>
+		</div>
+	</fieldset>
+
+	<div class="form-group form-actions">
+		<div class="group-controls">
+			<button type="submit" class="btn btn-important"><?= _t('gen.action.submit') ?></button>
+		</div>
+	</div>
+</form>
