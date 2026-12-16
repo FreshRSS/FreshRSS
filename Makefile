@@ -179,13 +179,14 @@ test-all-php-versions: ## Run the test suite with every supported PHP version (D
 	@set -eu; \
 	i=0; \
 	pg_password=$$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'); \
-	$(DOCKER) rm --force freshrss-tests-db >/dev/null 2>&1 || true; \
+	$(DOCKER) rm --force --volumes freshrss-tests-db >/dev/null 2>&1 || true; \
 	$(DOCKER) network create freshrss-tests-db-network >/dev/null 2>&1 || true; \
-	cleanup() { $(DOCKER) rm --force freshrss-tests-db >/dev/null 2>&1 || true; $(DOCKER) network rm freshrss-tests-db-network >/dev/null 2>&1 || true; }; \
+	cleanup() { $(DOCKER) rm --force --volumes freshrss-tests-db >/dev/null 2>&1 || true; $(DOCKER) network rm freshrss-tests-db-network >/dev/null 2>&1 || true; }; \
 	trap cleanup EXIT INT TERM; \
 	$(DOCKER) run --detach --rm \
 		--name freshrss-tests-db \
 		--network freshrss-tests-db-network \
+		--tmpfs /var/lib/postgresql \
 		--env POSTGRES_PASSWORD=$$pg_password \
 		$(TESTS_PGSQL_IMAGE) >/dev/null; \
 	until $(DOCKER) exec freshrss-tests-db pg_isready -U postgres >/dev/null 2>&1; do \
