@@ -132,7 +132,6 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 			'hr' => ['align', 'noshade', 'size', 'width'],
 			'i' => [],
 			'iframe' => ['src', 'align', 'frameborder', 'longdesc', 'marginheight', 'marginwidth', 'scrolling', 'allowfullscreen'],
-			'image' => ['src', 'alt', 'width', 'height', 'align', 'border', 'hspace', 'longdesc', 'vspace'],
 			'img' => ['src', 'srcset', 'sizes', 'alt', 'width', 'height', 'align', 'border', 'hspace', 'longdesc', 'vspace'],
 			'ins' => ['cite', 'datetime'],
 			'kbd' => [],
@@ -253,7 +252,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 				'longdesc',
 				'src',
 			],
-			'image' => [
+			'image' => [	// Deprecated. Our parser rewrites to `<img>` but keep a bit more for safety
 				'longdesc',
 				'src',
 			],
