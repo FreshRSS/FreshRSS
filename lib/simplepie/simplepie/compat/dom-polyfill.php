@@ -265,7 +265,41 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
             // Like the native `Dom\Document::characterSet`, reflecting the encoding detected by the parser.
             $document->characterSet = self::matchEncoding($document->encoding ?? 'UTF-8') ?? 'UTF-8';
 
+            // Spares the extra XPath pass on the vast majority of documents, which have no `<image>`
+            if (stripos($source, '<image') !== false) {
+                self::renameImageToImg($document);
+            }
+
             return $document;
+        }
+
+        /**
+         * Rename `<image>` to `<img>`, as the native HTML parser does outside SVG and MathML.
+         * libxml keeps `<image>` and parses it as a container, wrapping the content that follows it,
+         * so its children are moved out to become siblings of the new `<img>`.
+         */
+        private static function renameImageToImg(\DOMDocument $document): void
+        {
+            $xpath = new \DOMXPath($document);
+            $images = $xpath->query('//image[not(ancestor::svg) and not(ancestor::math)]');
+            if ($images === false) {
+                return;
+            }
+            foreach ($images as $image) {
+                $parent = $image->parentNode;
+                if (!$image instanceof \DOMElement || $parent === null) {
+                    continue;
+                }
+                $img = $document->createElement('img');
+                foreach ($image->attributes as $attribute) {
+                    $img->setAttribute($attribute->nodeName, $attribute->nodeValue ?? '');
+                }
+                $parent->insertBefore($img, $image);
+                while ($image->firstChild !== null) {
+                    $parent->insertBefore($image->firstChild, $image);
+                }
+                $parent->removeChild($image);
+            }
         }
 
         /**
