@@ -7,36 +7,53 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 
 	#[DataProvider('provideLazyimg')]
 	public function test_lazyimg(string $content, string $expected): void {
-		self::assertSame($expected, lazyimg($content));
+		self::assertSame(\PHP_VERSION_ID < 80400 && !self::legacyRoundTrips($content) ? $content : $expected, lazyimg($content));
 	}
 
-	public function test_lazyimg_regex_failure_preserves_content(): void {
-		// Simulate the failure of PCRE on potentially large documents, e.g. because of backtracking limits
-		$limit = ini_get('pcre.backtrack_limit');
-		self::assertIsString($limit);
-		ini_set('pcre.backtrack_limit', '1');
-		try {
-			$input = '<video poster="p.jpg"><img src="a.png"></video>';
-			self::assertSame($input, lazyimg($input));
-		} finally {
-			ini_set('pcre.backtrack_limit', $limit);
-		}
+	/**
+	 * Whether the legacy libxml2 parser (PHP < 8.4) serializes the HTML back identically, as `lazyimg()` requires.
+	 * This depends on the version of libxml2: e.g. 2.15 escapes `<` and `>` in attribute values, which it always writes in double quotes.
+	 */
+	private static function legacyRoundTrips(string $html): bool {
+		$document = Dom\HTMLDocument::createFromString('<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" />' .
+			'</head><body><div>' . $html, LIBXML_NOERROR);
+		$div = $document->getElementsByTagName('div')->item(0);
+		return $div !== null && substr($document->saveHTML($div), strlen('<div>'), -strlen('</div>')) === $html;
 	}
 
-	public function test_lazyimg_overlong_tags_are_skipped(): void {
-		// Tags with more than 1000 characters of attributes are expected to be skipped (eager loading)
-		$overlong = str_repeat('a', 1001);
-		self::assertSame('<img alt="' . $overlong . '" src="a.png">', lazyimg('<img alt="' . $overlong . '" src="a.png">'));
-		self::assertSame('<video data-x="' . $overlong . '" poster="p.jpg"></video>',
-			lazyimg('<video data-x="' . $overlong . '" poster="p.jpg"></video>'));
+	/**
+	 * HTML that the legacy libxml2 parser (PHP < 8.4) does not serialize back identically, or may parse differently than Web browsers,
+	 * is left unchanged on PHP < 8.4, whereas the HTML5 parser (PHP 8.4+) normalizes it.
+	 */
+	#[DataProvider('provideLazyimgByParser')]
+	public function test_lazyimg_by_parser(string $content, string $expectedHtml5, string $expectedLegacy): void {
+		self::assertSame(\PHP_VERSION_ID >= 80400 ? $expectedHtml5 : (self::legacyRoundTrips($content) ? $expectedLegacy : $content), lazyimg($content));
+	}
 
-		// Under the limit, the work is still bounded and lazy loading is applied
-		$atLimit = str_repeat('a', 980);	// 6 + 980 + 13 = 999 characters of attributes
+	/**
+	 * Sanitized like at feed refresh, then lazy loading at display: `loading="lazy"` may only be added to the real elements,
+	 * which a first and a last image surround, and nothing else may change.
+	 * The number of real elements may differ by parser, as the sanitizer uses the same parser,
+	 * and with the legacy libxml2 parser by version (2.15 parses e.g. `<xmp>` like the HTML5 parser).
+	 */
+	#[DataProvider('provideLazyimgSanitized')]
+	public function test_lazyimg_sanitized(string $content, int $lazyElementsHtml5, ?int $lazyElementsLegacy = null): void {
+		$lazyElements = \PHP_VERSION_ID >= 80400 ? [$lazyElementsHtml5] : [$lazyElementsLegacy ?? $lazyElementsHtml5, $lazyElementsHtml5];
+		$sanitized = FreshRSS_SimplePieCustom::sanitizeHTML(
+			'<p><img src="https://example.net/first.png"></p>' . $content . '<p><img src="https://example.net/last.png"></p>', 'https://example.net/');
+		self::assertStringNotContainsString(' loading="lazy"', $sanitized);
+		$result = lazyimg($sanitized);
+		self::assertSame($sanitized, str_replace(' loading="lazy"', '', $result));
+		self::assertContains(substr_count($result, ' loading="lazy"'), $lazyElements);
+		self::assertStringStartsWith('<p><img loading="lazy" src="https://example.net/first.png"></p>', $result);
+	}
+
+	public function test_lazyimg_long_attributes(): void {
+		$long = str_repeat('a', 100_000);
 		$placeholder = Minz_Url::display('/themes/icons/grey.gif');
-		self::assertSame('<img loading="lazy" alt="' . $atLimit . '" src="a.png">',
-			lazyimg('<img alt="' . $atLimit . '" src="a.png">'));
-		self::assertSame('<video data-x="' . $atLimit . '" poster="' . $placeholder . '" data-original="p.jpg"></video>',
-			lazyimg('<video data-x="' . $atLimit . '" poster="p.jpg"></video>'));
+		self::assertSame('<img loading="lazy" alt="' . $long . '" src="a.png">', lazyimg('<img alt="' . $long . '" src="a.png">'));
+		self::assertSame('<video data-x="' . $long . '" poster="' . $placeholder . '" data-original="p.jpg"></video>',
+			lazyimg('<video data-x="' . $long . '" poster="p.jpg"></video>'));
 	}
 
 	/** @return array<string,array{string,string}> */
@@ -46,10 +63,12 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 			'ordinary image' => ['<img src="a.png">', '<img loading="lazy" src="a.png">'],
 			'multiple tags' => ['<img src="1.png"><iframe src="2.html" width="9"></iframe>',
 				'<img loading="lazy" src="1.png"><iframe loading="lazy" src="2.html" width="9"></iframe>'],
+			'loading added first' => ['<p><img alt="a" src="a.png" width="9"></p>', '<p><img loading="lazy" alt="a" src="a.png" width="9"></p>'],
 			'video poster' => ['<video poster="p.jpg"></video>', '<video poster="' . $placeholder . '" data-original="p.jpg"></video>'],
 			'video poster with other attributes' => ['<video poster="p.jpg" width="9"></video>',
 				'<video poster="' . $placeholder . '" data-original="p.jpg" width="9"></video>'],
 			'video without poster untouched' => ['<video src="v.mp4"></video>', '<video src="v.mp4"></video>'],
+			'video with empty poster untouched' => ['<video poster="" src="v.mp4"></video>', '<video poster="" src="v.mp4"></video>'],
 			'track element' => ['<track src="t.vtt">', '<track src="' . $placeholder . '" data-original="t.vtt">'],
 			'video and track elements' => ['<video poster="p.jpg" width="9"><track src="t.vtt" srclang="en"></video>',
 				'<video poster="' . $placeholder . '" data-original="p.jpg" width="9">'
@@ -57,34 +76,151 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 			'track data-src is not rewritten' => ['<track data-src="x.vtt">', '<track data-src="x.vtt">'],
 			'poster inside attribute value untouched' => ['<video title="poster=" src="v.mp4"></video>',
 				'<video title="poster=" src="v.mp4"></video>'],
+			'poster inside another attribute value' => ['<video title="poster=" poster="p.jpg"></video>',
+				'<video title="poster=" poster="' . $placeholder . '" data-original="p.jpg"></video>'],
+			'src inside another attribute value' => ['<track title="src=" src="t.vtt">',
+				'<track title="src=" src="' . $placeholder . '" data-original="t.vtt">'],
 			'legacy video data-original untouched' => ['<video data-original="p.jpg" poster="p.jpg"></video>',
 				'<video data-original="p.jpg" poster="p.jpg"></video>'],
-			'case insensitive' => ['<IMG SRC="A.PNG">', '<IMG loading="lazy" SRC="A.PNG">'],
+			'legacy track data-original untouched' => ['<track data-original="t.vtt" src="t.vtt">', '<track data-original="t.vtt" src="t.vtt">'],
 
 			'already lazy' => ['<img loading="lazy" src="a.png">', '<img loading="lazy" src="a.png">'],
 			'deliberate eager opt-out kept' => ['<img loading="eager" src="a.png">', '<img loading="eager" src="a.png">'],
-			'legacy data-original untouched' => ['<iframe data-original="x.pdf" src="alias.pdf">',
-				'<iframe data-original="x.pdf" src="alias.pdf">'],
-			'tag name boundary' => ['<imgish src="a.png">', '<imgish src="a.png">'],
-			'end tag untouched' => ['</img src="a.png">', '</img src="a.png">'],
+			'legacy data-original untouched' => ['<iframe data-original="x.pdf" src="alias.pdf"></iframe>',
+				'<iframe data-original="x.pdf" src="alias.pdf"></iframe>'],
+			'tag name boundary' => ['<imgish src="a.png"></imgish>', '<imgish src="a.png"></imgish>'],
+			'no media' => ['<p title="<img src=x>">Text</p>', '<p title="<img src=x>">Text</p>'],
+			'iframe data-src is not rewritten' => ['<iframe data-src="javascript:x()"></iframe>',
+				'<iframe loading="lazy" data-src="javascript:x()"></iframe>'],
 
-			'iframe data-src is not rewritten' => ['<iframe data-src="javascript:x()">', '<iframe loading="lazy" data-src="javascript:x()">'],
-
-			'src inside a title value' => [
-				'<iframe title="src=" data-x=" srcdoc=\'<p>doc</p>\' sandbox=\'allow-scripts allow-same-origin allow-forms\' " src="doc.pdf">',
-				'<iframe loading="lazy" title="src=" data-x=" srcdoc=\'<p>doc</p>\' sandbox=\'allow-scripts allow-same-origin allow-forms\' " src="doc.pdf">',
-			],
+			'comment of full content' => ['<!-- FULLCONTENT 0a1b start //--><img src="a.png"><!-- FULLCONTENT 0a1b end //-->',
+				'<!-- FULLCONTENT 0a1b start //--><img loading="lazy" src="a.png"><!-- FULLCONTENT 0a1b end //-->'],
 			'value holding a comment and a tag' => [
 				'<img alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png">',
 				'<img loading="lazy" alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png">',
 			],
+			'processing instruction' => ['<?pi <img title="?><p title=" src="u.png">', '<?pi <img title="?><p title=" src="u.png">'],
+		];
+	}
+
+	/** @return array<string,array{string,string,string}> */
+	public static function provideLazyimgByParser(): array {
+		$placeholder = Minz_Url::display('/themes/icons/grey.gif');
+		return [
+			// HTML of the issue #9812, as stored by PHP 8.4+, which does not escape `<` and `>` in attribute values
+			'tags in an attribute value' => [
+				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img src="a.png">',
+				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img loading="lazy" src="a.png">',
+				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img src="a.png">',
+			],
+			// Same, as stored by PHP < 8.4
+			'escaped tags in an attribute value' => [
+				'<div data-v=\'{"embedCode":"&lt;iframe src=\"p.html\"&gt;&lt;/iframe&gt;"}\'>t</div><img src="a.png">',
+				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img loading="lazy" src="a.png">',
+				'<div data-v=\'{"embedCode":"&lt;iframe src=\"p.html\"&gt;&lt;/iframe&gt;"}\'>t</div><img loading="lazy" src="a.png">',
+			],
+			'tags in attribute values of lazy elements' => [
+				'<img alt="<img x> <img y> <video poster=p.jpg>" src="a.png"><video title="<track src=t.vtt>" poster="p.jpg"></video>',
+				'<img loading="lazy" alt="<img x> <img y> <video poster=p.jpg>" src="a.png">'
+					. '<video title="<track src=t.vtt>" poster="' . $placeholder . '" data-original="p.jpg"></video>',
+				'<img alt="<img x> <img y> <video poster=p.jpg>" src="a.png"><video title="<track src=t.vtt>" poster="p.jpg"></video>',
+			],
+			'tags in single-quoted attribute values' => [
+				'<p title=\'<iframe x="y">\'><img src="a.png"></p>',
+				'<p title="<iframe x=&quot;y&quot;>"><img loading="lazy" src="a.png"></p>',
+				'<p title=\'<iframe x="y">\'><img src="a.png"></p>',
+			],
+			'tag-like and attribute-like values' => [
+				'<img alt="a>b" title="src=" src="a.png"><p title="<img x>">t</p>',
+				'<img loading="lazy" alt="a>b" title="src=" src="a.png"><p title="<img x>">t</p>',
+				'<img alt="a>b" title="src=" src="a.png"><p title="<img x>">t</p>',
+			],
 			'single quote look-alike' => [
 				'<img alt=\'" src=\' title="x\' onerror=\'e()\' data-x=" src="u.png">',
+				'<img loading="lazy" alt="&quot; src=" title="x\' onerror=\'e()\' data-x=" src="u.png">',
 				'<img loading="lazy" alt=\'" src=\' title="x\' onerror=\'e()\' data-x=" src="u.png">',
 			],
+			'case insensitive' => [
+				'<IMG SRC="A.PNG"><IFRAME SRC="F.HTML"></IFRAME><VIDEO POSTER="P.JPG"></VIDEO>',
+				'<img loading="lazy" src="A.PNG"><iframe loading="lazy" src="F.HTML"></iframe><video poster="' . $placeholder . '" data-original="P.JPG"></video>',
+				'<IMG SRC="A.PNG"><IFRAME SRC="F.HTML"></IFRAME><VIDEO POSTER="P.JPG"></VIDEO>',
+			],
+			'image element' => [
+				'<image src="a.png"></image>',
+				'<img loading="lazy" src="a.png">',
+				'<image loading="lazy" src="a.png"></image>',
+			],
+			'unclosed iframe' => [
+				'<iframe src="a.html">',
+				'<iframe loading="lazy" src="a.html"></iframe>',
+				'<iframe src="a.html">',
+			],
+			'stray end tag' => [
+				'<p>a</p></div><img src="a.png">',
+				'<p>a</p><img loading="lazy" src="a.png">',
+				'<p>a</p></div><img src="a.png">',
+			],
+			'end tag untouched' => ['</img src="a.png"><p>t</p>', '</img src="a.png"><p>t</p>', '</img src="a.png"><p>t</p>'],
+			// Raw text elements, such as `<xmp>` (HTML of the regular expression based fix bypass, as stored by PHP 8.4+)
+			'xmp ended in an attribute value' => [
+				'<xmp><p title="</xmp><p title="<b x=1> <img y=1><b>INJECTED_ELEMENT</b>">t</p><img src="a.png">',
+				'<xmp><p title="</xmp><p title="<b x=1> <img y=1><b>INJECTED_ELEMENT</b>">t</p><img loading="lazy" src="a.png">',
+				'<xmp><p title="</xmp><p title="<b x=1> <img y=1><b>INJECTED_ELEMENT</b>">t</p><img src="a.png">',
+			],
+			'raw text elements' => [
+				'<xmp><img src="x.png"></xmp><iframe src="f.html"><img src="y.png"></iframe><noembed><img src="z.png"></noembed>'
+					. '<noframes><img src="w.png"></noframes><textarea><img src="v.png"></textarea><img src="a.png">',
+				'<xmp><img src="x.png"></xmp><iframe loading="lazy" src="f.html"><img src="y.png"></iframe><noembed><img src="z.png"></noembed>'
+					. '<noframes><img src="w.png"></noframes><textarea>&lt;img src="v.png"&gt;</textarea><img loading="lazy" src="a.png">',
+				'<xmp><img src="x.png"></xmp><iframe src="f.html"><img src="y.png"></iframe><noembed><img src="z.png"></noembed>'
+					. '<noframes><img src="w.png"></noframes><textarea><img src="v.png"></textarea><img src="a.png">',
+			],
+			'plaintext' => [
+				'<img src="a.png"><plaintext><img src="x.png"></plaintext>',
+				'<img src="a.png"><plaintext><img src="x.png"></plaintext>',	// Not stable when parsed again
+				'<img src="a.png"><plaintext><img src="x.png"></plaintext>',
+			],
+			// Parsed with scripting disabled server-side, but enabled in Web browsers
+			'noscript' => [
+				'<noscript><img src="x.png"></noscript><img src="a.png">',
+				'<noscript><img src="x.png"></noscript><img src="a.png">',
+				'<noscript><img src="x.png"></noscript><img src="a.png">',
+			],
+			'abruptly closed comment' => [
+				'<!--><img src="a.png"> -->',
+				'<!----><img loading="lazy" src="a.png"> --&gt;',
+				'<!--><img src="a.png"> -->',
+			],
+			'comment closed by --!>' => [
+				'<!-- c --!><img src="a.png"> -->',
+				'<!-- c --><img loading="lazy" src="a.png"> --&gt;',
+				'<!-- c --!><img src="a.png"> -->',
+			],
+		];
+	}
 
-			'processing instruction' => ['<?pi <img title="?><p title=" src="u.png">',
-				'<?pi <img loading="lazy" title="?><p title=" src="u.png">'],
+	/** @return array<string,array{0:string,1:int,2?:int}> */
+	public static function provideLazyimgSanitized(): array {
+		return [
+			// Test cases of #9812
+			'player configuration' => ['<article class="container"><div data-v="{&quot;embedCode&quot;:&quot;&lt;iframe src=\&quot;'
+				. 'p.html\&quot;&gt;&lt;/iframe&gt;&quot;,&quot;legal&quot;:&quot;LEAKED&quot;}">Article text</div></article>', 2],
+			'injection' => ['<p title="<img x=1> onclick=injected_attr><b>INJECTED_ELEMENT</b><form action=https://example.org/>'
+				. '<button>INJECTED_FORM</button></form><script>INJECTED_SCRIPT</script>">Article text</p>', 2],
+			'comment in an attribute value' => ['<p title="<!--<img x=1> onclick=injected_attr><b>INJECTED_ELEMENT</b>-->">Article text</p>', 2],
+			'xmp bypass' => ['<xmp><p title="</xmp><p title="<b x=1> <img y=1><b>INJECTED_ELEMENT</b>">Article text</p>', 2, 1],
+			'tag-like and attribute-like values' => ['<p title="<img x>" data-x="<iframe src=&quot;y&quot;>">t</p>'
+				. '<img alt="a>b" title="src=" src="https://example.net/a.png"><video title="poster=" src="https://example.net/v.mp4"></video>', 3],
+			'comment' => ['<!-- <img src="https://example.net/c.png"> --><p>t</p>', 2],
+			'xmp' => ['<xmp><img src="https://example.net/x.png"></xmp>', 2],
+			'iframe' => ['<iframe src="https://example.net/f.html"><img src="https://example.net/x.png"></iframe>', 3],
+			'noembed' => ['<noembed><img src="https://example.net/x.png"></noembed>', 2],
+			'noframes' => ['<noframes><img src="https://example.net/x.png"></noframes>', 2],
+			'noscript' => ['<noscript><p title="</noscript><img src=https://example.net/x.png>"></p></noscript>', 2],
+			'textarea' => ['<textarea><img src="https://example.net/x.png"></textarea>', 2],
+			'plaintext' => ['<plaintext><img src="https://example.net/x.png">', 1],
+			'uppercase' => ['<IMG SRC="https://example.net/u.png"><IFRAME SRC="https://example.net/f.html"></IFRAME>', 4],
+			'existing loading' => ['<img loading="eager" src="https://example.net/e.png">', 3],
 		];
 	}
 
