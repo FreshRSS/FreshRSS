@@ -1,6 +1,6 @@
 // @license magnet:?xt=urn:btih:0b31508aeb0634b347b8270c7bee4d411b5d4109&dn=agpl-3.0.txt AGPL-3.0
 'use strict';
-/* globals context, init_load_more, init_posts, init_stream, enforce_referrer_allowlist */
+/* globals context, init_load_more, init_posts, init_stream, enforce_referrer_allowlist, enforce_lazyload_setting */
 
 let panel_loading = false;
 
@@ -22,6 +22,7 @@ function load_panel(link) {
 		const foreign = html.querySelectorAll('.nav_menu, #stream .day, #stream .flux, .stream-footer, #stream.prompt');
 		const panel = document.getElementById('panel');
 		foreign.forEach(function (el) {
+			enforce_lazyload_setting(el);
 			panel.appendChild(document.adoptNode(el));
 		});
 		panel.querySelectorAll('.nav_menu > :not(.nav_menu_read_all)').forEach(function (el) {

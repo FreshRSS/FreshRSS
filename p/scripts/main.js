@@ -446,15 +446,13 @@ function mark_favorite(div) {
 
 const freshrssOpenArticleEvent = new Event('freshrss:openArticle', { bubbles: true, cancelable: true });
 
-function loadLazyImages(rootElement) {
-	rootElement.querySelectorAll('img[data-original], iframe[data-original], video[data-original], track[data-original]').forEach(function (el) {
-		if (el.tagName === 'VIDEO') {
-			el.poster = el.getAttribute('data-original');
-		} else {
-			el.src = el.getAttribute('data-original');
-		}
-		el.removeAttribute('data-original');
-	});
+// Articles are stored with native lazy loading (`loading="lazy"`), which is switched to eager loading
+// when the user has disabled lazy loading
+function enforce_lazyload_setting(root) {
+	if (context.does_lazyload) {
+		return;
+	}
+	root.querySelectorAll('.flux_content .text [loading="lazy"]').forEach(el => el.setAttribute('loading', 'eager'));
 }
 
 function focusArticleContent(new_active) {
@@ -466,10 +464,6 @@ function toggleContent(new_active, old_active, skipping) {
 	// If skipping, move current without activating or marking as read
 	if (!new_active) {
 		return;
-	}
-
-	if (context.does_lazyload && !skipping) {
-		loadLazyImages(new_active);
 	}
 
 	const relative_move = context.current_view === 'global';
@@ -1496,8 +1490,6 @@ function init_stream(stream) {
 			// Note: Firefox Mobile saves PDFs with a filename that looks like: `temp[19 random digits].PDF` regardless of title
 			head.querySelector('title').innerText = articleTitle;
 
-			loadLazyImages(content_el);
-
 			const print_frame = document.createElement('iframe');
 			print_frame.style.display = 'none';
 			print_frame.srcdoc = `
@@ -2319,6 +2311,7 @@ function load_more_posts() {
 
 		const streamAdopted = document.adoptNode(html.getElementById('stream'));
 		enforce_referrer_allowlist(streamAdopted);
+		enforce_lazyload_setting(streamAdopted);
 		streamAdopted.querySelectorAll('.flux, .transition').forEach(function (div) {
 			if (lastTransition !== null && div.classList.contains('transition') && div.textContent === lastTransition.textContent) {
 				lastTransition = null;
@@ -2464,7 +2457,7 @@ function removeFirstLoadSpinner() {
 }
 
 function enforce_referrer_allowlist(stream) {
-	for (const iframe of stream.querySelectorAll('div.content iframe[src], div.content iframe[data-original]')) {
+	for (const iframe of stream.querySelectorAll('div.content iframe[src]')) {
 		let hostname;
 		try {
 			hostname = new URL(iframe.src).hostname;
@@ -2491,6 +2484,7 @@ function init_normal() {
 	init_column_categories();
 	init_stream(stream);
 	enforce_referrer_allowlist(stream);
+	enforce_lazyload_setting(stream);
 	init_actualize();
 	faviconNbUnread();
 
@@ -2599,6 +2593,7 @@ function init_main_afterDOM() {
 	init_navigation_handler();
 	const stream = document.getElementById('stream');
 	if (stream) {
+		enforce_lazyload_setting(stream);	// Again, for the articles parsed after `init_normal()`
 		init_load_more(stream);
 		init_posts();
 		if (document.getElementById('new-article')) {

@@ -263,7 +263,7 @@ class FreshRSS_Entry extends Minz_Model {
 				$content .= <<<HTML
 					<figure class="enclosure">
 						<p class="enclosure-content">
-							<img class="enclosure-thumbnail" src="{$elink}" alt="" />
+							<img class="enclosure-thumbnail" src="{$elink}" alt="" loading="lazy" />
 						</p>
 					</figure>
 					HTML;
@@ -303,12 +303,12 @@ class FreshRSS_Entry extends Minz_Model {
 			foreach ($thumbnails as $thumbnail) {
 				if (is_string($thumbnail) && \SimplePie\Misc::is_remote_uri($thumbnail)) {
 					// No title here: it is output once with the enclosure itself below, not once more for each thumbnail
-					$content .= '<p><img class="enclosure-thumbnail" src="' . $thumbnail . '" alt="" /></p>';
+					$content .= '<p><img class="enclosure-thumbnail" src="' . $thumbnail . '" alt="" loading="lazy" /></p>';
 				}
 			}
 
 			if (self::enclosureIsImage(['url' => $elink, 'length' => $length, 'medium' => $medium, 'type' => $mime])) {
-				$content .= '<p class="enclosure-content"><img src="' . $elink . '" alt="" title="' . $etitle . '" /></p>';
+				$content .= '<p class="enclosure-content"><img src="' . $elink . '" alt="" title="' . $etitle . '" loading="lazy" /></p>';
 			} elseif ($medium === 'audio' || str_starts_with($mime, 'audio')) {
 				$content .= '<p class="enclosure-content"><audio preload="none" src="' . $elink
 					. ($length == null ? '' : '" data-length="' . $length)
