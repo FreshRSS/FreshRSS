@@ -601,20 +601,17 @@ class Sanitize implements RegistryAware
                 }
 
                 // Get content node
-                $div = null;
-                if (($item = $document->getElementsByTagName('body')->item(0)) !== null) {
-                    $div = $item->firstChild;
-                }
+                $item = $document->getElementsByTagName('body')->item(0);
+                $div = $item !== null ? $item->firstElementChild : null;
                 // Finally, convert to a HTML string
-                $data = trim($document->saveHtml($div) ?: '');
-
-                if ($this->remove_div) {
-                    // Casts for PHPStan, it is unable to validate a non-literal regex above.
-                    $data = (string) preg_replace('/^<div' . \SimplePie\SimplePie::PCRE_XML_ATTRIBUTE . '>/', '', $data);
-                    $data = (string) preg_replace('/<\/div>$/', '', $data);
+                if ($div != null && $div->localName === 'div') {
+                    $data = $div->innerHTML;
+                    if (!$this->remove_div) {
+                        $data = '<div>' . $data . '</div>';
+                    }
                 } else {
-                    // Cast for PHPStan, it is unable to validate a non-literal regex above.
-                    $data = (string) preg_replace('/^<div' . \SimplePie\SimplePie::PCRE_XML_ATTRIBUTE . '>/', '<div>', $data);
+                    // No `<div>` wrapper, so keep the whole content.
+                    $data = $item !== null ? $item->innerHTML : '';
                 }
             }
 

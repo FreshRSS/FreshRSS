@@ -158,9 +158,11 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
 
     /**
      * Equivalent of native `Dom\Element` (PHP 8.4+),
-     * registered as the element class of `HTMLDocument` and `XMLDocument` below.
+     * registered as the element class of `XMLDocument` below and the base class of `HTMLElement`.
+     * @property-read string $innerHTML
+     * @property-read \Dom\Element|null $firstElementChild
      */
-    final class Element extends \DOMElement
+    class Element extends \DOMElement
     {
         use CssSelectors;
 
@@ -173,6 +175,76 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
         {
             return $this->hasAttribute($qualifiedName) ? parent::getAttribute($qualifiedName) : null;
         }
+
+        /**
+         * Native `Dom\Element::innerHTML` read-only property.
+         * Native reference: `dom_element_inner_html_read()` in `inner_outer_html_mixin.c` of php-src.
+         * @return mixed
+         */
+        public function __get(string $name)
+        {
+            if ($name === 'innerHTML') {
+                $document = $this->ownerDocument;
+                if ($document === null) {
+                    return '';
+                }
+                $html = '';
+                if ($document instanceof HTMLDocument) {
+                    foreach ($this->childNodes as $child) {
+                        $html .= $document->saveHTML($child);
+                    }
+                } else {
+                    foreach ($this->childNodes as $child) {
+                        $html .= $document->saveXML($child);
+                    }
+                }
+                return $html;
+            }
+            if ($name === 'firstElementChild') {
+                return $this->firstElementChildCompat();
+            }
+            trigger_error('Undefined property: ' . get_class($this) . '::$' . $name, E_USER_WARNING);
+            return null;
+        }
+
+        public function __isset(string $name): bool
+        {
+            if ($name === 'firstElementChild') {
+                return $this->firstElementChildCompat() !== null;
+            }
+            return $name === 'innerHTML';
+        }
+
+        /**
+         * @return \DOMElement|null
+         */
+        private function firstElementChildCompat()
+        {
+            if (property_exists($this, 'firstElementChild')) {
+                return $this->firstElementChild;
+            }
+            // For PHP < 8.0
+            for ($node = $this->firstChild; $node !== null; $node = $node->nextSibling) {
+                if ($node->nodeType === XML_ELEMENT_NODE) {
+                    return $node;
+                }
+            }
+            return null;
+        }
+
+        public function __set(string $name, $value): void
+        {
+            trigger_error('Creation of dynamic property ' . get_class($this) . '::$' . $name . ' is not supported by this polyfill', E_USER_WARNING);
+        }
+    }
+
+    /**
+     * Equivalent of native `Dom\HTMLElement` (PHP 8.4+),
+     * registered as the element class of `HTMLDocument` below,
+     * and marking elements created by the legacy HTML parser.
+     */
+    final class HTMLElement extends Element
+    {
     }
 
     /**
@@ -190,7 +262,7 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
         public function __construct()
         {
             parent::__construct();
-            $this->registerNodeClass(\DOMElement::class, Element::class);
+            $this->registerNodeClass(\DOMElement::class, HTMLElement::class);
         }
 
         /**
