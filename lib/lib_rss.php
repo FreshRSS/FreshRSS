@@ -374,7 +374,6 @@ function lazyimg(string $content): string {
 	$html5 = class_exists(\Dom\HTMLDocument::class, false) && get_parent_class(\Dom\HTMLDocument::class) !== \DOMDocument::class;
 	$containerTag = $html5 ? 'body' : 'div';
 	$serialize = static function (Dom\HTMLDocument $document, Dom\Element $element) use ($containerTag): string {
-		// `innerHTML` is faster than `saveHTML()`, but only available with the HTML5 parser
 		$html = $element instanceof Dom\HTMLElement ? $element->innerHTML : null;
 		return is_string($html) ? $html : substr($document->saveHTML($element), strlen("<{$containerTag}>"), -strlen("</{$containerTag}>"));
 	};
