@@ -159,6 +159,16 @@ ignoreregex =
 
 And a second jail, `[freshrss-fever]` with `filter = freshrss-fever` and `logpath = /path/to/FreshRSS/data/users/_/log_api.txt` (or the same `journalmatch` with Docker).
 
+Failed logins of the Web form are also logged in `./data/users/_/log.txt` (and in the output of the Docker container), with the address of the client as determined by the Web server last
+(`ip_address=` is the address of the connection, so the one of the reverse proxy behind a proxy).
+Instead of the access log, `/etc/fail2ban/filter.d/freshrss-log.conf`:
+
+```ini
+[Definition]
+failregex = \[warning\] --- (?:Invalid session during login|Invalid user name|Password mismatch) for user=\S+, ip_address=\S*, client_ip_address=<HOST>$
+ignoreregex =
+```
+
 ## Hints
 
 You can switch your authentication method at any time by editing the `./data/config.php` file, on the line that begins `'auth_type'`.

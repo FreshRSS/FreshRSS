@@ -2346,15 +2346,16 @@ function load_more_posts() {
 
 		init_load_more(box_load_more);
 
-		const div_load_more = document.getElementById('load_more');
 		if (bigMarkAsRead) {
 			bigMarkAsRead.removeAttribute('disabled');
 		}
+	};
+	req.onloadend = function (e) {
+		load_more = false;
+		const div_load_more = document.getElementById('load_more');
 		if (div_load_more) {
 			div_load_more.classList.remove('loading');
 		}
-
-		load_more = false;
 	};
 	req.send();
 }
