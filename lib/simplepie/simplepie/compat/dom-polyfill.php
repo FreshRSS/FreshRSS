@@ -158,9 +158,10 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
 
     /**
      * Equivalent of native `Dom\Element` (PHP 8.4+),
-     * registered as the element class of `HTMLDocument` and `XMLDocument` below.
+     * registered as the element class of `XMLDocument` below and the base class of `HTMLElement`.
+     * @property-read string $innerHTML
      */
-    final class Element extends \DOMElement
+    class Element extends \DOMElement
     {
         use CssSelectors;
 
@@ -173,6 +174,47 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
         {
             return $this->hasAttribute($qualifiedName) ? parent::getAttribute($qualifiedName) : null;
         }
+
+        /**
+         * Native `Dom\Element::innerHTML` read-only property.
+         * Native reference: `dom_element_inner_html_read()` in `inner_outer_html_mixin.c` of php-src.
+         * @return mixed
+         */
+        public function __get(string $name)
+        {
+            if ($name === 'innerHTML') {
+                $document = $this->ownerDocument;
+                if ($document === null) {
+                    return '';
+                }
+                $html = '';
+                foreach ($this->childNodes as $child) {
+                    $html .= $document instanceof HTMLDocument ? $document->saveHTML($child) : $document->saveXML($child);
+                }
+                return $html;
+            }
+            trigger_error('Undefined property: ' . get_class($this) . '::$' . $name, E_USER_WARNING);
+            return null;
+        }
+
+        public function __isset(string $name): bool
+        {
+            return $name === 'innerHTML';
+        }
+
+        public function __set(string $name, $value): void
+        {
+            trigger_error('Creation of dynamic property ' . get_class($this) . '::$' . $name . ' is not supported by this polyfill', E_USER_WARNING);
+        }
+    }
+
+    /**
+     * Equivalent of native `Dom\HTMLElement` (PHP 8.4+),
+     * registered as the element class of `HTMLDocument` below,
+     * and marking elements created by the legacy HTML parser.
+     */
+    final class HTMLElement extends Element
+    {
     }
 
     /**
@@ -190,7 +232,7 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
         public function __construct()
         {
             parent::__construct();
-            $this->registerNodeClass(\DOMElement::class, Element::class);
+            $this->registerNodeClass(\DOMElement::class, HTMLElement::class);
         }
 
         /**

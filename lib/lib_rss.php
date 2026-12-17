@@ -360,33 +360,79 @@ function cleanCache(int $hours = 720): void {
 }
 
 /**
- * Add native lazy loading by inserting a `loading="lazy"` attribute right after
- * the tag name of img/image/iframe elements that do not have one,
- * and use `data-original` attribute for video/track elements and their poster/src attributes.
- * @param string $content is the text we want to parse
+ * Add native lazy loading with a `loading="lazy"` attribute on img/image/iframe elements
+ * that have neither `loading` nor `data-original`, and replace the poster of video elements and the src of track elements
+ * by a placeholder, keeping the original in `data-original`, which JavaScript restores when the article is opened.
+ * @param string $content Sanitized HTML of an article
  */
 function lazyimg(string $content): string {
-	$content = preg_replace(
-		'/<((?:img|image|iframe)\b)(?![^>]{0,1000}\b(?:loading|data-original)=)([^>]{0,1000}+)>/i',
-		'<$1 loading="lazy"$2>',
-		$content
-	) ?? $content;
+	if (preg_match('/<(?:img|image|iframe|video|track)\b/i', $content) !== 1) {
+		return $content;
+	}
+	// With the HTML5 parser, the content is parsed in the body, not to lose what follows a stray `</div>`,
+	// and with the legacy libxml2 parser, in a `<div>` like in `FreshRSS_SimplePieCustom::sanitizeHTML()`
+	$html5 = class_exists(\Dom\HTMLDocument::class, false) && get_parent_class(\Dom\HTMLDocument::class) !== \DOMDocument::class;
+	$containerTag = $html5 ? 'body' : 'div';
+	$serialize = static function (Dom\HTMLDocument $document, Dom\Element $element) use ($containerTag): string {
+		$html = $element instanceof Dom\HTMLElement ? $element->innerHTML : null;
+		return is_string($html) ? $html : substr($document->saveHTML($element), strlen("<{$containerTag}>"), -strlen("</{$containerTag}>"));
+	};
+	/** @return array{Dom\HTMLDocument,Dom\Element,string}|null The document, the container element, and its serialized content */
+	$parse = static function (string $html) use ($html5, $containerTag, $serialize): ?array {
+		$document = Dom\HTMLDocument::createFromString('<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" />' .
+			'</head><body>' . ($html5 ? '' : '<div>') . $html, LIBXML_NOERROR);
+		$element = $document->getElementsByTagName('body')->item(0);
+		$element = $html5 ? $element : $element?->firstChild;
+		if (!($element instanceof Dom\Element) || $element->localName !== $containerTag || $element->attributes->length > 0) {
+			return null;
+		}
+		return [$document, $element, $serialize($document, $element)];
+	};
 
-	$placeholder = Minz_Url::display('/themes/icons/grey.gif');
-	return preg_replace(
-		[
-			'/<((?:video)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])poster="([^"]+)"([^>]*)>/i',
-			'/<((?:video)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])poster=\'([^\']+)\'([^>]*)>/i',
-			'/<((?:track)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])src="([^"]+)"([^>]*)>/i',
-			'/<((?:track)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])src=\'([^\']+)\'([^>]*)>/i',
-		], [
-			'<$1poster="' . $placeholder . '" data-original="$2"$3>',
-			'<$1poster=\'' . $placeholder . '\' data-original=\'$2\'$3>',
-			'<$1src="' . $placeholder . '" data-original="$2"$3>',
-			'<$1src=\'' . $placeholder . '\' data-original=\'$2\'$3>',
-		],
-		$content
-	) ?? $content;
+	try {
+		[$document, $element, $html] = $parse($content) ?? [null, null, null];
+		if ($document === null || $element === null || $html === null) {
+			return $content;
+		}
+		if ($html5) {
+			// Like Web browsers, but the result must be stable when parsed again
+			if ($html !== $content && ($parse($html)[2] ?? null) !== $html) {
+				return $content;
+			}
+			// Parsed with scripting disabled, unlike in Web browsers
+			if ($element->getElementsByTagName('noscript')->length > 0) {
+				return $content;
+			}
+		} elseif ($html !== $content || (new Dom\XPath($document))->query('//processing-instruction() | //script | //style | //noscript | //plaintext' .
+			' | //*[self::iframe or self::noembed or self::noframes or self::textarea or self::title or self::xmp][* or comment()]' .
+			// Comments such as `<!-->` or ending with `--!>` are parsed differently by Web browsers, unlike `<!-- FULLCONTENT start //-->`
+			' | //comment()[contains(., "-") or contains(., "!") or contains(., "<") or contains(., ">")]')->length > 0) {
+			return $content;
+		}
+	} catch (Throwable) {
+		return $content;
+	}
+
+	$placeholder = Minz_Url::display('/themes/icons/grey.gif', 'raw');
+	$changed = false;
+	foreach (['img' => null, 'image' => null, 'iframe' => null, 'video' => 'poster', 'track' => 'src'] as $tagName => $urlAttribute) {
+		foreach ($element->getElementsByTagName($tagName) as $node) {
+			if (!($node instanceof Dom\Element) || $node->hasAttribute('data-original')) {
+				continue;
+			}
+			if ($urlAttribute === null) {
+				if (!$node->hasAttribute('loading')) {
+					$node->setAttribute('loading', 'lazy');
+					$changed = true;
+				}
+			} elseif (($url = $node->getAttribute($urlAttribute) ?? '') !== '') {
+				$node->setAttribute($urlAttribute, $placeholder);
+				$node->setAttribute('data-original', $url);
+				$changed = true;
+			}
+		}
+	}
+	return $changed ? $serialize($document, $element) : $content;
 }
 
 /** @return numeric-string */
