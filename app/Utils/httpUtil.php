@@ -385,9 +385,7 @@ final class FreshRSS_http_Util {
 			in_array("$host:$port", $internal_host_allowlist, true)) {
 			return true;
 		}
-		// NAT64 addresses use the RFC 6052 well-known prefix.
-		// Validate the embedded IPv4 address because the NAT64 IPv6 address itself
-		// is globally routable even when it maps to a private/reserved IPv4 address.
+		// NAT64 addresses use the RFC 6052 well-known prefix:
 		if (self::checkCIDR($ip, self::NAT64_PREFIX_RFC6052)) {
 			$packed = @inet_pton($ip);
 			$embedded_ipv4 = $packed === false || strlen($packed) !== 16 ? false : @inet_ntop(substr($packed, 12, 4));
@@ -398,14 +396,7 @@ final class FreshRSS_http_Util {
 
 	/**
 	 * Whether cURL may send a request once connected to that address, with the same rules as `getCurlResolveInfo()`.
-	 * Complements `getCurlResolveInfo()` but cannot replace it, as `getCurlResolveInfo()` refuses an address before connecting:
-	 * - it is called once the connection is made (for HTTPS, after the TLS handshake): an internal address refused here
-	 *   has still been reached on that port, and its open ports could be guessed from the errors or the timing;
-	 * - with a proxy, it only sees the address of the proxy, not of the destination, which the proxy reaches itself;
-	 *   with a `CONNECT` or SOCKS proxy, the proxy handshake is already sent;
-	 * - it needs PHP 8.4+ with cURL 7.80+.
-	 * libcurl's `CURLOPT_OPENSOCKETFUNCTION` would be called with the resolved address before connecting, and could refuse it,
-	 * but PHP does not expose it (nor `CURLOPT_SOCKOPTFUNCTION` or `CURLOPT_RESOLVER_START_FUNCTION`, as of PHP 8.5).
+	 * Complements `getCurlResolveInfo()` but cannot replace it, as `getCurlResolveInfo()` refuses an address before connecting.
 	 * @param string $url The requested URL, or the URL of the proxy when one is used
 	 */
 	public static function isAllowedConnection(string $url, string $ip, int $port): bool {
@@ -686,9 +677,7 @@ final class FreshRSS_http_Util {
 				}
 			}
 			if (!$allowInternalHosts && defined('CURLOPT_PREREQFUNCTION') && is_int(CURLOPT_PREREQFUNCTION)) {
-				// PHP 8.4+ with cURL 7.80+: also check the address (of the host, or of the proxy) that cURL is really connected to,
-				// before it sends the request, in case cURL reads the URL or its options differently than the checks above
-				// (not instead of them: see what it does not cover in `isAllowedConnection()`)
+				// PHP 8.4+ with cURL 7.80+: also check the address (of the host, or of the proxy) that cURL is really connected to
 				$curl_options[CURLOPT_PREREQFUNCTION] = static function (\CurlHandle $ch, string $ip, string $local_ip, int $port) use ($checked_url, $url): int {
 					if (self::isAllowedConnection($checked_url, $ip, $port)) {
 						return CURL_PREREQFUNC_OK;
