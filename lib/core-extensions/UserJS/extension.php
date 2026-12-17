@@ -30,10 +30,12 @@ final class UserJSExtension extends Minz_Extension {
 			$this->saveFile(self::FILENAME, $js_rules);
 			FreshRSS_UserDAO::touch();
 			// Redirect (Post/Redirect/Get) so the next page is built after the save,
-			// with a fresh cache-busting URL for the updated script
-			Minz_Request::good(_t('feedback.conf.updated'), [
-				'c' => 'extension', 'a' => 'configure', 'params' => ['e' => $this->getName()],
-			]);
+			// with a fresh cache-busting URL for the updated script; back to the slider if saved from it
+			$params = ['e' => $this->getName()];
+			if (Minz_Request::paramBoolean('slider')) {
+				$params += ['slider' => '1', '#' => 'slider'];
+			}
+			Minz_Request::good(_t('feedback.conf.updated'), ['c' => 'extension', 'a' => 'configure', 'params' => $params]);
 		}
 
 		$this->js_rules = '';

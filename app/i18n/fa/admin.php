@@ -21,6 +21,9 @@ return array(
 		'title' => ' احراز هویت',
 		'token' => 'توکن اصلی احراز هویت',
 		'token_help' => 'اجازه دسترسی به همه خروجی‌های RSS کاربر و به‌روزرسانی فیدها را بدون احراز هویت می‌دهد:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => ' روش احراز هویت',
 	),
 	'extensions' => array(

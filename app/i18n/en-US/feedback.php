@@ -32,6 +32,10 @@ return array(
 		'logout' => array(
 			'success' => 'You are disconnected',	// IGNORE
 		),
+		'reauth' => array(
+			'exited' => 'Reauthentication exited: your password will be asked again for sensitive actions.',	// IGNORE
+			'not_saved' => 'Your changes were not saved because reauthentication is required. Please submit them again after signing in.',	// IGNORE
+		),
 	),
 	'conf' => array(
 		'error' => 'An error occurred while saving configuration',	// IGNORE

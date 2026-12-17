@@ -76,9 +76,14 @@
 	color: #4f5e78;
 }
 
-input:focus {
+input:focus,
+.stick > input:focus:has(+ .toggle-password) {
 	outline: none;
 	border: 1px solid #ff449a;
+}
+
+.stick > input:focus + .toggle-password {
+	border-color: #ff449a;
 }
 
 .notification.good {

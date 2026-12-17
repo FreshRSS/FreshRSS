@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>Alespoň 7 znaků</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Reauthentication is required',	// TODO
 			'tip' => 'You won’t be asked to sign in again for <u>%d minutes</u>',	// TODO
 			'title' => 'Reauthentication',	// TODO

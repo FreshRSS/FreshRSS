@@ -21,6 +21,9 @@ return array(
 		'title' => '认证',
 		'token' => '主验证 token',
 		'token_help' => '允许不验证而访问用户的全部 RSS 输出以及刷新订阅源：',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => '认证方式',
 	),
 	'extensions' => array(

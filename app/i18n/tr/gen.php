@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>En az 7 karakter</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Yeniden kimlik doğrulama gerekiyor',
 			'tip' => '<u>%d dakika</u> boyunca tekrar oturum açmanız istenmeyecek',
 			'title' => 'Yeniden kimlik doğrulama',

@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>Bent 7 simboliai</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Reikia iš naujo patvirtinti tapatybę',
 			'tip' => 'Prisijungti iš naujo neprašysime <u>%d min.</u>',
 			'title' => 'Pakartotinis tapatybės nustatymas',

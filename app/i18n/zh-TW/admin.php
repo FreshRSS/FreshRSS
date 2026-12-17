@@ -21,6 +21,9 @@ return array(
 		'title' => '身份驗證',
 		'token' => '主要身分驗證權杖',
 		'token_help' => '允許使用者存取所有 RSS 輸出並且無需身份驗證就能刷新訂閱源:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => '身份驗證方式',
 	),
 	'extensions' => array(

@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>至少 7 个字符</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => '需要重新认证',
 			'tip' => '在<u>%d 分钟</u>内不会再要求您登录。',
 			'title' => '重新认证',

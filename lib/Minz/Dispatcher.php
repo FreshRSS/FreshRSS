@@ -153,6 +153,13 @@ final class Minz_Dispatcher {
 	}
 
 	/**
+	 * The base path of a registered controller, i.e. of the extension providing it, or null if it is not registered.
+	 */
+	public static function registeredPath(string $base_name): ?string {
+		return self::$registrations[$base_name] ?? null;
+	}
+
+	/**
 	 * Load a controller file (include).
 	 *
 	 * @param string $base_name the base name of the controller.

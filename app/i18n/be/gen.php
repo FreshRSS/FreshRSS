@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>Не менш за 7 сімвалаў</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Патрабуецца паўторная аўтэнтыфікацыя',
 			'tip' => 'Паўторны ўваход не спатрэбіцца на працягу <u>%d хв</u>',
 			'title' => 'Паўторная аўтэнтыфікацыя',

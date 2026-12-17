@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>Legalább 7 karakter hosszú</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Be kell jelentkeznie újra',
 			'tip' => 'Ezután <u>%d percig</u> nem kell újra bejelentkeznie',
 			'title' => 'Bejelentkezés újra',

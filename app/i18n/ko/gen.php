@@ -63,6 +63,10 @@ return array(
 			'format' => '<small>7 글자 이상이어야 합니다</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => '다시 인증해야 합니다',
 			'tip' => '<u>%d분</u> 동안은 다시 로그인하라는 요청을 받지 않습니다',
 			'title' => '재인증',

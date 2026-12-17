@@ -85,7 +85,7 @@
 html,
 body {
 	color: var(--color-text-dark);
-	font-family: Helvetica, Arial, sans-serif;
+	font-family: Arial, sans-serif;
 }
 
 body:not(.normal):not(.reader) nav.configure a.dropdown-toggle,
@@ -169,7 +169,7 @@ label {
 		outline: none;
 	}
 
-	&:user-invalid {
+	&:user-invalid:not([data-autofill-undone]) {
 		padding-left: 5px;
 		color: var(--color-text-bad);
 		border-left-color: var(--color-border-bad);
@@ -180,6 +180,18 @@ label {
 	&:disabled {
 		background-color: var(--color-background-light);
 	}
+}
+
+/* A show/hide password button shares the focus border of its field.
+Same border width when not focused, so that its size does not change; its field draws the border between them. */
+
+.stick > input + .toggle-password {
+	border: 2px solid transparent;
+	border-left: 0;
+}
+
+.stick > input:focus + .toggle-password {
+	border-color: var(--color-background-dark);
 }
 
 option {

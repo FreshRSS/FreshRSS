@@ -32,6 +32,10 @@ return array(
 		'logout' => array(
 			'success' => 'Çıxış etdiniz',
 		),
+		'reauth' => array(
+			'exited' => 'Reauthentication exited: your password will be asked again for sensitive actions.',	// TODO
+			'not_saved' => 'Your changes were not saved because reauthentication is required. Please submit them again after signing in.',	// TODO
+		),
 	),
 	'conf' => array(
 		'error' => 'Parametrlər yadda saxlanarkən xəta baş verdi',
