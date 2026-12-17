@@ -26,6 +26,17 @@ if (!empty($this->categories)) {
 			}
 		}
 
+		$priority = $cat->priority();
+		if ($priority !== FreshRSS_Category::PRIORITY_MAIN_STREAM) {
+			$outline['frss:priority'] = match ($cat->priority()) {
+				FreshRSS_Category::PRIORITY_IMPORTANT => FreshRSS_Export_Service::PRIORITY_IMPORTANT,
+				FreshRSS_Category::PRIORITY_CATEGORY => FreshRSS_Export_Service::PRIORITY_CATEGORY,
+				FreshRSS_Category::PRIORITY_FEED => FreshRSS_Export_Service::PRIORITY_FEED,
+				FreshRSS_Category::PRIORITY_HIDDEN => FreshRSS_Export_Service::PRIORITY_HIDDEN,
+				default => null,
+			};
+		}
+
 		$opml_array['body'][] = $outline;
 	}
 }

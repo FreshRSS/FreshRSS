@@ -216,14 +216,6 @@ return array(
 		'number_entries' => '%d articole',
 		'open_feed' => 'Deschide fluxul %s',
 		'path_entries_conditions' => 'Condiții pentru preluarea conținutului',
-		'priority' => array(
-			'_' => 'Vizibilitate',
-			'category' => 'Afișează în categoria sa',
-			'feed' => 'Afișează în fluxul său',
-			'hidden' => 'Nu afișa',
-			'important' => 'Afișează în fluxurile importante',
-			'main_stream' => 'Afișează în fluxul principal',
-		),
 		'proxy' => 'Setează un proxy pentru preluarea acestui flux',
 		'proxy_help' => 'Selectează un protocol (de ex.: SOCKS5) și introdu adresa proxy (de ex.: <kbd>127.0.0.1:1080</kbd> sau <kbd>utilizator:parola@127.0.0.1:1080</kbd>)',
 		'reset_favicon' => 'Resetează la implicit',
@@ -296,6 +288,18 @@ return array(
 		),
 		'subscription_management' => 'Gestionare abonamente',
 		'subscription_tools' => 'Instrumente abonamente',
+	),
+	'priority' => array(
+		'_' => 'Vizibilitate',
+		'category' => 'Afișează în categoria sa',
+		'feed' => 'Afișează în fluxul său',
+		'hidden' => 'Nu afișa',
+		'important' => 'Afișează în fluxurile importante',
+		'main_stream' => 'Afișează în fluxul principal',
+		'use_category_setting' => array(
+			'_' => 'Use category setting',	// TODO
+			'help' => 'Category setting: %s',	// TODO
+		),
 	),
 	'tag' => array(
 		'auto_label' => 'Adaugă această etichetă la articolele noi',

@@ -120,6 +120,7 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			'name',
 			'kind',
 			'lastUpdate',
+			'priority',
 			'error',
 			'attributes',
 		]);
@@ -143,6 +144,7 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			'attributes',
 			'cache_nbEntries',
 			'cache_nbUnreads',
+			'cache_priority',
 		]);
 	}
 

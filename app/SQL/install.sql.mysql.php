@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS `_category` (
 	`name` VARCHAR(191) NOT NULL,	-- Max index length for Unicode is 191 characters (767 bytes) FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE
 	`kind` SMALLINT DEFAULT 0,	-- 1.20.0
 	`lastUpdate` BIGINT DEFAULT 0,	-- 1.20.0
+	`priority` SMALLINT NOT NULL DEFAULT 10,	-- v1.32.0
 	`error` BIGINT DEFAULT 0,	-- Date, v1.29.0
 	`attributes` TEXT,	-- v1.15.0
 	PRIMARY KEY (`id`),
@@ -26,6 +27,7 @@ CREATE TABLE IF NOT EXISTS `_feed` (
 	`description` TEXT,
 	`lastUpdate` BIGINT DEFAULT 0,
 	`priority` TINYINT(2) NOT NULL DEFAULT 10,
+	`cache_priority` SMALLINT NOT NULL DEFAULT 10,	-- v1.32.0
 	`pathEntries` VARCHAR(4096) DEFAULT NULL,
 	`httpAuth` VARCHAR(1024) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL,
 	`error` BIGINT DEFAULT 0,	-- Date, v1.29.0
@@ -36,7 +38,8 @@ CREATE TABLE IF NOT EXISTS `_feed` (
 	PRIMARY KEY (`id`),
 	FOREIGN KEY (`category`) REFERENCES `_category`(`id`) ON DELETE SET NULL ON UPDATE CASCADE,
 	INDEX (`name`),	-- v0.7
-	INDEX (`priority`)	-- v0.7
+	INDEX (`priority`),	-- v0.7
+	INDEX `feed_cache_priority_index` (`cache_priority`)	-- v1.32.0
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
 ENGINE = INNODB;
 
