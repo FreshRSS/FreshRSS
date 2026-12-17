@@ -457,6 +457,37 @@ function loadLazyImages(rootElement) {
 	});
 }
 
+// In the normal and global views, the content of the articles collapsed by default is in a `<template>` (see `normal.phtml`),
+// as HTML escaped as text: nothing in it is parsed, fetched or rendered until the article is opened.
+// Not as elements, as Firefox fetches some of them anyway: https://bugzilla.mozilla.org/show_bug.cgi?id=1814845
+function article_content_fragment(template) {
+	const parsed = document.createElement('template');	// Inert until its content is inserted in the page
+	parsed.innerHTML = template.content.textContent;
+	return parsed.content;
+}
+
+function show_article_content(flux) {
+	const template = flux.querySelector('.flux_content .text > template.text_template');
+	if (template) {
+		const content = article_content_fragment(template);
+		enforce_referrer_allowlist(content);
+		template.replaceWith(content);
+	}
+}
+
+// Put the content of a collapsed article back into a `<template>`, which stops its media, unloads its iframes and frees its images
+function hide_article_content(flux) {
+	const text = flux.querySelector('.flux_content .text');
+	if (!context.hide_posts || !context.does_lazyload || !text || !flux.matches('.hide_posts > .flux:not(.active)') ||
+		text.querySelector(':scope > template.text_template')) {
+		return;
+	}
+	const template = document.createElement('template');
+	template.className = 'text_template';
+	template.content.textContent = text.innerHTML;
+	text.replaceChildren(template);
+}
+
 function focusArticleContent(new_active) {
 	// To ease navigation within article contents using the keyboard
 	new_active.querySelector('a.go_website')?.focus({ focusVisible: false, preventScroll: true });
@@ -466,10 +497,6 @@ function toggleContent(new_active, old_active, skipping) {
 	// If skipping, move current without activating or marking as read
 	if (!new_active) {
 		return;
-	}
-
-	if (context.does_lazyload && !skipping) {
-		loadLazyImages(new_active);
 	}
 
 	const relative_move = context.current_view === 'global';
@@ -504,6 +531,18 @@ function toggleContent(new_active, old_active, skipping) {
 		if (!skipping && new_active.classList.contains('active')) {
 			focusArticleContent(new_active);	// Restore focus lost when the article was collapsed
 		}
+	}
+
+	if (new_active.classList.contains('active')) {
+		show_article_content(new_active);
+		if (context.does_lazyload && !skipping) {
+			loadLazyImages(new_active);
+		}
+	} else {
+		hide_article_content(new_active);
+	}
+	if (old_active && old_active !== new_active) {
+		hide_article_content(old_active);
 	}
 
 	const new_offsetTop = new_active.offsetTop;
@@ -1476,6 +1515,9 @@ function init_stream(stream) {
 			if (content_el === null) {
 				content_el = el.closest('.flux').querySelector('.flux_content .content').cloneNode(true);
 			}
+
+			// The content of a collapsed article
+			content_el.querySelectorAll('.text > template.text_template').forEach(template => template.replaceWith(article_content_fragment(template)));
 
 			content_el.querySelectorAll('a').forEach(link => {
 				// Avoid leaking the instance URL in PDFs
@@ -2464,7 +2506,9 @@ function removeFirstLoadSpinner() {
 }
 
 function enforce_referrer_allowlist(stream) {
-	for (const iframe of stream.querySelectorAll('div.content iframe[src], div.content iframe[data-original]')) {
+	// Also for the content of a collapsed article being opened, before its iframes are loaded
+	const selector = stream instanceof DocumentFragment ? 'iframe[src], iframe[data-original]' : 'div.content iframe[src], div.content iframe[data-original]';
+	for (const iframe of stream.querySelectorAll(selector)) {
 		let hostname;
 		try {
 			hostname = new URL(iframe.src).hostname;
