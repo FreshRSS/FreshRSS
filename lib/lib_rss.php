@@ -360,15 +360,9 @@ function cleanCache(int $hours = 720): void {
 }
 
 /**
- * Add native lazy loading with a `loading="lazy"` attribute (first, as before) on img/image/iframe elements
+ * Add native lazy loading with a `loading="lazy"` attribute on img/image/iframe elements
  * that have neither `loading` nor `data-original`, and replace the poster of video elements and the src of track elements
  * by a placeholder, keeping the original in `data-original`, which JavaScript restores when the article is opened.
- *
- * The attributes are set through an HTML parser, so that text and attribute values (which may contain markup) are never altered.
- * The content is left unchanged when the parser might not see the same structure as Web browsers:
- * with the HTML5 parser (PHP 8.4+), HTML that is not stable when parsed again, or `<noscript>` (parsed with scripting disabled);
- * with the legacy libxml2 parser (PHP < 8.4), HTML that it does not serialize back identically,
- * or constructs that it may parse differently (comments, raw text elements).
  * @param string $content Sanitized HTML of an article
  */
 function lazyimg(string $content): string {
@@ -377,7 +371,7 @@ function lazyimg(string $content): string {
 	}
 	// With the HTML5 parser, the content is parsed in the body, not to lose what follows a stray `</div>`,
 	// and with the legacy libxml2 parser, in a `<div>` like in `FreshRSS_SimplePieCustom::sanitizeHTML()`
-	$html5 = \PHP_VERSION_ID >= 80400;
+	$html5 = class_exists(\Dom\HTMLDocument::class, false) && get_parent_class(\Dom\HTMLDocument::class) !== \DOMDocument::class;
 	$containerTag = $html5 ? 'body' : 'div';
 	$serialize = static function (Dom\HTMLDocument $document, Dom\Element $element) use ($containerTag): string {
 		// `innerHTML` is faster than `saveHTML()`, but only available with the HTML5 parser
@@ -420,38 +414,21 @@ function lazyimg(string $content): string {
 		return $content;
 	}
 
-	/** Insert an attribute after another one, or first */
-	$insertAttribute = static function (Dom\Element $element, string $name, string $value, ?string $after = null): void {
-		$attributes = iterator_to_array($element->attributes, false);
-		foreach ($attributes as $attribute) {
-			$element->removeAttributeNode($attribute);
-		}
-		if ($after === null) {
-			$element->setAttribute($name, $value);
-		}
-		foreach ($attributes as $attribute) {
-			$element->setAttributeNode($attribute);
-			if ($attribute->name === $after) {
-				$element->setAttribute($name, $value);
-			}
-		}
-	};
-
 	$placeholder = Minz_Url::display('/themes/icons/grey.gif', 'raw');
 	$changed = false;
 	foreach (['img' => null, 'image' => null, 'iframe' => null, 'video' => 'poster', 'track' => 'src'] as $tagName => $urlAttribute) {
-		foreach (iterator_to_array($element->getElementsByTagName($tagName), false) as $node) {
+		foreach ($element->getElementsByTagName($tagName) as $node) {
 			if (!($node instanceof Dom\Element) || $node->hasAttribute('data-original')) {
 				continue;
 			}
 			if ($urlAttribute === null) {
 				if (!$node->hasAttribute('loading')) {
-					$insertAttribute($node, 'loading', 'lazy');
+					$node->setAttribute('loading', 'lazy');
 					$changed = true;
 				}
 			} elseif (($url = $node->getAttribute($urlAttribute) ?? '') !== '') {
 				$node->setAttribute($urlAttribute, $placeholder);
-				$insertAttribute($node, 'data-original', $url, $urlAttribute);
+				$node->setAttribute('data-original', $url);
 				$changed = true;
 			}
 		}

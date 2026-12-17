@@ -7,7 +7,7 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 
 	#[DataProvider('provideLazyimg')]
 	public function test_lazyimg(string $content, string $expected): void {
-		self::assertSame(\PHP_VERSION_ID < 80400 && !self::legacyRoundTrips($content) ? $content : $expected, lazyimg($content));
+		self::assertSame($expected, lazyimg($content));
 	}
 
 	/**
@@ -45,13 +45,13 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 		$result = lazyimg($sanitized);
 		self::assertSame($sanitized, str_replace(' loading="lazy"', '', $result));
 		self::assertContains(substr_count($result, ' loading="lazy"'), $lazyElements);
-		self::assertStringStartsWith('<p><img loading="lazy" src="https://example.net/first.png"></p>', $result);
+		self::assertStringStartsWith('<p><img src="https://example.net/first.png" loading="lazy"></p>', $result);
 	}
 
 	public function test_lazyimg_long_attributes(): void {
 		$long = str_repeat('a', 100_000);
 		$placeholder = Minz_Url::display('/themes/icons/grey.gif');
-		self::assertSame('<img loading="lazy" alt="' . $long . '" src="a.png">', lazyimg('<img alt="' . $long . '" src="a.png">'));
+		self::assertSame('<img alt="' . $long . '" src="a.png" loading="lazy">', lazyimg('<img alt="' . $long . '" src="a.png">'));
 		self::assertSame('<video data-x="' . $long . '" poster="' . $placeholder . '" data-original="p.jpg"></video>',
 			lazyimg('<video data-x="' . $long . '" poster="p.jpg"></video>'));
 	}
@@ -60,19 +60,18 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 	public static function provideLazyimg(): array {
 		$placeholder = Minz_Url::display('/themes/icons/grey.gif');
 		return [
-			'ordinary image' => ['<img src="a.png">', '<img loading="lazy" src="a.png">'],
+			'ordinary image' => ['<img src="a.png">', '<img src="a.png" loading="lazy">'],
 			'multiple tags' => ['<img src="1.png"><iframe src="2.html" width="9"></iframe>',
-				'<img loading="lazy" src="1.png"><iframe loading="lazy" src="2.html" width="9"></iframe>'],
-			'loading added first' => ['<p><img alt="a" src="a.png" width="9"></p>', '<p><img loading="lazy" alt="a" src="a.png" width="9"></p>'],
+				'<img src="1.png" loading="lazy"><iframe src="2.html" width="9" loading="lazy"></iframe>'],
 			'video poster' => ['<video poster="p.jpg"></video>', '<video poster="' . $placeholder . '" data-original="p.jpg"></video>'],
 			'video poster with other attributes' => ['<video poster="p.jpg" width="9"></video>',
-				'<video poster="' . $placeholder . '" data-original="p.jpg" width="9"></video>'],
+				'<video poster="' . $placeholder . '" width="9" data-original="p.jpg"></video>'],
 			'video without poster untouched' => ['<video src="v.mp4"></video>', '<video src="v.mp4"></video>'],
 			'video with empty poster untouched' => ['<video poster="" src="v.mp4"></video>', '<video poster="" src="v.mp4"></video>'],
 			'track element' => ['<track src="t.vtt">', '<track src="' . $placeholder . '" data-original="t.vtt">'],
 			'video and track elements' => ['<video poster="p.jpg" width="9"><track src="t.vtt" srclang="en"></video>',
-				'<video poster="' . $placeholder . '" data-original="p.jpg" width="9">'
-					. '<track src="' . $placeholder . '" data-original="t.vtt" srclang="en"></video>'],
+				'<video poster="' . $placeholder . '" width="9" data-original="p.jpg">'
+					. '<track src="' . $placeholder . '" srclang="en" data-original="t.vtt"></video>'],
 			'track data-src is not rewritten' => ['<track data-src="x.vtt">', '<track data-src="x.vtt">'],
 			'poster inside attribute value untouched' => ['<video title="poster=" src="v.mp4"></video>',
 				'<video title="poster=" src="v.mp4"></video>'],
@@ -91,13 +90,13 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 			'tag name boundary' => ['<imgish src="a.png"></imgish>', '<imgish src="a.png"></imgish>'],
 			'no media' => ['<p title="<img src=x>">Text</p>', '<p title="<img src=x>">Text</p>'],
 			'iframe data-src is not rewritten' => ['<iframe data-src="javascript:x()"></iframe>',
-				'<iframe loading="lazy" data-src="javascript:x()"></iframe>'],
+				'<iframe data-src="javascript:x()" loading="lazy"></iframe>'],
 
 			'comment of full content' => ['<!-- FULLCONTENT 0a1b start //--><img src="a.png"><!-- FULLCONTENT 0a1b end //-->',
-				'<!-- FULLCONTENT 0a1b start //--><img loading="lazy" src="a.png"><!-- FULLCONTENT 0a1b end //-->'],
+				'<!-- FULLCONTENT 0a1b start //--><img src="a.png" loading="lazy"><!-- FULLCONTENT 0a1b end //-->'],
 			'value holding a comment and a tag' => [
 				'<img alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png">',
-				'<img loading="lazy" alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png">',
+				'<img alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png" loading="lazy">',
 			],
 			'processing instruction' => ['<?pi <img title="?><p title=" src="u.png">', '<?pi <img title="?><p title=" src="u.png">'],
 		];
@@ -110,68 +109,68 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 			// HTML of the issue #9812, as stored by PHP 8.4+, which does not escape `<` and `>` in attribute values
 			'tags in an attribute value' => [
 				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img src="a.png">',
-				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img loading="lazy" src="a.png">',
+				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img src="a.png" loading="lazy">',
 				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img src="a.png">',
 			],
 			// Same, as stored by PHP < 8.4
 			'escaped tags in an attribute value' => [
 				'<div data-v=\'{"embedCode":"&lt;iframe src=\"p.html\"&gt;&lt;/iframe&gt;"}\'>t</div><img src="a.png">',
-				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img loading="lazy" src="a.png">',
-				'<div data-v=\'{"embedCode":"&lt;iframe src=\"p.html\"&gt;&lt;/iframe&gt;"}\'>t</div><img loading="lazy" src="a.png">',
+				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img src="a.png" loading="lazy">',
+				'<div data-v=\'{"embedCode":"&lt;iframe src=\"p.html\"&gt;&lt;/iframe&gt;"}\'>t</div><img src="a.png" loading="lazy">',
 			],
 			'tags in attribute values of lazy elements' => [
 				'<img alt="<img x> <img y> <video poster=p.jpg>" src="a.png"><video title="<track src=t.vtt>" poster="p.jpg"></video>',
-				'<img loading="lazy" alt="<img x> <img y> <video poster=p.jpg>" src="a.png">'
+				'<img alt="<img x> <img y> <video poster=p.jpg>" src="a.png" loading="lazy">'
 					. '<video title="<track src=t.vtt>" poster="' . $placeholder . '" data-original="p.jpg"></video>',
 				'<img alt="<img x> <img y> <video poster=p.jpg>" src="a.png"><video title="<track src=t.vtt>" poster="p.jpg"></video>',
 			],
 			'tags in single-quoted attribute values' => [
 				'<p title=\'<iframe x="y">\'><img src="a.png"></p>',
-				'<p title="<iframe x=&quot;y&quot;>"><img loading="lazy" src="a.png"></p>',
+				'<p title="<iframe x=&quot;y&quot;>"><img src="a.png" loading="lazy"></p>',
 				'<p title=\'<iframe x="y">\'><img src="a.png"></p>',
 			],
 			'tag-like and attribute-like values' => [
 				'<img alt="a>b" title="src=" src="a.png"><p title="<img x>">t</p>',
-				'<img loading="lazy" alt="a>b" title="src=" src="a.png"><p title="<img x>">t</p>',
+				'<img alt="a>b" title="src=" src="a.png" loading="lazy"><p title="<img x>">t</p>',
 				'<img alt="a>b" title="src=" src="a.png"><p title="<img x>">t</p>',
 			],
 			'single quote look-alike' => [
 				'<img alt=\'" src=\' title="x\' onerror=\'e()\' data-x=" src="u.png">',
-				'<img loading="lazy" alt="&quot; src=" title="x\' onerror=\'e()\' data-x=" src="u.png">',
-				'<img loading="lazy" alt=\'" src=\' title="x\' onerror=\'e()\' data-x=" src="u.png">',
+				'<img alt="&quot; src=" title="x\' onerror=\'e()\' data-x=" src="u.png" loading="lazy">',
+				'<img alt=\'" src=\' title="x\' onerror=\'e()\' data-x=" src="u.png" loading="lazy">',
 			],
 			'case insensitive' => [
 				'<IMG SRC="A.PNG"><IFRAME SRC="F.HTML"></IFRAME><VIDEO POSTER="P.JPG"></VIDEO>',
-				'<img loading="lazy" src="A.PNG"><iframe loading="lazy" src="F.HTML"></iframe><video poster="' . $placeholder . '" data-original="P.JPG"></video>',
+				'<img src="A.PNG" loading="lazy"><iframe src="F.HTML" loading="lazy"></iframe><video poster="' . $placeholder . '" data-original="P.JPG"></video>',
 				'<IMG SRC="A.PNG"><IFRAME SRC="F.HTML"></IFRAME><VIDEO POSTER="P.JPG"></VIDEO>',
 			],
 			'image element' => [
 				'<image src="a.png"></image>',
-				'<img loading="lazy" src="a.png">',
-				'<image loading="lazy" src="a.png"></image>',
+				'<img src="a.png" loading="lazy">',
+				'<image src="a.png" loading="lazy"></image>',
 			],
 			'unclosed iframe' => [
 				'<iframe src="a.html">',
-				'<iframe loading="lazy" src="a.html"></iframe>',
+				'<iframe src="a.html" loading="lazy"></iframe>',
 				'<iframe src="a.html">',
 			],
 			'stray end tag' => [
 				'<p>a</p></div><img src="a.png">',
-				'<p>a</p><img loading="lazy" src="a.png">',
+				'<p>a</p><img src="a.png" loading="lazy">',
 				'<p>a</p></div><img src="a.png">',
 			],
 			'end tag untouched' => ['</img src="a.png"><p>t</p>', '</img src="a.png"><p>t</p>', '</img src="a.png"><p>t</p>'],
 			// Raw text elements, such as `<xmp>` (HTML of the regular expression based fix bypass, as stored by PHP 8.4+)
 			'xmp ended in an attribute value' => [
 				'<xmp><p title="</xmp><p title="<b x=1> <img y=1><b>INJECTED_ELEMENT</b>">t</p><img src="a.png">',
-				'<xmp><p title="</xmp><p title="<b x=1> <img y=1><b>INJECTED_ELEMENT</b>">t</p><img loading="lazy" src="a.png">',
+				'<xmp><p title="</xmp><p title="<b x=1> <img y=1><b>INJECTED_ELEMENT</b>">t</p><img src="a.png" loading="lazy">',
 				'<xmp><p title="</xmp><p title="<b x=1> <img y=1><b>INJECTED_ELEMENT</b>">t</p><img src="a.png">',
 			],
 			'raw text elements' => [
 				'<xmp><img src="x.png"></xmp><iframe src="f.html"><img src="y.png"></iframe><noembed><img src="z.png"></noembed>'
 					. '<noframes><img src="w.png"></noframes><textarea><img src="v.png"></textarea><img src="a.png">',
-				'<xmp><img src="x.png"></xmp><iframe loading="lazy" src="f.html"><img src="y.png"></iframe><noembed><img src="z.png"></noembed>'
-					. '<noframes><img src="w.png"></noframes><textarea>&lt;img src="v.png"&gt;</textarea><img loading="lazy" src="a.png">',
+				'<xmp><img src="x.png"></xmp><iframe src="f.html" loading="lazy"><img src="y.png"></iframe><noembed><img src="z.png"></noembed>'
+					. '<noframes><img src="w.png"></noframes><textarea>&lt;img src="v.png"&gt;</textarea><img src="a.png" loading="lazy">',
 				'<xmp><img src="x.png"></xmp><iframe src="f.html"><img src="y.png"></iframe><noembed><img src="z.png"></noembed>'
 					. '<noframes><img src="w.png"></noframes><textarea><img src="v.png"></textarea><img src="a.png">',
 			],
@@ -188,12 +187,12 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 			],
 			'abruptly closed comment' => [
 				'<!--><img src="a.png"> -->',
-				'<!----><img loading="lazy" src="a.png"> --&gt;',
+				'<!----><img src="a.png" loading="lazy"> --&gt;',
 				'<!--><img src="a.png"> -->',
 			],
 			'comment closed by --!>' => [
 				'<!-- c --!><img src="a.png"> -->',
-				'<!-- c --><img loading="lazy" src="a.png"> --&gt;',
+				'<!-- c --><img src="a.png" loading="lazy"> --&gt;',
 				'<!-- c --!><img src="a.png"> -->',
 			],
 		];
