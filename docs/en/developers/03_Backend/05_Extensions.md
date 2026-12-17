@@ -171,12 +171,21 @@ The following events are available:
 	By returning `true`, you allow the original action to proceed further; `false` stops further execution of the action.
 	This hook can be used for adding extra functionality to an existing action. See also: `Minz_Request::is()`, `Minz_Request::controllerName()`, `Minz_Request::actionName()`.
 * `Minz_HookType::ApiMisc` (`function(): void`): to allow extensions to have their own API endpoint
-* `Minz_HookType::AutofillField` (`function(string $field_name): string | null`): For autofilling a field in a form, to be used for example in the authentication views.
+* `Minz_HookType::AutofillField` (`function(string $field_name): string | bool | null`): For autofilling a field in a form, to be used for example in the authentication views,
+	or to keep what was entered when an extension shows a form again in the response to its POST (e.g. after a wrong captcha).
 	If it gets called with a `username` value, you may return `demo` to autofill the username field.
+	Return plain text (FreshRSS escapes it), and `null` for the fields you don't fill in:
+	the first value other than `null` is used (by order of hook priority, then of the extensions), even an empty string.
 	Currently supported fields:
 	* `username` - in `register/formLogin/reauth`
 	* `password` - in `register/formLogin/reauth`
+	* `email` - in `register`
+	* `language` - in `register`: a language code of FreshRSS, such as `en` or `pt-BR` (ignored if not available)
+	* `timezone` - in `register`: a time zone identifier, such as `Europe/Paris` (ignored if not valid), or an empty string for the default one
+	* `accept_tos` - in `register`: `true` (or any non-empty value) ticks the box accepting the terms of service, `false` leaves it unticked
 * `Minz_HookType::BeforeLoginBtn` (`function(): string`): Allows to insert HTML before the login button. Applies to the create button on the register page as well. Example use case is inserting a captcha widget.
+* `Minz_HookType::BeforeLoginFields` (`function(): string`): Allows to insert HTML inside the login form, before the username field.
+	Applies to the register page as well (after the language and time zone fields). Example use case is offering to fill in the username and password.
 * `Minz_HookType::CheckUrlBeforeAdd` (`function($url) -> Url | null`): will be executed every time a URL is added. The URL itself will be passed as parameter. This way a website known to have feeds which doesn’t advertise it in the header can still be automatically supported.
 * `Minz_HookType::CustomFaviconBtnUrl` (`function(FreshRSS_Feed $feed): string | null`): Allows extensions to implement a button for setting a custom favicon for individual feeds by providing an URL. The URL will be sent a POST request with the `extAction` field set to either `query_icon_info` or `update_icon`, along with an `id` field which describes the feed's ID.
 Example response for a `query_icon_info` request:
@@ -211,6 +220,7 @@ Example response for a `query_icon_info` request:
 * `Minz_HookType::NavEntries` (`function() -> string`): will add DOM elements before the navigation buttons.
 * `Minz_HookType::NavMenu` (`function() -> string`): will be executed if the navigation was built.
 * `Minz_HookType::NavReadingModes` (`function($reading_modes) -> array | null`): **TODO** add documentation.
+* `Minz_HookType::PlainTextDiff` (`function(list<string> $previousLines, list<string> $lines): string | null`): called when a diff of the lines of a plain text feed (feed kind “Plain text (show diff)”) is computed during actualization. The hook must return null when it declines to handle the case, in which case the next extension or a basic list of inserted (➕) and deleted (➖) lines is used; otherwise it returns a string of already HTML-escaped inner HTML, which FreshRSS core wraps in `<pre class="text-plain">` (an empty string means a handled case with no changes).
 * `Minz_HookType::PostUpdate` (`function(none) -> none`): **TODO** add documentation.
 * `Minz_HookType::SimplepieAfterInit` (`function(FreshRSS_SimplePieCustom $simplePie, FreshRSS_Feed $feed, bool $result): void`): Triggered after fetching an RSS/Atom feed with SimplePie. Useful for instance to get the HTTP response headers (e.g. `$simplePie->data['headers']`).
 * `Minz_HookType::SimplepieBeforeInit` (`function(FreshRSS_SimplePieCustom $simplePie, FreshRSS_Feed $feed): void`): Triggered before fetching an RSS/Atom feed with SimplePie.

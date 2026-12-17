@@ -144,7 +144,6 @@ final class DatabaseDAOTest extends \PHPUnit\Framework\TestCase {
 	public static function test_strilike_MySQL(string $haystack, string $needle, bool $contains, bool $expected): void {
 		if (!function_exists('transliterator_transliterate') && str_contains($haystack, 'α')) {
 			self::markTestSkipped('transliterator_transliterate function not available to handle e.g. Greek.');
-			return;	// @phpstan-ignore deadCode.unreachable
 		}
 		self::assertSame($expected, FreshRSS_DatabaseDAO::strilike($haystack, $needle, $contains));
 	}
