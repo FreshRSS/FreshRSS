@@ -21,6 +21,7 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 	* Fix language fallback when the stored language is unavailable [#9767](https://github.com/FreshRSS/FreshRSS/pull/9767)
 	* Fix legacy charsets declared only in HTML [#9683](https://github.com/FreshRSS/FreshRSS/pull/9683), [#9682](https://github.com/FreshRSS/FreshRSS/pull/9682), [#9649](https://github.com/FreshRSS/FreshRSS/pull/9649), [FreshRSS/simplepie#103](https://github.com/FreshRSS/simplepie/pull/103), [FreshRSS/simplepie#104](https://github.com/FreshRSS/simplepie/pull/104)
 	* Keep the per-type `Accept` header beside custom feed headers [#9697](https://github.com/FreshRSS/FreshRSS/pull/9697)
+	* Reset the endless-mode state after a failed load-more request [#9816](https://github.com/FreshRSS/FreshRSS/pull/9816)
 	* Report a refused label rename as a failure [#9707](https://github.com/FreshRSS/FreshRSS/pull/9707)
 	* Fix the unread counter when marking a feed as unread [#9775](https://github.com/FreshRSS/FreshRSS/pull/9775)
 	* Fix sidebar not closing on mobile during repartition statistics [#9700](https://github.com/FreshRSS/FreshRSS/pull/9700)
@@ -74,7 +75,7 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 	* Reduce memory consumption during API `stream/items/ids` [#9669](https://github.com/FreshRSS/FreshRSS/pull/9669)
 * Deployment
 	* Docker default image (Debian Trixie) updated with PHP 8.4.29, Apache 2.4.72 [#9688](https://github.com/FreshRSS/FreshRSS/pull/9688)
-	* Docker alternative image updated to Alpine 3.25 with PHP 8.5.13, Apache 2.4.72 [#9688](https://github.com/FreshRSS/FreshRSS/pull/9688), [#9738](https://github.com/FreshRSS/FreshRSS/pull/9738)
+	* Docker alternative image updated to Alpine 3.25 with PHP 8.5.14, Apache 2.4.72 [#9688](https://github.com/FreshRSS/FreshRSS/pull/9688), [#9738](https://github.com/FreshRSS/FreshRSS/pull/9738)
 	* Docker: Refuse to start with an invalid `OIDC_ENABLED` value [#9748](https://github.com/FreshRSS/FreshRSS/pull/9748)
 	* Docker: Support secrets via `_FILE` suffixed environment variables [#9030](https://github.com/FreshRSS/FreshRSS/pull/9030)
 	* New environment variable `DISABLE_UPDATE` to disable the update process [#9737](https://github.com/FreshRSS/FreshRSS/pull/9737)
