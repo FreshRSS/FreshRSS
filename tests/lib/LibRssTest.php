@@ -94,10 +94,6 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 
 			'comment of full content' => ['<!-- FULLCONTENT 0a1b start //--><img src="a.png"><!-- FULLCONTENT 0a1b end //-->',
 				'<!-- FULLCONTENT 0a1b start //--><img src="a.png" loading="lazy"><!-- FULLCONTENT 0a1b end //-->'],
-			'value holding a comment and a tag' => [
-				'<img alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png">',
-				'<img alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png" loading="lazy">',
-			],
 			'processing instruction' => ['<?pi <img title="?><p title=" src="u.png">', '<?pi <img title="?><p title=" src="u.png">'],
 		];
 	}
@@ -133,6 +129,12 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 				'<img alt="a>b" title="src=" src="a.png"><p title="<img x>">t</p>',
 				'<img alt="a>b" title="src=" src="a.png" loading="lazy"><p title="<img x>">t</p>',
 				'<img alt="a>b" title="src=" src="a.png"><p title="<img x>">t</p>',
+			],
+			// The legacy libxml2 (2.15+) serialises the attribute value escaped, so it does not round-trip
+			'value holding a comment and a tag' => [
+				'<img alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png">',
+				'<img alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png" loading="lazy">',
+				'<img alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png" loading="lazy">',
 			],
 			'single quote look-alike' => [
 				'<img alt=\'" src=\' title="x\' onerror=\'e()\' data-x=" src="u.png">',
