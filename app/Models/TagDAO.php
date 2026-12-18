@@ -43,7 +43,10 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 			$stm->bindValue(':name2', $valuesTmp['name'], PDO::PARAM_STR) &&
 			$stm->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), PDO::PARAM_STR) &&
-			$stm->execute() && $stm->rowCount() > 0) {
+			$stm->execute()) {
+			if ($stm->rowCount() === 0) {
+				return false;
+			}
 			if (empty($valuesTmp['id'])) {
 				// Auto-generated ID
 				$tagId = $this->pdo->lastInsertId('`_tag_id_seq`');
