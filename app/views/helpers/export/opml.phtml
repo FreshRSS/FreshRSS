@@ -18,6 +18,7 @@ if ($includeLabelReferences) {
 	$labels = [];
 	foreach ($this->opmlLabels as $label) {
 		$labels[] = [
+			'id' => (string)$label->id(),
 			'name' => htmlspecialchars_decode($label->name(), ENT_QUOTES),
 			'filters' => array_map(static fn(FreshRSS_BooleanSearch $filter) => $filter->toString(), $label->filtersAction('label')),
 		];

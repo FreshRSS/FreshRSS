@@ -107,7 +107,7 @@ A number of [cURL options](https://curl.se/libcurl/c/curl_easy_setopt.html) are 
 ### User labels
 
 The account export includes a `<frss:labels>` element in `<head>` when the account has labels.
-Its text is a JSON list of objects with a `name` string and a `filters` array of auto-labelling queries. The list includes labels with no rules.
+Its text is a JSON list of objects with an `id` string (label identifier in the exporting account) and a `filters` array of auto-labelling queries. The list includes labels with no rules.
 Feed and category outlines include `frss:id` so the importer can translate references in these queries to the receiving account.
 Saved searches used in the rules are expanded during export. References to feeds or categories that are absent from the import do not match any subscription.
 
