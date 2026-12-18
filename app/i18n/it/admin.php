@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Consenti agli utenti anonimi di aggiornare gli articoli',
 		'api_enabled' => 'Consentire l’accesso all’<abbr>API</abbr> <small>(necessario per le app e per la condivisione delle query degli utenti)</small>',
 		'form' => 'Web form (tradizionale)',
-		'http' => 'HTTP (avanzato: gestito da server Web, OIDC, SSO…)',
+		'http' => 'HTTP (avanzato: gestito da server Web, SSO…)',
 		'none' => 'Nessuno (pericoloso)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Autenticazione',
 		'token' => 'Token di autenticazione principale',
 		'token_help' => 'Consente l’accesso a tutti gli output RSS dell’utente e di aggiornare i feed senza autenticazione:',

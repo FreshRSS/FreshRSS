@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'ログインしていないユーザーにも記事の更新を許可する',
 		'api_enabled' => '<abbr>API</abbr>アクセスを許可する<small>（モバイルアプリやユーザークエリの共有に必要）</small>',
 		'form' => 'ウェブフォーム（従来方式）',
-		'http' => 'HTTP（上級者向け：Webサーバー、OIDC、SSOなどで管理）',
+		'http' => 'HTTP（上級者向け：Webサーバー、SSOなどで管理）',
 		'none' => 'なし（危険）',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => '認証',
 		'token' => 'マスター認証用トークン',
 		'token_help' => 'ユーザーのすべてのRSS出力へのアクセスと、認証なしでのフィード更新を許可します：',

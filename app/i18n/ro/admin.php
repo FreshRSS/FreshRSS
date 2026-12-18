@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Permite reîmprospătarea anonimă a articolelor',
 		'api_enabled' => 'Permite accesul <abbr>API</abbr> <small>(necesar pentru aplicațiile mobile și distribuirea interogărilor utilizatorului)</small>',
 		'form' => 'Formular web (tradițional)',
-		'http' => 'HTTP (avansat: gestionat de serverul web, OIDC, SSO…)',
+		'http' => 'HTTP (avansat: gestionat de serverul web, SSO…)',
 		'none' => 'Niciuna (periculos)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Autentificare',
 		'token' => 'Jeton principal de autentificare',
 		'token_help' => 'Permite accesul la toate ieșirile RSS ale utilizatorului, precum și reîmprospătarea fluxurilor fără autentificare:',

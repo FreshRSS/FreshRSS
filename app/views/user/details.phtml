@@ -16,7 +16,7 @@
 		<div class="form-group">
 			<label class="group-name"><?= _t('admin.user.email') ?></label>
 			<div class="group-controls">
-				<?= $this->details['mail_login'] ?>
+				<?= htmlspecialchars($this->details['mail_login'], ENT_NOQUOTES, 'UTF-8') ?>
 			</div>
 		</div>
 

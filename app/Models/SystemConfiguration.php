@@ -8,7 +8,7 @@ declare(strict_types=1);
  * @property bool $allow_robots
  * @property bool $api_enabled
  * @property string $archiving
- * @property 'form'|'http_auth'|'none' $auth_type
+ * @property 'form'|'http_auth'|'oidc'|'none' $auth_type
  * @property array{enabled:bool,retention:int} $auto_sqlite_export
  * @property-read bool $reauth_required
  * @property-read int $reauth_time
@@ -25,6 +25,7 @@ declare(strict_types=1);
  * @property-read string $logo_html
  * @property-read string $meta_description
  * @property-read int $nb_parallel_refresh
+ * @property array<string,mixed> $oidc
  * @property-read bool $pubsubhubbub_enabled
  * @property-read string $salt
  * @property-read bool $simplepie_syslog_enabled

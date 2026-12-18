@@ -21,6 +21,8 @@ return array (
 	'dynamic_opml_ttl_default' => 43200,
 	'mail_login' => '',
 	'email_validation_token' => '',
+	# OpenID Connect subject identifier (`sub`), set automatically on first login
+	'oidc_sub' => '',
 	'token' => '',
 	'passwordHash' => '',
 	'apiPasswordHash' => '',

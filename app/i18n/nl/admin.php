@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Sta bezoekers toe om de artikelen te vernieuwen',
 		'api_enabled' => 'Sta <abbr>API</abbr> toegang toe <small>(nodig voor mobiele apps en het delen van gebruikersqueries)</small>',
 		'form' => 'Web formulier (traditioneel)',
-		'http' => 'HTTP (geavanceerd: beheerd door webserver, OIDC, SSO…)',
+		'http' => 'HTTP (geavanceerd: beheerd door webserver, SSO…)',
 		'none' => 'Geen (gevaarlijk)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Authenticatie',
 		'token' => 'Hoofdauthenticatietoken',
 		'token_help' => 'Geeft toegang tot alle RSS-uitvoer van de gebruiker en kan feeds verversen zonder authenticatie:',

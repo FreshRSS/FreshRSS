@@ -21,7 +21,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 	 * @param string $email The address to validate
 	 * @return bool true if email is valid, else false
 	 */
-	private static function validateEmailAddress(string $email): bool {
+	public static function validateEmailAddress(string $email): bool {
 		$mailer = new PHPMailer\PHPMailer\PHPMailer();
 		$mailer->CharSet = 'utf-8';
 		$punyemail = $mailer->punyencodeAddress($email);
@@ -744,6 +744,9 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 
 			if ($ok && $self_deletion) {
 				FreshRSS_Auth::removeAccess();
+				if (FreshRSS_Context::systemConf()->auth_type === 'oidc') {
+					FreshRSS_OpenIDConnect::clearSession();
+				}
 				Minz_Session::_param('csrf', false);
 				$redirect_url = ['c' => 'index', 'a' => 'index'];
 			}

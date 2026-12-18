@@ -8,7 +8,6 @@ RUN apt-get update && \
 	apt-get install --no-install-recommends -y \
 	ca-certificates cron \
 	apache2 libapache2-mod-php \
-	libapache2-mod-auth-openidc \
 	php-curl php-gmp php-intl php-mbstring php-xml php-zip \
 	php-sqlite3 php-mysql php-pgsql && \
 	rm -rf /var/lib/apt/lists/*
@@ -37,7 +36,6 @@ LABEL \
 RUN \
 	# Disable unwanted Apache modules and configurations
 	a2dismod -q -f alias autoindex negotiation status && \
-	a2dismod -q auth_openidc && \
 	a2disconf -q '*' && \
 	a2dissite -q '*' && \
 	sed -r -i "/^\s*(CustomLog|ErrorLog|Listen) /s/^/#/" /etc/apache2/apache2.conf && \
@@ -62,7 +60,6 @@ ENV DISABLE_UPDATE=1
 ENV ENABLE_ACCESS_LOG=1
 ENV FRESHRSS_ENV=''
 ENV LISTEN=''
-ENV OIDC_ENABLED=''
 ENV TRUSTED_PROXY=''
 
 ENTRYPOINT ["./Docker/entrypoint.sh"]
@@ -71,4 +68,4 @@ EXPOSE 80
 # hadolint ignore=DL3025
 CMD ([ -z "$CRON_MIN" ] || cron) && \
 	. /etc/apache2/envvars && \
-	exec apache2 -D FOREGROUND $([ -n "$OIDC_ENABLED" ] && [ "$OIDC_ENABLED" != 0 ] && echo "-D OIDC_ENABLED")
+	exec apache2 -D FOREGROUND

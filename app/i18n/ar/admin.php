@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'السماح بالتحديث المجهول للمقالات',
 		'api_enabled' => 'السماح بالوصول إلى <abbr>API</abbr> <small>(مطلوب لتطبيقات الجوال ومشاركة استعلامات المستخدم)</small>',
 		'form' => 'نموذج الويب (تقليدي، يتطلب JavaScript)',	// DIRTY - Web form (traditional)
-		'http' => 'HTTP (متقدم: يديره خادم الويب، OIDC، SSO…)',
+		'http' => 'HTTP (متقدم: يديره خادم الويب، SSO…)',
 		'none' => 'لا شيء (خطير)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'المصادقة',
 		'token' => 'رمز المصادقة الرئيسي',
 		'token_help' => 'يسمح بالوصول إلى جميع مخرجات RSS للمستخدم بالإضافة إلى تحديث الخلاصات دون مصادقة:',
