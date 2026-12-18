@@ -310,6 +310,7 @@ return array(
 		'email' => 'El. paštas',
 		'email-webmail-firefox-fix' => 'El. paštas (žiniatinklio paštas – pataisa „Firefox“)',
 		'facebook' => 'Facebook',	// IGNORE
+		'firesidefolio' => 'Fireside Folio',	// IGNORE
 		'gnusocial' => 'GNU social',	// IGNORE
 		'jdh' => 'Journal du hacker',	// IGNORE
 		'lemmy' => 'Lemmy',	// IGNORE

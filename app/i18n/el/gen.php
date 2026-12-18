@@ -302,6 +302,7 @@ return array(
 		'email' => 'Διεύθυνση αλληλογραφίας',
 		'email-webmail-firefox-fix' => 'Διεύθυνση αλληλογραφίας (webmail - διόρθωση για τον Firefox)',
 		'facebook' => 'Facebook',	// IGNORE
+		'firesidefolio' => 'Fireside Folio',	// IGNORE
 		'gnusocial' => 'GNU social',	// IGNORE
 		'jdh' => 'Journal du hacker',	// IGNORE
 		'lemmy' => 'Lemmy',	// IGNORE

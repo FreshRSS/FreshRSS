@@ -302,6 +302,7 @@ return array(
 		'email' => 'Sähköposti',
 		'email-webmail-firefox-fix' => 'Sähköposti (webposti - korjaus Firefoxia varten)',
 		'facebook' => 'Facebook',	// IGNORE
+		'firesidefolio' => 'Fireside Folio',	// IGNORE
 		'gnusocial' => 'GNU social',	// IGNORE
 		'jdh' => 'Journal du hacker',	// IGNORE
 		'lemmy' => 'Lemmy',	// IGNORE

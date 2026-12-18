@@ -302,6 +302,7 @@ return array(
 		'email' => ' ایمیل',
 		'email-webmail-firefox-fix' => ' ایمیل (وب میل - تعمیر برای فایرفاکس)',
 		'facebook' => ' فیس بوک',
+		'firesidefolio' => 'Fireside Folio',	// IGNORE
 		'gnusocial' => ' گنو اجتماعی',
 		'jdh' => 'ژورنال دو هکر',
 		'lemmy' => ' لمی',

@@ -310,6 +310,7 @@ return array(
 		'email' => 'E-pasts',
 		'email-webmail-firefox-fix' => 'E-pasts (Webmail - labojums Firefox)',
 		'facebook' => 'Facebook',	// IGNORE
+		'firesidefolio' => 'Fireside Folio',	// IGNORE
 		'gnusocial' => 'GNU social',	// IGNORE
 		'jdh' => 'Journal du hacker',	// IGNORE
 		'lemmy' => 'Lemmy',	// IGNORE
