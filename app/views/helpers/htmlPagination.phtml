@@ -1,6 +1,9 @@
 <?php
 	declare(strict_types=1);
 	/** @var FreshRSS_View $this */
+	if ($this->userQuery === null) {
+		return;
+	}
 	$url = $this->userQuery->sharedUrlHtml() . '&amp;nb=' . FreshRSS_Context::$number;
 	$search = FreshRSS_Context::$search->toString();
 	if ($search !== '') {

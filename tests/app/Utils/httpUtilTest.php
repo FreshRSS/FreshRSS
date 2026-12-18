@@ -55,6 +55,72 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	public function test_sanitizeCurlParamsRejectsTooLongProxy(): void {
+		$proxy = str_repeat('a', FreshRSS_http_Util::PROXY_MAX_LENGTH - strlen('@203.0.113.5:3128')) . '@203.0.113.5:3128';
+		self::assertSame($proxy, FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_PROXY => $proxy])[CURLOPT_PROXY] ?? null);
+		self::assertSame([], FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_PROXY => 'a' . $proxy, CURLOPT_PROXYTYPE => CURLPROXY_HTTP]));
+	}
+
+	/** A proxy refused by cURL (here too long for libcurl) must cancel the request, instead of connecting directly to the URL. */
+	public function test_httpGetFailsWhenCurlRefusesTheProxy(): void {
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);	// The URL itself would be allowed, to detect a direct connection
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			$result = FreshRSS_http_Util::httpGet('http://' . $address . '/feed.xml', attributes: ['timeout' => 2],
+				curl_options: [CURLOPT_PROXY => str_repeat('a', 8_000_001) . '@1.1.1.1:3128']);
+			self::assertSame(-500, $result['status']);
+			self::assertSame('cURL refused an option', $result['error']);
+			self::assertFalse(@stream_socket_accept($server, 0), 'Direct connection to the URL');
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			fclose($server);
+		}
+	}
+
+	/** @return list<array{int}> */
+	public static function provideDisabledProxyTypes(): array {
+		return [[-1], [3]];	// NONE, and its legacy value
+	}
+
+	/**
+	 * A proxy disabled for a feed (a type that cURL refuses) must not cancel the request,
+	 * nor drop the other options of the feed: the request goes without proxy.
+	 */
+	#[DataProvider('provideDisabledProxyTypes')]
+	public function test_httpGetWithProxyDisabledForTheFeed(int $proxyType): void {
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			$result = FreshRSS_http_Util::httpGet('http://' . $address . '/feed.xml', attributes: ['timeout' => 1, 'curl_params' => [
+				CURLOPT_PROXYTYPE => $proxyType, CURLOPT_PROXY => '192.0.2.1:3128', CURLOPT_USERAGENT => 'Test agent',
+			]]);
+			self::assertNotSame('cURL refused an option', $result['error']);
+			$client = @stream_socket_accept($server, 0);
+			self::assertNotFalse($client, 'No direct connection to the URL');
+			$request = (string)fread($client, 8192);
+			fclose($client);
+			self::assertStringContainsString("GET /feed.xml HTTP/1.1\r\n", $request);
+			self::assertStringContainsString("\r\nUser-Agent: Test agent\r\n", $request);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			fclose($server);
+		}
+	}
+
+	public function test_checkUrl_refusesTooLongUrls(): void {
+		$url = 'https://example.net/?' . str_repeat('a', FreshRSS_http_Util::MAX_URL_LENGTH - 21);
+		self::assertSame($url, FreshRSS_http_Util::checkUrl($url));
+		self::assertFalse(FreshRSS_http_Util::checkUrl($url . 'a'));
+	}
+
 	/**
 	 * @param array<int,mixed> $options
 	 * @param array<int,mixed> $expected
@@ -172,6 +238,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 	#[\Override]
 	protected function tearDown(): void {
 		FreshRSS_Context::initSystem(reload: true);	// Restore the default internal host allowlist
+		FreshRSS_Context::systemConf()->_attribute('simplepie_syslog_enabled', false);
 		$resolveOk = new ReflectionProperty(FreshRSS_http_Util::class, 'resolve_ok');
 		$resolveOk->setValue(null, []);	// Restore the default empty cache
 	}
@@ -580,5 +647,51 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			['proxy.example.test:1080:192.168.1.1'],
 			FreshRSS_http_Util::getCurlResolveInfo('socks5h://proxy.example.test:1080')
 		);
+	}
+
+	public function test_acceptHeader(): void {
+		self::assertStringStartsWith('application/json', FreshRSS_http_Util::acceptHeader('json'));
+		self::assertStringStartsWith('text/x-opml', FreshRSS_http_Util::acceptHeader('opml'));
+		self::assertStringStartsWith('application/xml', FreshRSS_http_Util::acceptHeader('xml'));
+		self::assertStringStartsWith('image/x-icon', FreshRSS_http_Util::acceptHeader('ico'));
+		self::assertStringStartsWith('text/html', FreshRSS_http_Util::acceptHeader('html'));
+		self::assertStringStartsWith('text/html', FreshRSS_http_Util::acceptHeader('foo'));
+	}
+
+	/**
+	 * @param array<mixed> $headers
+	 * @param array<mixed> $expected
+	 */
+	#[DataProvider('provideHeadersWithAccept')]
+	public function test_headersWithAccept(array $headers, string $type, array $expected): void {
+		self::assertSame($expected, FreshRSS_http_Util::headersWithAccept($headers, $type));
+	}
+
+	/** @return array<string,array{array<mixed>,string,array<mixed>}> */
+	public static function provideHeadersWithAccept(): array {
+		$xml = FreshRSS_http_Util::acceptHeader('xml');
+		return [
+			'no header' => [[], 'xml', ['Accept: ' . $xml]],
+			'other header without Accept' => [
+				['Authorization: Bearer x'],
+				'xml',
+				['Authorization: Bearer x', 'Accept: ' . $xml],
+			],
+			'the feed sets its own Accept' => [
+				['Authorization: Bearer x', 'Accept: text/turtle'],
+				'xml',
+				['Authorization: Bearer x', 'Accept: text/turtle'],
+			],
+			'header name is case-insensitive' => [
+				['accept: text/turtle'],
+				'xml',
+				['accept: text/turtle'],
+			],
+			'non-string values are left alone' => [
+				['Authorization: Bearer x', 42],
+				'xml',
+				['Authorization: Bearer x', 42, 'Accept: ' . $xml],
+			],
+		];
 	}
 }

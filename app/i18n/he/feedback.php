@@ -132,7 +132,7 @@ return array(
 	'update' => array(
 		'can_apply' => 'FreshRSS will be now updated to the <strong>version %s</strong>.',
 		'error' => 'תהליך העדכון נתקל בשגיאה: %s',
-		'file_is_nok' => 'יש לבדוק את ההרשאות בתיקייה <em>%s</em>. שרת הHTTP חייב להיות בעל הרשאות כתיבה.',
+		'file_is_nok' => 'יש לבדוק את ההרשאות בתיקייה <em>%2$s</em>. שרת הHTTP חייב להיות בעל הרשאות כתיבה.',
 		'finished' => 'העדכון הושלם!',
 		'none' => 'אין עדכון להחלה',
 		'server_not_found' => 'לא ניתן למצוא את שרת העדכון. [%s]',

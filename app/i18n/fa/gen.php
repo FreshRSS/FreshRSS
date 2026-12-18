@@ -219,6 +219,7 @@ return array(
 		'pl' => 'Polski',	// IGNORE
 		'pt-BR' => 'Português (Brasil)',	// IGNORE
 		'pt-PT' => 'Português (Portugal)',	// IGNORE
+		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
@@ -313,6 +314,7 @@ return array(
 		'movim' => ' Movim',
 		'nextcloud-bookmarks' => 'Nextcloud نشانک‌ها',	// DIRTY - Nextcloud Bookmarks
 		'omnivore' => ' همه چیزخوار',
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => ' پینبرد',
 		'pinterest' => ' پینترست',
 		'print' => ' چاپ',

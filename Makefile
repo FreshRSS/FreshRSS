@@ -179,13 +179,14 @@ test-all-php-versions: ## Run the test suite with every supported PHP version (D
 	@set -eu; \
 	i=0; \
 	pg_password=$$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'); \
-	$(DOCKER) rm --force freshrss-tests-db >/dev/null 2>&1 || true; \
+	$(DOCKER) rm --force --volumes freshrss-tests-db >/dev/null 2>&1 || true; \
 	$(DOCKER) network create freshrss-tests-db-network >/dev/null 2>&1 || true; \
-	cleanup() { $(DOCKER) rm --force freshrss-tests-db >/dev/null 2>&1 || true; $(DOCKER) network rm freshrss-tests-db-network >/dev/null 2>&1 || true; }; \
+	cleanup() { $(DOCKER) rm --force --volumes freshrss-tests-db >/dev/null 2>&1 || true; $(DOCKER) network rm freshrss-tests-db-network >/dev/null 2>&1 || true; }; \
 	trap cleanup EXIT INT TERM; \
 	$(DOCKER) run --detach --rm \
 		--name freshrss-tests-db \
 		--network freshrss-tests-db-network \
+		--tmpfs /var/lib/postgresql \
 		--env POSTGRES_PASSWORD=$$pg_password \
 		$(TESTS_PGSQL_IMAGE) >/dev/null; \
 	until $(DOCKER) exec freshrss-tests-db pg_isready -U postgres >/dev/null 2>&1; do \
@@ -211,12 +212,15 @@ test-all-php-versions: ## Run the test suite with every supported PHP version (D
 fix-all: composer-fix npm-fix ## Run all fixes
 
 ##@ I18n
+# The i18n-* targets work on app/i18n, or on the translations of an extension with e.g. i18n-path=extensions/xExtension-Example/i18n
+I18N_MANIPULATE = $(PHP) ./cli/manipulate.translation.php $(if $(i18n-path),--i18n-path "$(i18n-path)")
+
 .PHONY: i18n-add-file
 i18n-add-file: ## Add a new translation file to all supported languages
 ifndef key
 	$(error To add a new file, you need to provide one in the "key" variable)
 endif
-	@$(PHP) ./cli/manipulate.translation.php --action add --key $(key)
+	@$(I18N_MANIPULATE) --action add --key $(key)
 	@echo File added.
 
 .PHONY: i18n-add-key
@@ -227,7 +231,7 @@ endif
 ifndef value
 	$(error To add a key, you need to provide its value in the "value" variable)
 endif
-	@$(PHP) ./cli/manipulate.translation.php --action add --key $(key) --value "$(value)"
+	@$(I18N_MANIPULATE) --action add --key $(key) --value "$(value)"
 	@echo Key added.
 
 .PHONY: i18n-move-key
@@ -238,7 +242,7 @@ endif
 ifndef new-key
 	$(error To specify a location to move the key to, you need to provide it in the "new-key" variable)
 endif
-	@$(PHP) ./cli/manipulate.translation.php --action move --key $(key) --new-key "$(new-key)"
+	@$(I18N_MANIPULATE) --action move --key $(key) --new-key "$(new-key)"
 	@echo Key moved.
 
 .PHONY: i18n-add-language
@@ -246,7 +250,7 @@ i18n-add-language: ## Add a new supported language
 ifndef lang
 	$(error To add a new language, you need to provide one in the "lang" variable)
 endif
-	$(PHP) ./cli/manipulate.translation.php --action add --language $(lang) --origin-language $(ref)
+	$(I18N_MANIPULATE) --action add --language $(lang) $(if $(ref),--origin-language $(ref))
 	@echo Language added.
 
 .PHONY: i18n-compile-plurals
@@ -256,8 +260,10 @@ i18n-compile-plurals: ## Compile plural formulas from app/i18n/*/plurals.php
 
 .PHONY: i18n-format
 i18n-format: ## Format I18N files
-	@$(PHP) ./cli/manipulate.translation.php --action format
+	@$(I18N_MANIPULATE) --action format
+ifndef i18n-path
 	@$(PHP) ./cli/compile.plurals.php --all
+endif
 	@echo Files formatted.
 
 .PHONY: i18n-ignore-key
@@ -268,7 +274,7 @@ endif
 ifndef key
 	$(error To ignore a key, you need to provide one in the "key" variable)
 endif
-	@$(PHP) ./cli/manipulate.translation.php --action ignore --key $(key) --language $(lang)
+	@$(I18N_MANIPULATE) --action ignore --key $(key) --language $(lang)
 	@echo Key ignored.
 
 .PHONY: i18n-ignore-unmodified-keys
@@ -276,7 +282,7 @@ i18n-ignore-unmodified-keys: ## Ignore all unmodified translation keys for the s
 ifndef lang
 	$(error To ignore unmodified keys, you need to provide a language in the "lang" variable)
 endif
-	@$(PHP) ./cli/manipulate.translation.php --action ignore_unmodified --language $(lang)
+	@$(I18N_MANIPULATE) --action ignore_unmodified --language $(lang)
 	@echo Unmodified keys ignored.
 
 .PHONY: i18n-key-exists
@@ -284,14 +290,14 @@ i18n-key-exists: ## Check if a translation key exists
 ifndef key
 	$(error To check if a key exists, you need to provide one in the "key" variable)
 endif
-	@$(PHP) ./cli/manipulate.translation.php --action exist --key $(key)
+	@$(I18N_MANIPULATE) --action exist --key $(key)
 
 .PHONY: i18n-remove-key
 i18n-remove-key: ## Remove a translation key from all supported languages
 ifndef key
 	$(error To remove a key, you need to provide one in the "key" variable)
 endif
-	@$(PHP) ./cli/manipulate.translation.php --action delete --key $(key)
+	@$(I18N_MANIPULATE) --action delete --key $(key)
 	@echo Key removed.
 
 .PHONY: i18n-update-key
@@ -302,7 +308,7 @@ endif
 ifndef value
 	$(error To update a key, you need to provide its value in the "value" variable)
 endif
-	@$(PHP) ./cli/manipulate.translation.php --action add --key $(key) --value "$(value)" --language en
+	@$(I18N_MANIPULATE) --action add --key $(key) --value "$(value)" --language en
 	@echo Key updated.
 
 ##@ Tools

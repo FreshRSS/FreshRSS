@@ -11,6 +11,7 @@ require_once dirname(__DIR__) . '/constants.php';
 $cliOptions = new class extends CliOptionsParser {
 	/** @var array<int,string> $language */
 	public array $language;
+	public string $i18nPath;
 	public bool $displayResult;
 	public bool $help;
 	public bool $displayReport;
@@ -18,6 +19,7 @@ $cliOptions = new class extends CliOptionsParser {
 
 	public function __construct() {
 		$this->addOption('language', (new CliOption('language', 'l'))->typeOfArrayOfString());
+		$this->addOption('i18nPath', (new CliOption('i18n-path', 'p')), I18N_PATH);
 		$this->addOption('displayResult', (new CliOption('display-result', 'd'))->withValueNone());
 		$this->addOption('help', (new CliOption('help', 'h'))->withValueNone());
 		$this->addOption('displayReport', (new CliOption('display-report', 'r'))->withValueNone());
@@ -33,17 +35,30 @@ if ($cliOptions->help) {
 	checkHelp();
 }
 
-$i18nFile = new I18nFile();
+if (!is_dir($cliOptions->i18nPath . '/' . I18nData::REFERENCE_LANGUAGE)) {
+	fail('FreshRSS error: ' . $cliOptions->i18nPath . ' does not contain the reference language directory `' . I18nData::REFERENCE_LANGUAGE . '/`.');
+}
+$i18nFile = new I18nFile($cliOptions->i18nPath);
+$isExtension = $i18nFile->isExtension();
+if ($isExtension && $cliOptions->generateReadme) {
+	fail('FreshRSS error: the README can only be generated for the translations of FreshRSS, not with --i18n-path.');
+}
 $i18nData = new I18nData($i18nFile->load());
 
 if (!empty($cliOptions->language)) {
 	$languages = $cliOptions->language;
+	$unknownLanguages = array_diff($languages, $i18nData->getAvailableLanguages());
+	if ($unknownLanguages !== []) {
+		fail('FreshRSS error: unknown language(s) in ' . $cliOptions->i18nPath . ': ' . implode(', ', $unknownLanguages) . '.');
+	}
 } else {
 	$languages = $i18nData->getAvailableLanguages();
 }
 
 $isValidated = true;
-$languageNameIssues = $i18nData->validateLanguageNames();
+$languageNameIssues = $isExtension ?
+	$i18nData->validateExtensionLanguages((new I18nFile())->getLanguages()) :
+	$i18nData->validateLanguageNames();
 foreach ($languageNameIssues as $issue) {
 	fwrite(STDERR, "Error: {$issue}\n");
 	$isValidated = false;
@@ -55,7 +70,8 @@ $percentage = [];
 
 foreach ($languages as $language) {
 	if ($language === $i18nData::REFERENCE_LANGUAGE) {
-		$usedTranslations = findUsedTranslations();
+		// The keys of an extension are used in the code of the extension, i.e. the parent directory of its `i18n` directory
+		$usedTranslations = findUsedTranslations($isExtension ? dirname($cliOptions->i18nPath) : FRESHRSS_PATH);
 		$referenceLanguage = $i18nData->getReferenceLanguage();
 		$pluralFamilies = loadPluralReferenceFamilies($referenceLanguage);
 		if ($pluralFamilies !== []) {
@@ -164,15 +180,15 @@ if (!$isValidated) {
 }
 
 /**
- * Find used translation keys in the project
+ * Find used translation keys in a directory
  *
- * Iterates through all php and phtml files in the whole project and extracts all
- * translation keys used.
+ * Iterates through all php and phtml files in the directory (e.g. the whole project or an extension)
+ * and extracts all translation keys used.
  *
  * @return array{keys:list<string>,prefixes:list<string>}
  */
-function findUsedTranslations(): array {
-	$directory = new RecursiveDirectoryIterator(__DIR__ . '/..', FilesystemIterator::SKIP_DOTS);
+function findUsedTranslations(string $path): array {
+	$directory = new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS);
 	$iterator = new RecursiveIteratorIterator($directory, RecursiveIteratorIterator::LEAVES_ONLY, RecursiveIteratorIterator::CATCH_GET_CHILD);
 	$regex = new RegexIterator($iterator, '/^.+\.(php|phtml)$/i', RecursiveRegexIterator::GET_MATCH);
 	$usedI18n = [];
@@ -185,7 +201,7 @@ function findUsedTranslations(): array {
 		if ($fileContent === false) {
 			continue;
 		}
-		preg_match_all('/_t\([\'"](?P<strings>[^\'"]+)[\'"]/', $fileContent, $matches);
+		preg_match_all('/_t\(\s*[\'"](?P<strings>[^\'"]+)[\'"]/', $fileContent, $matches);
 		$usedI18n = array_merge($usedI18n, $matches['strings']);
 		preg_match_all('/Minz_Translate::plural\(\s*[\'"](?P<string>[^\'"]+)[\'"](?P<dynamic>\s*\.)?/', $fileContent, $pluralMatches, PREG_SET_ORDER);
 		foreach ($pluralMatches as $match) {
@@ -255,6 +271,8 @@ DESCRIPTION
 	-d, --display-result	display results.
 	-h, --help		display this help and exit.
 	-l, --language=LANG	filter by LANG.
+	-p, --i18n-path=DIR	check the translations in DIR, e.g. the i18n directory of an extension
+				(default: app/i18n). Unused keys are searched in the parent directory of DIR.
 	-r, --display-report	display completion report.
 	-g, --generate-readme	generate translation progress section in readme.
 

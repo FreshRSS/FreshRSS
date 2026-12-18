@@ -107,9 +107,42 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('poster="' . $png . '"', FreshRSS_SimplePieCustom::sanitizeHTML('<video poster="' . $png . '"></video>'));
 	}
 
+	/**
+	 * `srcset` on `<img>` is kept, and with a legitimate (non-placeholder) `src`
+	 */
+	public static function test_sanitizeHTML_whenImgSrcset_keepsLegitimateSrcAndCandidates(): void {
+		self::assertSame(
+			'<img src="https://example.com/grey.gif" srcset="https://example.com/big.jpg 800w" alt="">',
+			FreshRSS_SimplePieCustom::sanitizeHTML('<img src="https://example.com/grey.gif" srcset="https://example.com/big.jpg 800w" alt="">')
+		);
+	}
+
 	public static function test_sanitizeHTML_whenDisallowedScheme_prefixesUnsafe(): void {
 		$result = FreshRSS_SimplePieCustom::sanitizeHTML('<a href="data:text/html,x">click</a>');
 		self::assertStringContainsString('href="unsafe:data:text/html,x"', $result);
+	}
+
+	public static function test_sanitizeHTML_whenPictureSrcset_keepsSourceCandidatesAndSizes(): void {
+		$html = '<picture>'
+			. '<source srcset="/img/a.jpg 500w, /img/b.jpg 1500w" sizes="100vw">'
+			. '<img src="/img/fallback.jpg" alt="x">'
+			. '</picture>';
+		$out = FreshRSS_SimplePieCustom::sanitizeHTML($html, 'https://example.com/page');
+		self::assertStringContainsString('https://example.com/img/a.jpg 500w', $out);
+		self::assertStringContainsString('https://example.com/img/b.jpg 1500w', $out);
+		self::assertStringContainsString('sizes="100vw"', $out);
+		// <source> does not have a src attribute even if the img placeholder logic considered it.
+		self::assertDoesNotMatchRegularExpression('/<source[^>]*\ssrc=/', $out);
+	}
+
+	public static function test_sanitizeHTML_whenImgSrcsetPlaceholder_picksSmallestWidthFallback(): void {
+		// `src` is a fallback for clients that cannot honour `srcset`; the smallest
+		// entry is the safest by bandwidth and never larger than what the browser picks.
+		$html = '<img srcset="https://example.com/s.jpg 80w, https://example.com/m.jpg 350w, https://example.com/l.jpg 2000w" '
+			. 'src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="x">';
+		$out = FreshRSS_SimplePieCustom::sanitizeHTML($html);
+		self::assertStringContainsString('src="https://example.com/s.jpg"', $out);
+		self::assertStringNotContainsString('data:image/gif', $out);
 	}
 
 	/**

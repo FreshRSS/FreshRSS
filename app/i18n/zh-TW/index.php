@@ -105,7 +105,7 @@ return array(
 			'link_desc' => '連結 Z→A',
 			'primary' => array(
 				'_' => '主要排序標準',
-				'help' => '在大多數情況下，建議依<em>接收</em>日期排序，以確保一致性與效能',
+				'help' => '大多數情況下，建議按<em>接收</em>日期排序，確保一致性與效能',
 			),
 			'rand' => '隨機順序',
 			'secondary' => array(

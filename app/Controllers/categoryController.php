@@ -294,7 +294,7 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 			// List feeds to remove then related user queries.
 			$feeds = $feedDAO->listByCategory($id, $muted, $errored);
 
-			if ($feedDAO->deleteFeedByCategory($id, $muted, $errored)) {
+			if ($feedDAO->deleteFeedByCategory($id, $muted, $errored) !== false) {
 				// TODO: Delete old favicons
 
 				// Remove related queries
