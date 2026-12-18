@@ -146,6 +146,96 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/**
+	 * A `javascript:` URI in `srcset` is dropped from the candidate list, not
+	 * `unsafe:`-prefixed: unlike a single-URL attribute (kept under an `unsafe:`
+	 * prefix), a blocked entry has no reason to stay in the list the browser
+	 * chooses from, and the remaining legitimate candidates must survive.
+	 */
+	public static function test_sanitizeHTML_whenImgSrcsetHasDisallowedScheme_dropsEntryKeepsLegitimateOnes(): void {
+		$html = '<img src="https://example.com/pic.jpg" srcset="javascript:alert(1) 1x, https://example.com/hi.jpg 2x" alt="x">';
+		$out = FreshRSS_SimplePieCustom::sanitizeHTML($html, 'https://example.com/page');
+		self::assertStringContainsString('srcset="https://example.com/hi.jpg 2x"', $out);
+		self::assertStringNotContainsString('javascript:', $out);
+		self::assertStringNotContainsString('unsafe:', $out);
+		self::assertStringContainsString('src="https://example.com/pic.jpg"', $out);
+	}
+
+	/**
+	 * When every `srcset` entry is disallowed, the whole attribute is removed
+	 * instead of keeping an `unsafe:`-prefixed list behind.
+	 */
+	public static function test_sanitizeHTML_whenAllImgSrcsetEntriesDisallowed_removesSrcset(): void {
+		self::assertSame(
+			'<img alt="x">',
+			FreshRSS_SimplePieCustom::sanitizeHTML('<img srcset="javascript:alert(1) 1x, data:text/html,x 2x" alt="x">')
+		);
+	}
+
+	/**
+	 * A missing `src` counts as a placeholder: the smallest `w` candidate
+	 * becomes the fallback `src` for clients that cannot honour `srcset`.
+	 */
+	public static function test_sanitizeHTML_whenImgSrcsetWithoutSrc_addsSmallestWidthFallback(): void {
+		$html = '<img srcset="/img/m.jpg 350w, /img/s.jpg 80w" alt="x">';
+		$out = FreshRSS_SimplePieCustom::sanitizeHTML($html, 'https://example.com/page');
+		self::assertStringContainsString('srcset="https://example.com/img/m.jpg 350w, https://example.com/img/s.jpg 80w"', $out);
+		self::assertStringContainsString('src="https://example.com/img/s.jpg"', $out);
+	}
+
+	/**
+	 * Without any `w` descriptor, the lowest `x` density is the fallback `src`.
+	 */
+	public static function test_sanitizeHTML_whenImgSrcsetOnlyDensity_picksLowestDensityFallback(): void {
+		$html = '<img srcset="https://example.com/a.jpg 3x, https://example.com/b.jpg 1.5x" '
+			. 'src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="x">';
+		$out = FreshRSS_SimplePieCustom::sanitizeHTML($html);
+		self::assertStringContainsString('srcset="https://example.com/a.jpg 3x, https://example.com/b.jpg 1.5x"', $out);
+		self::assertStringContainsString('src="https://example.com/b.jpg"', $out);
+	}
+
+	/**
+	 * Commas inside a URL are part of that URL (WHATWG srcset algorithm, e.g.
+	 * Cloudinary-style transformations), so the entry must not be split.
+	 * `sizes` is allowed on `<img>` the same as on `<source>`.
+	 */
+	public static function test_sanitizeHTML_whenImgSrcsetUrlContainsComma_keepsSingleEntry(): void {
+		$html = '<img src="https://example.com/pic.jpg"'
+			. ' srcset="https://example.com/upload/f_auto,q_auto/w_800/pic.jpg 800w" sizes="100vw" alt="x">';
+		self::assertSame(
+			'<img src="https://example.com/pic.jpg"'
+				. ' srcset="https://example.com/upload/f_auto,q_auto/w_800/pic.jpg 800w" sizes="100vw" alt="x">',
+			FreshRSS_SimplePieCustom::sanitizeHTML($html)
+		);
+	}
+
+	/**
+	 * `srcset` stays scoped to `<img>` and `<source>`: on other elements the
+	 * attribute is stripped while their allowed attributes survive.
+	 */
+	public static function test_sanitizeHTML_whenSrcsetOnOtherElement_stripsIt(): void {
+		$out = FreshRSS_SimplePieCustom::sanitizeHTML(
+			'<video src="https://example.com/v.mp4" srcset="/v/1.jpg 800w" controls></video>'
+		);
+		self::assertStringNotContainsString('srcset', $out);
+		self::assertStringContainsString('src="https://example.com/v.mp4"', $out);
+	}
+
+	/**
+	 * `data:image/...` stays allowed on `<img src>` (inert inline image), but
+	 * that allowance does not extend to `srcset` entries, which are dropped
+	 * like the other disallowed schemes. A real (non-placeholder) `src` of
+	 * at least 128 characters, so it is not rewritten from the candidates.
+	 */
+	public static function test_sanitizeHTML_whenDataUriEntryInImgSrcset_dropsEntry(): void {
+		$png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAQCAAAAADy9EprAAAAIklEQVRjYGDgYBBgkGBQYNBgMGCwYHBg8GAIYIhgSGDIYChgqAAAOwWCjQAAAABJRU5ErkJggg==';
+		$html = '<img src="' . $png . '" srcset="' . $png . ' 1x, https://example.com/hi.jpg 2x" alt="x">';
+		self::assertSame(
+			'<img src="' . $png . '" srcset="https://example.com/hi.jpg 2x" alt="x">',
+			FreshRSS_SimplePieCustom::sanitizeHTML($html)
+		);
+	}
+
+	/**
 	 * Test malformed HTML.
 	 * Legacy `DOMDocument` cannot properly handle some unclosed tags,
 	 * but PHP 8.4+ native `Dom\HTMLDocument` parser can.
