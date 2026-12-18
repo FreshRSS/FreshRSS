@@ -73,6 +73,7 @@ final class FreshRSS_Context {
 
 	/**
 	 * Initialize the context for the global system.
+	 * @throws Minz_FileNotExistException if `data/config.php` is missing or invalid
 	 */
 	public static function initSystem(bool $reload = false): void {
 		if ($reload || FreshRSS_Context::$system_conf === null) {

@@ -81,7 +81,7 @@ class Locator implements RegistryAware
 
         $body = $this->file->get_body_content();
 
-        if (class_exists(\Dom\HTMLDocument::class) && $body != '') {
+        if (class_exists(\Dom\HTMLDocument::class, false) && $body != '') {
             // NB: Unlike with the legacy DOM API, parsing never fails, but invalid UTF-8 fails gracefully
             try {
                 $this->dom = \Dom\HTMLDocument::createFromString($body, LIBXML_NOERROR | \Dom\HTML_NO_DEFAULT_NS);
@@ -342,7 +342,7 @@ class Locator implements RegistryAware
                                           'locator');
         }
 
-        if (!class_exists(\Dom\XPath::class)) {
+        if (!class_exists(\Dom\XPath::class, false)) {
             throw new \SimplePie\Exception('\Dom\XPath not found, unable to use '.
                                           'get_rel_link');
         }

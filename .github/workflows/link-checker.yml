@@ -42,11 +42,10 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git -c core.quotePath=false diff --name-only --diff-filter=ACMR \
             "$BASE_SHA" \
-            "$HEAD_SHA" \
+            HEAD \
             > changed-files.txt
 
           # Lychee does not apply `extensions` from the config to files passed via `--files-from`.
@@ -170,6 +169,11 @@ jobs:
 
       - name: Run lychee
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        env:
+          # Links to files of `edge` are checked in the checkout, so that a pull request can link to a file it adds
+          EDGE_FILES: >-
+            ^https://(?:github\.com/FreshRSS/FreshRSS/(?:blob|tree)|raw\.githubusercontent\.com/FreshRSS/FreshRSS)/edge/([^#?]*)(?:[?#].*)?$
+            file://${{ github.workspace }}/$1
         with:
           # PAT with read-only permissions used to avoid GitHub rate limits (allows 5,000 requests per hour)
           # Won't be available to forks in pull requests due to restrictions, so falls back to default
@@ -181,6 +185,7 @@ jobs:
 
           # Config is loaded from lychee.toml
           args: >
+            --remap "$EDGE_FILES"
             ${{ github.event_name == 'pull_request' && '--files-from changed-files.txt' || '.' }}
 
       - name: Save lychee cache

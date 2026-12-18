@@ -170,6 +170,13 @@ return [
 		'form' => 'advanced',
 		'method' => 'GET',
 	],
+	'piefed' => [
+		'url' => '~URL~/share?url=~LINK~&amp;title=~TITLE~',
+		'transform' => ['rawurlencode'],
+		'help' => 'https://join.piefed.social/',
+		'form' => 'advanced',
+		'method' => 'GET',
+	],
 	'pinboard' => [
 		'url' => 'https://pinboard.in/add?next=same&amp;url=~LINK~&amp;title=~TITLE~',
 		'transform' => ['urlencode'],

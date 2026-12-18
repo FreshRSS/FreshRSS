@@ -57,6 +57,11 @@ class LibDateTest extends \PHPUnit\Framework\TestCase {
 			// Time ranges within same day
 			['2014-02-03T22:00/22:15', strtotime('2014-02-03 22:00:00'), strtotime('2014-02-03 22:15:59')],
 			['2014-02-03T22:00/15', strtotime('2014-02-03 22:00:00'), strtotime('2014-02-03 22:15:59')],
+			// Time ranges within same day, with a time zone on the start, inherited by the abbreviated end
+			['2014-02-03T22:00Z/23:00', strtotime('2014-02-03T22:00:00Z'), strtotime('2014-02-03T23:00:59Z')],
+			['2014-02-03T22:00+01:00/23:00', strtotime('2014-02-03T22:00:00+01:00'), strtotime('2014-02-03T23:00:59+01:00')],
+			['2014-02-03T22:00-05:00/23:30', strtotime('2014-02-03T22:00:00-05:00'), strtotime('2014-02-03T23:30:59-05:00')],
+			['2014-02-03T22:00+01:00/23:00Z', strtotime('2014-02-03T22:00:00+01:00'), strtotime('2014-02-03T23:00:59Z')],
 
 			// Open intervals
 			['2014-03/', strtotime('2014-03-01 00:00:00'), null],

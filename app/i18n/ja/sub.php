@@ -185,6 +185,7 @@ return array(
 				'relative' => 'ドット記法（項目からの相対パス）：',
 			),
 			'jsonfeed' => 'JSONフィード',
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS／Atom（標準）',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -266,7 +267,7 @@ return array(
 		'validator' => 'フィードが有効かどうかを確認する',
 		'website' => 'WebサイトのURL',
 		'websub' => 'WebSubとの即時通知',
-		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
+		'websub_pending' => 'WebSubに購読しました。最初の通知を待っています。',
 	),
 	'import_export' => array(
 		'export' => array(

@@ -26,6 +26,7 @@ return [
 	'base_url' => '',
 
 	# Specify address of the FreshRSS auto-update server.
+	# On an internal network, its host must also be in `internal_host_allowlist`.
 	'auto_update_url' => 'https://update.freshrss.org',
 
 	# Natural language of the user interface, e.g. `en`, `fr`.
@@ -242,7 +243,8 @@ return [
 	# Extensions configurations
 	'extensions' => [],
 
-	# Disable self-update,
+	# Disable self-update.
+	# The environment variable DISABLE_UPDATE can also be used (true in Docker), but a `true` value here takes precedence.
 	'disable_update' => false,
 
 	# Trusted IPs (e.g. of last proxy) that are allowed to send unsafe HTTP headers.

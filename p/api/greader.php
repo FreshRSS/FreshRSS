@@ -46,7 +46,8 @@ if (PHP_INT_SIZE < 8) {	//32-bit
 		if (!ctype_xdigit($hex)) {
 			return '0';
 		}
-		return '' . hexdec($hex);
+		$dec = '' . hexdec($hex);
+		return is_numeric($dec) ? $dec : '0';
 	}
 }
 
@@ -697,6 +698,29 @@ final class GReaderAPI {
 	}
 
 	/**
+	 * Discard the first item if it was already sent in the previous response, and return at most `$count` items.
+	 * It is not there when it no longer matches the filters, e.g. it was marked as read since.
+	 * @param iterable<array<string,mixed>> $items
+	 * @param numeric-string $continuation
+	 * @return Generator<int,array<string,mixed>>
+	 */
+	private static function skipContinuationEntry(iterable $items, string $continuation, int $count): Generator {
+		$first = true;
+		foreach ($items as $item) {
+			if ($first) {
+				$first = false;
+				if (($item['frss:id'] ?? null) === $continuation) {
+					continue;
+				}
+			}
+			if ($count-- <= 0) {
+				break;
+			}
+			yield $item;
+		}
+	}
+
+	/**
 	 * @param numeric-string $continuation
 	 */
 	private static function streamContents(string $path, string $include_target, int $start_time, int $stop_time, int $count,
@@ -731,9 +755,8 @@ final class GReaderAPI {
 		$items = self::entriesToArray($entries);
 
 		if ($continuation !== '0') {
-			//Discard first element that was already sent in the previous response
-			$items = new LimitIterator($items, offset: 1);
 			$count--;
+			$items = self::skipContinuationEntry($items, $continuation, $count);
 		}
 
 		$time = time();
@@ -742,12 +765,12 @@ final class GReaderAPI {
 
 		// Note: This section must be streamed to avoid memory issues with large responses
 		echo <<<TXT
-{
-	"id": "user/-/state/com.google/reading-list",
-	"updated": $time,
-	"items": [
+			{
+				"id": "user/-/state/com.google/reading-list",
+				"updated": $time,
+				"items": [
 
-TXT;
+			TXT;
 		foreach ($items as $item) {
 			if (!is_array($item) || empty($item)) {
 				continue;
@@ -762,19 +785,19 @@ TXT;
 		}
 		echo <<<'TXT'
 
-	]
-TXT;
+				]
+			TXT;
 		if ($nbItems >= $count && $lastEntryId > 0) {
 			echo <<<TXT
-,
-	"continuation": "$lastEntryId"
-TXT;
+				,
+					"continuation": "$lastEntryId"
+				TXT;
 		}
 		echo <<<'TXT'
 
-}
+			}
 
-TXT;
+			TXT;
 		exit();
 	}
 
@@ -786,6 +809,8 @@ TXT;
 		// https://github.com/mihaip/google-reader-api/blob/master/wiki/ApiStreamItemsIds.wiki
 		// https://code.google.com/archive/p/pyrfeed/wikis/GoogleReaderAPI.wiki
 		// https://web.archive.org/web/20210126115837/https://blog.martindoms.com/2009/10/16/using-the-google-reader-api-part-2#feed
+		header('Content-Type: application/json; charset=UTF-8');
+
 		$type = 'A';
 		if ($streamId === 'user/-/state/com.google/reading-list') {
 			$type = 'A';
@@ -831,31 +856,50 @@ TXT;
 		}
 
 		if ($continuation !== '0') {
-			array_shift($ids);	//Discard first element that was already sent in the previous response
+			// Discard the first element if it was already sent in the previous response
+			if (($ids[0] ?? '') === $continuation) {
+				array_shift($ids);
+			}
 			$count--;
+			$ids = array_slice($ids, 0, $count);
 		}
 
 		if (empty($ids) && isset($_GET['client']) && $_GET['client'] === 'newsplus') {
 			$ids = [ 0 ];	//For News+ bug https://github.com/noinnion/newsplus/issues/84#issuecomment-57834632
 		}
-		$itemRefs = [];
-		foreach ($ids as $entryId) {
-			$itemRefs[] = [
-				'id' => '' . $entryId,	//64-bit decimal
-			];
-		}
+		$nbItems = 0;
 
-		$response = [
-			'itemRefs' => $itemRefs,
-		];
+		// Note: This section must be streamed to avoid memory issues with large responses
+		echo <<<'TXT'
+			{
+				"itemRefs": [
+
+			TXT;
+		foreach ($ids as $entryId) {
+			if ($nbItems > 0) {
+				echo ",\n";
+			}
+			echo json_encode(['id' => '' . $entryId], JSON_OPTIONS);	//64-bit decimal
+			$nbItems++;
+		}
+		echo <<<'TXT'
+
+				]
+			TXT;
 		if (count($ids) >= $count) {
 			$entryId = end($ids);
 			if ($entryId != false) {
-				$response['continuation'] = '' . $entryId;
+				echo <<<TXT
+					,
+						"continuation": "$entryId"
+					TXT;
 			}
 		}
+		echo <<<'TXT'
 
-		echo json_encode($response, JSON_OPTIONS), "\n";
+			}
+
+			TXT;
 		exit();
 	}
 
@@ -882,12 +926,12 @@ TXT;
 
 		// Note: This section must be streamed to avoid memory issues with large responses
 		echo <<<TXT
-{
-	"id": "user/-/state/com.google/reading-list",
-	"updated": $time,
-	"items": [
+			{
+				"id": "user/-/state/com.google/reading-list",
+				"updated": $time,
+				"items": [
 
-TXT;
+			TXT;
 		foreach ($items as $item) {
 			if (!is_array($item) || empty($item)) {
 				continue;
@@ -901,10 +945,10 @@ TXT;
 		}
 		echo <<<'TXT'
 
-	]
-}
+				]
+			}
 
-TXT;
+			TXT;
 		exit();
 	}
 

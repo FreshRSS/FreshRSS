@@ -11,7 +11,7 @@ class FreshRSS_Import_Service {
 	private readonly FreshRSS_FeedDAO $feedDAO;
 
 	/** true if success, false otherwise */
-	private bool $lastStatus;
+	private bool $lastStatus = false;
 
 	/**
 	 * Initialize the service for the given user.
@@ -253,6 +253,9 @@ class FreshRSS_Import_Service {
 					break;
 				case strtolower(FreshRSS_Export_Service::TYPE_HTML_XPATH_JSON_DOTNOTATION):
 					$feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION);
+					break;
+				case strtolower(FreshRSS_Export_Service::TYPE_PLAIN_TEXT):
+					$feed->_kind(FreshRSS_Feed::KIND_PLAIN_TEXT);
 					break;
 				default:
 					$feed->_kind(FreshRSS_Feed::KIND_RSS);
