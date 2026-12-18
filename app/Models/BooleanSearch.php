@@ -86,8 +86,12 @@ class FreshRSS_BooleanSearch implements \Stringable {
 					$name = trim($matches['search'][$i]);
 					$name = self::unescapeLiterals($name);
 					$fromS[] = $matches[0][$i];
-					if ($allowUserQueries && !empty($queries[$name])) {
-						$toS[] = '(' . self::escapeLiterals($queries[$name]) . ')';
+					if ($allowUserQueries) {
+						if (empty($queries[$name])) {
+							$toS[] = '(e:0)';	// Set to impossible for non-existent user query
+						} else {
+							$toS[] = '(' . self::escapeLiterals($queries[$name]) . ')';
+						}
 					} else {
 						$toS[] = '';
 					}
@@ -133,9 +137,13 @@ class FreshRSS_BooleanSearch implements \Stringable {
 					}
 
 					$fromS[] = $matches[0][$i];
-					if ($allowUserQueries && !empty($matchedQueries)) {
-						$escapedQueries = array_map(fn(string $query): string => self::escapeLiterals($query), $matchedQueries);
-						$toS[] = '((' . implode(') OR (', $escapedQueries) . '))';
+					if ($allowUserQueries) {
+						if (empty($matchedQueries)) {
+							$toS[] = '(e:0)';	// Set to impossible for non-existent user query
+						} else {
+							$escapedQueries = array_map(fn(string $query): string => self::escapeLiterals($query), $matchedQueries);
+							$toS[] = '((' . implode(') OR (', $escapedQueries) . '))';
+						}
 					} else {
 						$toS[] = '';
 					}
