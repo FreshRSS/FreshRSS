@@ -9,6 +9,8 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	private string $raw_input = '';
 	/** @var list<FreshRSS_BooleanSearch|FreshRSS_Search> */
 	private array $searches = [];
+	/** Whether this search may lower the minimum visibility (priority) of the feeds, see needVisibility() */
+	private bool $affectsVisibility = true;
 
 	/**
 	 * @param string $input
@@ -544,6 +546,9 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	 * and if it includes some category IDs then it will return PRIORITY_CATEGORY.
 	 */
 	public function needVisibility(): ?int {
+		if (!$this->affectsVisibility) {
+			return null;
+		}
 		$minVisibility = FreshRSS_Feed::PRIORITY_IMPORTANT + 1;
 		foreach ($this->searches as $search) {
 			if ($search instanceof FreshRSS_BooleanSearch) {
@@ -559,6 +564,38 @@ class FreshRSS_BooleanSearch implements \Stringable {
 			}
 		}
 		return $minVisibility < FreshRSS_Feed::PRIORITY_IMPORTANT ? $minVisibility : null;
+	}
+
+	/**
+	 * Make this search a pure filter, which does not lower the minimum visibility (priority) of the feeds,
+	 * e.g. for the search added by a visitor of a shared user query, which must not see more than what is shared.
+	 */
+	public function ignoreVisibility(): self {
+		$this->affectsVisibility = false;
+		return $this;
+	}
+
+	/**
+	 * Whether this search only uses operators that a visitor of a shared user query may use to filter its results:
+	 * no regular expressions (they are evaluated by the database, possibly also on articles outside of the share),
+	 * and no operators on the private state of the owner (user labels, date of user modification).
+	 */
+	public function isAllowedInSharedQuery(): bool {
+		foreach ($this->searches as $search) {
+			if (!$search->isAllowedInSharedQuery()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Number of terms of this search, in all its parts */
+	public function countTerms(): int {
+		$count = 0;
+		foreach ($this->searches as $search) {
+			$count += $search->countTerms();
+		}
+		return $count;
 	}
 
 	private ?string $expanded = null;
