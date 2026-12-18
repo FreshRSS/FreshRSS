@@ -64,6 +64,9 @@ class FreshRSS_error_Controller extends FreshRSS_ActionController {
 		if ($error_message !== '') {
 			$this->view->errorMessage = $error_message;
 		}
+		if ($code_int === 500 && Minz_Request::paramString('reason') === 'regex_limit') {
+			$this->view->errorMessage = _t('feedback.search.regex_limit');
+		}
 
 		FreshRSS_View::prependTitle($this->view->code . ' · ');
 	}

@@ -25,10 +25,12 @@ class Minz_Error {
 	public static function error(int $code = 404, string|array $logs = [], bool $redirect = true): void {
 		$logs = self::processLogs($logs);
 
-		Minz_Session::_params([
-			'error_code' => $code,
-			'error_logs' => $logs,
-		]);
+		if (!headers_sent()) {	// Otherwise the session cannot be started anymore
+			Minz_Session::_params([
+				'error_code' => $code,
+				'error_logs' => $logs,
+			]);
+		}
 
 		// Also pass the error code by URL, in case the session is lost (session ID rotation)
 		Minz_Request::forward(['c' => 'error', 'params' => ['code' => $code]], $redirect, httpCode: $code);

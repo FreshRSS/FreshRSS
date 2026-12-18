@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => 'Passwords don’t match',	// TODO
 		'updated' => 'Vòstre perfil es estat actualizat',
 	),
+	'search' => array(
+		'regex_limit' => 'The search was stopped: its regular expression needs too much processing. Simplify it, or search without a regular expression.',	// TODO
+	),
 	'sub' => array(
 		'actualize' => 'Actualizar',
 		'articles' => array(

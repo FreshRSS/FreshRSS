@@ -10,6 +10,9 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 	public const ER_BAD_FIELD_ERROR = '42S22';
 	public const ER_BAD_TABLE_ERROR = '42S02';
 	public const ER_DATA_TOO_LONG = '1406';
+	public const ER_REGEXP_ERROR = 1139;
+	public const ER_REGEXP_STACK_OVERFLOW = 3698;
+	public const ER_REGEXP_TIME_OUT = 3699;
 
 	/**
 	 * Based on SQLite SQLITE_MAX_VARIABLE_NUMBER
