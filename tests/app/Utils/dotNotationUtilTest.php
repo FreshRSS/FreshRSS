@@ -115,4 +115,19 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 		self::assertInstanceOf(Dom\XMLDocument::class, $dom);
 	}
+
+	public static function testConvertJsonToRssIgnoresNulByteInDate(): void {
+		FreshRSS_Context::initSystem();
+		Minz_Translate::init('en');
+		$jf = ['items' => [['title' => 'First', 'url' => 'https://example.net/1', 'date' => "\0"]]];
+		$rss = FreshRSS_dotNotation_Util::convertJsonToRss($jf, 'https://example.net/', [
+			'item' => 'items',
+			'itemTitle' => 'title',
+			'itemUri' => 'url',
+			'itemTimestamp' => 'date',
+			'itemTimeFormat' => 'Y-m-d',
+		], 'Test');
+		self::assertIsString($rss);
+		self::assertStringContainsString('<title>First</title>', $rss);
+	}
 }
