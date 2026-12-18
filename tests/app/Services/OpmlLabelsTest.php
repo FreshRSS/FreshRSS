@@ -34,6 +34,7 @@ final class OpmlLabelsTest extends \PHPUnit\Framework\TestCase {
 		$tagDAO = FreshRSS_Factory::createTagDao($username);
 		$label = new FreshRSS_Tag(self::LABEL);
 		$label->_filtersAction('label', ['f:3 intitle:"apple & pear"', 'c:2 -f:3 intitle:lemon', 'f:99 blueberry']);
+		$label->_filtersAction('read', ['f:3 intitle:"apple & pear"']);
 		self::assertIsInt($tagDAO->addTagObject($label));
 		self::assertIsInt($tagDAO->addTag(['name' => 'No rules']));
 		self::assertIsInt($tagDAO->addTag(['name' => 'Existing']));
@@ -66,6 +67,10 @@ final class OpmlLabelsTest extends \PHPUnit\Framework\TestCase {
 		self::assertNotNull($imported);
 		self::assertSame(['f:7 intitle:"apple & pear"', 'c:5 intitle:lemon -f:7', 'f: blueberry'],
 			array_map(static fn(FreshRSS_BooleanSearch $rule): string => $rule->toString(), $imported->filtersAction('label')));
+		$readFilters = $imported->filterActionsFor('read');
+		self::assertCount(1, $readFilters);
+		self::assertSame('f:7 intitle:"apple & pear"', $readFilters[0]->booleanSearch()->toString());
+		self::assertSame(['label', 'read'], $readFilters[0]->actions());
 		self::assertNotNull($tagDAO->searchByName('No rules'));
 		self::assertSame('my existing rule', (string)($tagDAO->searchByName('Existing')?->filtersAction('label')[0] ?? ''));
 

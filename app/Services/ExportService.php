@@ -23,6 +23,8 @@ class FreshRSS_Export_Service {
 	final public const TYPE_JSONFEED = 'JSONFeed';
 	final public const TYPE_HTML_XPATH_JSON_DOTNOTATION = 'HTML+XPath+JSON+DotNotation';
 	final public const TYPE_PLAIN_TEXT = 'text';
+	final public const TYPE_LABEL = 'label';
+	final public const TYPE_FILTER = 'filter';
 
 	final public const PRIORITY_IMPORTANT = 'important';
 	final public const PRIORITY_MAIN_STREAM = 'main';

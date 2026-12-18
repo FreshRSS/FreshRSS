@@ -54,19 +54,28 @@ class FreshRSS_Import_Service {
 
 		$labels = [];
 		$idAttribute = null;
+
+		[$categories_elements, $categories_to_feeds] = $this->loadFromOutlines($opml_array['body'], '', $labels);
+
 		if ($trusted_source && !$dry_run && $forced_category === null) {
 			$prefix = array_search(FreshRSS_Export_Service::FRSS_NAMESPACE, $opml_array['namespaces'], true);
-			if ($prefix !== false && is_string($opml_array['head'][$prefix . ':labels'] ?? null)) {
-				$labels = json_decode($opml_array['head'][$prefix . ':labels'], true);
-				if (!is_array($labels) || !array_is_list($labels)) {
-					self::log('Invalid labels in OPML metadata');
-					$this->lastStatus = false;
-					$labels = [];
+			if ($prefix === false) {
+				$labels = [];
+			} else {
+				$definitions = [];
+				foreach ($labels as $label_outline) {
+					$definition = $this->labelFromOutline($label_outline, $prefix);
+					if ($definition !== null) {
+						$definitions[] = $definition;
+					}
 				}
+				$labels = $definitions;
 				if ($labels !== []) {
 					$idAttribute = $prefix . ':id';
 				}
 			}
+		} else {
+			$labels = [];
 		}
 
 		$this->catDAO->checkDefault();
@@ -100,9 +109,6 @@ class FreshRSS_Import_Service {
 		$nb_feeds = count($this->feedDAO->listFeeds());
 		$limits = FreshRSS_Context::systemConf()->limits;
 
-		// Process the OPML outlines to get a list of categories and a list of
-		// feeds elements indexed by their categories names.
-		[$categories_elements, $categories_to_feeds] = $this->loadFromOutlines($opml_array['body'], '');
 		$feedIds = [];
 		$categoryIds = [];
 
@@ -175,32 +181,69 @@ class FreshRSS_Import_Service {
 	}
 
 	/**
-	 * @param list<mixed> $labels
+	 * Convert a label outline into a label definition, or null when it is invalid.
+	 *
+	 * @param array<mixed> $outline
+	 * @return array{name:string, rules:list<array{search:string, actions:list<string>}>}|null
+	 */
+	private function labelFromOutline(array $outline, string $prefix): ?array {
+		$name = $outline['text'] ?? '';
+		if (!is_string($name) || trim($name) === '') {
+			self::log('Invalid label in OPML metadata');
+			$this->lastStatus = false;
+			return null;
+		}
+
+		$rules = [];
+		$actionsAttribute = $prefix . ':actions';
+		$children = $outline['@outlines'] ?? [];
+		foreach (is_array($children) ? $children : [] as $filter_outline) {
+			if (!is_array($filter_outline)) {
+				continue;
+			}
+			$type = $filter_outline['type'] ?? '';
+			$search = $filter_outline['text'] ?? '';
+			if (!in_array($type, ['', FreshRSS_Export_Service::TYPE_FILTER], true) ||
+				!is_string($search) || trim($search) === '') {
+				self::log('Invalid label filter in OPML metadata');
+				$this->lastStatus = false;
+				continue;
+			}
+			$actionsText = $filter_outline[$actionsAttribute] ?? '';
+			$actions = is_string($actionsText) ? (preg_split('/\s+/', trim($actionsText), -1, PREG_SPLIT_NO_EMPTY) ?: []) : [];
+			$rules[] = [
+				'search' => trim($search),
+				'actions' => $actions === [] ? ['label'] : $actions,
+			];
+		}
+		return ['name' => $name, 'rules' => $rules];
+	}
+
+	/**
+	 * @param list<array{name:string, rules:list<array{search:string, actions:list<string>}>}> $labels
 	 * @param array<int,int> $feedIds
 	 * @param array<int,int> $categoryIds
 	 */
 	private function importLabels(array $labels, array $feedIds, array $categoryIds): void {
 		$tagDAO = FreshRSS_Factory::createTagDao($this->username);
-		foreach ($labels as $definition) {
-			if (!is_array($definition) || !is_string($definition['name'] ?? null) || trim($definition['name']) === '' ||
-				!is_array($definition['filters'] ?? null) || !is_array_values_string($definition['filters'])) {
-				self::log('Invalid label in OPML metadata');
-				$this->lastStatus = false;
-				continue;
-			}
-
-			$tag = new FreshRSS_Tag(Minz_Helper::htmlspecialchars_utf8($definition['name']));
+		foreach ($labels as $label) {
+			$tag = new FreshRSS_Tag(Minz_Helper::htmlspecialchars_utf8($label['name']));
 			if ($tagDAO->searchByName($tag->name()) !== null) {
 				continue;
 			}
 
 			try {
-				$filters = [];
-				foreach ($definition['filters'] as $filter) {
-					$search = new FreshRSS_BooleanSearch($filter, expandUserQueries: false);
-					$filters[] = $search->toStringWithRemappedSubscriptionIds($feedIds, $categoryIds);
+				$filters_by_action = [];
+				foreach ($label['rules'] as $rule) {
+					$search = new FreshRSS_BooleanSearch($rule['search'], expandUserQueries: false);
+					$remapped = $search->toStringWithRemappedSubscriptionIds($feedIds, $categoryIds);
+					foreach ($rule['actions'] as $action) {
+						$filters_by_action[$action][] = $remapped;
+					}
 				}
-				$tag->_filtersAction('label', $filters);
+				foreach ($filters_by_action as $action => $filters) {
+					$tag->_filtersAction($action, $filters);
+				}
 			} catch (Minz_BadRequestException $e) {
 				self::log($e->getMessage());
 				$this->lastStatus = false;
@@ -497,9 +540,10 @@ class FreshRSS_Import_Service {
 	 *
 	 * @param array<array<mixed>> $outlines The outlines from which to extract the outlines.
 	 * @param string $parent_category_name The name of the parent category of the current outlines.
+	 * @param list<array<mixed>> $labels The label outlines found among the outlines, including nested ones.
 	 * @return array{0:array<string,array<string,string>>,1:array<string,list<array<string,string>>>}
 	 */
-	private function loadFromOutlines(array $outlines, string $parent_category_name): array {
+	private function loadFromOutlines(array $outlines, string $parent_category_name, array &$labels): array {
 		$categories_elements = [];
 		$categories_to_feeds = [];
 
@@ -509,7 +553,7 @@ class FreshRSS_Import_Service {
 			}
 			// Get the categories and feeds from the child outline (it may
 			// return several categories and feeds if the outline is a category).
-			[$outline_categories, $outline_categories_to_feeds] = $this->loadFromOutline($outline, $parent_category_name);
+			[$outline_categories, $outline_categories_to_feeds] = $this->loadFromOutline($outline, $parent_category_name, $labels);
 
 			// Then, we merge the initial arrays with the arrays returned by the outline.
 			// Watch out for category names that are numeric strings such as `'90'`:
@@ -540,10 +584,16 @@ class FreshRSS_Import_Service {
 	 *
 	 * @param array<mixed> $outline The outline from which to extract the categories and feeds outlines.
 	 * @param string $parent_category_name The name of the parent category of the current outline.
+	 * @param list<array<mixed>> $labels The label outlines found among the outlines, including nested ones.
 	 *
 	 * @return array{0:array<string,array<string,string>>,1:array<string,list<array<string,string>>>}
 	 */
-	private function loadFromOutline(array $outline, string $parent_category_name): array {
+	private function loadFromOutline(array $outline, string $parent_category_name, array &$labels): array {
+		if (($outline['type'] ?? '') === FreshRSS_Export_Service::TYPE_LABEL) {
+			$labels[] = $outline;
+			return [[], []];
+		}
+
 		$categories_elements = [];
 		$categories_to_feeds = [];
 
@@ -570,7 +620,7 @@ class FreshRSS_Import_Service {
 			}
 
 			$children = array_filter($outline['@outlines'], 'is_array');
-			[$categories_elements, $categories_to_feeds] = $this->loadFromOutlines($children, $category_name);
+			[$categories_elements, $categories_to_feeds] = $this->loadFromOutlines($children, $category_name, $labels);
 
 			unset($outline['@outlines']);
 			$categories_elements[$category_name] = array_filter($outline, static fn($value, $key) => is_string($key) && is_string($value), ARRAY_FILTER_USE_BOTH);

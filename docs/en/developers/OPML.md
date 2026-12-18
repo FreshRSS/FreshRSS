@@ -106,10 +106,24 @@ A number of [cURL options](https://curl.se/libcurl/c/curl_easy_setopt.html) are 
 
 ### User labels
 
-The account export includes a `<frss:labels>` element in `<head>` when the account has labels.
-Its text is a JSON list of objects with an `id` string (label identifier in the exporting account) and a `filters` array of auto-labelling queries. The list includes labels with no rules.
-Feed and category outlines include `frss:id` so the importer can translate references in these queries to the receiving account.
+The account export includes `<outline type="label">` elements in `<body>` when the account has labels, one per user label, including labels without rules.
+
+* `frss:id`: Label identifier of the exporting account.
+* Optionally, one or more child `<outline type="filter">` elements for the auto-labelling rules of that label:
+	* `text`: Search query to trigger the actions on the matching articles.
+	* `frss:actions`: List (separated by spaces) of actions among `read`, `star`, `label` to apply to the matching articles; it defaults to `label` when absent.
+
+Feed and category outlines include `frss:id` so the importer can translate the feed/category references of the rules to the receiving account.
 Saved searches used in the rules are expanded during export. References to feeds or categories that are absent from the import do not match any subscription.
+
+Example:
+
+```xml
+<outline type="label" text="Fruit &amp; &lt;tea&gt;" frss:id="12">
+	<outline type="filter" text="f:7 intitle:&quot;apple &amp; pear&quot;" frss:actions="label"/>
+	<outline type="filter" text="f:7 intitle:pear" frss:actions="read star label"/>
+</outline>
+```
 
 Importing an OPML file creates missing labels and preserves existing labels of the same name. Use an article export to transfer article labels.
 
