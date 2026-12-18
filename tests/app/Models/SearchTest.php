@@ -308,8 +308,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				],
 				'S:3',
 				[
-					'',
-					[],
+					'((e.id IN (?)))',
+					['0'],
 				],
 				'S:3',
 			],
@@ -320,8 +320,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				],
 				'search:Third',
 				[
-					'',
-					[],
+					'((e.id IN (?)))',
+					['0'],
 				],
 				'search:Third',
 			],
@@ -781,13 +781,23 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame([$startTime . '000000', $startTime], $filterValues);
 	}
 	public function test__add_boolean_searches_combines_with_and(): void {
-		$combined = new FreshRSS_BooleanSearch('');
-		$combined->add(new FreshRSS_BooleanSearch('ab'));
-		$combined->add(new FreshRSS_BooleanSearch('cd OR ef', 0, 'AND', allowUserQueries: false));
-		self::assertSame('ab (cd OR ef)', $combined->toString());
+		$previousUserConf = FreshRSS_Context::hasUserConf() ? FreshRSS_Context::userConf() : null;
+		FreshRSS_Context::setUserConf(FreshRSS_UserConfiguration::default());
 
-		[$filterValues] = FreshRSS_EntryDAOPGSQL::sqlBooleanSearch('e.', $combined);
-		self::assertSame(['%ab%', '%ab%', '%cd%', '%cd%', '%ef%', '%ef%'], $filterValues);
+		try {
+			$combined = new FreshRSS_BooleanSearch('');
+			$combined->add(new FreshRSS_BooleanSearch('ab'));
+			$combined->add(new FreshRSS_BooleanSearch('cd OR ef', 0, 'AND', allowUserQueries: false));
+
+			// References to user queries in searches with allowUserQueries=false are removed entirely
+			$combined->add(new FreshRSS_BooleanSearch('search:Third', 0, 'AND', allowUserQueries: false));
+			self::assertSame('ab (cd OR ef)', $combined->toString());
+
+			[$filterValues] = FreshRSS_EntryDAOPGSQL::sqlBooleanSearch('e.', $combined);
+			self::assertSame(['%ab%', '%ab%', '%cd%', '%cd%', '%ef%', '%ef%'], $filterValues);
+		} finally {
+			FreshRSS_Context::setUserConf($previousUserConf);
+		}
 	}
 
 	/**
@@ -1349,7 +1359,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				],
 				'S:3 S:4,5 ',
 				'S:3 S:4,5',
-				'',
+				'e:0 e:0',
 			],
 			'Not found name' => [
 				[
@@ -1358,7 +1368,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				],
 				'search:Third ',
 				'search:Third',
-				'',
+				'e:0',
 			],
 			'Found IDs' => [
 				[
