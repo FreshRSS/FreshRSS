@@ -185,7 +185,7 @@ return array(
 				'relative' => 'puntnotatiepad (relatief aan item) voor:',
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
-			'plain_text' => 'Platte tekst (verschillen tonen)',
+			'plain_text' => 'Platte tekst (wijzigingen tonen)',
 			'rss' => 'RSS / Atom (standaard)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),

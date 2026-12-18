@@ -43,7 +43,7 @@ return array(
 		'open_url' => 'URL openen',
 		'promote' => 'Bevorderen',
 		'purge' => 'Zuiveren',
-		'read_in_freshrss' => 'Lezen in FreshRSS',
+		'read_in_freshrss' => 'In FreshRSS lezen',
 		'refresh_opml' => 'OPML vernieuwen',
 		'remove' => 'Verwijderen',
 		'rename' => 'Hernoemen',

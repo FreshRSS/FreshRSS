@@ -311,7 +311,7 @@ return array(
 		'sticky_sort' => 'Aangepaste sorteervolgorde behouden bij het bladeren',
 		'sticky_sort_help' => 'Bepaalt of de laatste aangepaste sorteervolgorde actief blijft of dat elke categorie of feed altijd zijn eigen standaard- of algemene instelling gebruikt.',
 		'title' => 'Lees modus',
-		'title_opens_website' => 'Klikken op de titel van een artikel opent het op de oorspronkelijke website',
+		'title_opens_website' => 'Een klik op de titel opent het artikel op de oorspronkelijke website',
 		'view' => array(
 			'default' => 'Standaard weergave',
 			'global' => 'Globale weergave',
