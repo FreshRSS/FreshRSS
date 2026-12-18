@@ -41,6 +41,12 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 			}
 		}
 
+		// Bound the feed download size so an oversized response cannot exhaust memory.
+		// SimplePie\File counts it also after decompression, and the transfer fails above it.
+		if (($maxSize = FreshRSS_http_Util::maxResponseSize()) > 0) {
+			$curl_options[CURLOPT_MAXFILESIZE_LARGE] = $maxSize;
+		}
+
 		parent::__construct($url, $timeout, $redirects, $headers, $useragent, $force_fsockopen, $curl_options);
 	}
 

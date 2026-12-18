@@ -132,6 +132,11 @@ return [
 		# SimplePie HTTP request timeout in seconds.
 		'timeout' => 20,
 
+		# Max size in bytes of a downloaded feed or Web page, after decompression. Larger responses fail.
+		#	Also at most a smaller `CURLOPT_MAXFILESIZE` of `curl_options`, and a quarter of the PHP `memory_limit`.
+		#	0 for no limit (other than these).
+		'max_response_size' => 33554432,	# 32 MiB
+
 		# If a user has not used FreshRSS for more than x seconds,
 		#	then its feeds are not refreshed anymore.
 		'max_inactivity' => PHP_INT_MAX,

@@ -3,6 +3,12 @@ declare(strict_types=1);
 
 final class FreshRSS_http_Util {
 
+	/**
+	 * Ceiling on the accumulated response headers. Defence against a malicious/misbehaving server
+	 * exhausting memory with unbounded response headers. The body is bounded by `maxResponseSize()`.
+	 */
+	private const RESPONSE_HEADERS_MAX_SIZE = 256 * 1024;
+
 	/** Maximum length in bytes of a URL: the length of the columns of the URLs of a feed in the database, which SQLite does not enforce */
 	public const MAX_URL_LENGTH = 32768;
 
@@ -111,7 +117,7 @@ final class FreshRSS_http_Util {
 
 		@mkdir(self::RETRY_AFTER_PATH);
 		if (!touch($txt, $retryAfter)) {
-			Minz_Log::error('Failed to set Retry-After for ' . $url);
+			Minz_Log::error('Failed to set Retry-After for ' . \SimplePie\Misc::url_remove_credentials($url));
 			return 0;
 		}
 		return $retryAfter;
@@ -545,6 +551,24 @@ final class FreshRSS_http_Util {
 	}
 
 	/**
+	 * Maximum size in bytes of a downloaded response body, after decompression, or 0 for no limit:
+	 * `limits.max_response_size`, a smaller `CURLOPT_MAXFILESIZE` or `CURLOPT_MAXFILESIZE_LARGE` of the system `curl_options`,
+	 * and at most a quarter of the PHP memory limit, as a larger body could not be parsed, and would end the process with a fatal error.
+	 */
+	public static function maxResponseSize(): int {
+		$curl_options = FreshRSS_Context::systemConf()->curl_options;
+		$memoryLimit = ini_parse_quantity(ini_get('memory_limit') ?: '-1');	// E.g. `128M`, or `-1` for unlimited
+		$maxSize = 0;
+		foreach ([FreshRSS_Context::systemConf()->limits['max_response_size'] ?? 0, $curl_options[CURLOPT_MAXFILESIZE_LARGE] ?? 0,
+			$curl_options[CURLOPT_MAXFILESIZE] ?? 0, intdiv($memoryLimit, 4)] as $size) {
+			if (is_int($size) && $size > 0 && ($maxSize === 0 || $size < $maxSize)) {
+				$maxSize = $size;
+			}
+		}
+		return $maxSize;
+	}
+
+	/**
 	 * @param non-empty-string $url
 	 * @param string|null $cachePath path to cache file, or `null` to disable caching
 	 * @param string $type {html,ico,json,opml,text,xml}
@@ -565,12 +589,13 @@ final class FreshRSS_http_Util {
 			self::sanitizeCurlParams($attributes['curl_params']) : [];	// User-defined cURL options
 		$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';
 		if (!\SimplePie\Misc::is_remote_uri($url)) {
-			Minz_Log::warning('Error fetching content: malformed URL “' . $url . '“');
+			Minz_Log::warning('Error fetching content: malformed URL “' . \SimplePie\Misc::url_remove_credentials($url) . '“');
 			return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500, 'error' => '', 'method' => $c_method];
 		}
 
 		$limits = FreshRSS_Context::systemConf()->limits;
 		$feed_timeout = empty($attributes['timeout']) || !is_numeric($attributes['timeout']) ? 0 : intval($attributes['timeout']);
+		$maxSize = self::maxResponseSize();
 
 		if ($cachePath !== null) {
 			$cacheMtime = @filemtime($cachePath);
@@ -699,8 +724,10 @@ final class FreshRSS_http_Util {
 			$options_set = curl_setopt_array($ch, $options) && curl_setopt_array($ch, $system_curl_options);
 
 			$responseHeaders = '';
-			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders) {
-				if (trim($header) !== '') {	// Skip e.g. separation with trailer headers
+			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders): int {
+				// Skip blank separators, and stop accumulating past the ceiling so a
+				// server cannot exhaust memory with unbounded response headers.
+				if (trim($header) !== '' && strlen($responseHeaders) < self::RESPONSE_HEADERS_MAX_SIZE) {
 					$responseHeaders .= $header;
 				}
 				return strlen($header);
@@ -740,14 +767,33 @@ final class FreshRSS_http_Util {
 					'error' => 'cURL refused an option', 'method' => $c_method];
 			}
 
-			$body = curl_exec($ch);
+			// Bound the response body: MAXFILESIZE caps the on-the-wire size, and the
+			// write callback caps the decoded size we buffer, aborting the transfer once
+			// the ceiling is reached (so a decompression bomb cannot exhaust memory).
+			$body = '';
+			$bodyLimitExceeded = false;
+			curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
+			if ($maxSize > 0) {
+				curl_setopt($ch, CURLOPT_MAXFILESIZE_LARGE, $maxSize);
+			}
+			curl_setopt($ch, CURLOPT_WRITEFUNCTION,
+				function (\CurlHandle $ch, string $data) use (&$body, &$bodyLimitExceeded, $maxSize): int {
+					$body .= $data;
+					if ($maxSize > 0 && strlen($body) > $maxSize) {
+						$bodyLimitExceeded = true;
+						return 0;	// Abort the transfer (CURLE_WRITE_ERROR)
+					}
+					return strlen($data);
+				});
+
+			$curlOk = curl_exec($ch) !== false;
 			$c_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 			$c_content_type = '' . curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
 			$c_effective_url = curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
 			$c_error = curl_error($ch);
 
 			$headers = [];
-			if ($body !== false) {
+			if ($responseHeaders !== '') {	// Also when the transfer failed after the headers, e.g. stopped by the size limit, for `Retry-After`
 				$responseHeaders .= "\r\n";
 				$responseHeaders = \SimplePie\HTTP\Parser::prepareHeaders($responseHeaders);
 				$parser = new \SimplePie\HTTP\Parser($responseHeaders);
@@ -756,11 +802,11 @@ final class FreshRSS_http_Util {
 				}
 			}
 
-			if (in_array($c_status, [301, 302, 303, 307, 308], true)) {
+			if ($curlOk && in_array($c_status, [301, 302, 303, 307, 308], true)) {
 				// Handle the redirect by making another request
 				$location = \SimplePie\Misc::absolutize_url($headers['location'] ?? $url, $url);
 				if ($location === false || !\SimplePie\Misc::is_remote_uri($location)) {
-					Minz_Log::warning('Invalid redirect location: malformed URL “' . ($headers['location'] ?? $url) . '“');
+					Minz_Log::warning('Invalid redirect location: malformed URL “' . \SimplePie\Misc::url_remove_credentials($headers['location'] ?? $url) . '“');
 					break;
 				}
 				if (!self::compareURLOrigins($url, $location)) {
@@ -803,10 +849,13 @@ final class FreshRSS_http_Util {
 				continue;
 			}
 
-			$fail = $c_status < 200 || $c_status >= 300 || $c_error != '' || $body === false;
+			$fail = $c_status < 200 || $c_status >= 300 || $c_error != '' || !$curlOk || $bodyLimitExceeded;
 			if ($fail) {
 				$body = '';
-				Minz_Log::warning('Error fetching content: HTTP code ' . $c_status . ': ' . $c_error . ' ' . $url);
+				if ($bodyLimitExceeded) {
+					Minz_Log::warning('Response exceeded the ' . $maxSize . '-byte limit; aborted [' . \SimplePie\Misc::url_remove_credentials($url) . ']');
+				}
+				Minz_Log::warning('Error fetching content: HTTP code ' . $c_status . ': ' . $c_error . ' ' . \SimplePie\Misc::url_remove_credentials($url));
 				if (in_array($c_status, [429, 503], true)) {
 					$retryAfter = FreshRSS_http_Util::setRetryAfter($url, $proxy, $headers['retry-after'] ?? '');
 					if ($c_status === 429) {
@@ -818,7 +867,7 @@ final class FreshRSS_http_Util {
 						$errorMessage .= ' We may retry after ' . date('c', $retryAfter);
 					}
 				}
-			} elseif (!is_string($body) || strlen($body) === 0) { // TODO: Implement HTTP 410 Gone
+			} elseif (strlen($body) === 0) { // TODO: Implement HTTP 410 Gone
 				$body = '';
 			} else {
 				if (in_array($type, ['html', 'json', 'opml', 'text', 'xml'], true)) {
@@ -840,10 +889,10 @@ final class FreshRSS_http_Util {
 		}
 
 		if ($cachePath !== null && file_put_contents($cachePath, $body) === false) {
-			Minz_Log::warning("Error saving cache for $url");
+			Minz_Log::warning('Error saving cache for ' . \SimplePie\Misc::url_remove_credentials($url));
 		}
 
-		return ['body' => is_string($body) ? $body : '', 'effective_url' => $c_effective_url, 'redirect_count' => $redirs,
+		return ['body' => $body, 'effective_url' => $c_effective_url, 'redirect_count' => $redirs,
 			'fail' => $fail, 'status' => $c_status, 'error' => $c_error, 'method' => $c_method];
 	}
 
