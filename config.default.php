@@ -271,5 +271,8 @@ return [
 	# Examples: 0.0.0.0/0, ::/0 (to allow any IPv4 or any IPv6)
 	#
 	# Setting * disables this check completely, allowing any host to be accessed (unsafe)
+	#
+	# With PHP 8.4+, the address that cURL is connected to is checked too,
+	# e.g. the address of a `CURLOPT_CONNECT_TO` in `curl_options` (but not a Unix socket)
 	'internal_host_allowlist' => [],
 ];
