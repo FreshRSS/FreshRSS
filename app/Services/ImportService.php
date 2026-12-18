@@ -169,7 +169,7 @@ class FreshRSS_Import_Service {
 			}
 		}
 
-		if ($labels !== []) {
+		if ($labels !== [] && $this->lastStatus) {
 			$this->importLabels($labels, $feedIds, $categoryIds);
 		}
 	}
