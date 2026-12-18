@@ -676,7 +676,8 @@ final class FreshRSS_http_Util {
 					$curl_options[CURLOPT_RESOLVE] = $resolve;
 				}
 			}
-			if (!$allowInternalHosts && defined('CURLOPT_PREREQFUNCTION') && is_int(CURLOPT_PREREQFUNCTION)) {
+			if (!$allowInternalHosts && defined('CURLOPT_PREREQFUNCTION') && defined('CURL_PREREQFUNC_OK') && defined('CURL_PREREQFUNC_ABORT')
+				&& is_int(CURLOPT_PREREQFUNCTION)  && is_int(CURL_PREREQFUNC_OK) && is_int(CURL_PREREQFUNC_ABORT)) {
 				// PHP 8.4+ with cURL 7.80+: also check the address (of the host, or of the proxy) that cURL is really connected to
 				$curl_options[CURLOPT_PREREQFUNCTION] = static function (\CurlHandle $ch, string $ip, string $local_ip, int $port) use ($checked_url, $url): int {
 					if (self::isAllowedConnection($checked_url, $ip, $port)) {
