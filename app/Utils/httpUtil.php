@@ -626,7 +626,7 @@ final class FreshRSS_http_Util {
 		}
 		while (true) {
 			$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';	// Can change after a redirect has changed the method
-			$url = is_string($url) ? self::idn_to_puny($url) : '';	// Like cURL would do, but before the host is checked
+			$url = self::idn_to_puny($url);	// Like cURL would do, but before the host is checked
 			$resolve = [];
 			$checked_url = $url;
 			if ($proxy === '') {
