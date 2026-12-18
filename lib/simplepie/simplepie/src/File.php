@@ -93,8 +93,7 @@ class File implements Response
     public function __construct(string $url, int $timeout = 10, int $redirects = 5, ?array $headers = null, ?string $useragent = null, bool $force_fsockopen = false, array $curl_options = [])
     {
         if (function_exists('idn_to_ascii')) {
-            // FreshRSS: convert the host taken from the IRI, which decodes it: `Misc::parse_url()` gives a percent-encoded authority,
-            // which was never converted, and converting the whole authority would alter the credentials
+            // NB: Do not use `Misc::parse_url()`, which gives a percent-encoded authority and converting the whole authority would alter the credentials
             $iri = new \SimplePie\IRI($url);
             $host = (string) $iri->host;
             if ($host !== '' && !ctype_print($host)) {
@@ -554,19 +553,12 @@ class File implements Response
      * Event to allow inheriting classes to control the address that cURL is connected to, just before it sends a request.
      * Only called with `CURLOPT_PREREQFUNCTION` (PHP 8.4+ and cURL 7.80+).
      * Complements `get_curl_resolve_info()` with the address really used by cURL, including for redirects followed by cURL itself,
-     * but cannot replace it, as `get_curl_resolve_info()` can refuse an address before connecting:
-     * - it is called once the connection is made (for HTTPS, after the TLS handshake): an address refused here
-     *   has still been reached on that port, and its open ports could be guessed from the errors or the timing;
-     * - with a proxy, it only sees the address of the proxy, not of the destination, which the proxy reaches itself;
-     *   with a `CONNECT` or SOCKS proxy, the proxy handshake is already sent.
-     * libcurl's `CURLOPT_OPENSOCKETFUNCTION` would be called with the resolved address before connecting, and could refuse it,
-     * but PHP does not expose it (nor `CURLOPT_SOCKOPTFUNCTION` or `CURLOPT_RESOLVER_START_FUNCTION`, as of PHP 8.5).
+     * but cannot replace it, as `get_curl_resolve_info()` can refuse an address before connecting.
      * FreshRSS.
-     * @param string $url The requested URL, or the URL of the proxy (like for `get_curl_resolve_info()`) when one is used:
-     *  the address is then the one of the proxy. For a redirect followed by cURL itself, the URL is still the first one.
+     * @param string $url The requested URL, or the URL of the proxy. For a redirect followed by cURL itself, the URL is still the first one.
      * @param string $ip The IPv4 or IPv6 address that cURL is connected to
      * @param int $port
-     * @return bool false to cancel the request
+     * @return bool True to allow the request, false to cancel it
      */
     protected function is_curl_connection_allowed(string $url, string $ip, int $port): bool
     {
