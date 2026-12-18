@@ -41,7 +41,7 @@ return array(
 	),
 	'password' => array(
 		'invalid' => 'Het wachtwoord is ongeldig.',
-		'provided_password_too_long' => 'The provided password is too long.',	// TODO
+		'provided_password_too_long' => 'Het opgegeven wachtwoord is te lang.',
 	),
 	'tos' => array(
 		'feedback' => array(
