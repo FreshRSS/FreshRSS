@@ -26,6 +26,7 @@ return [
 	'base_url' => '',
 
 	# Specify address of the FreshRSS auto-update server.
+	# On an internal network, its host must also be in `internal_host_allowlist`.
 	'auto_update_url' => 'https://update.freshrss.org',
 
 	# Natural language of the user interface, e.g. `en`, `fr`.

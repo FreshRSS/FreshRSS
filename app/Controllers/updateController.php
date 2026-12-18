@@ -224,11 +224,11 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 			$auto_update_url = FreshRSS_Context::systemConf()->auto_update_url . '/?v=' . FRESHRSS_VERSION;
 			Minz_Log::debug('HTTP GET ' . $auto_update_url);
 			// With the cURL options of the system (e.g. a proxy), but always verifying the certificate.
-			// The address is set by the administrator, so it may be on an internal network.
+			// An update server on an internal network must be in `internal_host_allowlist`.
 			$response = FreshRSS_http_Util::httpGet($auto_update_url, type: 'text', curl_options: [
 				CURLOPT_SSL_VERIFYPEER => true,
 				CURLOPT_SSL_VERIFYHOST => 2,
-			], allowInternalHosts: true);
+			]);
 
 			if ($response['fail'] || $response['status'] !== 200) {
 				Minz_Log::warning(

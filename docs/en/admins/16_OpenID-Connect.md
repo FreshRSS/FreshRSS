@@ -74,6 +74,10 @@ The value must match FreshRSS’s username format (`[0-9a-zA-Z_][0-9a-zA-Z_.@-]{
 The password can then be any value, as it is not used by OpenID Connect.
 The OpenID Connect method is only selectable once the `oidc` configuration above is available, e.g. via the `OIDC_*` environment variables or in `./data/config.custom.php` before installing (see [the configuration documentation](17_configs_not_ui.md)). Otherwise, install with the form method, add the `oidc` configuration to `./data/config.php`, then switch the method in the authentication settings.
 
+## Adding to existing installation
+
+Follow the instructions above and make sure your admin username matches the original admin username used to install FreshRSS. Upon logging in after starting with OIDC enabled go to Settings->Administration->Authentication and if not already set change the Authentication Method to “HTTP”.
+
 ## Identity Provider
 
 See specific instructions for:
