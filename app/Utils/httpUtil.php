@@ -5,10 +5,31 @@ final class FreshRSS_http_Util {
 
 	/** Maximum length in bytes of a URL: the length of the columns of the URLs of a feed in the database, which SQLite does not enforce */
 	public const MAX_URL_LENGTH = 32768;
+	/** Maximum number of HTTP redirections followed for a feed */
+	public const MAX_REDIRECTS = 20;
+	/** Maximum timeout of a feed in seconds, unless the default timeout `limits.timeout` is longer */
+	public const MAX_FEED_TIMEOUT = 900;
 
-	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s]~';
+	private const PROXY_INVALID_CHARS = '~[/?#\\\\\s\x00-\x1F\x7F]~';
 	/** Maximum length of the proxy address of a feed (`[user[:pass]@]host[:port]`) */
 	public const PROXY_MAX_LENGTH = 2048;
+	/** Characters that end an HTTP header line (or the string in libcurl) */
+	private const HEADER_LINE_BREAK = '/[\r\n\0]/';
+	/**
+	 * Custom HTTP headers refused for feeds (also with the `Name;` syntax of cURL for an empty value):
+	 * the HTTP authentication headers trusted by FreshRSS, `Host` (it selects the site answering, while e.g. `Retry-After` is recorded per URL host),
+	 * and the headers about the connection and the length of the message, which only cURL may set.
+	 */
+	private const FORBIDDEN_HEADERS = '/^\s*(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User|Host|' .
+		'Connection|Keep-Alive|Proxy-Connection|TE|Transfer-Encoding|Upgrade|Content-Length)\s*[:;]/i';
+
+	/** cURL options of the system configuration giving credentials to its proxy */
+	private const SYSTEM_PROXY_CREDENTIALS = ['CURLOPT_PROXYUSERPWD', 'CURLOPT_PROXYUSERNAME', 'CURLOPT_PROXYPASSWORD', 'CURLOPT_PROXYHEADER',
+		'CURLOPT_PROXY_SSLCERT', 'CURLOPT_PROXY_SSLCERT_BLOB', 'CURLOPT_PROXY_SSLKEY', 'CURLOPT_PROXY_SSLKEY_BLOB', 'CURLOPT_PROXY_KEYPASSWD',
+		'CURLOPT_PROXY_TLSAUTH_USERNAME', 'CURLOPT_PROXY_TLSAUTH_PASSWORD'];
+
+	/** HTTP header giving credentials to a proxy, which can also be in the `CURLOPT_HTTPHEADER` of the system configuration */
+	private const PROXY_AUTHORIZATION_HEADER = '/^\s*Proxy-Authorization\s*[:;]/i';
 
 	private const RETRY_AFTER_PATH = DATA_PATH . '/Retry-After/';
 	private const NAT64_PREFIX_RFC6052 = '64:ff9b::/96';
@@ -143,12 +164,34 @@ final class FreshRSS_http_Util {
 			if ($k === CURLOPT_COOKIEFILE) {
 				$curl_params[$k] = '';
 			}
-			// Remove HTTP authentication headers problematic for security
-			if ($k === CURLOPT_HTTPHEADER && is_array($curl_params[$k])) {
-				$curl_params[$k] = array_filter($curl_params[$k],
-					fn($header) => is_string($header) && !preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
+			// Strings sent as an HTTP header must stay on one line, otherwise they would add other headers
+			if (in_array($k, [CURLOPT_COOKIE, CURLOPT_USERAGENT], true) &&
+				(!is_string($curl_params[$k]) || preg_match(self::HEADER_LINE_BREAK, $curl_params[$k]) === 1)) {
+				unset($curl_params[$k]);
+				continue;
 			}
-			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
+			if ($k === CURLOPT_MAXREDIRS) {
+				if (is_int($curl_params[$k])) {
+					$curl_params[$k] = self::maxRedirects($curl_params[$k]);
+				} else {
+					unset($curl_params[$k]);
+				}
+			}
+			if ($k === CURLOPT_HTTPHEADER) {
+				if (!is_array($curl_params[$k])) {
+					unset($curl_params[$k]);
+					continue;
+				}
+				$curl_params[$k] = array_values(array_filter($curl_params[$k],
+					fn($header) => is_string($header) && preg_match(self::HEADER_LINE_BREAK, $header) !== 1 &&
+						preg_match(self::FORBIDDEN_HEADERS, $header) !== 1));
+			}
+			// An empty proxy address is not a proxy of the feed: the proxy of the system configuration is used, if any
+			if ($k === CURLOPT_PROXY && $curl_params[$k] === '') {
+				unset($curl_params[$k]);
+				continue;
+			}
+			// Forbid '/', '?', '#', '\', whitespace and control characters in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
 			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
 			// Credentials must be percent-encoded.
 			if ($k === CURLOPT_PROXY && (!is_string($curl_params[$k]) || strlen($curl_params[$k]) > self::PROXY_MAX_LENGTH ||
@@ -157,6 +200,58 @@ final class FreshRSS_http_Util {
 			}
 		}
 		return $curl_params;
+	}
+
+	/**
+	 * Number of HTTP redirections to follow, from 0 to `MAX_REDIRECTS`.
+	 * A negative number (-1 used to mean unlimited) gives the maximum.
+	 */
+	public static function maxRedirects(int $redirects): int {
+		return $redirects < 0 ? self::MAX_REDIRECTS : min($redirects, self::MAX_REDIRECTS);
+	}
+
+	/**
+	 * cURL options of the system configuration, without the credentials of its proxy when the feed uses another proxy or none.
+	 * @param array<mixed> $feed_options cURL options of the feed
+	 * @return array<int,mixed>
+	 */
+	public static function systemCurlOptions(array $feed_options): array {
+		$system_options = FreshRSS_Context::systemConf()->curl_options;
+		$options = array_replace($system_options, $feed_options);
+		$proxy_type = $options[CURLOPT_PROXYTYPE] ?? null;
+		$proxy_disabled = is_int($proxy_type) && ($proxy_type < 0 || $proxy_type === 3);	// NONE (3 is legacy): the proxy address is then left as is
+		if ($proxy_disabled ||
+			(self::normalizeProxyOptions($options)[CURLOPT_PROXY] ?? '') !== (self::normalizeProxyOptions($system_options)[CURLOPT_PROXY] ?? '')) {
+			foreach (self::SYSTEM_PROXY_CREDENTIALS as $name) {
+				$option = defined($name) ? constant($name) : null;
+				if (is_int($option)) {
+					unset($system_options[$option]);
+				}
+			}
+			if (is_array($system_options[CURLOPT_HTTPHEADER] ?? null)) {
+				$system_options[CURLOPT_HTTPHEADER] = array_values(array_filter($system_options[CURLOPT_HTTPHEADER],
+					fn($header) => !is_string($header) || preg_match(self::PROXY_AUTHORIZATION_HEADER, $header) !== 1));
+			}
+		}
+		return $system_options;
+	}
+
+	/**
+	 * Maximum timeout of a feed in seconds: `MAX_FEED_TIMEOUT`, or the default timeout `limits.timeout` if it is longer.
+	 */
+	public static function maxFeedTimeout(): int {
+		return max(self::MAX_FEED_TIMEOUT, FreshRSS_Context::systemConf()->limits['timeout'] ?? 0);
+	}
+
+	/**
+	 * Timeout of a feed in seconds, or 0 to use the default timeout `limits.timeout`.
+	 * At most `maxFeedTimeout()`.
+	 */
+	public static function feedTimeout(mixed $timeout): int {
+		if (!is_numeric($timeout) || $timeout <= 0) {
+			return 0;
+		}
+		return (int)min($timeout, self::maxFeedTimeout());
 	}
 
 	/**
@@ -570,7 +665,7 @@ final class FreshRSS_http_Util {
 		}
 
 		$limits = FreshRSS_Context::systemConf()->limits;
-		$feed_timeout = empty($attributes['timeout']) || !is_numeric($attributes['timeout']) ? 0 : intval($attributes['timeout']);
+		$feed_timeout = self::feedTimeout($attributes['timeout'] ?? null);
 
 		if ($cachePath !== null) {
 			$cacheMtime = @filemtime($cachePath);
@@ -594,14 +689,14 @@ final class FreshRSS_http_Util {
 			cleanCache(CLEANCACHE_HOURS);
 		}
 
-		$system_curl_options = FreshRSS_Context::systemConf()->curl_options;
+		$system_curl_options = self::systemCurlOptions(array_replace($options, $curl_options));
 		$requested_proxy_type = array_replace($system_curl_options, $options, $curl_options)[CURLOPT_PROXYTYPE] ?? null;
 		if (is_int($requested_proxy_type) && ($requested_proxy_type < 0 || $requested_proxy_type === 3)) {	// NONE (3 is legacy), refused by cURL
-			// Proxy disabled for this feed: no proxy at all, also not the one of the system, as for feeds fetched with SimplePie
+			// Proxy disabled for this feed: no proxy at all, also not the one of the system (nor its credentials), as for feeds fetched with SimplePie
 			$no_proxy = [CURLOPT_PROXY => null, CURLOPT_PROXYTYPE => null, CURLOPT_PROXYPORT => null];
-			$system_curl_options = array_diff_key($system_curl_options, $no_proxy);
 			$options = array_diff_key($options, $no_proxy);
 			$curl_options = array_diff_key($curl_options, $no_proxy);
+			$system_curl_options = array_diff_key($system_curl_options, $no_proxy);
 		}
 		$proxy_options = self::normalizeProxyOptions(array_replace($system_curl_options, $options, $curl_options));
 		$proxy = is_string($proxy_options[CURLOPT_PROXY] ?? null) ? $proxy_options[CURLOPT_PROXY] : '';
@@ -625,9 +720,7 @@ final class FreshRSS_http_Util {
 		$fail = false;
 		$redirs = 0;
 		$max_redirs = $curl_options[CURLOPT_MAXREDIRS] ?? $options[CURLOPT_MAXREDIRS] ?? $system_curl_options[CURLOPT_MAXREDIRS] ?? null;
-		if (!is_int($max_redirs)) {
-			$max_redirs = 4;
-		}
+		$max_redirs = self::maxRedirects(is_int($max_redirs) ? $max_redirs : 4);
 		while (true) {
 			$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';	// Can change after a redirect has changed the method
 			$url = is_string($url) ? $url : '';
@@ -777,9 +870,7 @@ final class FreshRSS_http_Util {
 							is_string($header) && !preg_match('/^(Cookie|Authorization)\\s*:/i', $header));
 					}
 				}
-				if ($max_redirs >= 0) {
-					$redirs++;
-				}
+				$redirs++;
 				if ($redirs > $max_redirs) {
 					Minz_Log::warning('Error fetching content: Too many redirects were hit [' . \SimplePie\Misc::url_remove_credentials($original_url) . ']');
 					break;

@@ -831,10 +831,10 @@
 			<div class="form-group">
 				<label class="group-name" for="curl_params_redirects"><?= _t('sub.feed.max_http_redir') ?></label>
 				<div class="group-controls">
-					<input type="number" name="curl_params_redirects" id="curl_params_redirects" class="w50" min="-1" value="<?=
+					<input type="number" name="curl_params_redirects" id="curl_params_redirects" class="w50" min="-1" max="<?= FreshRSS_http_Util::MAX_REDIRECTS ?>" value="<?=
 						is_int($curlParams[CURLOPT_MAXREDIRS] ?? null) ? $curlParams[CURLOPT_MAXREDIRS] : ''
 					?>" placeholder="<?= _t('gen.short.blank_to_disable') ?>" />
-					<p class="help"><?= _i('help') ?> <?= _t('sub.feed.max_http_redir_help') ?></p>
+					<p class="help"><?= _i('help') ?> <?= _t('sub.feed.max_http_redir_help', FreshRSS_http_Util::MAX_REDIRECTS) ?></p>
 				</div>
 			</div>
 
@@ -913,7 +913,9 @@
 			<div class="form-group">
 				<label class="group-name" for="timeout"><?= _t('sub.feed.timeout') ?></label>
 				<div class="group-controls">
-					<input type="number" name="timeout" id="timeout" class="w50" min="3" max="900" value="<?= $this->feed->attributeInt('timeout') ?>" placeholder="<?= _t('gen.short.by_default') ?>" />
+					<input type="number" name="timeout" id="timeout" class="w50" min="3" max="<?= FreshRSS_http_Util::maxFeedTimeout() ?>" value="<?=
+						FreshRSS_http_Util::feedTimeout($this->feed->attributeInt('timeout')) ?: ''
+					?>" placeholder="<?= _t('gen.short.by_default') ?>" />
 				</div>
 			</div>
 

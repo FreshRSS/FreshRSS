@@ -201,7 +201,7 @@ return array(
 			'title' => 'Bakım',
 		),
 		'max_http_redir' => 'Maksimum HTTP yönlendirmeleri',
-		'max_http_redir_help' => 'Devre dışı bırakmak için 0’a ayarlayın veya boş bırakın, sınırsız yönlendirme için -1 kullanın.',
+		'max_http_redir_help' => 'Devre dışı bırakmak için 0’a ayarlayın veya boş bırakın, sınırsız yönlendirme için -1 kullanın.',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP Yöntemi',
 		),

@@ -201,7 +201,7 @@ return array(
 			'title' => 'Mantenimiento',
 		),
 		'max_http_redir' => 'Máximas redirecciones HTTP',
-		'max_http_redir_help' => 'Escribir 0 o dejarlo en blanco para deshabilitar, -1 para redirecciones ilimitadas',
+		'max_http_redir_help' => 'Escribir 0 o dejarlo en blanco para deshabilitar, -1 para redirecciones ilimitadas',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP Method',	// IGNORE
 		),

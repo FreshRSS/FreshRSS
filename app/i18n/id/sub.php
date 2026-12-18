@@ -201,7 +201,7 @@ return array(
 			'title' => 'Pemeliharaan',
 		),
 		'max_http_redir' => 'Maksimum pengalihan HTTP',
-		'max_http_redir_help' => 'Atur ke 0 atau biarkan kosong untuk menonaktifkannya, -1 untuk pengalihan tak terhingga.',
+		'max_http_redir_help' => 'Atur ke 0 atau biarkan kosong untuk menonaktifkannya, -1 untuk pengalihan tak terhingga.',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'Metode HTTP',
 		),

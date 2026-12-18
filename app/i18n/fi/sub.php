@@ -201,7 +201,7 @@ return array(
 			'title' => 'Ylläpito',
 		),
 		'max_http_redir' => 'Enimmäismäärä HTTP-uudelleenohjauksia',
-		'max_http_redir_help' => 'Voit määrittää arvoksi myös 0 tai tyhjä (poista käytöstä) tai -1 (rajaton määrä uudelleenohjauksia)',
+		'max_http_redir_help' => 'Voit määrittää arvoksi myös 0 tai tyhjä (poista käytöstä) tai -1 (rajaton määrä uudelleenohjauksia)',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP-metodi',
 		),

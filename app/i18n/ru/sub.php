@@ -201,7 +201,7 @@ return array(
 			'title' => 'Обслуживание',
 		),
 		'max_http_redir' => 'Максимум HTTP переводов',
-		'max_http_redir_help' => 'Установите 0 или оставьте пустым, чтобы отключить, -1 для бесконечных переводов',
+		'max_http_redir_help' => 'Установите 0 или оставьте пустым, чтобы отключить, -1 для бесконечных переводов',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP метод',
 		),
