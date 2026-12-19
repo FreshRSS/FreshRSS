@@ -114,18 +114,18 @@ notification de HTML5 pour avertir de l’arrivée de nouveaux articles.
 Il est possible de régler la durée d’affichage de cette notification. Par
 défaut, la valeur est 0.
 
-### Show the navigation button
+### Afficher les boutons de navigation
 
-By default, FreshRSS displays buttons to ease the article navigation when
-browsing on mobile. The drawback is that they eat up some precious space.
+Par défaut, FreshRSS affiche des boutons qui facilitent la navigation entre les
+articles sur mobile. L’inconvénient est qu’ils occupent un espace précieux.
 
-![navigation button
-configuration](../../en/img/users/configuration.navigation.button.png)
+![Configuration des boutons de
+navigation](../../en/img/users/configuration.navigation.button.png)
 
-If you don’t use those buttons because you never browse on mobile or because
-you browse with gestures, you can disable them from the interface.
+Si vous n’utilisez pas ces boutons, parce que vous ne naviguez jamais sur mobile ou
+parce que vous utilisez les gestes, vous pouvez les désactiver depuis l’interface.
 
-## Reading
+## Lecture
 
 > **À FAIRE**
 
@@ -138,81 +138,77 @@ you browse with gestures, you can disable them from the interface.
 Pour vous faciliter la vie, vous pouvez partager des articles directement
 via FreshRSS.
 
-At the moment, FreshRSS supports 18 sharing methods, ranging from
-self-hosted services (Shaarli, etc.) to proprietary services (Facebook,
-etc.).
+FreshRSS prend actuellement en charge [plus de 20 services de
+partage](../../en/users/08_sharing_services.md) (page en anglais), des services
+auto-hébergés (Shaarli, etc.) aux services propriétaires (Facebook, etc.).
 
-By default, the sharing list is empty.  ![Sharing
-configuration](../../en/img/users/configuration.sharing.png)
+Par défaut, la liste de partage est vide.
+![Configuration du partage](../../en/img/users/configuration.sharing.png)
 
 Pour ajouter un nouvel élément à la liste, veuillez suivre les étapes
 simples ci-dessous :
 
-1. Select the desired sharing method in the drop-down list.
-2. Press the ```✚``` button to add it to the list.
-3. Configure the method in the list. All names can be modified in the
-	display. Some methods need the sharing URL to be able to work properly
-	(ex: Shaarli).
-4. Submit your changes.
+1. Sélectionnez la méthode de partage voulue dans la liste déroulante.
+2. Appuyez sur le bouton ```✚``` pour l’ajouter à la liste.
+3. Configurez la méthode dans la liste. Tous les noms affichés peuvent être
+	modifiés. Certaines méthodes ont besoin de l’URL de partage pour fonctionner
+	correctement (p. ex. Shaarli).
+4. Validez vos modifications.
 
-To remove an item from the list, follow those simple steps:
+Pour supprimer un élément de la liste, suivez ces étapes simples :
 
-1. Press the ```❌``` button next to the share method you want to remove.
-2. Submit your changes.
+1. Appuyez sur le bouton ```❌``` situé à côté de la méthode de partage à supprimer.
+2. Validez vos modifications.
 
 ## Raccourcis
 
-To ease the use of the application, FreshRSS comes with a lot of predefined
-keyboard shortcuts.  They allow actions to improve the user experience with
-a keyboard.
+Pour faciliter l’utilisation de l’application, FreshRSS est fourni avec de nombreux
+raccourcis clavier prédéfinis. Ils donnent accès à des actions qui améliorent
+l’expérience d’utilisation au clavier.
 
-Of course, if you’re not satisfied with the key mapping, you can change you
-configuration to fit your needs.
+Bien entendu, si les touches attribuées ne vous conviennent pas, vous pouvez modifier
+la configuration selon vos besoins.
 
-There are 4 types of shortcuts:
+Il existe 4 types de raccourcis :
 
-1. Views: they allow switching views with ease.
-2. Navigation: they allow navigation through articles, feeds, and
-	categories.
-3. Article actions: they allow interactions with an article, like sharing
-	or opening it on the original web-site.
-4. Other actions: they allow other interactions with the application, like
-	opening the user queries menu or accessing the documentation.
+1. Vues : ils permettent de changer de vue facilement.
+2. Navigation : ils permettent de naviguer entre les articles, les flux et les
+	catégories.
+3. Actions associées à l’article courant : ils permettent d’interagir avec un article,
+	par exemple pour le partager ou l’ouvrir sur le site d’origine.
+4. Autres actions : ils permettent d’autres interactions avec l’application, comme
+	ouvrir le menu des filtres utilisateurs ou accéder à la documentation.
 
-It’s worth noting that the share article action has two levels. Once you
-press the shortcut, a menu containing all the share options opens.  To
-choose one share option, you need to select it by its number. When there is
-only one option, it’s selected automatically though.
+À noter que l’action de partage d’un article se fait en deux temps. Le raccourci ouvre
+d’abord un menu contenant toutes les options de partage. Il faut ensuite choisir une
+option par son numéro. S’il n’y a qu’une seule option, elle est toutefois
+sélectionnée automatiquement.
 
-The same process applies to the user queries.
+Le même principe s’applique aux filtres utilisateurs.
 
-Be aware that there is no validation on the selected shortcuts.  This means
-that if you assign a shortcut to more than one action, you’ll end up with
-some unexpected behavior.
+Attention, les raccourcis choisis ne sont pas vérifiés. Si vous attribuez le même
+raccourci à plusieurs actions, vous obtiendrez donc un comportement inattendu.
 
-## User queries
+## Filtres utilisateurs
 
-You can configure your [user queries](./03_Main_view.md) in that
-section. There is not much to say here as it is pretty straightforward.  You
-can only change user query titles or drop them.
+Vous pouvez configurer vos [filtres utilisateurs](./user_queries.md) dans cette
+section.
 
-At the moment, there is no helper to build a user query from here.
-
-## Users
+## Utilisateurs
 
 > **À FAIRE**
 
-### Authentication methods
+### Méthodes d’authentification
 
-#### HTTP Authentication (Apache)
+#### Authentification HTTP (Apache)
 
-1. User control is based on the `.htaccess` file.
-2. It is best practice to place the `.htaccess` file in the `./i/`
-	subdirectory so the API and other third party services can work.
-3. If you want to limit all access to registered users only, place the file
-	in the FreshRSS directory itself or in a parent directory. Note that
-	WebSub and API will not work!
-4. Example `.htaccess` file for a user "marie":
+1. Le contrôle des utilisateurs repose sur le fichier `.htaccess`.
+2. Il est recommandé de placer le fichier `.htaccess` dans le sous-répertoire
+	`./i/`, afin que l’API et les autres services tiers puissent fonctionner.
+3. Si vous voulez réserver tous les accès aux utilisateurs enregistrés, placez le
+	fichier dans le répertoire de FreshRSS ou dans un répertoire parent. Notez que
+	[WebSub](./08_PubSubHubbub.md) et l’API ne fonctionneront alors pas !
+4. Exemple de fichier `.htaccess` pour une utilisatrice « marie » :
 
 ```apache
 AuthUserFile /home/marie/repertoire/.htpasswd

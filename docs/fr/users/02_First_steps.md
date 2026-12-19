@@ -32,7 +32,7 @@ sur FreshRSS :
 
 * [Rangez vos flux dans des catégories](04_Subscriptions.md#organisation-des-flux)
 * [Configurez votre page d’accueil](05_Configuration.md#personnaliser-la-vue)
-* [Configurez vos options de lecture](05_Configuration.md#reading)
+* [Configurez vos options de lecture](05_Configuration.md#lecture)
 * [Mettez à jour vos flux](03_Main_view.md#rafraîchir-les-flux)
 * [Filtrez les articles](03_Main_view.md#filtrer-les-articles) pour accéder	rapidement à ceux que vous voulez lire en priorité
 * [Retrouvez un article](03_Main_view.md#rechercher-des-articles) qui a été	publié il y a quelques jours ou mois
