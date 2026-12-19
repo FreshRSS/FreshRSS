@@ -1,0 +1,12 @@
+{
+	"name": "Niltavi",
+	"author": "niltavi",
+	"description": "Niltavi UI for FreshRSS, laid out like a Telegram channel",
+	"version": 0.2,
+	"files": ["_frss.css", "niltavi.css"],
+	"theme-color": {
+		"dark": "#0b1224",
+		"light": "#f5f1e6",
+		"default": "#f5f1e6"
+	}
+}
