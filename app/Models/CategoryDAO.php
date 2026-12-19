@@ -191,9 +191,6 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		$stm = $this->pdo->prepare($sql);
 
 		$valuesTmp['name'] = mb_strcut(trim($valuesTmp['name']), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
-		if ($this->fetchInt('SELECT 1 FROM `_tag` WHERE name=:name', [':name' => $valuesTmp['name']]) === 1) {
-			return false;
-		}
 		if (empty($valuesTmp['attributes'])) {
 			$valuesTmp['attributes'] = [];
 		}
@@ -206,7 +203,11 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->bindValue(':name2', $valuesTmp['name'], PDO::PARAM_STR) &&
 			$stm->execute()) {
-			return $stm->rowCount();
+			$count = $stm->rowCount();
+			if ($count === 0 && $this->fetchInt('SELECT 1 FROM `_tag` WHERE name=:name', [':name' => $valuesTmp['name']]) === 1) {
+				return false;
+			}
+			return $count;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			/** @var array{0:string,1:int,2:string} $info */
