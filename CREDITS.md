@@ -311,6 +311,7 @@ People are sorted by name so please keep this order.
 * [PAHXO](https://github.com/PAHXO): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:PAHXO)
 * [pando85](https://github.com/pando85): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:pando85)
 * [papaschloss](https://github.com/papaschloss): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:papaschloss)
+* [Parikshit Pawde](https://github.com/codemaster844): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:codemaster844)
 * [Patrick Crandol](https://github.com/pattems): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:pattems)
 * [Paulius Šukys](https://github.com/psukys): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:psukys), [Web](https://www.sukys.eu/)
 * [Pavel Miniutka](https://github.com/pavel-miniutka): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:pavel-miniutka)
