@@ -94,7 +94,7 @@ class Minz_Request {
 		if (empty(self::$params[$key]) || !is_array(self::$params[$key])) {
 			return [];
 		}
-		$result = array_filter(self::$params[$key], 'is_string');
+		$result = array_filter(self::$params[$key], is_string(...));
 		$result = array_values($result);
 		return $plaintext ? $result : Minz_Helper::htmlspecialchars_utf8($result);
 	}
@@ -106,8 +106,8 @@ class Minz_Request {
 		if (empty(self::$params[$key]) || !is_array(self::$params[$key])) {
 			return [];
 		}
-		$result = array_filter(self::$params[$key], 'is_numeric');
-		$result = array_map('intval', $result);
+		$result = array_filter(self::$params[$key], is_numeric(...));
+		$result = array_map(intval(...), $result);
 		return array_values($result);
 	}
 
@@ -263,7 +263,7 @@ class Minz_Request {
 	 * Initializes the request
 	 */
 	public static function init(): void {
-		self::_params(array_filter($_GET, 'is_string', ARRAY_FILTER_USE_KEY));
+		self::_params(array_filter($_GET, is_string(...), ARRAY_FILTER_USE_KEY));
 		self::initJSON();
 	}
 

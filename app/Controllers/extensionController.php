@@ -97,7 +97,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 			}
 			$keys = ['author', 'description', 'directory', 'entrypoint', 'method', 'name', 'type', 'url', 'version', 'compatibility'];
 			$extension = array_intersect_key($extension, array_flip($keys));	// Keep only valid keys
-			$extension = array_filter($extension, 'is_string');
+			$extension = array_filter($extension, is_string(...));
 			foreach ($keys as $key) {
 				if (empty($extension[$key])) {
 					continue 2;

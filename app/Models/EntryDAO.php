@@ -1911,7 +1911,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($stm !== false && $stm->execute($values)) {
 				/** @var list<int|numeric-string> $res */
 				$res = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
-				$res = array_map('strval', $res);
+				$res = array_map(strval(...), $res);
 				/** @var list<numeric-string> $res */
 				return $res;
 			}

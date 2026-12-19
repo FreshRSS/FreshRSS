@@ -484,7 +484,7 @@ class FreshRSS_Import_Service {
 			// attribute is set, so we use it as the category name.
 			// lib_opml parses this attribute as an array of strings, so we
 			// rebuild a string here.
-			$category_names = array_filter($outline['category'], 'is_string');
+			$category_names = array_filter($outline['category'], is_string(...));
 			$parent_category_name = implode(', ', $category_names);
 			$categories_elements[$parent_category_name] = [
 				'text' => $parent_category_name,
@@ -501,7 +501,7 @@ class FreshRSS_Import_Service {
 				$category_name = $parent_category_name;
 			}
 
-			$children = array_filter($outline['@outlines'], 'is_array');
+			$children = array_filter($outline['@outlines'], is_array(...));
 			[$categories_elements, $categories_to_feeds] = $this->loadFromOutlines($children, $category_name);
 
 			unset($outline['@outlines']);
