@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 2 # With the parents of the merge commit of a PR
 
       # Check local links across the repository first to catch broken links in
       # files that are not part of the PR's changed files.
@@ -38,13 +38,14 @@ jobs:
             --offline
             .
 
+      # The checkout is the merge of the PR into the current `edge`, which is its first parent (`HEAD^1`).
+      # Not `github.event.pull_request.base.sha`: it stays at the `edge` of when the PR was opened, or of when `edge` was last merged into its branch,
+      # so the later changes of `edge` would be taken for changes of the PR.
       - name: Get changed files
         if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git -c core.quotePath=false diff --name-only --diff-filter=ACMR \
-            "$BASE_SHA" \
+            HEAD^1 \
             HEAD \
             > changed-files.txt
 
@@ -89,11 +90,9 @@ jobs:
       # Local links are left alone, as they are already checked by the offline run.
       - name: Keep only changed links
         if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          git diff --unified=0 --diff-filter=ACMR "$BASE_SHA" HEAD > changes.diff
-          git diff --name-only -z --diff-filter=ACMR "$BASE_SHA" HEAD > changes.names
+          git diff --unified=0 --diff-filter=ACMR HEAD^1 HEAD > changes.diff
+          git diff --name-only -z --diff-filter=ACMR HEAD^1 HEAD > changes.names
 
           python3 <<'PY'
           import itertools
