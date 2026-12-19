@@ -143,7 +143,10 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$stm->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), PDO::PARAM_STR) &&
 			$stm->bindValue(':name2', $valuesTmp['name'], PDO::PARAM_STR) &&
-			$stm->execute() && $stm->rowCount() > 0) {
+			$stm->execute()) {
+			if ($stm->rowCount() === 0) {
+				return false;
+			}
 			if (empty($valuesTmp['id'])) {
 				// Auto-generated ID
 				$catId = $this->pdo->lastInsertId('`_category_id_seq`');

@@ -1912,6 +1912,7 @@ async function loadDynamicTags(div) {
 
 // <actualize>
 let feeds_processed = 0;
+let commit_pending = false;	// Refreshed articles not committed yet
 let categories_processed = 0;
 let to_process = 0;
 
@@ -1936,6 +1937,14 @@ function refreshFeed(feeds, feeds_count) {
 			const req2 = new XMLHttpRequest();
 			req2.open('POST', './?c=feed&a=actualize&id=-1&ajax=1', true);
 			req2.onloadend = function (e) {
+				if (this.status != 200) {
+					feeds_processed = 0;	// Allow leaving the page, commit_pending keeps the retry
+					context.ajax_loading = false;
+					document.getElementById('actualizeProgress')?.remove();
+					closeNotification();	// An open notification, e.g. of no feeds to refresh, would hide the error
+					refreshUnreads();	// The articles may have been committed anyway, e.g. before a failing extension hook
+					return badAjax(this.status == 403);
+				}
 				delayedFunction(function () {
 					feeds_processed = 0; // New articles were committed, allow exiting the page without confirmation.
 					location.reload();
@@ -1958,13 +1967,23 @@ function refreshFeed(feeds, feeds_count) {
 }
 
 function refreshFeeds(json) {
-	feeds_processed = 0;
 	if (!json.feeds || json.feeds.length === 0) {
 		// Empty request to commit new articles
 		const req2 = new XMLHttpRequest();
 		req2.open('POST', './?c=feed&a=actualize&id=-1&ajax=1', true);
 		req2.onloadend = function (e) {
 			context.ajax_loading = false;
+			if (this.status != 200) {
+				document.getElementById('actualizeProgress')?.remove();
+				closeNotification();	// An open notification, e.g. of no feeds to refresh, would hide the error
+				refreshUnreads();	// The articles may have been committed anyway, e.g. before a failing extension hook
+				return badAjax(this.status == 403);
+			}
+			if (commit_pending) {
+				delayedFunction(function () {
+					location.reload();
+				});
+			}
 		};
 		req2.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
 		req2.send(JSON.stringify({
@@ -1972,6 +1991,8 @@ function refreshFeeds(json) {
 			noCommit: 0,
 		}));
 	} else {
+		feeds_processed = 0;
+		commit_pending = true;
 		const feeds_count = json.feeds.length;
 		for (let i = context.nb_parallel_refresh; i > 0; i--) {
 			refreshFeed(json.feeds, feeds_count);
@@ -2039,17 +2060,27 @@ function init_actualize() {
 		const req = new XMLHttpRequest();
 		const currentGet = new URLSearchParams(window.location.search).get('get');
 		const scope = currentGet ? '&get=' + encodeURIComponent(currentGet) : '';
+		const refreshFailed = () => {
+			// Start over on the next click, like a fresh manual refresh
+			context.ajax_loading = false;
+			auto = false;
+			skipCategories = false;
+			nbCategoriesFirstRound = 0;
+			categories_processed = 0;
+			document.getElementById('actualizeProgress')?.remove();
+			badAjax(false);
+		};
 		req.open('POST', './?c=javascript&a=actualize' + scope, true);
 		req.responseType = 'json';
-		req.onload = function (e) {
+		req.onloadend = function (e) {
 			if (this.status != 200) {
-				return badAjax(false);
+				return refreshFailed();
 			}
 			const json = xmlHttpRequestJson(this);
 			if (!json) {
-				return badAjax(false);
+				return refreshFailed();
 			}
-			if (auto && json.categories.length < 1 && json.feeds.length < 1) {
+			if (auto && !commit_pending && json.categories.length < 1 && json.feeds.length < 1) {
 				auto = false;
 				context.ajax_loading = false;
 				return false;
@@ -2361,15 +2392,16 @@ function load_more_posts() {
 
 		init_load_more(box_load_more);
 
-		const div_load_more = document.getElementById('load_more');
 		if (bigMarkAsRead) {
 			bigMarkAsRead.removeAttribute('disabled');
 		}
+	};
+	req.onloadend = function (e) {
+		load_more = false;
+		const div_load_more = document.getElementById('load_more');
 		if (div_load_more) {
 			div_load_more.classList.remove('loading');
 		}
-
-		load_more = false;
 	};
 	req.send();
 }
