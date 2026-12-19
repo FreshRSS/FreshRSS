@@ -500,6 +500,18 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				strtotime('2008-05-12') - 1,
 				['word4', 'word5'],
 				['word7 word8', 'word6']
+			],
+			[
+				'"photo f:2.8" intitle:"Release date: TBA" author:"Q&A: e:1" date:2007-03-01/2008-05-11',
+				['Q&amp;A: e:1'],
+				strtotime('2007-03-01'),
+				strtotime('2008-05-12') - 1,
+				['Release date: TBA'],
+				null,
+				null,
+				null,
+				null,
+				['photo f:2.8']
 			]
 		];
 	}
