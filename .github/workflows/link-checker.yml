@@ -183,9 +183,11 @@ jobs:
           failIfEmpty: false # Avoid failing in PRs with no links in changed files (`true` is the default)
 
           # Config is loaded from lychee.toml
+          # In pull requests, the lines that lychee prints for the neutralized URLs (`[IGNORED] hxxps://…`, `[EXCLUDED] hxxps://…`) are removed from the log.
+          # The action passes `args` to `eval` with `pipefail` set, so the exit code of lychee is kept.
           args: >
             --remap "$EDGE_FILES"
-            ${{ github.event_name == 'pull_request' && '--files-from changed-files.txt' || '.' }}
+            ${{ github.event_name == 'pull_request' && '--files-from changed-files.txt 2>&1 | sed "/^\[[A-Z]*\] hxxp/d"' || '.' }}
 
       - name: Save lychee cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
