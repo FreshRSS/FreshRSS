@@ -182,7 +182,7 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 				} catch (Throwable \$t) {
 					header('HTTP/1.1 500 Internal Server Error', true, 500);
 					header('Content-Type: text/plain; charset=UTF-8');
-					echo get_class(\$t) . ': ' . \$t->getMessage() . PHP_EOL . \$t->getTraceAsString();
+					echo \$t::class . ': ' . \$t->getMessage() . PHP_EOL . \$t->getTraceAsString();
 					exit(1);
 				}
 			}
