@@ -32,8 +32,7 @@ sécurité](01_Installation.md#conseils-de-securite), il est recommandé de
 faire pointer un nom de domaine vers ce sous-répertoire afin que seule la
 partie publique ne soit accessible par un navigateur web. De cette manière
 <https://demo.freshrss.org/> pointe vers le répertoire ```./p``` et le
-```robots.txt``` se trouve bien à la racine du site :
-<https://demo.freshrss.org/robots.txt>
+```robots.txt``` se trouve bien à la racine du site.
 
 L’explication est la même pour les fichiers ```favicon.ico``` et
 ```.htaccess```.
