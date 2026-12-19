@@ -231,9 +231,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			$valuesTmp['tags'] = mb_strcut($valuesTmp['tags'], 0, 2048, 'UTF-8');
 			$valuesTmp['tags'] = safe_utf8($valuesTmp['tags']);
 			$this->addEntryPrepared->bindValue(':tags', $valuesTmp['tags']);
-			if (!isset($valuesTmp['attributes'])) {
-				$valuesTmp['attributes'] = [];
-			}
+			$valuesTmp['attributes'] ??= [];
 			$this->addEntryPrepared->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -364,9 +362,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			$valuesTmp['tags'] = mb_strcut($valuesTmp['tags'], 0, 2048, 'UTF-8');
 			$valuesTmp['tags'] = safe_utf8($valuesTmp['tags']);
 			$this->updateEntryPrepared->bindValue(':tags', $valuesTmp['tags']);
-			if (!isset($valuesTmp['attributes'])) {
-				$valuesTmp['attributes'] = [];
-			}
+			$valuesTmp['attributes'] ??= [];
 			$this->updateEntryPrepared->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 

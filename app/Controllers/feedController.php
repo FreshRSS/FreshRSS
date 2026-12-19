@@ -515,9 +515,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			if (!($feed instanceof FreshRSS_Feed)) {
 				continue;
 			}
-			if (null === $firstFeed) {
-				$firstFeed = $feed;
-			}
+			$firstFeed ??= $feed;
 			$feed = Minz_ExtensionManager::callHook(Minz_HookType::FeedBeforeActualize, $feed);
 			if (!($feed instanceof FreshRSS_Feed)) {
 				continue;

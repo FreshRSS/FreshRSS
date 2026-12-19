@@ -187,9 +187,7 @@ class Minz_Translate {
 				continue;
 			}
 			$i18n_key = basename($i18n_filename, '.php');
-			if (!isset(self::$lang_files[$i18n_key])) {
-				self::$lang_files[$i18n_key] = [];
-			}
+			self::$lang_files[$i18n_key] ??= [];
 			self::$lang_files[$i18n_key][] = $lang_path . '/' . $i18n_filename;
 			self::$translates[$i18n_key] = null;
 		}

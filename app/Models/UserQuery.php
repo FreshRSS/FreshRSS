@@ -93,9 +93,7 @@ class FreshRSS_UserQuery {
 		} else {
 			$this->url = $query['url'];
 		}
-		if (!isset($query['search'])) {
-			$query['search'] = '';
-		}
+		$query['search'] ??= '';
 		if (!empty($query['token'])) {
 			$this->token = $query['token'];
 		}

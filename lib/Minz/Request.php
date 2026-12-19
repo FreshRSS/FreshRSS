@@ -622,9 +622,7 @@ class Minz_Request {
 		}
 
 		foreach ($json as $k => $v) {
-			if (!isset($_POST[$k])) {
-				$_POST[$k] = $v;
-			}
+			$_POST[$k] ??= $v;
 		}
 	}
 

@@ -59,12 +59,8 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		}
 		$stm = $this->pdo->prepare($sql);
 
-		if (!isset($valuesTmp['pathEntries'])) {
-			$valuesTmp['pathEntries'] = '';
-		}
-		if (!isset($valuesTmp['attributes'])) {
-			$valuesTmp['attributes'] = [];
-		}
+		$valuesTmp['pathEntries'] ??= '';
+		$valuesTmp['attributes'] ??= [];
 
 		$ok = $stm !== false;
 		if ($ok) {
@@ -276,9 +272,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 	public function changeCategory(int $idOldCat, int $idNewCat): int|false {
 		$catDAO = FreshRSS_Factory::createCategoryDao();
 		$newCat = $catDAO->searchById($idNewCat);
-		if ($newCat === null) {
-			$newCat = $catDAO->getDefault();
-		}
+		$newCat ??= $catDAO->getDefault();
 		if ($newCat === null) {
 			return false;
 		}
