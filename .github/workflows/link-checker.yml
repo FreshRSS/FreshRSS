@@ -34,8 +34,10 @@ jobs:
         with:
           fail: true
           failIfEmpty: false
+          # `-q` to not print a line for each remote link, as they are all excluded; errors are still in the summary
           args: >
             --offline
+            -q
             .
 
       # The checkout is the merge of the PR into the current `edge`, which is its first parent (`HEAD^1`).
