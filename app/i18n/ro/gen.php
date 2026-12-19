@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'Deschide meniul',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'Articolul următor',
 			'prev' => 'Articolul anterior',
@@ -50,6 +51,7 @@ return array(
 		'see_website' => 'Vezi site-ul',
 		'submit' => 'Trimite',
 		'truncate' => 'Șterge toate articolele',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => 'Actualizează',
 	),
 	'auth' => array(
