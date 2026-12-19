@@ -53,6 +53,7 @@
 ^https://www\.patreon\.com/
 ^https://www\.reddit\.com/
 ^https://fiat-tux\.fr/
+^https://doc\.ubuntu-fr\.org/
 
 # Works normally in the browser, but not in lychee
 ^https://www\.vsta\.org/andy/
@@ -63,6 +64,8 @@
 ^https://install-app\.yunohost\.org/\?app=freshrss
 ^https://wiki\.gentoo\.org/wiki/Cron
 ^https://wiki\.gentoo\.org/wiki/Cron/fr
+^https://simplepie\.org/demo/
+^https://simplepie\.org/wiki/
 
 # TODO: Dead?
 ^https://template\.run\.claw\.cloud/\?openapp=system-fastdeploy%3FtemplateName%3Dfreshrss
