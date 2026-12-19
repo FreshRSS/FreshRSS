@@ -308,7 +308,7 @@ class I18nData {
 	 */
 	private function getNonReferenceLanguages(): array {
 		return array_values(array_filter(array_keys($this->data),
-			static fn(string $value) => static::REFERENCE_LANGUAGE !== $value));
+			static fn(string $value): bool => static::REFERENCE_LANGUAGE !== $value));
 	}
 
 	/**
@@ -369,7 +369,7 @@ class I18nData {
 	 */
 	private function getChildren(string $key): array {
 		$keys = array_keys($this->data[static::REFERENCE_LANGUAGE][$this->getFilenamePrefix($key)] ?? []);
-		return array_values(array_filter($keys, static fn(string $element) => self::isChildKey($element, $key)));
+		return array_values(array_filter($keys, static fn(string $element): bool => self::isChildKey($element, $key)));
 	}
 
 	private static function isChildKey(string $candidate, string $key): bool {

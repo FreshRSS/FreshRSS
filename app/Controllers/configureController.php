@@ -296,7 +296,7 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 	public static function getNonStandardShortcuts(array $shortcuts): array {
 		$standard = strtolower(implode(' ', self::SHORTCUT_KEYS));
 
-		$nonStandard = array_filter($shortcuts, static function (string $shortcut) use ($standard) {
+		$nonStandard = array_filter($shortcuts, static function (string $shortcut) use ($standard): bool {
 			$shortcut = trim($shortcut);
 			return $shortcut !== '' && stripos($standard, $shortcut) === false;
 		});

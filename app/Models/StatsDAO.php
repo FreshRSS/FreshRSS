@@ -267,7 +267,7 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 	 * @return array<int,int>
 	 */
 	protected function initStatsArray(int $min, int $max): array {
-		return array_map(fn() => 0, array_flip(range($min, $max)));
+		return array_map(fn(): int => 0, array_flip(range($min, $max)));
 	}
 
 	/**

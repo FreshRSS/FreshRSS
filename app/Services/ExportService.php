@@ -187,7 +187,7 @@ class FreshRSS_Export_Service {
 			}
 
 			// Remove null or invalid attributes
-			$outline = array_filter($outline, static function ($value) { return (is_string($value) || is_int($value) || is_bool($value)) && $value !== ''; });
+			$outline = array_filter($outline, static function ($value): bool { return (is_string($value) || is_int($value) || is_bool($value)) && $value !== ''; });
 
 			$outlines[] = $outline;
 		}

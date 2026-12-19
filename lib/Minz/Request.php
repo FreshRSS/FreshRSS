@@ -509,7 +509,7 @@ class Minz_Request {
 		$requests = Minz_Session::paramArray('requests');
 		if (!empty($requests)) {
 			//Delete abandoned notifications
-			$requests = array_filter($requests, static function (array $r) { return $r['time'] > time() - 3600; });
+			$requests = array_filter($requests, static function (array $r): bool { return $r['time'] > time() - 3600; });
 
 			$requestId = self::requestId();
 			if (!empty($requests[$requestId]['notification'])) {

@@ -745,7 +745,7 @@ class FreshRSS_Search implements \Stringable {
 	 * @return list<string>
 	 */
 	private static function removeEmptyValues(?array $anArray): array {
-		return empty($anArray) ? [] : array_values(array_filter($anArray, static fn(string $value) => $value !== ''));
+		return empty($anArray) ? [] : array_values(array_filter($anArray, static fn(string $value): bool => $value !== ''));
 	}
 
 	/**
