@@ -162,6 +162,17 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		$max = $unreadCounts['max'] ?? -1;
 		self::assertIsInt($max);
 		self::assertSame(6, $max);
+
+		$apiToken = trim($this->fetch('/api/greader.php/reader/api/0/token', [CURLOPT_HTTPHEADER => $headers]));
+		self::assertNotFalse(FreshRSS_Factory::createTagDao()->addTag(['name' => 'Later']));
+		foreach (['Synthetic' => 'Later', 'Later' => 'Synthetic'] as $source => $target) {
+			$renamed = FreshRSS_http_Util::httpGet($this->serverBase . '/api/greader.php/reader/api/0/rename-tag', null, 'xml', [], [
+				CURLOPT_HTTPHEADER => $headers,
+				CURLOPT_POST => true,
+				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 's' => 'user/-/label/' . $source, 'dest' => 'user/-/label/' . $target]),
+			]);
+			self::assertSame(400, $renamed['status'], 'A refused rename must not answer OK');
+		}
 	}
 
 	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
