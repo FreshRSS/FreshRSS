@@ -878,7 +878,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			}
 			$feed->unlock();
 			$nbUpdatedFeeds++;
-			unset($feed);
+			unset($feed, $simplePie);
 			gc_collect_cycles();
 
 			if ($nbUpdatedFeeds >= $maxFeeds) {
