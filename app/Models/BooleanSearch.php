@@ -616,9 +616,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if ($expandUserQueries) {
 			return $this->__toString();
 		}
-		if ($this->notExpanded === null) {
-			$this->notExpanded = (new FreshRSS_BooleanSearch($this->raw_input, expandUserQueries: false))->__toString();
-		}
+		$this->notExpanded ??= (new FreshRSS_BooleanSearch($this->raw_input, expandUserQueries: false))->__toString();
 		return $this->notExpanded;
 	}
 

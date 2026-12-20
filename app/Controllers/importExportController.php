@@ -498,9 +498,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 
 			if ($feed !== null) {
 				$article_to_feed[$item['guid']] = $feed->id();
-				if (!isset($newFeedGuids['f_' . $feed->id()])) {
-					$newFeedGuids['f_' . $feed->id()] = [];
-				}
+				$newFeedGuids['f_' . $feed->id()] ??= [];
 				$newFeedGuids['f_' . $feed->id()][] = safe_ascii($item['guid']);
 			}
 		}
@@ -563,9 +561,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				//If the article has no label, mark it as starred (old format)
 				$is_starred = empty($labels);
 			}
-			if ($is_read === null) {
-				$is_read = $mark_as_read;
-			}
+			$is_read ??= $mark_as_read;
 
 			if (is_array($item['alternate']) && is_array($item['alternate'][0] ?? null) && is_string($item['alternate'][0]['href'] ?? null)) {
 				$url = $item['alternate'][0]['href'];
