@@ -408,6 +408,7 @@ People are sorted by name so please keep this order.
 * [Tibor Repček](https://github.com/tiborepcek): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:tiborepcek)
 * [tomac4t](https://github.com/tomac4t): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:tomac4t)
 * [Tomáš Odehnal](https://github.com/tomasodehnal): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:tomasodehnal)
+* [Tomas Votruba](https://github.com/TomasVotruba): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:TomasVotruba), [Web](https://tomasvotruba.com/)
 * [tomgue](https://github.com/tomgue): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:tomgue)
 * [Tommaso Ferrari](https://github.com/raspo): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:raspo)
 * [tonitonae](https://github.com/tonitonae): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:tonitonae)
