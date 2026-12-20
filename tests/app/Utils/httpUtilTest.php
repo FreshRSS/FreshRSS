@@ -545,8 +545,10 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 
 	public function test_enforceHttpEncoding_utf8HttpCharsetPrefixesByteOrderMark(): void {
 		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
-		$html = '<p>M' . "\xC3\xBC" . 'ller</p>';
+		$html = '<meta charset="iso-8859-1"><p>M' . "\xC3\xBC" . 'ller</p>';
 		self::assertSame("\xEF\xBB\xBF" . $html, $enforceHttpEncoding->invoke(null, $html, 'text/html; charset=utf-8'));
+		self::assertSame("\xEF\xBB\xBF" . $html, $enforceHttpEncoding->invoke(null, $html, 'text/html; charset="utf-8"; version=1'));
+		self::assertSame("\xEF\xBB\xBF" . $html, $enforceHttpEncoding->invoke(null, $html, 'text/html; note="a; charset=iso-8859-1; b"; charset=utf-8'));
 	}
 
 	#[DataProvider('provideCidrRanges')]
