@@ -313,14 +313,15 @@ class FreshRSS_Feed extends Minz_Model {
 
 	/**
 	 * @param bool $fallback true to return the URL of the feed if the Web site is blank
+	 * @param bool $includeCredentials true to include credentials in the returned URL, false to remove them
 	 * @return string HTML-encoded URL of the Web site of the feed
 	 */
-	public function website(bool $fallback = false): string {
+	public function website(bool $fallback = false, bool $includeCredentials = true): string {
 		$url = $this->website;
 		if ($fallback && !preg_match('%^https?://.%i', $url)) {
-			$url = $this->url;
+			$url = $this->url(includeCredentials: false);
 		}
-		return $url;
+		return $includeCredentials ? $url : \SimplePie\Misc::url_remove_credentials($url);
 	}
 
 	public function description(): string {

@@ -162,6 +162,10 @@ abstract class Minz_Extension {
 	final public function getPath(): string {
 		return $this->path;
 	}
+	/** Return whether the extension is shipped with FreshRSS, i.e. is not a third-party one. */
+	final public function isCore(): bool {
+		return dirname($this->path) === CORE_EXTENSIONS_PATH;
+	}
 	final public function getAuthor(): string {
 		return $this->author;
 	}
