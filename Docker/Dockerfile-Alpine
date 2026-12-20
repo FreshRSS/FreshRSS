@@ -36,7 +36,6 @@ RUN \
 		su apache -s /bin/sh -c 'php /var/www/FreshRSS/app/actualize_script.php' \
 		2>> /proc/1/fd/2 > /tmp/FreshRSS.log" > /etc/crontab.freshrss.default
 
-# Copy the FreshRSS files last: they change with each commit, while the steps above can be reused from the build cache
 COPY --chown=root:www-data . /var/www/FreshRSS
 RUN touch /var/www/FreshRSS/Docker/env.txt
 

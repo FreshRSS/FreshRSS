@@ -28,7 +28,6 @@ jobs:
         include:
           - name: Debian
             file: Docker/Dockerfile
-            # Installing the packages takes about 8 minutes under emulation, so reuse the layers of the last edge image
             cache-from: type=registry,ref=ghcr.io/freshrss/freshrss:edge
             flavor: |
               latest=auto
