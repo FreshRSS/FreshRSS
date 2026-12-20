@@ -8,7 +8,7 @@ Avant d’installer FreshRSS, vous devez vérifier que votre serveur peut le fai
 | --------------- | ----------------------- | ----------------------- |
 | Serveur web     | **Apache 2.4**          | nginx, lighttpd |
 | PHP             | **PHP 8.4+**            | PHP 8.2+ ; FreshRSS 1.30.4 : PHP 8.1+ |
-| Modules PHP     | Requis : libxml, cURL, JSON, PDO_MySQL, PCRE et ctype.<br />Requis (32 bits seulement) : GMP <br />Recommandés : Zlib, mbstring, iconv, ZipArchive<br />*Pour la liste complète des modules, voir le [Dockerfile](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/Dockerfile-Alpine#L9-L11)* | |
+| Modules PHP     | Requis : libxml, cURL, JSON, PDO_MySQL, PCRE et ctype.<br />Requis (32 bits seulement) : GMP <br />Recommandés : Zlib, mbstring, iconv, ZipArchive<br />*Pour la liste complète des modules, voir le [Dockerfile](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/Dockerfile-Alpine#L11-L13)* | |
 | Base de données | **PostgreSQL 10+**      | SQLite, MariaDB 10.6+, MySQL 8.0+ |
 | Navigateur      | **Firefox**             | Chrome, Opera, Safari ou Edge       |
 
