@@ -19,6 +19,11 @@
 	<testsuites>
 		<testsuite name="default">
 			<directory>./tests</directory>
+			<exclude>./tests/app/Controllers/syntheticDataE2eTest.php</exclude>
+		</testsuite>
+		<!-- End-to-end tests run last -->
+		<testsuite name="end-to-end">
+			<file>./tests/app/Controllers/syntheticDataE2eTest.php</file>
 		</testsuite>
 	</testsuites>
 </phpunit>

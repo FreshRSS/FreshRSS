@@ -42,6 +42,7 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 		$data->moveKey('file2.l1.l2.k2', 'file2.l1.nkl2');
 		self::assertFalse($data->isKnown('file2.l1.l2.k2'));
 		self::assertTrue($data->isKnown('file2.l1.nkl2'));
+		self::assertSame($value, $data->getData()['en']['file2.php']['file2.l1.nkl2']);
 	}
 
 	public function testConstructWhenReferenceOnly(): void {

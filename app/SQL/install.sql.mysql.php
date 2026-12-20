@@ -5,12 +5,12 @@ SQL;
 
 $GLOBALS['SQL_CREATE_TABLES'] = <<<'SQL'
 CREATE TABLE IF NOT EXISTS `_category` (
-	`id` INT NOT NULL AUTO_INCREMENT,	-- v0.7
+	`id` INT NOT NULL AUTO_INCREMENT,	-- 1 is the default category, which cannot be deleted, v0.7
 	`name` VARCHAR(191) NOT NULL,	-- Max index length for Unicode is 191 characters (767 bytes) FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE
-	`kind` SMALLINT DEFAULT 0,	-- 1.20.0
+	`kind` SMALLINT DEFAULT 0,	-- FreshRSS_Category::KIND_*, 1.20.0
 	`lastUpdate` BIGINT DEFAULT 0,	-- 1.20.0
 	`priority` SMALLINT NOT NULL DEFAULT 10,	-- v1.32.0
-	`error` BIGINT DEFAULT 0,	-- Date, v1.29.0
+	`error` BIGINT DEFAULT 0,	-- Date of the last error, or 0, v1.29.0
 	`attributes` TEXT,	-- v1.15.0
 	PRIMARY KEY (`id`),
 	UNIQUE KEY (`name`)	-- v0.7
@@ -20,18 +20,18 @@ ENGINE = INNODB;
 CREATE TABLE IF NOT EXISTS `_feed` (
 	`id` INT NOT NULL AUTO_INCREMENT,	-- v0.7
 	`url` VARCHAR(32768) CHARACTER SET latin1 COLLATE latin1_bin NOT NULL,
-	`kind` SMALLINT DEFAULT 0,	-- 1.20.0
+	`kind` SMALLINT DEFAULT 0,	-- FreshRSS_Feed::KIND_*, 1.20.0
 	`category` INT DEFAULT 0,	-- 1.20.0
 	`name` VARCHAR(191) NOT NULL,
 	`website` TEXT CHARACTER SET latin1 COLLATE latin1_bin,
 	`description` TEXT,
 	`lastUpdate` BIGINT DEFAULT 0,
-	`priority` TINYINT(2) NOT NULL DEFAULT 10,
+	`priority` TINYINT(2) NOT NULL DEFAULT 10,	-- Visibility, FreshRSS_Feed::PRIORITY_*
 	`cache_priority` SMALLINT NOT NULL DEFAULT 10,	-- v1.32.0
 	`pathEntries` VARCHAR(4096) DEFAULT NULL,
 	`httpAuth` VARCHAR(1024) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL,
-	`error` BIGINT DEFAULT 0,	-- Date, v1.29.0
-	`ttl` INT NOT NULL DEFAULT 0,	-- v0.7.3
+	`error` BIGINT DEFAULT 0,	-- Date of the last error, or 0, v1.29.0
+	`ttl` INT NOT NULL DEFAULT 0,	-- Refresh interval in seconds, 0 for the default of the user, negative when muted, v0.7.3
 	`attributes` TEXT,	-- v1.11.0
 	`cache_nbEntries` INT DEFAULT 0,	-- v0.7
 	`cache_nbUnreads` INT DEFAULT 0,	-- v0.7
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS `_entry` (
 	`id` BIGINT NOT NULL,	-- v0.7
 	`guid` VARCHAR(767) CHARACTER SET latin1 COLLATE latin1_bin NOT NULL,	-- Maximum for UNIQUE is 767B
 	`title` VARCHAR(8192) NOT NULL,
-	`author` VARCHAR(1024),
+	`author` VARCHAR(1024),	-- Each author is preceded by a semicolon, e.g. ;Alice; Bob
 	`content_bin` MEDIUMBLOB,	-- v0.7
 	`link` VARCHAR(16383) CHARACTER SET latin1 COLLATE latin1_bin NOT NULL,
 	`date` BIGINT,
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS `_entry` (
 	`is_read` BOOLEAN NOT NULL DEFAULT 0,
 	`is_favorite` BOOLEAN NOT NULL DEFAULT 0,
 	`id_feed` INT,	-- 1.20.0
-	`tags` VARCHAR(2048),
+	`tags` VARCHAR(2048),	-- Tags given by the feed (unrelated to the table tag), e.g. #tag1 #tag2
 	`attributes` TEXT,	-- v1.20.0
 	PRIMARY KEY (`id`),
 	FOREIGN KEY (`id_feed`) REFERENCES `_feed`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,

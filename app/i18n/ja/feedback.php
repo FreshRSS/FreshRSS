@@ -77,8 +77,8 @@ return array(
 		),
 		'category' => array(
 			'created' => 'カテゴリ「%s」を作成しました',
-			'deleted' => 'カテゴリ「%s」を削除しました',
-			'emptied' => 'カテゴリ「%s」を空にしました',
+			'deleted' => 'カテゴリを削除しました',
+			'emptied' => 'カテゴリを空にしました',
 			'error' => 'カテゴリを更新できません',
 			'name_exists' => '同名のカテゴリが既に存在します',
 			'no_id' => 'カテゴリIDを指定する必要があります',

@@ -101,7 +101,7 @@ class Minz_Translate {
 			if (is_array($scan)) {
 				$path_langs = array_values(array_filter(
 					$scan,
-					static fn(string $lang) => !in_array($lang, ['..', '.', ''], true),
+					static fn(string $lang): bool => !in_array($lang, ['..', '.', ''], true),
 				));
 				$list_langs = array_merge($list_langs, $path_langs);
 			}
@@ -187,9 +187,7 @@ class Minz_Translate {
 				continue;
 			}
 			$i18n_key = basename($i18n_filename, '.php');
-			if (!isset(self::$lang_files[$i18n_key])) {
-				self::$lang_files[$i18n_key] = [];
-			}
+			self::$lang_files[$i18n_key] ??= [];
 			self::$lang_files[$i18n_key][] = $lang_path . '/' . $i18n_filename;
 			self::$translates[$i18n_key] = null;
 		}

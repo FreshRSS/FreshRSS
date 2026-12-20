@@ -218,9 +218,7 @@ class FreshRSS_Category extends Minz_Model {
 	 * To manually add feeds to this category (not committing to database).
 	 */
 	public function addFeed(FreshRSS_Feed $feed): void {
-		if ($this->feeds === null) {
-			$this->feeds = [];
-		}
+		$this->feeds ??= [];
 		$feed->_category($this);
 		if ($feed->id() === 0) {
 			// Feeds created on a dry run do not have an ID

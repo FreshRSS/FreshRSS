@@ -99,8 +99,8 @@ return array(
 		'december' => 'Δεκέμβριος',
 		'feb' => 'Φεβ.',
 		'february' => 'Φεβρουάριος',
-		'format_date' => 'j %s Ε',
-		'format_date_hour' => 'j %s Ε \\a\\t Ω\\:i',
+		'format_date' => 'j %s Y',	// IGNORE
+		'format_date_hour' => 'j %s Y \\a\\t H\\:i',	// IGNORE
 		'fri' => 'Παρ',
 		'jan' => 'Ιαν.',
 		'january' => 'Ιανουάριος',
@@ -220,6 +220,7 @@ return array(
 		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE

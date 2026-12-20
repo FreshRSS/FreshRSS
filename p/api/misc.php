@@ -12,7 +12,7 @@ $extensionName = is_string($_GET['ext'] ?? null) ? $_GET['ext'] : '';
 
 if ($extensionName === '') {
 	$pathInfo = '';
-	if (empty($_SERVER['PATH_INFO']) || !is_string($_SERVER['PATH_INFO'] ?? null)) {
+	if (empty($_SERVER['PATH_INFO']) || !is_string($_SERVER['PATH_INFO'])) {
 		if (!empty($_SERVER['ORIG_PATH_INFO']) && is_string($_SERVER['ORIG_PATH_INFO'])) {
 			// Compatibility https://www.php.net/reserved.variables.server
 			$pathInfo = $_SERVER['ORIG_PATH_INFO'];

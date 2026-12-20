@@ -74,7 +74,7 @@ class FreshRSS_Entry extends Minz_Model {
 
 		$dao['attributes'] = empty($dao['attributes']) ? [] : json_decode($dao['attributes'], true);
 		if (is_array($dao['attributes'])) {
-			$dao['attributes'] = array_filter($dao['attributes'], 'is_string', ARRAY_FILTER_USE_KEY);
+			$dao['attributes'] = array_filter($dao['attributes'], is_string(...), ARRAY_FILTER_USE_KEY);
 		} else {
 			$dao['attributes'] = [];
 		}
@@ -151,8 +151,6 @@ class FreshRSS_Entry extends Minz_Model {
 		if ($raw) {
 			return $this->title;
 		}
-		$title = '';
-
 		if ($this->title === '') {
 			// used while fetching the article from feed and store it in the database
 			// The GUID of entries imported by older versions might not be HTML-encoded
@@ -703,16 +701,16 @@ class FreshRSS_Entry extends Minz_Model {
 				// Searches are combined by OR and are not recursive
 				$ok = true;
 				if ($filter->getEntryIds() !== null) {
-					$ok &= in_array($this->id, $filter->getEntryIds(), true);
+					$ok &= $this->id !== '0' && in_array($this->id, $filter->getEntryIds(), true);
 				}
 				if ($ok && $filter->getNotEntryIds() !== null) {
-					$ok &= !in_array($this->id, $filter->getNotEntryIds(), true);
+					$ok &= $this->id !== '0' && !in_array($this->id, $filter->getNotEntryIds(), true);
 				}
 				if ($ok && $filter->getMinDate() !== null) {
-					$ok &= strnatcmp($this->id, $filter->getMinDate() . '000000') >= 0;
+					$ok &= $this->id !== '0' && strnatcmp($this->id, $filter->getMinDate() . '000000') >= 0;
 				}
 				if ($ok && $filter->getMaxDate() !== null) {
-					$ok &= strnatcmp($this->id, $filter->getMaxDate() . '000000') <= 0;
+					$ok &= $this->id !== '0' && strnatcmp($this->id, $filter->getMaxDate() . '000000') <= 0;
 				}
 				if ($ok && ($filter->getNotMinDate() !== null || $filter->getNotMaxDate() !== null)) {
 					$ok &= ($filter->getNotMinDate() !== null && strnatcmp($this->id, $filter->getNotMinDate() . '000000') < 0) ||
@@ -749,10 +747,10 @@ class FreshRSS_Entry extends Minz_Model {
 						($filter->getNotMaxUserdate() !== null && ($this->lastUserModified ?? 0) > $filter->getNotMaxUserdate());
 				}
 				if ($ok && $filter->getFeedIds() !== null) {
-					$ok &= in_array($this->feedId, $filter->getFeedIds(), true);
+					$ok &= $this->feedId !== 0 && in_array($this->feedId, $filter->getFeedIds(), true);
 				}
 				if ($ok && $filter->getNotFeedIds() !== null) {
-					$ok &= !in_array($this->feedId, $filter->getNotFeedIds(), true);
+					$ok &= $this->feedId !== 0 && !in_array($this->feedId, $filter->getNotFeedIds(), true);
 				}
 				if ($ok && $filter->getCategoryIds() !== null) {
 					$ok &= in_array($this->feed()?->categoryId(), $filter->getCategoryIds(), true);
@@ -1313,7 +1311,7 @@ class FreshRSS_Entry extends Minz_Model {
 			$item['categories'][] = 'user/-/label/' . htmlspecialchars_decode($category->name(), ENT_QUOTES);
 		}
 		if ($feed !== null) {
-			$item['origin']['htmlUrl'] = htmlspecialchars_decode($feed->website());
+			$item['origin']['htmlUrl'] = htmlspecialchars_decode($feed->website(includeCredentials: false));
 			$item['origin']['title'] = $feed->name();	//EasyRSS
 			if ($mode === 'compat') {
 				$item['origin']['title'] = escapeToUnicodeAlternative($feed->name(), true);

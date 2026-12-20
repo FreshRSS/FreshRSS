@@ -2029,15 +2029,25 @@ function init_actualize() {
 		context.ajax_loading = true;
 
 		const req = new XMLHttpRequest();
+		const refreshFailed = () => {
+			// Start over on the next click, like a fresh manual refresh
+			context.ajax_loading = false;
+			auto = false;
+			skipCategories = false;
+			nbCategoriesFirstRound = 0;
+			categories_processed = 0;
+			document.getElementById('actualizeProgress')?.remove();
+			badAjax(false);
+		};
 		req.open('POST', './?c=javascript&a=actualize' + currentGetParam(), true);
 		req.responseType = 'json';
-		req.onload = function (e) {
+		req.onloadend = function (e) {
 			if (this.status != 200) {
-				return badAjax(false);
+				return refreshFailed();
 			}
 			const json = xmlHttpRequestJson(this);
 			if (!json) {
-				return badAjax(false);
+				return refreshFailed();
 			}
 			if (auto && !commit_pending && json.categories.length < 1 && json.feeds.length < 1) {
 				auto = false;
@@ -2351,15 +2361,16 @@ function load_more_posts() {
 
 		init_load_more(box_load_more);
 
-		const div_load_more = document.getElementById('load_more');
 		if (bigMarkAsRead) {
 			bigMarkAsRead.removeAttribute('disabled');
 		}
+	};
+	req.onloadend = function (e) {
+		load_more = false;
+		const div_load_more = document.getElementById('load_more');
 		if (div_load_more) {
 			div_load_more.classList.remove('loading');
 		}
-
-		load_more = false;
 	};
 	req.send();
 }

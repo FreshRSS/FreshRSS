@@ -5,12 +5,12 @@ SQL;
 
 $GLOBALS['SQL_CREATE_TABLES'] = <<<'SQL'
 CREATE TABLE IF NOT EXISTS `category` (
-	`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,	-- 1 is the default category, which cannot be deleted
 	`name` VARCHAR(191) NOT NULL,
-	`kind` SMALLINT DEFAULT 0,	-- 1.20.0
+	`kind` SMALLINT DEFAULT 0,	-- FreshRSS_Category::KIND_*, 1.20.0
 	`lastUpdate` BIGINT DEFAULT 0,	-- 1.20.0
 	`priority` SMALLINT NOT NULL DEFAULT 10,	-- v1.32.0
-	`error` BIGINT DEFAULT 0,	-- Date, v1.29.0
+	`error` BIGINT DEFAULT 0,	-- Date of the last error, or 0, v1.29.0
 	`attributes` TEXT,	-- v1.15.0
 	UNIQUE (`name`)
 );
@@ -18,18 +18,18 @@ CREATE TABLE IF NOT EXISTS `category` (
 CREATE TABLE IF NOT EXISTS `feed` (
 	`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`url` VARCHAR(32768) NOT NULL,
-	`kind` SMALLINT DEFAULT 0,	-- 1.20.0
+	`kind` SMALLINT DEFAULT 0,	-- FreshRSS_Feed::KIND_*, 1.20.0
 	`category` INTEGER DEFAULT 0,	-- 1.20.0
 	`name` VARCHAR(191) NOT NULL,
 	`website` VARCHAR(32768),
 	`description` TEXT,
 	`lastUpdate` BIGINT DEFAULT 0,
-	`priority` TINYINT(2) NOT NULL DEFAULT 10,
+	`priority` TINYINT(2) NOT NULL DEFAULT 10,	-- Visibility, FreshRSS_Feed::PRIORITY_*
 	`cache_priority` SMALLINT NOT NULL DEFAULT 10,	-- v1.32.0
 	`pathEntries` VARCHAR(4096) DEFAULT NULL,
 	`httpAuth` VARCHAR(1024) DEFAULT NULL,
-	`error` BIGINT DEFAULT 0,	-- Date, v1.29.0
-	`ttl` INT NOT NULL DEFAULT 0,
+	`error` BIGINT DEFAULT 0,	-- Date of the last error, or 0, v1.29.0
+	`ttl` INT NOT NULL DEFAULT 0,	-- Refresh interval in seconds, 0 for the default of the user, negative when muted
 	`attributes` TEXT,	-- v1.11.0
 	`cache_nbEntries` INT DEFAULT 0,
 	`cache_nbUnreads` INT DEFAULT 0,
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS `entry` (
 	`id` BIGINT NOT NULL,
 	`guid` VARCHAR(767) NOT NULL,
 	`title` VARCHAR(8192) NOT NULL,
-	`author` VARCHAR(1024),
+	`author` VARCHAR(1024),	-- Each author is preceded by a semicolon, e.g. ;Alice; Bob
 	`content` TEXT,
 	`link` VARCHAR(16383) NOT NULL,
 	`date` BIGINT,
@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS `entry` (
 	`is_read` BOOLEAN NOT NULL DEFAULT 0,
 	`is_favorite` BOOLEAN NOT NULL DEFAULT 0,
 	`id_feed` INTEGER,	-- 1.20.0
-	`tags` VARCHAR(2048),
+	`tags` VARCHAR(2048),	-- Tags given by the feed (unrelated to the table tag), e.g. #tag1 #tag2
 	`attributes` TEXT,	-- v1.20.0
 	PRIMARY KEY (`id`),
 	FOREIGN KEY (`id_feed`) REFERENCES `feed`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,

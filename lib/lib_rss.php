@@ -6,7 +6,7 @@ declare(strict_types=1);
 require_once LIB_PATH . '/simplepie/simplepie/compat/dom.php';
 
 if (!function_exists('mb_strcut')) {
-	function mb_strcut(string $str, int $start, ?int $length = null, string $encoding = 'UTF-8'): string {
+	function mb_strcut(string $str, int $start, ?int $length = null, string $_encoding = 'UTF-8'): string {
 		return substr($str, $start, $length) ?: '';
 	}
 }
@@ -15,7 +15,7 @@ if (!function_exists('syslog')) {
 	if (COPY_SYSLOG_TO_STDERR && !defined('STDERR')) {
 		define('STDERR', fopen('php://stderr', 'w'));
 	}
-	function syslog(int $priority, string $message): bool {
+	function syslog(int $_priority, string $message): bool {
 		if (COPY_SYSLOG_TO_STDERR && defined('STDERR') && is_resource(STDERR)) {
 			return fwrite(STDERR, $message . "\n") != false;
 		}
@@ -309,12 +309,10 @@ function timeago(int $timestamp, ?int $baseTimestamp = null): string {
 function html_only_entity_decode(?string $text): string {
 	/** @var array<string,string>|null $htmlEntitiesOnly */
 	static $htmlEntitiesOnly = null;
-	if ($htmlEntitiesOnly === null) {
-		$htmlEntitiesOnly = array_flip(array_diff(
-			get_html_translation_table(HTML_ENTITIES, ENT_NOQUOTES, 'UTF-8'),	//Decode HTML entities
-			get_html_translation_table(HTML_SPECIALCHARS, ENT_NOQUOTES, 'UTF-8')	//Preserve XML entities
-		));
-	}
+	$htmlEntitiesOnly ??= array_flip(array_diff(
+		get_html_translation_table(HTML_ENTITIES, ENT_NOQUOTES, 'UTF-8'),	//Decode HTML entities
+		get_html_translation_table(HTML_SPECIALCHARS, ENT_NOQUOTES, 'UTF-8')	//Preserve XML entities
+	));
 	return $text == null ? '' : strtr($text, $htmlEntitiesOnly);
 }
 
@@ -360,7 +358,7 @@ function cleanCache(int $hours = 720): void {
 }
 
 /**
- * Add native lazy loading by inserting a `loading="lazy"` attribute right after
+ * Add native lazy loading by inserting a `loading=lazy` attribute right after
  * the tag name of img/image/iframe elements that do not have one,
  * and use `data-original` attribute for video/track elements and their poster/src attributes.
  * @param string $content is the text we want to parse
@@ -368,7 +366,7 @@ function cleanCache(int $hours = 720): void {
 function lazyimg(string $content): string {
 	$content = preg_replace(
 		'/<((?:img|image|iframe)\b)(?![^>]{0,1000}\b(?:loading|data-original)=)([^>]{0,1000}+)>/i',
-		'<$1 loading="lazy"$2>',
+		'<$1 loading=lazy$2>',	// Do not use quotes around "lazy" to reduce risks of breaking HTML
 		$content
 	) ?? $content;
 
