@@ -370,7 +370,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 						$item[$child->nodeName] = $child->textContent;
 					}
 				}
-				$item = array_filter($item, static fn($v) => trim($v) !== '');
+				$item = array_filter($item, static fn($v): bool => trim($v) !== '');
 				$item['updated'] = isset($item['updated']) ? strtotime($item['updated']) : '';
 				$item['published'] = $item['updated'];
 				$item['content'] = ['content' => $item['content'] ?? ''];

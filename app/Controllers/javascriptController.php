@@ -45,7 +45,7 @@ class FreshRSS_javascript_Controller extends FreshRSS_ActionController {
 			if ($category !== null) {
 				$this->view->categories = [$category->id() => $category];
 				// Filter feeds to keep only those from the selected category, preserving the order
-				$this->view->feeds = array_filter($this->view->feeds, static fn(FreshRSS_Feed $feed) => $feed->category() === $category->id());
+				$this->view->feeds = array_filter($this->view->feeds, static fn(FreshRSS_Feed $feed): bool => $feed->category() === $category->id());
 			}
 		} elseif (preg_match('/^f_(\d+)$/', $get, $matches)) {
 			$feed = $feedDAO->searchById((int)$matches[1]);
