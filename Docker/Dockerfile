@@ -4,6 +4,9 @@ ENV TZ=UTC
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ARG DEBIAN_FRONTEND=noninteractive
+
+# Set by docker-publish.yml: a new date installs the current packages instead of reusing the cached ones
+ARG PACKAGES_DATE
 RUN apt-get update && \
 	apt-get install --no-install-recommends -y \
 	ca-certificates cron \
