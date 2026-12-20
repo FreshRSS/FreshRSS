@@ -31,6 +31,7 @@ enum Minz_HookType: string {
 	case NavEntries = 'nav_entries'; // function() -> string
 	case NavMenu = 'nav_menu';	// function() -> string
 	case NavReadingModes = 'nav_reading_modes';	// function($readingModes = array) -> array | null
+	case PlainTextDiff = 'plain_text_diff';	// function(list<string> $previousLines, list<string> $lines): string | null
 	case PostUpdate = 'post_update';	// function(none) -> none
 	case SimplepieAfterInit = 'simplepie_after_init';	// function(FreshRSS_SimplePieCustom $simplePie, FreshRSS_Feed $feed, bool $result): void
 	case SimplepieBeforeInit = 'simplepie_before_init';	// function(FreshRSS_SimplePieCustom $simplePie, FreshRSS_Feed $feed): void
@@ -72,6 +73,7 @@ enum Minz_HookType: string {
 			case self::EntryAutoRead:
 			case self::EntryAutoUnread:
 			case self::FeedsAfterActualize:
+			case self::PlainTextDiff:
 			case self::SimplepieAfterInit:
 			case self::SimplepieBeforeInit:
 				return Minz_HookSignature::PassArguments;

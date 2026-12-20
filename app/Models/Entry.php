@@ -703,16 +703,16 @@ class FreshRSS_Entry extends Minz_Model {
 				// Searches are combined by OR and are not recursive
 				$ok = true;
 				if ($filter->getEntryIds() !== null) {
-					$ok &= in_array($this->id, $filter->getEntryIds(), true);
+					$ok &= $this->id !== '0' && in_array($this->id, $filter->getEntryIds(), true);
 				}
 				if ($ok && $filter->getNotEntryIds() !== null) {
-					$ok &= !in_array($this->id, $filter->getNotEntryIds(), true);
+					$ok &= $this->id !== '0' && !in_array($this->id, $filter->getNotEntryIds(), true);
 				}
 				if ($ok && $filter->getMinDate() !== null) {
-					$ok &= strnatcmp($this->id, $filter->getMinDate() . '000000') >= 0;
+					$ok &= $this->id !== '0' && strnatcmp($this->id, $filter->getMinDate() . '000000') >= 0;
 				}
 				if ($ok && $filter->getMaxDate() !== null) {
-					$ok &= strnatcmp($this->id, $filter->getMaxDate() . '000000') <= 0;
+					$ok &= $this->id !== '0' && strnatcmp($this->id, $filter->getMaxDate() . '000000') <= 0;
 				}
 				if ($ok && ($filter->getNotMinDate() !== null || $filter->getNotMaxDate() !== null)) {
 					$ok &= ($filter->getNotMinDate() !== null && strnatcmp($this->id, $filter->getNotMinDate() . '000000') < 0) ||
@@ -749,10 +749,10 @@ class FreshRSS_Entry extends Minz_Model {
 						($filter->getNotMaxUserdate() !== null && ($this->lastUserModified ?? 0) > $filter->getNotMaxUserdate());
 				}
 				if ($ok && $filter->getFeedIds() !== null) {
-					$ok &= in_array($this->feedId, $filter->getFeedIds(), true);
+					$ok &= $this->feedId !== 0 && in_array($this->feedId, $filter->getFeedIds(), true);
 				}
 				if ($ok && $filter->getNotFeedIds() !== null) {
-					$ok &= !in_array($this->feedId, $filter->getNotFeedIds(), true);
+					$ok &= $this->feedId !== 0 && !in_array($this->feedId, $filter->getNotFeedIds(), true);
 				}
 				if ($ok && $filter->getCategoryIds() !== null) {
 					$ok &= in_array($this->feed()?->categoryId(), $filter->getCategoryIds(), true);
@@ -1297,10 +1297,12 @@ class FreshRSS_Entry extends Minz_Model {
 			$item['title'] = escapeToUnicodeAlternative($this->title(), false);
 			unset($item['alternate'][0]['type']);
 			$item['summary'] = [
-				'content' => mb_strcut($this->content($feed?->attributeBoolean('display_enclosures') ?? true), 0, self::API_MAX_COMPAT_CONTENT_LENGTH, 'UTF-8'),
+				'content' => mb_strcut($this->attributeString('diff')
+					?? $this->content($feed?->attributeBoolean('display_enclosures') ?? true), 0, self::API_MAX_COMPAT_CONTENT_LENGTH, 'UTF-8'),
 			];
 		} else {
 			$item['content'] = [
+				// No diff here, export full content.
 				'content' => $this->content(false),
 			];
 		}

@@ -203,7 +203,7 @@ return array(
 			'feeds' => 'Weergeven op feed',
 			'include_article_tags_label' => 'Artikel-tags van feeds opnemen',
 			'include_user_labels_label' => 'Gebruikerslabels opnemen, met voorvoegsel:',
-			'order' => 'Sort by',	// TODO
+			'order' => 'Sorteren op',
 			'search' => 'Expressie',
 			'shareOpml' => 'Via OPML delen van bijbehorende categorieën en feeds aanzetten',
 			'shareRss' => 'Via HTML &amp; RSS delen aanzetten',
@@ -311,7 +311,7 @@ return array(
 		'sticky_sort' => 'Aangepaste sorteervolgorde behouden bij het bladeren',
 		'sticky_sort_help' => 'Bepaalt of de laatste aangepaste sorteervolgorde actief blijft of dat elke categorie of feed altijd zijn eigen standaard- of algemene instelling gebruikt.',
 		'title' => 'Lees modus',
-		'title_opens_website' => 'Clicking on the article title opens it on its original website',	// TODO
+		'title_opens_website' => 'Een klik op de titel opent het artikel op de oorspronkelijke website',
 		'view' => array(
 			'default' => 'Standaard weergave',
 			'global' => 'Globale weergave',

@@ -185,6 +185,7 @@ return array(
 				'relative' => 'notação de ponto (relativa ao item) para:',
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
+			'plain_text' => 'Texto simples (mostrar diff)',
 			'rss' => 'RSS / Atom (predefinição)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),

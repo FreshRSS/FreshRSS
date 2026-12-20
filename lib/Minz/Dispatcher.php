@@ -101,7 +101,7 @@ final class Minz_Dispatcher {
 			);
 		}
 		// PHP class names are case-insensitive, whereas controller names are not
-		if (!self::isRegistered($base_name) && get_class($controller) !== $controller_name) {
+		if (!self::isRegistered($base_name) && $controller::class !== $controller_name) {
 			throw new Minz_ControllerNotExistException(
 				Minz_Exception::ERROR
 			);
@@ -120,7 +120,7 @@ final class Minz_Dispatcher {
 		// PHP method names are case-insensitive, whereas action names are not
 		if (!is_callable($call) || !in_array($action_name, get_class_methods($this->controller), true)) {
 			throw new Minz_ActionException(
-				get_class($this->controller),
+				$this->controller::class,
 				$action_name,
 				Minz_Exception::ERROR
 			);
