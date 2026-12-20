@@ -100,7 +100,8 @@ abstract class CliOptionsParser {
 						$typedValues = array_map(static fn($value): int => (int)$value, $validValues);
 						break;
 					case 'bool':
-						$validValues = array_filter($values, static fn($value) => filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== null);
+						$validValues = array_filter($values,
+							static fn($value): bool => filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== null);
 						$typedValues = array_map(static fn($value): bool => (bool)filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE), $validValues);
 						break;
 				}

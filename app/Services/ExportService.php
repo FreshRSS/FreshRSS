@@ -348,7 +348,7 @@ class FreshRSS_Export_Service {
 		if ($filename === false) {
 			throw new Minz_PermissionDeniedException(TMP_PATH);
 		}
-		register_shutdown_function(static fn() => @unlink($filename));
+		register_shutdown_function(static fn(): bool => @unlink($filename));
 		return $filename;
 	}
 
