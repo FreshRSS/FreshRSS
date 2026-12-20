@@ -33,9 +33,7 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 		$stm = $this->pdo->prepare($sql);
 
 		$valuesTmp['name'] = mb_strcut(trim($valuesTmp['name']), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
-		if (!isset($valuesTmp['attributes'])) {
-			$valuesTmp['attributes'] = [];
-		}
+		$valuesTmp['attributes'] ??= [];
 
 		if ($stm !== false &&
 			(empty($valuesTmp['id']) || $stm->bindValue(':id', $valuesTmp['id'], PDO::PARAM_INT)) &&
@@ -242,7 +240,7 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 		if ($res !== null) {
 			/** @var list<array{id:int,name:string,unreads:int}> $res */
 			$tags = self::daoToTags($res);
-			uasort($tags, static fn(FreshRSS_Tag $a, FreshRSS_Tag $b) => FreshRSS_Context::localeCompare($a->name(), $b->name()));
+			uasort($tags, static fn(FreshRSS_Tag $a, FreshRSS_Tag $b): int => FreshRSS_Context::localeCompare($a->name(), $b->name()));
 			return $tags;
 		} else {
 			$info = $this->pdo->errorInfo();

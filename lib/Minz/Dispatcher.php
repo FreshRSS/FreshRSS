@@ -25,9 +25,7 @@ final class Minz_Dispatcher {
 	 * Retrieves the Dispatcher instance
 	 */
 	public static function getInstance(): Minz_Dispatcher {
-		if (self::$instance === null) {
-			self::$instance = new Minz_Dispatcher();
-		}
+		self::$instance ??= new Minz_Dispatcher();
 		return self::$instance;
 	}
 

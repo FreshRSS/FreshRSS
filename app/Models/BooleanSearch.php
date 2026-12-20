@@ -127,7 +127,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 				}
 				for ($i = count($matches['search']) - 1; $i >= 0; $i--) {
 					$ids = explode(',', $matches['search'][$i]);
-					$ids = array_map('intval', $ids);
+					$ids = array_map(intval(...), $ids);
 
 					$matchedQueries = [];
 					foreach ($ids as $id) {
@@ -616,9 +616,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if ($expandUserQueries) {
 			return $this->__toString();
 		}
-		if ($this->notExpanded === null) {
-			$this->notExpanded = (new FreshRSS_BooleanSearch($this->raw_input, expandUserQueries: false))->__toString();
-		}
+		$this->notExpanded ??= (new FreshRSS_BooleanSearch($this->raw_input, expandUserQueries: false))->__toString();
 		return $this->notExpanded;
 	}
 
