@@ -1511,7 +1511,7 @@ class FreshRSS_Feed extends Minz_Model {
 		$key = '';
 		$baseUrl = FreshRSS_Context::systemConf()->base_url;
 		// If they have the same host, they can reach each other (e.g., localhost to localhost)
-		if ((Minz_Request::serverIsPublic($baseUrl) || self::isSameHost($this->hubUrl, $baseUrl)) &&
+		if ((Minz_Request::serverIsPublicWithSplitHorizon($baseUrl) || self::isSameHost($this->hubUrl, $baseUrl)) &&
 			$this->hubUrl !== '' && $this->selfUrl !== '' && @is_dir(PSHB_PATH)) {
 			$path = PSHB_PATH . '/feeds/' . sha1($this->selfUrl);
 			$hubFilename = $path . '/!hub.json';
@@ -1580,7 +1580,7 @@ class FreshRSS_Feed extends Minz_Model {
 		}
 		$baseUrl = FreshRSS_Context::systemConf()->base_url;
 		// If they have the same host, they can reach each other (e.g., localhost to localhost)
-		if ($url !== '' && (Minz_Request::serverIsPublic($baseUrl) || self::isSameHost($url, $baseUrl) || !$state)) {
+		if ($url !== '' && (Minz_Request::serverIsPublicWithSplitHorizon($baseUrl) || self::isSameHost($url, $baseUrl) || !$state)) {
 			$hubFilename = PSHB_PATH . '/feeds/' . sha1($url) . '/!hub.json';
 			$hubFile = @file_get_contents($hubFilename);
 			if ($hubFile === false) {
