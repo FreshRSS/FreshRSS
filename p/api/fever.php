@@ -500,25 +500,25 @@ final class FeverAPI
 		if (is_string($_REQUEST['feed_ids'] ?? null)) {
 			$feed_ids = array_filter(explode(',', $_REQUEST['feed_ids']), ctype_digit(...));
 		} elseif (is_string($_REQUEST['group_ids'] ?? null)) {
-			$group_ids = explode(',', $_REQUEST['group_ids']);
-			$categoryDAO = FreshRSS_Factory::createCategoryDao();
-			$feeds = [];
-			foreach ($group_ids as $id) {
-				if (!is_numeric($id)) {
-					continue;
-				}
-				$category = $categoryDAO->searchById((int)$id);	//TODO: Transform to SQL query without loop! Consider FreshRSS_CategoryDAO::listCategories(true)
-				if ($category === null) {
-					continue;
-				}
-				foreach ($category->feeds() as $feed) {
-					if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
+			$group_ids = array_filter(explode(',', $_REQUEST['group_ids']), 'is_numeric');
+			if (!empty($group_ids)) {
+				$categoryDAO = FreshRSS_Factory::createCategoryDao();
+				$categories = $categoryDAO->listCategories(prePopulateFeeds: true);
+				$feeds = [];
+				foreach ($group_ids as $id) {
+					$category = $categories[(int)$id] ?? null;
+					if ($category === null) {
 						continue;
 					}
-					$feeds[] = $feed->id();
+					foreach ($category->feeds() as $feed) {
+						if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
+							continue;
+						}
+						$feeds[] = $feed->id();
+					}
 				}
+				$feed_ids = array_unique($feeds);
 			}
-			$feed_ids = array_unique($feeds);
 		}
 
 		if (is_string($_REQUEST['max_id'] ?? null)) {
