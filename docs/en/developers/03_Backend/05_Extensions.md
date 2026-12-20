@@ -186,7 +186,7 @@ The following events are available:
 * `Minz_HookType::BeforeLoginBtn` (`function(): string`): Allows to insert HTML before the login button. Applies to the create button on the register page as well. Example use case is inserting a captcha widget.
 * `Minz_HookType::BeforeLoginFields` (`function(): string`): Allows to insert HTML inside the login form, before the username field.
 	Applies to the register page as well (after the language and time zone fields). Example use case is offering to fill in the username and password.
-* `Minz_HookType::CheckUrlBeforeAdd` (`function($url) -> Url | null`): will be executed every time a URL is added. The URL itself will be passed as parameter. This way a website known to have feeds which doesn’t advertise it in the header can still be automatically supported.
+* `Minz_HookType::CheckUrlBeforeAdd` (`function(string $url) -> string | null`): will be executed every time a URL is added. The URL itself will be passed as parameter. This way a website known to have feeds which doesn’t advertise it in the header can still be automatically supported.
 * `Minz_HookType::CustomFaviconBtnUrl` (`function(FreshRSS_Feed $feed): string | null`): Allows extensions to implement a button for setting a custom favicon for individual feeds by providing an URL. The URL will be sent a POST request with the `extAction` field set to either `query_icon_info` or `update_icon`, along with an `id` field which describes the feed's ID.
 Example response for a `query_icon_info` request:
 ```json
@@ -199,12 +199,12 @@ Example response for a `query_icon_info` request:
 	will be executed when some entries are marked or unmarked as read
 * `Minz_HookType::EntryAutoRead` (`function(FreshRSS_Entry $entry, string $why): void`): Triggered when an entry is automatically marked as read. The *why* parameter supports the rules {`filter`, `upon_reception`, `same_title_in_feed`, `same_guid_in_category`}.
 * `Minz_HookType::EntryAutoUnread` (`function(FreshRSS_Entry $entry, string $why): void`): Triggered when an entry is automatically marked as unread. The *why* parameter supports the rules {`updated_article`}.
-* `Minz_HookType::EntryBeforeDisplay` (`function($entry) -> Entry | null`): will be executed every time an entry is rendered. The entry itself (instance of FreshRSS\_Entry) will be passed as parameter.
-* `Minz_HookType::EntryBeforeInsert` (`function($entry) -> Entry | null`): will be executed when a feed is refreshed and new entries will be imported into the database. The new entry (instance of FreshRSS\_Entry) will be passed as parameter.
-* `Minz_HookType::EntryBeforeAdd` (`function($entry) -> Entry | null`): will be executed when a feed is refreshed and just before an entry is added to the database. Useful for reading the final state of the entry after filter actions have been applied. The new entry (instance of FreshRSS\_Entry) will be passed as parameter.
-* `Minz_HookType::EntryBeforeUpdate` (`function($entry) -> Entry | null`): will be executed when a feed is refreshed and just before an entry is updated in the database. Useful for reading the final state of the entry after filter actions have been applied. The updated entry (instance of FreshRSS\_Entry) will be passed as parameter.
-* `Minz_HookType::FeedBeforeActualize` (`function($feed) -> Feed | null`): will be executed when a feed is updated. The feed (instance of FreshRSS\_Feed) will be passed as parameter.
-* `Minz_HookType::FeedBeforeInsert` (`function($feed) -> Feed | null`): will be executed when a new feed is imported into the database. The new feed (instance of FreshRSS\_Feed) will be passed as parameter.
+* `Minz_HookType::EntryBeforeDisplay` (`function(FreshRSS_Entry $entry) -> FreshRSS_Entry | null`): will be executed every time an entry is rendered. The entry itself (instance of FreshRSS\_Entry) will be passed as parameter.
+* `Minz_HookType::EntryBeforeInsert` (`function(FreshRSS_Entry $entry) -> FreshRSS_Entry | null`): will be executed when a feed is refreshed and new entries will be imported into the database. The new entry (instance of FreshRSS\_Entry) will be passed as parameter.
+* `Minz_HookType::EntryBeforeAdd` (`function(FreshRSS_Entry $entry) -> FreshRSS_Entry | null`): will be executed when a feed is refreshed and just before an entry is added to the database. Useful for reading the final state of the entry after filter actions have been applied. The new entry (instance of FreshRSS\_Entry) will be passed as parameter.
+* `Minz_HookType::EntryBeforeUpdate` (`function(FreshRSS_Entry $entry) -> FreshRSS_Entry | null`): will be executed when a feed is refreshed and just before an entry is updated in the database. Useful for reading the final state of the entry after filter actions have been applied. The updated entry (instance of FreshRSS\_Entry) will be passed as parameter.
+* `Minz_HookType::FeedBeforeActualize` (`function(FreshRSS_Feed $feed) -> FreshRSS_Feed | null`): will be executed when a feed is updated. The feed (instance of FreshRSS\_Feed) will be passed as parameter.
+* `Minz_HookType::FeedBeforeInsert` (`function(FreshRSS_Feed $feed) -> FreshRSS_Feed | null`): will be executed when a new feed is imported into the database. The new feed (instance of FreshRSS\_Feed) will be passed as parameter.
 * `Minz_HookType::FeedsAfterActualize` (`function(array $feeds, int $nbNewArticles): void`):
 	will be executed at the end of a refresh (cron, web interface, API, CLI, WebSub), once the new articles are committed
 	and therefore visible to queries and the API. `$feeds` lists the refreshed feeds whose articles changed,
@@ -219,9 +219,29 @@ Example response for a `query_icon_info` request:
 * `Minz_HookType::MenuOtherEntry` (`function() -> string`): add an entry at the end of the header dropdown menu (i.e. after the "About" entry), the returned string must be valid HTML (e.g. `<li class="item active"><a href="url">New entry</a></li>`).
 * `Minz_HookType::NavEntries` (`function() -> string`): will add DOM elements before the navigation buttons.
 * `Minz_HookType::NavMenu` (`function() -> string`): will be executed if the navigation was built.
-* `Minz_HookType::NavReadingModes` (`function($reading_modes) -> array | null`): **TODO** add documentation.
+* `Minz_HookType::NavReadingModes` (`function(array<FreshRSS_ReadingMode> $readingModes) -> array | null`): will be executed when the navigation menu of the normal, reader and global views is rendered,
+	to change the buttons switching between these reading modes. The buttons (instances of `FreshRSS_ReadingMode`, by default those of the three views) will be passed as parameter:
+	return them (or a list with buttons added, removed, reordered or modified). Returning `null` shows the default buttons.
+	A `FreshRSS_ReadingMode` is created with an ID (the CSS class of the button, and the name of its default icon), a title (the tooltip),
+	the URL parameters of its link (`['c' => …, 'a' => …, 'params' => […]]`), and whether it is shown as active; `setName()` replaces the content of the button.
+	The name and the title are inserted as HTML, so escape text taken from elsewhere (e.g. with `htmlspecialchars()`).
+	```php
+	$this->registerHook(Minz_HookType::NavReadingModes, static function (array $readingModes): array {
+		$readingModes[] = (new FreshRSS_ReadingMode(
+			'view-gallery',
+			'Gallery',
+			['c' => 'gallery', 'a' => 'index', 'params' => []],
+			Minz_Request::controllerName() === 'gallery'
+		))->setName('🖼️');
+		return $readingModes;
+	});
+	```
 * `Minz_HookType::PlainTextDiff` (`function(list<string> $previousLines, list<string> $lines): string | null`): called when a diff of the lines of a plain text feed (feed kind “Plain text (show diff)”) is computed during actualization. The hook must return null when it declines to handle the case, in which case the next extension or a basic list of inserted (➕) and deleted (➖) lines is used; otherwise it returns a string of already HTML-escaped inner HTML, which FreshRSS core wraps in `<pre class="text-plain">` (an empty string means a handled case with no changes).
-* `Minz_HookType::PostUpdate` (`function(none) -> none`): **TODO** add documentation.
+* `Minz_HookType::PostUpdate` (`function() -> none`): will be executed at the end of an update of FreshRSS through the web interface (*Administration → Update*),
+	in the request following the installation of the new version, so with the code of the new version: after the `do_post_update()` function of the update script
+	(or, for a Git installation, after checking that no update is left), whether this step succeeded or not.
+	The extensions that are called are the system ones and the user extensions of the administrator running the update.
+	Useful for instance to clear a cache or to migrate the data of an extension. It is not executed when FreshRSS is updated otherwise (e.g. with `git pull` or a new Docker image).
 * `Minz_HookType::SimplepieAfterInit` (`function(FreshRSS_SimplePieCustom $simplePie, FreshRSS_Feed $feed, bool $result): void`): Triggered after fetching an RSS/Atom feed with SimplePie. Useful for instance to get the HTTP response headers (e.g. `$simplePie->data['headers']`).
 * `Minz_HookType::SimplepieBeforeInit` (`function(FreshRSS_SimplePieCustom $simplePie, FreshRSS_Feed $feed): void`): Triggered before fetching an RSS/Atom feed with SimplePie.
 * `Minz_HookType::ViewModes` (`function(array<FreshRSS_ViewMode> $viewModes): array|null`): Allow extensions to register additional view modes than *normal*, *reader*, *global*.
