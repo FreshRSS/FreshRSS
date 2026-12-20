@@ -147,7 +147,7 @@ final class FreshRSS_http_Util {
 			// Remove HTTP authentication headers problematic for security
 			if ($k === CURLOPT_HTTPHEADER && is_array($curl_params[$k])) {
 				$curl_params[$k] = array_filter($curl_params[$k],
-					fn($header) => is_string($header) && !preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
+					fn($header): bool => is_string($header) && !preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
 			}
 			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
 			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
@@ -709,7 +709,7 @@ final class FreshRSS_http_Util {
 			$options_set = curl_setopt_array($ch, $options) && curl_setopt_array($ch, $system_curl_options);
 
 			$responseHeaders = '';
-			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders) {
+			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders): int {
 				if (trim($header) !== '') {	// Skip e.g. separation with trailer headers
 					$responseHeaders .= $header;
 				}
@@ -969,7 +969,7 @@ final class FreshRSS_http_Util {
 	public static function httpAuthUser(bool $onlyTrusted = true): string {
 		$auths = array_unique(array_filter(
 			array_intersect_key($_SERVER, ['REMOTE_USER' => '', 'REDIRECT_REMOTE_USER' => '', 'HTTP_REMOTE_USER' => '', 'HTTP_X_WEBAUTH_USER' => '']),
-			fn($value) => is_string($value) && $value !== ''
+			fn($value): bool => is_string($value) && $value !== ''
 		));
 		if (count($auths) > 1) {
 			Minz_Log::warning('Multiple HTTP authentication headers!');

@@ -118,7 +118,7 @@ function checkRequirements(string $dbType = '', bool $checkPhp = true, bool $che
 			$data && $cache && $tmp && $users && $favicons && $tokens ? 'ok' : 'ko';
 	}
 
-	$result = array_filter($result, static fn($v) => $v !== null);
+	$result = array_filter($result, static fn($v): bool => $v !== null);
 	return $result;
 }
 
