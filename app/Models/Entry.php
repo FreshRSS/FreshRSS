@@ -1313,7 +1313,7 @@ class FreshRSS_Entry extends Minz_Model {
 			$item['categories'][] = 'user/-/label/' . htmlspecialchars_decode($category->name(), ENT_QUOTES);
 		}
 		if ($feed !== null) {
-			$item['origin']['htmlUrl'] = htmlspecialchars_decode($feed->website());
+			$item['origin']['htmlUrl'] = htmlspecialchars_decode($feed->website(includeCredentials: false));
 			$item['origin']['title'] = $feed->name();	//EasyRSS
 			if ($mode === 'compat') {
 				$item['origin']['title'] = escapeToUnicodeAlternative($feed->name(), true);
