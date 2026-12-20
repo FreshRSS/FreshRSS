@@ -745,7 +745,7 @@ class FreshRSS_Search implements \Stringable {
 	 * @return list<string>
 	 */
 	private static function removeEmptyValues(?array $anArray): array {
-		return empty($anArray) ? [] : array_values(array_filter($anArray, static fn(string $value) => $value !== ''));
+		return empty($anArray) ? [] : array_values(array_filter($anArray, static fn(string $value): bool => $value !== ''));
 	}
 
 	/**
@@ -807,7 +807,7 @@ class FreshRSS_Search implements \Stringable {
 				$feed_ids = explode(',', $ids_list);
 				$feed_ids = self::removeEmptyValues($feed_ids);
 				/** @var list<int> $feed_ids */
-				$feed_ids = array_map('intval', $feed_ids);
+				$feed_ids = array_map(intval(...), $feed_ids);
 				if (!empty($feed_ids)) {
 					$this->feed_ids = array_merge($this->feed_ids, $feed_ids);
 				}
@@ -825,7 +825,7 @@ class FreshRSS_Search implements \Stringable {
 				$feed_ids = explode(',', $ids_list);
 				$feed_ids = self::removeEmptyValues($feed_ids);
 				/** @var list<int> $feed_ids */
-				$feed_ids = array_map('intval', $feed_ids);
+				$feed_ids = array_map(intval(...), $feed_ids);
 				if (!empty($feed_ids)) {
 					$this->not_feed_ids = array_merge($this->not_feed_ids, $feed_ids);
 				}
@@ -843,7 +843,7 @@ class FreshRSS_Search implements \Stringable {
 				$category_ids = explode(',', $ids_list);
 				$category_ids = self::removeEmptyValues($category_ids);
 				/** @var list<int> $category_ids */
-				$category_ids = array_map('intval', $category_ids);
+				$category_ids = array_map(intval(...), $category_ids);
 				if (!empty($category_ids)) {
 					$this->category_ids = array_merge($this->category_ids, $category_ids);
 				}
@@ -861,7 +861,7 @@ class FreshRSS_Search implements \Stringable {
 				$category_ids = explode(',', $ids_list);
 				$category_ids = self::removeEmptyValues($category_ids);
 				/** @var list<int> $category_ids */
-				$category_ids = array_map('intval', $category_ids);
+				$category_ids = array_map(intval(...), $category_ids);
 				if (!empty($category_ids)) {
 					$this->not_category_ids = array_merge($this->not_category_ids, $category_ids);
 				}
@@ -886,7 +886,7 @@ class FreshRSS_Search implements \Stringable {
 				$user_query_ids = explode(',', $ids_list);
 				$user_query_ids = self::removeEmptyValues($user_query_ids);
 				/** @var list<int> $user_query_ids */
-				$user_query_ids = array_map('intval', $user_query_ids);
+				$user_query_ids = array_map(intval(...), $user_query_ids);
 				if (!empty($user_query_ids)) {
 					$this->user_query_ids[] = $user_query_ids;
 				}
@@ -908,7 +908,7 @@ class FreshRSS_Search implements \Stringable {
 				$user_query_ids = explode(',', $ids_list);
 				$user_query_ids = self::removeEmptyValues($user_query_ids);
 				/** @var list<int> $user_query_ids */
-				$user_query_ids = array_map('intval', $user_query_ids);
+				$user_query_ids = array_map(intval(...), $user_query_ids);
 				if (!empty($user_query_ids)) {
 					$this->not_user_query_ids[] = $user_query_ids;
 				}
@@ -985,7 +985,7 @@ class FreshRSS_Search implements \Stringable {
 				$label_ids = explode(',', $ids_list);
 				$label_ids = self::removeEmptyValues($label_ids);
 				/** @var list<int> $label_ids */
-				$label_ids = array_map('intval', $label_ids);
+				$label_ids = array_map(intval(...), $label_ids);
 				if (!empty($label_ids)) {
 					$this->label_ids[] = $label_ids;
 				}
@@ -1007,7 +1007,7 @@ class FreshRSS_Search implements \Stringable {
 				$label_ids = explode(',', $ids_list);
 				$label_ids = self::removeEmptyValues($label_ids);
 				/** @var list<int> $label_ids */
-				$label_ids = array_map('intval', $label_ids);
+				$label_ids = array_map(intval(...), $label_ids);
 				if (!empty($label_ids)) {
 					$this->not_label_ids[] = $label_ids;
 				}

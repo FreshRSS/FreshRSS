@@ -62,10 +62,10 @@ abstract class Minz_Extension {
 		}
 		$this->path = $meta_info['path'];
 
-		$this->author = isset($meta_info['author']) ? $meta_info['author'] : '';
-		$this->description = isset($meta_info['description']) ? $meta_info['description'] : '';
+		$this->author = $meta_info['author'] ?? '';
+		$this->description = $meta_info['description'] ?? '';
 		$this->version = isset($meta_info['version']) ? (string)$meta_info['version'] : '0.1';
-		$this->setType(isset($meta_info['type']) ? $meta_info['type'] : 'user');
+		$this->setType($meta_info['type'] ?? 'user');
 
 		$this->is_enabled = false;
 	}
@@ -161,6 +161,10 @@ abstract class Minz_Extension {
 	 */
 	final public function getPath(): string {
 		return $this->path;
+	}
+	/** Return whether the extension is shipped with FreshRSS, i.e. is not a third-party one. */
+	final public function isCore(): bool {
+		return dirname($this->path) === CORE_EXTENSIONS_PATH;
 	}
 	final public function getAuthor(): string {
 		return $this->author;

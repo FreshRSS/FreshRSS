@@ -46,7 +46,7 @@ function example(string $dateInterval): void {
 
 function _dateFloor(string $isoDate): string {
 	$x = explode('T', $isoDate, 2);
-	$t = isset($x[1]) ? $x[1] : '';
+	$t = $x[1] ?? '';
 	$timezone = '';
 	if (preg_match('/([+-]\d{4}|Z)$/i', $t, $matches)) {
 		$timezone = $matches[1];
@@ -58,7 +58,7 @@ function _dateFloor(string $isoDate): string {
 
 function _dateCeiling(string $isoDate): string {
 	$x = explode('T', $isoDate, 2);
-	$t = isset($x[1]) ? $x[1] : '';
+	$t = $x[1] ?? '';
 	$timezone = '';
 	if (preg_match('/([+-]\d{4}|Z)$/i', $t, $matches)) {
 		$timezone = $matches[1];
