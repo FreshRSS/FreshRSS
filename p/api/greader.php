@@ -442,7 +442,6 @@ final class GReaderAPI {
 			$streamUrl = $streamNames[$i];	//feed/http://example.net/sample.xml	;	feed/338
 			if (str_starts_with($streamUrl, 'feed/')) {
 				$streamUrl = '' . preg_replace('%^(feed/)+%', '', $streamUrl);
-				$feedId = 0;
 				if (is_numeric($streamUrl)) {
 					if ($action === 'subscribe') {
 						continue;
@@ -811,7 +810,6 @@ final class GReaderAPI {
 		// https://web.archive.org/web/20210126115837/https://blog.martindoms.com/2009/10/16/using-the-google-reader-api-part-2#feed
 		header('Content-Type: application/json; charset=UTF-8');
 
-		$type = 'A';
 		if ($streamId === 'user/-/state/com.google/reading-list') {
 			$type = 'A';
 			$streamId = '';
@@ -838,6 +836,8 @@ final class GReaderAPI {
 		} elseif (str_starts_with($streamId, 'user/-/label/')) {
 			$type = 'c';
 			$streamId = substr($streamId, 13);
+		} else {
+			$type = 'A';
 		}
 
 		[$type, $id, $state, $searches] = self::streamContentsFilters($type, $streamId, $filter_target, $exclude_target, $start_time, $stop_time);
@@ -1208,8 +1208,6 @@ final class GReaderAPI {
 			if (Minz_User::name() === null) {
 				self::unauthorized();
 			}
-			// ck=[unix timestamp]: Use the current Unix time here, helps Google with caching
-			$timestamp = is_numeric($_GET['ck'] ?? null) ? (int)$_GET['ck'] : 0;
 			switch ($pathInfos[4]) {
 				case 'stream':
 					/**

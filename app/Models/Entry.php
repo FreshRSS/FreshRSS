@@ -151,8 +151,6 @@ class FreshRSS_Entry extends Minz_Model {
 		if ($raw) {
 			return $this->title;
 		}
-		$title = '';
-
 		if ($this->title === '') {
 			// used while fetching the article from feed and store it in the database
 			// The GUID of entries imported by older versions might not be HTML-encoded

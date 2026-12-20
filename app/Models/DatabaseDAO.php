@@ -398,8 +398,6 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			return self::stdError($error);
 		}
 
-		$sqlite = null;
-
 		try {
 			$sqlite = new Minz_PdoSqlite('sqlite:' . $filename);
 			$sqlite->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
@@ -417,14 +415,14 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 
 		switch ($mode) {
 			case self::SQLITE_EXPORT:
-				$userFrom = $userDAO; $userTo = $userDAOSQLite;
+				$userTo = $userDAOSQLite;
 				$catFrom = $catDAO; $catTo = $categoryDAOSQLite;
 				$feedFrom = $feedDAO; $feedTo = $feedDAOSQLite;
 				$entryFrom = $entryDAO; $entryTo = $entryDAOSQLite;
 				$tagFrom = $tagDAO; $tagTo = $tagDAOSQLite;
 				break;
 			case self::SQLITE_IMPORT:
-				$userFrom = $userDAOSQLite; $userTo = $userDAO;
+				$userTo = $userDAO;
 				$catFrom = $categoryDAOSQLite; $catTo = $catDAO;
 				$feedFrom = $feedDAOSQLite; $feedTo = $feedDAO;
 				$entryFrom = $entryDAOSQLite; $entryTo = $entryDAO;
