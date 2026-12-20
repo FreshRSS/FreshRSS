@@ -82,6 +82,7 @@ People are sorted by name so please keep this order.
 * [Christos Longros](https://github.com/chrislongros): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:chrislongros), [Web](https://chrislongros.com/)
 * [Ciro Mota](https://github.com/ciro-mota): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is%3Apr%20author%3Aciro-mota)
 * [Çılga İşcan Tercanlı](https://github.com/CilgaIscan): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:CilgaIscan)
+* [Claes Norin](https://github.com/0xNorin): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:0xNorin), [Web](https://infraverket.eu/)
 * [Clemens Neubauer](https://github.com/cn-tools): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:cn-tools), [Web](https://cn-tools.eu/)
 * [CokeRoach](https://github.com/CokeRoach): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:CokeRoach)
 * [colons](https://github.com/colons): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:colons), [Web](https://colons.co)
