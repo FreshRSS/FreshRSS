@@ -218,7 +218,7 @@ class I18nData {
 		}
 
 		ksort($indexes, SORT_NUMERIC);
-		return array_map('intval', array_keys($indexes));
+		return array_map(intval(...), array_keys($indexes));
 	}
 
 	private function pluralCountForLanguage(string $language): ?int {

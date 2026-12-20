@@ -122,7 +122,7 @@ class Minz_Configuration {
 			$overloaded = array_replace_recursive(
 				$this->data, self::load($this->config_filename)
 			);
-			$this->data = array_filter($overloaded, 'is_string', ARRAY_FILTER_USE_KEY);
+			$this->data = array_filter($overloaded, is_string(...), ARRAY_FILTER_USE_KEY);
 		} catch (Minz_FileNotExistException $e) {
 			if ($this->default_filename == null) {
 				throw $e;

@@ -246,7 +246,7 @@ final class FeverAPI
 			if (is_string($_REQUEST['id'] ?? null) && ctype_digit($_REQUEST['id'])) {
 				$id = $_REQUEST['id'];
 			} elseif (is_string($_REQUEST['with_ids'] ?? null)) {
-				$id = array_values(array_filter(explode(',', $_REQUEST['with_ids']), 'ctype_digit'));
+				$id = array_values(array_filter(explode(',', $_REQUEST['with_ids']), ctype_digit(...)));
 				// N.B.: Not supported by 'feed' and 'group' functions
 			} else {
 				$id = '0';
@@ -498,9 +498,9 @@ final class FeverAPI
 		$since_id = '';
 
 		if (is_string($_REQUEST['feed_ids'] ?? null)) {
-			$feed_ids = array_filter(explode(',', $_REQUEST['feed_ids']), 'ctype_digit');
+			$feed_ids = array_filter(explode(',', $_REQUEST['feed_ids']), ctype_digit(...));
 		} elseif (is_string($_REQUEST['group_ids'] ?? null)) {
-			$group_ids = array_filter(explode(',', $_REQUEST['group_ids']), 'is_numeric');
+			$group_ids = array_filter(explode(',', $_REQUEST['group_ids']), is_numeric(...));
 			if (!empty($group_ids)) {
 				$categoryDAO = FreshRSS_Factory::createCategoryDao();
 				$categories = $categoryDAO->listCategories(prePopulateFeeds: true);
@@ -528,7 +528,7 @@ final class FeverAPI
 				$max_id = '';
 			}
 		} elseif (is_string($_REQUEST['with_ids'] ?? null)) {
-			$entry_ids = array_filter(explode(',', $_REQUEST['with_ids']), 'ctype_digit');
+			$entry_ids = array_filter(explode(',', $_REQUEST['with_ids']), ctype_digit(...));
 		} elseif (is_string($_REQUEST['since_id'] ?? null)) {
 			// use the since_id argument to request the next $item_limit items
 			$since_id = $_REQUEST['since_id'];
