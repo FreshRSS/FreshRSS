@@ -5,11 +5,6 @@ includes:
 parameters:
 	level: max
 	reportPossiblyNonexistentGeneralArrayOffset: false	# TODO: pass maybe
-	ignoreErrors:
-		-
-			# Fallbacks of mb_strcut() and syslog(): they keep the parameters of the PHP functions, $encoding and $priority
-			identifier: function.unusedParameter
-			path: lib/lib_rss.php
 	excludePaths:
 		analyse:
 			# TODO: Update files below and remove them from this list
