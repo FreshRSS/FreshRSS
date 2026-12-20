@@ -30,7 +30,6 @@ jobs:
             file: Docker/Dockerfile
             # Installing the packages takes about 8 minutes under emulation, so reuse the layers of the last edge image
             cache-from: type=registry,ref=ghcr.io/freshrss/freshrss:edge
-            cache-to: type=inline
             flavor: |
               latest=auto
             tags: |
@@ -40,6 +39,7 @@ jobs:
             #  type=semver,pattern={{major}}.{{minor}}
           - name: Alpine
             file: Docker/Dockerfile-Alpine
+            cache-from: type=registry,ref=ghcr.io/freshrss/freshrss:edge-alpine
             flavor: |
               latest=false
             tags: |
@@ -109,7 +109,7 @@ jobs:
         # Only pushes to edge use the cache: releases and manual runs are built from scratch, with the current packages
         no-cache: ${{ github.event_name != 'push' }}
         cache-from: ${{ matrix.cache-from }}
-        cache-to: ${{ matrix.cache-to }}
+        cache-to: type=inline
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
         push: ${{ (github.ref == 'refs/heads/latest' || github.ref == 'refs/heads/edge' || startsWith(github.ref, 'refs/tags/')) && github.repository_owner == 'FreshRSS' }}
