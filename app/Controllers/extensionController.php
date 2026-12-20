@@ -97,7 +97,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 			}
 			$keys = ['author', 'description', 'directory', 'entrypoint', 'method', 'name', 'type', 'url', 'version', 'compatibility'];
 			$extension = array_intersect_key($extension, array_flip($keys));	// Keep only valid keys
-			$extension = array_filter($extension, 'is_string');
+			$extension = array_filter($extension, is_string(...));
 			foreach ($keys as $key) {
 				if (empty($extension[$key])) {
 					continue 2;
@@ -110,7 +110,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 			$extensions[] = $extension;
 		}
 
-		return array_map(static function (array $extension) {
+		return array_map(static function (array $extension): array {
 			if ($extension['compatibility'] !== '✔') {
 				$extension['compatibility'] = version_compare(FRESHRSS_VERSION, $extension['compatibility'], '>=') ? '✔' : '✘';
 			}
@@ -203,7 +203,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 
 			if ($conf !== null && $res === true) {
 				$ext_list = $conf->extensions_enabled;
-				$ext_list = array_filter($ext_list, static function (string $key) use ($type) {
+				$ext_list = array_filter($ext_list, static function (string $key) use ($type): bool {
 					// Remove from list the extensions that have disappeared or changed type
 					$extension = Minz_ExtensionManager::findExtension($key);
 					return $extension !== null && $extension->getType() === $type;
@@ -269,7 +269,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 
 			if ($conf !== null && $res === true) {
 				$ext_list = $conf->extensions_enabled;
-				$ext_list = array_filter($ext_list, static function (string $key) use ($type) {
+				$ext_list = array_filter($ext_list, static function (string $key) use ($type): bool {
 					// Remove from list the extensions that have disappeared or changed type
 					$extension = Minz_ExtensionManager::findExtension($key);
 					return $extension !== null && $extension->getType() === $type;

@@ -141,13 +141,13 @@ class FreshRSS_Import_Service {
 				}
 			}
 
-			if ($category === null) {
-				// Category can be null if the feeds weren't in a category
-				// outline, or if we weren't able to create the category.
-				$category = $default_category;
-			} elseif ($idAttribute !== null && isset($category_element[$idAttribute])) {
+			if ($category !== null && $idAttribute !== null && isset($category_element[$idAttribute])) {
 				$categoryIds[(int)$category_element[$idAttribute]] = $category->id();
 			}
+
+			// Category can be null if the feeds weren't in a category
+			// outline, or if we weren't able to create the category.
+			$category ??= $default_category;
 
 			// Then, create the feeds one by one and attach them to the
 			// category we just got.
@@ -560,9 +560,7 @@ class FreshRSS_Import_Service {
 			$categories_elements = $categories_elements + $outline_categories;
 
 			foreach ($outline_categories_to_feeds as $category_name => $feeds) {
-				if (!isset($categories_to_feeds[$category_name])) {
-					$categories_to_feeds[$category_name] = [];
-				}
+				$categories_to_feeds[$category_name] ??= [];
 				$categories_to_feeds[$category_name] = array_merge(
 					$categories_to_feeds[$category_name],
 					$feeds
@@ -602,7 +600,7 @@ class FreshRSS_Import_Service {
 			// attribute is set, so we use it as the category name.
 			// lib_opml parses this attribute as an array of strings, so we
 			// rebuild a string here.
-			$category_names = array_filter($outline['category'], 'is_string');
+			$category_names = array_filter($outline['category'], is_string(...));
 			$parent_category_name = implode(', ', $category_names);
 			$categories_elements[$parent_category_name] = [
 				'text' => $parent_category_name,
@@ -619,7 +617,7 @@ class FreshRSS_Import_Service {
 				$category_name = $parent_category_name;
 			}
 
-			$children = array_filter($outline['@outlines'], 'is_array');
+			$children = array_filter($outline['@outlines'], is_array(...));
 			[$categories_elements, $categories_to_feeds] = $this->loadFromOutlines($children, $category_name, $labels);
 
 			unset($outline['@outlines']);
@@ -628,9 +626,7 @@ class FreshRSS_Import_Service {
 
 		// The xmlUrl means it’s a feed URL: add the outline to the array if it exists.
 		if (isset($outline['xmlUrl'])) {
-			if (!isset($categories_to_feeds[$parent_category_name])) {
-				$categories_to_feeds[$parent_category_name] = [];
-			}
+			$categories_to_feeds[$parent_category_name] ??= [];
 			$feed = array_filter($outline, static fn($value, $key) => is_string($key) && is_string($value), ARRAY_FILTER_USE_BOTH);
 			$categories_to_feeds[$parent_category_name][] = $feed;
 		}

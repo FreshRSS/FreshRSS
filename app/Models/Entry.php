@@ -74,7 +74,7 @@ class FreshRSS_Entry extends Minz_Model {
 
 		$dao['attributes'] = empty($dao['attributes']) ? [] : json_decode($dao['attributes'], true);
 		if (is_array($dao['attributes'])) {
-			$dao['attributes'] = array_filter($dao['attributes'], 'is_string', ARRAY_FILTER_USE_KEY);
+			$dao['attributes'] = array_filter($dao['attributes'], is_string(...), ARRAY_FILTER_USE_KEY);
 		} else {
 			$dao['attributes'] = [];
 		}
