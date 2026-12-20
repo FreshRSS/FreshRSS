@@ -25,6 +25,11 @@ Adding `*` disables the SSRF check completely (unsafe).
 The same allowlist is needed for HTTP and SOCKS proxies:
 for instance, a proxy `socks5h://127.0.0.1:1080` is blocked unless its location is allowed.
 
+With PHP 8.4+ (and cURL 7.80+), FreshRSS also checks the address that cURL is really connected to, just before sending each request (also for feeds).
+So if the `curl_options` of the system configuration send the connections elsewhere with `CURLOPT_CONNECT_TO`, the address they go to must be allowed too when it is on a local network,
+e.g. `192.168.1.10:8080` for `CURLOPT_CONNECT_TO => ['example.net:443:192.168.1.10:8080']`.
+A Unix socket (`CURLOPT_UNIX_SOCKET_PATH`) needs no entry.
+
 ### Recommended additional mitigations for shared/public setups
 
 Although there are already existing mitigations for SSRF, some extra steps can be taken for more safety:
@@ -153,6 +158,16 @@ ignoreregex =
 ```
 
 And a second jail, `[freshrss-fever]` with `filter = freshrss-fever` and `logpath = /path/to/FreshRSS/data/users/_/log_api.txt` (or the same `journalmatch` with Docker).
+
+Failed logins of the Web form are also logged in `./data/users/_/log.txt` (and in the output of the Docker container), with the address of the client as determined by the Web server last
+(`ip_address=` is the address of the connection, so the one of the reverse proxy behind a proxy).
+Instead of the access log, `/etc/fail2ban/filter.d/freshrss-log.conf`:
+
+```ini
+[Definition]
+failregex = \[warning\] --- (?:Invalid session during login|Invalid user name|Password mismatch) for user=\S+, ip_address=\S*, client_ip_address=<HOST>$
+ignoreregex =
+```
 
 ## Hints
 

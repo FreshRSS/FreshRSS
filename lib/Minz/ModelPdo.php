@@ -102,9 +102,7 @@ class Minz_ModelPdo {
 	 * @throws Minz_PDOConnectionException
 	 */
 	public function __construct(?string $currentUser = null, (PDO&Minz_PdoInterface)|null $currentPdo = null) {
-		if ($currentUser === null) {
-			$currentUser = Minz_User::name();
-		}
+		$currentUser ??= Minz_User::name();
 		if ($currentPdo !== null) {
 			$this->pdo = $currentPdo;
 			return;

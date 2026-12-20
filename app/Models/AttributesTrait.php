@@ -53,7 +53,7 @@ trait FreshRSS_AttributesTrait {
 			$values = json_decode($values, true);
 		}
 		if (is_array($values)) {
-			$values = array_filter($values, 'is_string', ARRAY_FILTER_USE_KEY);
+			$values = array_filter($values, is_string(...), ARRAY_FILTER_USE_KEY);
 			$this->attributes = $values;
 		}
 	}

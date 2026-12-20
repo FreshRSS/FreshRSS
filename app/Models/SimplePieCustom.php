@@ -281,7 +281,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 
 		// Remove whitespace and comments starting with # / ;
 		$https_domains = preg_replace('%\\s+|[\/#;].*$%', '', $https_domains) ?? $https_domains;
-		$https_domains = array_filter($https_domains, fn(string $v) => $v !== '');
+		$https_domains = array_filter($https_domains, fn(string $v): bool => $v !== '');
 
 		$this->set_https_domains($https_domains);
 	}
