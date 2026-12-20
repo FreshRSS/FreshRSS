@@ -370,7 +370,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 						$item[$child->nodeName] = $child->textContent;
 					}
 				}
-				$item = array_filter($item, static fn($v) => trim($v) !== '');
+				$item = array_filter($item, static fn($v): bool => trim($v) !== '');
 				$item['updated'] = isset($item['updated']) ? strtotime($item['updated']) : '';
 				$item['published'] = $item['updated'];
 				$item['content'] = ['content' => $item['content'] ?? ''];
@@ -498,9 +498,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 
 			if ($feed !== null) {
 				$article_to_feed[$item['guid']] = $feed->id();
-				if (!isset($newFeedGuids['f_' . $feed->id()])) {
-					$newFeedGuids['f_' . $feed->id()] = [];
-				}
+				$newFeedGuids['f_' . $feed->id()] ??= [];
 				$newFeedGuids['f_' . $feed->id()][] = safe_ascii($item['guid']);
 			}
 		}
@@ -558,14 +556,12 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 					unset($tags[$i]);
 				}
 			}
-			$tags = Minz_Helper::htmlspecialchars_utf8(array_values(array_filter($tags, 'is_string')));
+			$tags = Minz_Helper::htmlspecialchars_utf8(array_values(array_filter($tags, is_string(...))));
 			if ($starred && !$is_starred) {
 				//If the article has no label, mark it as starred (old format)
 				$is_starred = empty($labels);
 			}
-			if ($is_read === null) {
-				$is_read = $mark_as_read;
-			}
+			$is_read ??= $mark_as_read;
 
 			if (is_array($item['alternate']) && is_array($item['alternate'][0] ?? null) && is_string($item['alternate'][0]['href'] ?? null)) {
 				$url = $item['alternate'][0]['href'];

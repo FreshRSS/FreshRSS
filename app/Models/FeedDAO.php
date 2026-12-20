@@ -59,12 +59,8 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		}
 		$stm = $this->pdo->prepare($sql);
 
-		if (!isset($valuesTmp['pathEntries'])) {
-			$valuesTmp['pathEntries'] = '';
-		}
-		if (!isset($valuesTmp['attributes'])) {
-			$valuesTmp['attributes'] = [];
-		}
+		$valuesTmp['pathEntries'] ??= '';
+		$valuesTmp['attributes'] ??= [];
 
 		$ok = $stm !== false;
 		if ($ok) {
@@ -143,7 +139,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$existingAttributes = $feed_search->attributes();
 			$importAttributes = $feed->attributes();
 			$mergedAttributes = array_replace_recursive($existingAttributes, $importAttributes);
-			$mergedAttributes = array_filter($mergedAttributes, 'is_string', ARRAY_FILTER_USE_KEY);
+			$mergedAttributes = array_filter($mergedAttributes, is_string(...), ARRAY_FILTER_USE_KEY);
 			$feed->_attributes($mergedAttributes);
 
 			// Update some values of the existing feed using the import
@@ -276,9 +272,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 	public function changeCategory(int $idOldCat, int $idNewCat): int|false {
 		$catDAO = FreshRSS_Factory::createCategoryDao();
 		$newCat = $catDAO->searchById($idNewCat);
-		if ($newCat === null) {
-			$newCat = $catDAO->getDefault();
-		}
+		$newCat ??= $catDAO->getDefault();
 		if ($newCat === null) {
 			return false;
 		}
@@ -532,7 +526,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		/** @var list<array{id:int,url:string,kind:int,category:int,name:string,website:string,description:string,lastUpdate:int,priority:int,
 		 * 	pathEntries:string,httpAuth:string,error:int,ttl:int,attributes?:string,cache_nbUnreads:int,cache_nbEntries:int}> $res */
 		$feeds = self::daoToFeeds($res);
-		uasort($feeds, static fn(FreshRSS_Feed $a, FreshRSS_Feed $b) => FreshRSS_Context::localeCompare($a->name(), $b->name()));
+		uasort($feeds, static fn(FreshRSS_Feed $a, FreshRSS_Feed $b): int => FreshRSS_Context::localeCompare($a->name(), $b->name()));
 		return $feeds;
 	}
 

@@ -59,8 +59,8 @@ final class Minz_ExtensionManager {
 
 		$list_core_extensions = array_diff(scandir(CORE_EXTENSIONS_PATH) ?: [], [ '..', '.' ]);
 		$list_thirdparty_extensions = array_diff(scandir(THIRDPARTY_EXTENSIONS_PATH) ?: [], [ '..', '.' ], $list_core_extensions);
-		array_walk($list_core_extensions, function (&$s) { $s = CORE_EXTENSIONS_PATH . '/' . $s; });
-		array_walk($list_thirdparty_extensions, function (&$s) { $s = THIRDPARTY_EXTENSIONS_PATH . '/' . $s; });
+		array_walk($list_core_extensions, function (&$s): void { $s = CORE_EXTENSIONS_PATH . '/' . $s; });
+		array_walk($list_thirdparty_extensions, function (&$s): void { $s = THIRDPARTY_EXTENSIONS_PATH . '/' . $s; });
 
 		$list_potential_extensions = array_merge($list_core_extensions, $list_thirdparty_extensions);
 
@@ -137,7 +137,6 @@ final class Minz_ExtensionManager {
 		}
 
 		// Try to load the class.
-		$extension = null;
 		try {
 			$extension = new $ext_class_name($info);
 		} catch (Exception $e) {
