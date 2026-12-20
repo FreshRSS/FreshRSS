@@ -61,94 +61,16 @@ SQLite enforces foreign keys only when enabled for the connection, which `Minz_P
 * SQLite: comparisons and `UNIQUE` keys are case-sensitive, and `LIKE` ignores the case of ASCII letters only.
 * `FreshRSS_DatabaseDAO::strilike()` and its variants emulate these rules in PHP, e.g. for filters applied to new articles before they reach the database.
 
-## Tables
+## Columns
 
-### `category`
+See [`app/SQL/install.sql.pgsql.php`](https://github.com/FreshRSS/FreshRSS/blob/edge/app/SQL/install.sql.pgsql.php) for the columns, keys, and indexes of each table.
 
-| Column | Type | Description |
-| ------ | ---- | ----------- |
-| `id` | `INT`, auto-increment | The category with the ID 1 is the default category, inserted when the tables are created (`FreshRSS_CategoryDAO::DEFAULTCATEGORYID`) |
-| `name` | `VARCHAR(191)` | Unique |
-| `kind` | `SMALLINT` | `0`: normal; `2`: [dynamic OPML](../OPML.md) (`FreshRSS_Category::KIND_*`) |
-| `lastUpdate` | `BIGINT` | Date of the last refresh of a dynamic OPML |
-| `error` | `BIGINT` | `0`, or the date of the last error of a dynamic OPML |
-| `attributes` | `TEXT` | [JSON attributes](#json-attributes), e.g. `position`, `opml_url` |
-
-When a category is deleted from the interface, its feeds are first moved to the default category, which cannot be deleted.
-
-### `feed`
-
-| Column | Type | Description |
-| ------ | ---- | ----------- |
-| `id` | `INT`, auto-increment | |
-| `url` | `VARCHAR(32768)` | Address of the feed (not unique) |
-| `kind` | `SMALLINT` | `0`: RSS / Atom; `10`: HTML + XPath; `25`: JSON Feed; etc. (`FreshRSS_Feed::KIND_*`) |
-| `category` | `INT` | Category of the feed |
-| `name` | `VARCHAR(191)` | |
-| `website` | `VARCHAR(32768)` | Address of the website |
-| `description` | `TEXT` | |
-| `lastUpdate` | `BIGINT` | Date of the last successful refresh |
-| `priority` | `TINYINT(2)` | Visibility: `20`: important; `10`: main stream; `0`: category only; `-5`: feed only; `-10`: hidden (`FreshRSS_Feed::PRIORITY_*`) |
-| `pathEntries` | `VARCHAR(4096)` | CSS selector to retrieve the full content of the articles |
-| `httpAuth` | `VARCHAR(1024)` | HTTP credentials, `user:password` encoded in Base64 |
-| `error` | `BIGINT` | `0`, or the date of the last error |
-| `ttl` | `INT` | Refresh interval in seconds; `0`: the default of the user; negative: the feed is muted |
-| `attributes` | `TEXT` | [JSON attributes](#json-attributes), e.g. `archiving`, `curl_params`, `xpath`, `unicityCriteria` |
-| `cache_nbEntries` | `INT` | Number of articles (cache, updated by `FreshRSS_FeedDAO::updateCachedValues()`) |
-| `cache_nbUnreads` | `INT` | Number of unread articles (cache, likewise) |
-
-Indexes: `name`, `priority`.
-
-### `entry`
-
-| Column | Type | Description |
-| ------ | ---- | ----------- |
-| `id` | `BIGINT` | See [below](#ids-guid-and-hash-of-articles) |
-| `guid` | `VARCHAR(767)` | Identifier of the article in its feed (ASCII) |
-| `title` | `VARCHAR(8192)` | |
-| `author` | `VARCHAR(1024)` | Authors, each preceded by `;`, e.g. `;Alice; Bob` |
-| `content` | `TEXT` | HTML content (`content_bin` with MySQL / MariaDB) |
-| `link` | `VARCHAR(16383)` | Address of the article (ASCII) |
-| `date` | `BIGINT` | Publication date |
-| `lastSeen` | `BIGINT` | Last time the article was seen in its feed during a refresh (used by archiving and by “mark as read when gone”) |
-| `lastModified` | `BIGINT` | Last time the article was updated by its feed, or `NULL` |
-| `lastUserModified` | `BIGINT` | Last time the user changed its read or favourite state, or `NULL` |
-| `hash` | `BINARY(16)` | See [below](#ids-guid-and-hash-of-articles) |
-| `is_read` | `BOOLEAN` | |
-| `is_favorite` | `BOOLEAN` | |
-| `id_feed` | `INT` | Feed of the article |
-| `tags` | `VARCHAR(2048)` | Tags (categories) given by the feed, each preceded by `#`, e.g. `#tag1 #tag2`; unrelated to the `tag` table |
-| `attributes` | `TEXT` | [JSON attributes](#json-attributes), e.g. `enclosures` |
-
-Keys and indexes: `UNIQUE (id_feed, guid)`; indexes `is_favorite`, `is_read`, `lastSeen`, `lastModified`, `lastUserModified`, and `(id_feed, is_read)`.
-
-Deleting a feed deletes its articles, and the labels of those articles in `entrytag`, through the foreign keys.
-
-### `entrytmp`
-
-The same columns as `entry`, except `lastModified` and `lastUserModified`, with the same `UNIQUE (id_feed, guid)` and an index on `date`.
+## New articles
 
 During a refresh, the new articles (those whose `guid` is not yet in `entry` for that feed) are inserted into `entrytmp`, ignoring duplicates.
 `FreshRSS_EntryDAO::commitNewEntries()` then moves them all to `entry` in one transaction, sorted by publication date, and deletes them from `entrytmp`.
 This happens at the end of the refresh, or in a separate request (`c=feed&a=actualize&id=-1`) when the Web interface refreshes the feeds one by one.
 Changes to known articles are written directly to `entry`.
-
-### `tag`
-
-| Column | Type | Description |
-| ------ | ---- | ----------- |
-| `id` | `INT`, auto-increment | |
-| `name` | `VARCHAR(191)` | Unique |
-| `attributes` | `TEXT` | [JSON attributes](#json-attributes), e.g. `filters` for applying the label automatically |
-
-### `entrytag`
-
-| Column | Type | Description |
-| ------ | ---- | ----------- |
-| `id_tag` | `INT` | Label |
-| `id_entry` | `BIGINT` | Article |
-
-Keys and indexes: `PRIMARY KEY (id_tag, id_entry)`; index `id_entry`.
 
 ## IDs, GUID, and hash of articles
 
