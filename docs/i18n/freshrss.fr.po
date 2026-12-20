@@ -7664,17 +7664,6 @@ msgstr ""
 #. type: Bullet: '1. '
 #: en/./users/07_Frequently_Asked_Questions.md:31
 msgid ""
-"__Verify SimplePie validation__ with the [SimplePie on-line tool](https://"
-"simplepie.org/demo/ \"SimplePie official demo\"). If it’s not recognized, "
-"there’s nothing we can do."
-msgstr ""
-"__Vérifier la reconnaissance par SimplePie__ grâce à l’[outil en ligne de "
-"SimplePie](https://simplepie.org/demo/ \"Démo officielle de SimplePie\"). Si "
-"ça ne fonctionne pas, nous ne pouvons rien faire."
-
-#. type: Bullet: '1. '
-#: en/./users/07_Frequently_Asked_Questions.md:31
-msgid ""
 "__Verify FreshRSS integration__ with the [demo](https://demo.freshrss.org "
 "\"FreshRSS official demo\"). If it’s not working, you need to [create an "
 "issue on GitHub](https://github.com/FreshRSS/FreshRSS/issues/new \"Create an "
@@ -9679,3 +9668,12 @@ msgstr ""
 #~ "applications Android.- Auto-hébergeable : le code source est libre "
 #~ "(AGPL3) et vous pouvez donc l’héberger sur votre propre serveur.- Et bien "
 #~ "d’autres !"
+
+#~ msgid ""
+#~ "__Verify SimplePie validation__ with the [SimplePie on-line tool](https://"
+#~ "simplepie.org/demo/ \"SimplePie official demo\"). If it’s not recognized, "
+#~ "there’s nothing we can do."
+#~ msgstr ""
+#~ "__Vérifier la reconnaissance par SimplePie__ grâce à l’[outil en ligne de "
+#~ "SimplePie](https://simplepie.org/demo/ \"Démo officielle de SimplePie\"). Si "
+#~ "ça ne fonctionne pas, nous ne pouvons rien faire."
