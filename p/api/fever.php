@@ -500,7 +500,7 @@ final class FeverAPI
 		if (is_string($_REQUEST['feed_ids'] ?? null)) {
 			$feed_ids = array_filter(explode(',', $_REQUEST['feed_ids']), ctype_digit(...));
 		} elseif (is_string($_REQUEST['group_ids'] ?? null)) {
-			$group_ids = array_filter(explode(',', $_REQUEST['group_ids']), 'is_numeric');
+			$group_ids = array_filter(explode(',', $_REQUEST['group_ids']), is_numeric(...));
 			if (!empty($group_ids)) {
 				$categoryDAO = FreshRSS_Factory::createCategoryDao();
 				$categories = $categoryDAO->listCategories(prePopulateFeeds: true);
