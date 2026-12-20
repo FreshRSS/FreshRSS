@@ -18,23 +18,8 @@ They are loaded by the autoloader of FreshRSS (`classAutoloader()` in `lib/lib_r
 `lib/http-conditional.php` is [php-http-304](https://alexandre.alapetite.fr/doc-alex/php-http-304/), for HTTP conditional requests (`304 Not Modified`) on favicons (`p/f.php`) and on the static files of extensions (`p/ext.php`).
 It is a single file, changed directly in FreshRSS.
 
-### Updating
-
-To update the libraries to the versions of `lib/composer.json`:
-
-```sh
-cd lib/
-composer update --no-autoloader
-```
-
-* The scripts of `lib/composer.json` then delete the files matched by [`lib/.gitignore`](https://github.com/FreshRSS/FreshRSS/blob/edge/lib/.gitignore) (tests, documentation, unused classes, …) and the `.git` directories, to keep the installation small.
-	A new file of a library is committed, unless it is added to `lib/.gitignore`.
-* `lib/composer.lock`, `lib/autoload.php` and `lib/composer/` are not committed.
-* Commit `lib/composer.json` together with the changed files of the library.
-	Read the changelog of the library and the diff, and test, before committing.
-* [Dependabot](https://github.com/FreshRSS/FreshRSS/blob/edge/.github/dependabot.yml) opens a monthly pull request to update `lib/composer.json` only: the command above must be run in it.
-
-See also [`lib/README.md`](https://github.com/FreshRSS/FreshRSS/blob/edge/lib/README.md).
+See [`lib/README.md`](https://github.com/FreshRSS/FreshRSS/blob/edge/lib/README.md) for how to update the libraries of `lib/composer.json`.
+The monthly pull requests of [Dependabot](https://github.com/FreshRSS/FreshRSS/blob/edge/.github/dependabot.yml) only change that file: the update must still be run in them.
 
 ### SimplePie
 
