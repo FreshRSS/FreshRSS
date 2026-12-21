@@ -2329,6 +2329,7 @@ function load_more_posts() {
 
 		const streamAdopted = document.adoptNode(html.getElementById('stream'));
 		enforce_referrer_allowlist(streamAdopted);
+		const entries = streamAdopted.querySelectorAll(':scope > .flux');
 		streamAdopted.querySelectorAll('.flux, .transition').forEach(function (div) {
 			if (lastTransition !== null && div.classList.contains('transition') && div.textContent === lastTransition.textContent) {
 				lastTransition = null;
@@ -2354,7 +2355,7 @@ function load_more_posts() {
 			toggle_bigMarkAsRead_button();
 		}
 
-		init_load_more(box_load_more);
+		init_load_more(box_load_more, entries);
 
 		if (bigMarkAsRead) {
 			bigMarkAsRead.removeAttribute('disabled');
@@ -2370,11 +2371,13 @@ function load_more_posts() {
 	req.send();
 }
 
-const freshrssLoadMoreEvent = new Event('freshrss:load-more', { bubbles: true, cancelable: true });
-
-function init_load_more(box) {
+function init_load_more(box, entries = box.querySelectorAll(':scope > .flux')) {
 	box_load_more = box;
-	document.body.dispatchEvent(freshrssLoadMoreEvent);
+	document.body.dispatchEvent(new CustomEvent('freshrss:load-more', {
+		bubbles: true,
+		cancelable: true,
+		detail: { entries },
+	}));
 
 	const next_button = document.getElementById('load_more');
 	if (!next_button) {

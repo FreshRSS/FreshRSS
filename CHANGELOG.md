@@ -85,6 +85,7 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 	* Add `--i18n-path` to manipulate the translations of an extension [#9718](https://github.com/FreshRSS/FreshRSS/pull/9718)
 	* Help Alpine Linux package of PHP [#9735](https://github.com/FreshRSS/FreshRSS/pull/9735)
 * Extensions
+	* Expose newly loaded articles to extensions via `freshrss:load-more` [#1330](https://github.com/FreshRSS/FreshRSS/issues/1330)
 	* New hook: `Minz_HookType::BeforeLoginFields` for the login and registration forms [#9790](https://github.com/FreshRSS/FreshRSS/pull/9790)
 	* AutofillField: Let extensions fill in the other fields of the registration form [#9791](https://github.com/FreshRSS/FreshRSS/pull/9791)
 * I18n
