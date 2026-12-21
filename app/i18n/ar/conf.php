@@ -203,7 +203,7 @@ return array(
 			'feeds' => 'العرض حسب الخلاصة',
 			'include_article_tags_label' => 'تضمين وسوم المقالات من الخلاصات',
 			'include_user_labels_label' => 'تضمين تسميات المستخدم، مع البادئة:',
-			'order' => 'Sort by',	// TODO
+			'order' => 'الفرز حسب',
 			'search' => 'التعبير',
 			'shareOpml' => 'تفعيل المشاركة عبر OPML للتصنيفات والخلاصات المقابلة',
 			'shareRss' => 'تفعيل المشاركة عبر HTML &amp; RSS',
@@ -311,7 +311,7 @@ return array(
 		'sticky_sort' => 'الاحتفاظ بترتيب الفرز المخصص أثناء التنقل',
 		'sticky_sort_help' => 'يحدد ما إذا كان آخر ترتيب فرز مخصص يبقى فعالا أم أن كل تصنيف أو خلاصة يستخدم دائما إعداده الافتراضي أو العام.',
 		'title' => 'القراءة',
-		'title_opens_website' => 'Clicking on the article title opens it on its original website',	// TODO
+		'title_opens_website' => 'النقر على عنوان المقال يفتحه على موقعه الأصلي',
 		'view' => array(
 			'default' => 'العرض الافتراضي',
 			'global' => 'العرض الشامل',
