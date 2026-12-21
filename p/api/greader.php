@@ -512,7 +512,7 @@ final class GReaderAPI {
 					'numResults' => 1,
 					'query' => htmlspecialchars_decode($feed->url(), ENT_QUOTES),
 					'streamId' => 'feed/' . $feed->id(),
-					'streamName' => escapeToUnicodeAlternative($feed->name(), true),
+					'streamName' => escapeToUnicodeAlternative($feed->name(), extended: true),
 				], JSON_OPTIONS));
 		} catch (Exception $e) {
 			Minz_Log::error('quickadd error: ' . $e->getMessage(), API_LOG);

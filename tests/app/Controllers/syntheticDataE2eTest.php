@@ -240,6 +240,7 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			[1 => ['file', $this->serverLog, 'w'], 2 => ['file', $this->serverLog, 'a']],
 			$pipes,
 			FRESHRSS_PATH,
+			// NB: PHP_CLI_SERVER_WORKERS > 1 needed for concurrent requests (e.g. download RSS and use API simultaneously)
 			array_merge(getenv(), ['DATA_PATH' => $this->serverDataPath, 'FRESHRSS_ENV' => 'silent', 'PHP_CLI_SERVER_WORKERS' => '2']),
 		);
 		if (!is_resource($process)) {
