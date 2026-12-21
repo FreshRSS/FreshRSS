@@ -338,6 +338,9 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 			['search:Unknown', false],
 			['!search:Unknown', true],
 			['search:Unknown intitle:hello', false],
+			['L:*', false],
+			['label:Later', false],
+			['!L:*', true],
 		];
 	}
 }

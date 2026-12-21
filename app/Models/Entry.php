@@ -758,6 +758,9 @@ class FreshRSS_Entry extends Minz_Model {
 				if ($ok && $filter->getNotCategoryIds() !== null) {
 					$ok &= !in_array($this->feed()?->categoryId(), $filter->getNotCategoryIds(), true);
 				}
+				if ($ok && ($filter->getLabelIds() !== null || $filter->getLabelNames() !== null)) {
+					$ok = false;
+				}
 				if ($ok && $filter->getAuthor() !== null) {
 					foreach ($filter->getAuthor() as $author) {
 						$ok &= $databaseDao::strilike(implode(';', $this->authors), $author, contains: true);
