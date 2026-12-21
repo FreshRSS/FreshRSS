@@ -27,17 +27,17 @@ final class FreshRSS_dotNotation_Util
 			return $array;
 		}
 
+		// Escape `&` operator
+		$key = preg_replace_callback('/(?P<delim>[\'"])(?P<text>.*?)(?P=delim)/',
+			fn(array $matches): string => str_replace('&', '＆', $matches[0]),
+			$key) ?? $key;
+
 		// If the key is a simple string, return the text
 		if (preg_match('/^(?P<delim>[\'"])(?P<text>[^&]*)(?P=delim)$/', $key, $matches)) {
 			$text = $matches['text'];
 			$text = str_replace('＆', '&', $text);	// Unescape `&`
 			return $text;
 		}
-
-		// Escape `&` operator
-		$key = preg_replace_callback('/(?P<delim>[\'"])(?P<text>.*?)(?P=delim)/',
-			fn(array $matches): string => str_replace('&', '＆', $matches[0]),
-			$key) ?? $key;
 
 		// If the key contains string concatenations with `&`, process them
 		$concats = explode('&', $key);
