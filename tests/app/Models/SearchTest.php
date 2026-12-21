@@ -770,7 +770,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		[$filterValues, $filterSearch] = FreshRSS_EntryDAOPGSQL::sqlBooleanSearch('e.', $searches);
 
 		$filterSearch = preg_replace('/\s+/', ' ', trim($filterSearch)) ?? '';
-		self::assertSame('(e.id >= ? AND e.`lastModified` >= ?)', $filterSearch);
+		self::assertSame('(e.id >= ? AND (e.`lastModified` IS NOT NULL AND e.`lastModified` >= ?))', $filterSearch);
 		self::assertSame([$startTime . '000000', $startTime], $filterValues);
 	}
 
@@ -789,7 +789,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		[$filterValues, $filterSearch] = FreshRSS_EntryDAOPGSQL::sqlBooleanSearch('e.', $searches);
 
 		$filterSearch = preg_replace('/\s+/', ' ', trim($filterSearch)) ?? '';
-		self::assertSame('(e.id >= ?) OR (e.`lastModified` >= ?)', $filterSearch);
+		self::assertSame('(e.id >= ?) OR ((e.`lastModified` IS NOT NULL AND e.`lastModified` >= ?))', $filterSearch);
 		self::assertSame([$startTime . '000000', $startTime], $filterValues);
 	}
 	public function test__add_boolean_searches_combines_with_and(): void {
@@ -860,12 +860,12 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			// Basic modified date operator tests
 			[
 				'mdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'(e.`lastModified` >= ? AND (e.`lastModified` IS NULL OR e.`lastModified` <= ?))',
+				'((e.`lastModified` IS NOT NULL AND e.`lastModified` >= ?) AND (e.`lastModified` IS NULL OR e.`lastModified` <= ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
 				'mdate:2007-03-01/',
-				'(e.`lastModified` >= ?)',
+				'((e.`lastModified` IS NOT NULL AND e.`lastModified` >= ?))',
 				[strtotime('2007-03-01T00:00:00Z')],
 			],
 			[
@@ -876,17 +876,17 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			// Basic userdate operator tests
 			[
 				'userdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'(e.`lastUserModified` >= ? AND e.`lastUserModified` <= ?)',
+				'((e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?) AND (e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
 				'userdate:2007-03-01/',
-				'(e.`lastUserModified` >= ?)',
+				'((e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?))',
 				[strtotime('2007-03-01T00:00:00Z')],
 			],
 			[
 				'userdate:/2008-05-11',
-				'(e.`lastUserModified` <= ?)',
+				'((e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?))',
 				[strtotime('2008-05-11T23:59:59Z')],
 			],
 			// Negative date operator tests
@@ -902,13 +902,18 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'!mdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'((e.`lastModified` IS NULL OR e.`lastModified` < ? OR e.`lastModified` > ?))',
+				'((e.`lastModified` IS NULL OR e.`lastModified` < ? OR (e.`lastModified` IS NOT NULL AND e.`lastModified` > ?)))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
 				'!userdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'((e.`lastUserModified` IS NULL OR e.`lastUserModified` < ? OR e.`lastUserModified` > ?))',
+				'((e.`lastUserModified` IS NULL OR e.`lastUserModified` < ? OR (e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` > ?)))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
+			],
+			[
+				'!(userdate:2007-03-01/)',
+				'NOT (((e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?)))',
+				[strtotime('2007-03-01T00:00:00Z')],
 			],
 			// Combined date operators
 			[
@@ -918,17 +923,17 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'pubdate:2007-03-01/ userdate:/2008-05-11',
-				'(e.date >= ? AND e.`lastUserModified` <= ?)',
+				'(e.date >= ? AND (e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?))',
 				[strtotime('2007-03-01T00:00:00Z'), strtotime('2008-05-11T23:59:59Z')],
 			],
 			[
 				'userdate:2007-03-01/ mdate:/2008-05-11',
-				'((e.`lastModified` IS NULL OR e.`lastModified` <= ?) AND e.`lastUserModified` >= ?)',
+				'((e.`lastModified` IS NULL OR e.`lastModified` <= ?) AND (e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?))',
 				[strtotime('2008-05-11T23:59:59Z'), strtotime('2007-03-01T00:00:00Z')],
 			],
 			[
 				'date:2007-03-01/ userdate:2007-06-01/',
-				'(e.id >= ? AND e.`lastUserModified` >= ?)',
+				'(e.id >= ? AND (e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?))',
 				[strtotime('2007-03-01T00:00:00Z') . '000000', strtotime('2007-06-01T00:00:00Z')],
 			],
 			// Complex combinations with other operators
@@ -939,7 +944,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'author:john userdate:2007-03-01/2008-05-11',
-				'(e.`lastUserModified` >= ? AND e.`lastUserModified` <= ? AND e.author LIKE ?)',
+				'((e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?) AND (e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?)' .
+					' AND e.author LIKE ?)',
 				[strtotime('2007-03-01T00:00:00Z'), strtotime('2008-05-11T23:59:59Z'), '%john%'],
 			],
 			// Mixed positive and negative date operators
