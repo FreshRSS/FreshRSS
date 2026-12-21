@@ -173,6 +173,15 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			]);
 			self::assertSame(400, $renamed['status'], 'A refused rename must not answer OK');
 		}
+
+		$feedUrl = $this->serverBase . '/api/misc.php?ext=SyntheticData&mode=atom&feed=3';
+		$quickadd = json_decode($this->fetch('/api/greader.php/reader/api/0/subscription/quickadd', [
+			CURLOPT_HTTPHEADER => $headers,
+			CURLOPT_POST => true,
+			CURLOPT_POSTFIELDS => http_build_query(['quickadd' => $feedUrl]),
+		]), true, 8, JSON_THROW_ON_ERROR);
+		self::assertIsArray($quickadd);
+		self::assertSame($feedUrl, $quickadd['query'] ?? null);
 	}
 
 	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
@@ -231,7 +240,8 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			[1 => ['file', $this->serverLog, 'w'], 2 => ['file', $this->serverLog, 'a']],
 			$pipes,
 			FRESHRSS_PATH,
-			array_merge(getenv(), ['DATA_PATH' => $this->serverDataPath, 'FRESHRSS_ENV' => 'silent']),
+			// NB: PHP_CLI_SERVER_WORKERS > 1 needed for concurrent requests (e.g. download RSS and use API simultaneously)
+			array_merge(getenv(), ['DATA_PATH' => $this->serverDataPath, 'FRESHRSS_ENV' => 'silent', 'PHP_CLI_SERVER_WORKERS' => '2']),
 		);
 		if (!is_resource($process)) {
 			self::fail('Cannot start the test server: ' . $this->serverLogContent());
