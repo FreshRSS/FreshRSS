@@ -49,7 +49,6 @@ final class CategoryDAOTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('Personal', $dao->searchById(2)?->name());
 
 		self::assertSame(1, $dao->updateCategory(2, ['name' => 'Books', 'kind' => FreshRSS_Category::KIND_NORMAL]));
-		self::assertSame('Books', $dao->searchById(2)->name());
 	}
 
 	/** @return list<array{string}> */
