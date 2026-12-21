@@ -27,7 +27,7 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertIsString($path);
 		file_put_contents($path, json_encode(['items' => [[
 			'id' => 'article-1',
-			'origin' => ['feedUrl' => 'https://example.net/feed.xml'],
+			'origin' => ['feedUrl' => 'https://example.net/feed.xml', 'title' => 'Feed &amp; me'],
 			'alternate' => [['href' => 'https://example.net/article-1']],
 			'content' => ['content' => 'Content'],
 			'enclosure' => [
@@ -45,6 +45,7 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		$rows = iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll());
 		self::assertCount(1, $rows);
 		$entry = FreshRSS_Entry::fromArray($rows[0]);
+		self::assertSame('Feed &amp; me', FreshRSS_Factory::createFeedDao($user)->searchById($entry->feedId())?->name());
 		$doc = Dom\HTMLDocument::createFromString($entry->content(), LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
 		self::assertSame(1, $doc->querySelectorAll('img')->length);
 		self::assertSame('https://example.net/1.png"><img src="https://example.net/extra.png', $doc->querySelector('img')?->getAttribute('src'));
