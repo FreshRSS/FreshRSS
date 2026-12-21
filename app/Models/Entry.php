@@ -1399,7 +1399,7 @@ class FreshRSS_Entry extends Minz_Model {
 			}
 		}
 		$author = $this->authors(true);
-		$author = trim($author, '; ');
+		$author = ltrim($author, '; ');
 		if ($author != '') {
 			if ($mode === 'compat') {
 				$item['author'] = escapeToUnicodeAlternative($author, false);
