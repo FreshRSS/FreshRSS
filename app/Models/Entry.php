@@ -38,6 +38,8 @@ class FreshRSS_Entry extends Minz_Model {
 	private ?FreshRSS_Feed $feed;
 	/** @var array<string> */
 	private array $tags = [];
+	/** @var list<array{id:int,name:string}>|false Labels of the entry, or false while not yet fetched */
+	private array|false $labels = false;
 
 	/**
 	 * @param string|array<string> $tags
@@ -576,6 +578,7 @@ class FreshRSS_Entry extends Minz_Model {
 			$value = (string)$value;
 		}
 		$this->id = $value;
+		$this->labels = false;
 		if ($this->date_added == 0) {
 			$this->date_added = $value;
 		}
@@ -678,6 +681,28 @@ class FreshRSS_Entry extends Minz_Model {
 		$this->tags = $value;
 	}
 
+	/**
+	 * Require a database query, so not supposed to be used in main cases.
+	 * Note that incoming articles (the main case of filter actions) do not have labels yet.
+	 * @return list<array{id:int,name:string}>
+	 */
+	private function labels(): array {
+		if ($this->labels === false) {
+			$this->labels = [];
+			if ($this->id !== '0') {
+				foreach (FreshRSS_Factory::createTagDao()->getTagsForEntry($this->id) as $label) {
+					if ($label['checked']) {
+						$this->labels[] = [
+							'id' => $label['id'],
+							'name' => $label['name'],
+						];
+					}
+				}
+			}
+		}
+		return $this->labels;
+	}
+
 	public function matches(FreshRSS_BooleanSearch $booleanSearch): bool {
 		static $databaseDao = null;
 		if (!($databaseDao instanceof FreshRSS_DatabaseDAO)) {
@@ -757,9 +782,6 @@ class FreshRSS_Entry extends Minz_Model {
 				}
 				if ($ok && $filter->getNotCategoryIds() !== null) {
 					$ok &= !in_array($this->feed()?->categoryId(), $filter->getNotCategoryIds(), true);
-				}
-				if ($ok && ($filter->getLabelIds() !== null || $filter->getLabelNames() !== null)) {
-					$ok = false;
 				}
 				if ($ok && $filter->getAuthor() !== null) {
 					foreach ($filter->getAuthor() as $author) {
@@ -911,6 +933,39 @@ class FreshRSS_Entry extends Minz_Model {
 				if ($ok && $filter->getNotSearchRegex() !== null) {
 					foreach ($filter->getNotSearchRegex() as $needle) {
 						$ok &= ($this->regexMatch($needle, $this->title, $booleanSearch) === 0 && $this->regexMatch($needle, $this->content, $booleanSearch) === 0);
+					}
+				}
+				// Labels are not supposed to be used in this function, but implemented here for flexibility, though with slow DB lookup
+				if ($ok && $filter->getLabelIds() !== null) {
+					$labelIds = array_column($this->labels(), 'id');
+					foreach ($filter->getLabelIds() as $label_ids) {
+						if ($label_ids === '*') {
+							$ok &= $labelIds !== [];
+						} else {
+							$ok &= array_intersect($labelIds, $label_ids) !== [];
+						}
+					}
+				}
+				if ($ok && $filter->getNotLabelIds() !== null) {
+					$labelIds = array_column($this->labels(), 'id');
+					foreach ($filter->getNotLabelIds() as $label_ids) {
+						if ($label_ids === '*') {
+							$ok &= $labelIds === [];
+						} else {
+							$ok &= array_intersect($labelIds, $label_ids) === [];
+						}
+					}
+				}
+				if ($ok && $filter->getLabelNames() !== null) {
+					$labelNames = array_column($this->labels(), 'name');
+					foreach ($filter->getLabelNames() as $label_names) {
+						$ok &= array_intersect($labelNames, $label_names) !== [];
+					}
+				}
+				if ($ok && $filter->getNotLabelNames() !== null) {
+					$labelNames = array_column($this->labels(), 'name');
+					foreach ($filter->getNotLabelNames() as $label_names) {
+						$ok &= array_intersect($labelNames, $label_names) === [];
 					}
 				}
 				if ($ok) {
