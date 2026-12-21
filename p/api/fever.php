@@ -383,7 +383,6 @@ final class FeverAPI
 		require_once LIB_PATH . '/favicons.php';
 
 		$favicons = [];
-		$salt = FreshRSS_Context::systemConf()->salt;
 		$myFeeds = $this->feedDAO->listFeeds();
 
 		foreach ($myFeeds as $feed) {

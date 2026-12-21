@@ -16,7 +16,7 @@
 
 	<p class="alert alert-warn"><?= $this->extension->getDescription() ?> — <?= _t('gen.short.by_author'), ' ', $this->extension->getAuthor() ?></p>
 
-	<?php if (FreshRSS_Auth::hasAccess('admin')) { ?>
+	<?php if (FreshRSS_Auth::hasAccess('admin') && !$this->extension->isCore()) { ?>
 	<form method="post">
 		<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
 		<div class="form-group form-actions">

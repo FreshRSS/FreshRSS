@@ -200,7 +200,7 @@ You can change your email address or password here. The authentication token is 
 
 ## Extensions
 
-Extensions can be managed from this menu. Note that while extensions can be removed from the web interface, they cannot be added from it.
+Extensions can be managed from this menu. Note that while third-party extensions can be removed from the web interface, they cannot be added from it.
 
 Each extension that you can manage is listed with a switch to enable or disable it, followed by a gear icon (⚙️ _Manage_) and the name of the extension.
 
