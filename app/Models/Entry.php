@@ -1101,9 +1101,10 @@ class FreshRSS_Entry extends Minz_Model {
 			}
 			if ($base === '') {
 				$base = $url;
-			} elseif (str_starts_with($base, '//')) {
-				//Protocol-relative URLs "//www.example.net"
-				$base = (parse_url($url, PHP_URL_SCHEME) ?? 'https') . ':' . $base;
+			} else {
+				$resolvedBase = \SimplePie\Misc::absolutize_url($base, $url);
+				$baseScheme = is_string($resolvedBase) ? strtolower((string)(parse_url($resolvedBase, PHP_URL_SCHEME) ?? '')) : '';
+				$base = ($resolvedBase !== false && ($baseScheme === 'http' || $baseScheme === 'https')) ? $resolvedBase : $url;
 			}
 
 			$html = '';

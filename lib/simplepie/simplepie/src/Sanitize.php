@@ -730,13 +730,16 @@ class Sanitize implements RegistryAware
             foreach ($elements as $element) {
                 foreach ($attributes as $attribute) {
                     if ($element->hasAttribute($attribute)) {
-                        $value = $this->registry->call(Misc::class, 'absolutize_url', [$element->getAttribute($attribute) ?? '', $this->base]);
+                        $rawValue = $element->getAttribute($attribute) ?? '';
+                        $value = $this->registry->call(Misc::class, 'absolutize_url', [$rawValue, $this->base]);
                         if ($value !== false) {
                             // Block disallowed URI protocols (e.g. javascript:), otherwise force HTTPS where applicable
                             $value = ($this->disallowed_uri_schemes !== [] && !$this->is_allowed_uri($tag, $attribute, $value))
                                 ? 'unsafe:' . $value
                                 : $this->https_url($value);
                             $element->setAttribute($attribute, $value);
+                        } elseif ($this->disallowed_uri_schemes !== [] && !$this->is_allowed_uri($tag, $attribute, $rawValue)) {
+                            $element->setAttribute($attribute, 'unsafe:' . $rawValue);
                         }
                     }
                 }
