@@ -14,8 +14,8 @@ final class FreshRSS_dotNotation_Util
 	 * @param \ArrayAccess<string,mixed>|array<string,mixed>|mixed $array
 	 */
 	public static function get($array, ?string $key, mixed $default = null): mixed {
-		if (!static::accessible($array)) {
-			return static::value($default);
+		if (!self::accessible($array)) {
+			return self::value($default);
 		}
 		/** @var \ArrayAccess<string,mixed>|array<string,mixed> $array */
 		if ($key === null) {
@@ -44,7 +44,7 @@ final class FreshRSS_dotNotation_Util
 		if (count($concats) > 1) {
 			$text = '';
 			foreach ($concats as $concat) {
-				$result = static::get($array, $concat, $default);
+				$result = self::get($array, $concat, $default);
 				if (is_scalar($result)) {
 					$text .= (string)$result;
 				}
@@ -58,17 +58,17 @@ final class FreshRSS_dotNotation_Util
 			return null;
 		}
 
-		if (static::exists($array, $key)) {
+		if (self::exists($array, $key)) {
 			return $array[$key];
 		}
 		if (str_contains($key, '.') === false) {
-			return $array[$key] ?? static::value($default);
+			return $array[$key] ?? self::value($default);
 		}
 		foreach (explode('.', $key) as $segment) {
-			if (static::accessible($array) && static::exists($array, $segment)) {
+			if (self::accessible($array) && self::exists($array, $segment)) {
 				$array = $array[$segment];
 			} else {
-				return static::value($default);
+				return self::value($default);
 			}
 		}
 		return $array;
