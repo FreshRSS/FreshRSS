@@ -729,7 +729,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 		}
 		$website = Minz_Helper::htmlspecialchars_utf8(FreshRSS_http_Util::checkUrl($website) ?: '');
 		$name = empty($origin['title']) ? $website : $origin['title'];
-		$name = Minz_Helper::htmlspecialchars_utf8($name);
+		$name = Minz_Helper::htmlspecialchars_utf8(htmlspecialchars_decode($name, ENT_QUOTES));
 
 		$cat_id = FreshRSS_CategoryDAO::DEFAULTCATEGORYID;
 		$cat_name = Minz_Helper::htmlspecialchars_utf8(trim($origin['category'] ?? ''));
