@@ -111,7 +111,7 @@ class Minz_Mailer {
 
 			$mail->send();
 			return true;
-		} catch (Exception $e) {
+		} catch (Exception) {
 			Minz_Log::error('Minz_Mailer cannot send a message: ' . $mail->ErrorInfo);
 			return false;
 		}

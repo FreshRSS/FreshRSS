@@ -131,7 +131,7 @@ class Minz_Url {
 		}
 		try {
 			return base64_encode(json_encode($url, JSON_THROW_ON_ERROR));
-		} catch (\Throwable $exception) {
+		} catch (\Throwable) {
 			return '';
 		}
 	}

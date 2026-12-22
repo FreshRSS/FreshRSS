@@ -399,10 +399,10 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 				}
 				try {
 					$feed->setCustomFavicon(tmpPath: $favicon_path, values: $values);
-				} catch (FreshRSS_UnsupportedImageFormat_Exception $_) {
+				} catch (FreshRSS_UnsupportedImageFormat_Exception) {
 					Minz_Request::bad(_t('feedback.sub.feed.favicon.unsupported_format'), $url_redirect);
 					return;
-				} catch (FreshRSS_Feed_Exception $_) {
+				} catch (FreshRSS_Feed_Exception) {
 					Minz_Request::bad(_t('feedback.sub.feed.error'), $url_redirect);
 					return;
 				}

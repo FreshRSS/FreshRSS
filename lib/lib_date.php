@@ -141,7 +141,7 @@ function parseDateInterval(string $dateInterval): array {
 					}
 					$max = $dt1->add($di2)->getTimestamp() - 1;
 				}
-			} catch (Exception $e) {
+			} catch (Exception) {
 				$max = false;
 			}
 		} elseif ($d1 === null || $d1[0] !== 'P') {
@@ -163,7 +163,7 @@ function parseDateInterval(string $dateInterval): array {
 				}
 				$min = $dt2->sub($di1)->getTimestamp() + 1;
 			}
-		} catch (Exception $e) {
+		} catch (Exception) {
 			$min = false;
 		}
 	}

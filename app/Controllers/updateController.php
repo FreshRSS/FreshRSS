@@ -395,7 +395,7 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 			$status['table']['entrytmp'] = $dbDAO->entrytmpIsCorrect();
 			$status['table']['tag'] = $dbDAO->tagIsCorrect();
 			$status['table']['entrytag'] = $dbDAO->entrytagIsCorrect();
-		} catch (Minz_PDOConnectionException $e) {
+		} catch (Minz_PDOConnectionException) {
 			$status['connection'] = false;
 		}
 
