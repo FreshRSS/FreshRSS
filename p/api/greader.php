@@ -442,7 +442,6 @@ final class GReaderAPI {
 			$streamUrl = $streamNames[$i];	//feed/http://example.net/sample.xml	;	feed/338
 			if (str_starts_with($streamUrl, 'feed/')) {
 				$streamUrl = '' . preg_replace('%^(feed/)+%', '', $streamUrl);
-				$feedId = 0;
 				if (is_numeric($streamUrl)) {
 					if ($action === 'subscribe') {
 						continue;
@@ -511,9 +510,9 @@ final class GReaderAPI {
 			$feed = FreshRSS_feed_Controller::addFeed($url, kind: self::detectFeedKind($url));
 			exit(json_encode([
 					'numResults' => 1,
-					'query' => $feed->url(),
+					'query' => htmlspecialchars_decode($feed->url(), ENT_QUOTES),
 					'streamId' => 'feed/' . $feed->id(),
-					'streamName' => $feed->name(),
+					'streamName' => escapeToUnicodeAlternative($feed->name(), extended: true),
 				], JSON_OPTIONS));
 		} catch (Exception $e) {
 			Minz_Log::error('quickadd error: ' . $e->getMessage(), API_LOG);
@@ -811,7 +810,6 @@ final class GReaderAPI {
 		// https://web.archive.org/web/20210126115837/https://blog.martindoms.com/2009/10/16/using-the-google-reader-api-part-2#feed
 		header('Content-Type: application/json; charset=UTF-8');
 
-		$type = 'A';
 		if ($streamId === 'user/-/state/com.google/reading-list') {
 			$type = 'A';
 			$streamId = '';
@@ -838,6 +836,8 @@ final class GReaderAPI {
 		} elseif (str_starts_with($streamId, 'user/-/label/')) {
 			$type = 'c';
 			$streamId = substr($streamId, 13);
+		} else {
+			$type = 'A';
 		}
 
 		[$type, $id, $state, $searches] = self::streamContentsFilters($type, $streamId, $filter_target, $exclude_target, $start_time, $stop_time);
@@ -1050,15 +1050,15 @@ final class GReaderAPI {
 			$categoryDAO = FreshRSS_Factory::createCategoryDao();
 			$cat = $categoryDAO->searchByName($s);
 			if ($cat != null) {
-				$categoryDAO->updateCategory($cat->id(), [
+				if ($s === $dest || $categoryDAO->updateCategory($cat->id(), [
 					'name' => $dest, 'kind' => $cat->kind(), 'attributes' => $cat->attributes()
-				]);
-				exit('OK');
+				]) > 0) {
+					exit('OK');
+				}
 			} else {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchByName($s);
-				if ($tag != null) {
-					$tagDAO->updateTagName($tag->id(), $dest);
+				if ($tag != null && $tagDAO->updateTagName($tag->id(), $dest) !== false) {
 					exit('OK');
 				}
 			}
@@ -1208,8 +1208,6 @@ final class GReaderAPI {
 			if (Minz_User::name() === null) {
 				self::unauthorized();
 			}
-			// ck=[unix timestamp]: Use the current Unix time here, helps Google with caching
-			$timestamp = is_numeric($_GET['ck'] ?? null) ? (int)$_GET['ck'] : 0;
 			switch ($pathInfos[4]) {
 				case 'stream':
 					/**

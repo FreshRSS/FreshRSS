@@ -1061,7 +1061,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$values[] = $filter->getMaxPubdate();
 			}
 			if ($filter->getMinModifiedDate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastModified` >= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastModified` IS NOT NULL AND ' . $alias . '`lastModified` >= ?) ';
 				$values[] = $filter->getMinModifiedDate();
 			}
 			if ($filter->getMaxModifiedDate() !== null) {
@@ -1069,11 +1069,11 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$values[] = $filter->getMaxModifiedDate();
 			}
 			if ($filter->getMinUserdate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastUserModified` >= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastUserModified` IS NOT NULL AND ' . $alias . '`lastUserModified` >= ?) ';
 				$values[] = $filter->getMinUserdate();
 			}
 			if ($filter->getMaxUserdate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastUserModified` <= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastUserModified` IS NULL OR ' . $alias . '`lastUserModified` <= ?) ';
 				$values[] = $filter->getMaxUserdate();
 			}
 
@@ -1118,7 +1118,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 					}
 				}
 				if ($filter->getNotMaxModifiedDate() !== null) {
-					$sub_search .= $alias . '`lastModified` > ?';
+					$sub_search .= '(' . $alias . '`lastModified` IS NOT NULL AND ' . $alias . '`lastModified` > ?)';
 					$values[] = $filter->getNotMaxModifiedDate();
 				}
 				$sub_search .= ') ';
@@ -1133,7 +1133,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 					}
 				}
 				if ($filter->getNotMaxUserdate() !== null) {
-					$sub_search .= $alias . '`lastUserModified` > ?';
+					$sub_search .= '(' . $alias . '`lastUserModified` IS NOT NULL AND ' . $alias . '`lastUserModified` > ?)';
 					$values[] = $filter->getNotMaxUserdate();
 				}
 				$sub_search .= ') ';

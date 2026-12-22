@@ -383,7 +383,6 @@ final class FeverAPI
 		require_once LIB_PATH . '/favicons.php';
 
 		$favicons = [];
-		$salt = FreshRSS_Context::systemConf()->salt;
 		$myFeeds = $this->feedDAO->listFeeds();
 
 		foreach ($myFeeds as $feed) {
@@ -555,7 +554,7 @@ final class FeverAPI
 				'id' => $entry->id(),
 				'feed_id' => $entry->feedId(),
 				'title' => escapeToUnicodeAlternative($entry->title(), false),
-				'author' => escapeToUnicodeAlternative(trim($entry->authors(true), '; '), false),
+				'author' => escapeToUnicodeAlternative(ltrim($entry->authors(true), '; '), false),
 				'html' => $entry->attributeString('diff') ?? $entry->content($entry->feed()?->attributeBoolean('display_enclosures') ?? true),
 				'url' => htmlspecialchars_decode($entry->link(), ENT_QUOTES),
 				'is_saved' => $entry->isFavorite() ? 1 : 0,

@@ -6,7 +6,7 @@ declare(strict_types=1);
 require_once LIB_PATH . '/simplepie/simplepie/compat/dom.php';
 
 if (!function_exists('mb_strcut')) {
-	function mb_strcut(string $str, int $start, ?int $length = null, string $encoding = 'UTF-8'): string {
+	function mb_strcut(string $str, int $start, ?int $length = null, string $_encoding = 'UTF-8'): string {
 		return substr($str, $start, $length) ?: '';
 	}
 }
@@ -15,7 +15,7 @@ if (!function_exists('syslog')) {
 	if (COPY_SYSLOG_TO_STDERR && !defined('STDERR')) {
 		define('STDERR', fopen('php://stderr', 'w'));
 	}
-	function syslog(int $priority, string $message): bool {
+	function syslog(int $_priority, string $message): bool {
 		if (COPY_SYSLOG_TO_STDERR && defined('STDERR') && is_resource(STDERR)) {
 			return fwrite(STDERR, $message . "\n") != false;
 		}

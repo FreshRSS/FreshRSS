@@ -255,7 +255,6 @@ class FreshRSS_Feed extends Minz_Model {
 	public function hashFavicon(bool $skipCache = false): string {
 		if ($this->hashFavicon == '' || $skipCache) {
 			$salt = FreshRSS_Context::systemConf()->salt;
-			$params = '';
 			if ($this->customFavicon()) {
 				$current = $this->id . Minz_User::name();
 				$hookParams = Minz_ExtensionManager::callHook(Minz_HookType::CustomFaviconHash, $this);
@@ -906,7 +905,7 @@ class FreshRSS_Feed extends Minz_Model {
 					$elink = $enclosure->get_link();
 					if (is_string($elink) && $elink !== '' && \SimplePie\Misc::is_remote_uri($elink)) {
 						$etitle = $enclosure->get_title() ?? '';
-						$credits = $enclosure->get_credits() ?? null;
+						$credits = $enclosure->get_credits();
 						$description = $enclosure->get_description() ?? '';
 						$mime = strtolower($enclosure->get_type() ?? '');
 						$medium = strtolower($enclosure->get_medium() ?? '');

@@ -373,7 +373,6 @@ class FreshRSS_BooleanSearch implements \Stringable {
 							if (count($searchSub->searches()) > 0) {
 								$this->searches[] = $searchSub;
 							}
-							$sub = '';
 							break;
 						} else {
 							$sub .= $c;
@@ -405,7 +404,6 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 			// The remaining text after the last parenthesis is a BooleanSearch
 			$searchBefore = new FreshRSS_BooleanSearch($before, $level + 1, $nextOperator);
-			$nextOperator = 'AND';
 			if (count($searchBefore->searches()) > 0) {
 				$this->searches[] = $searchBefore;
 			}

@@ -15,7 +15,7 @@ return array(
 		'allow_anonymous' => 'السماح بالقراءة المجهولة لمقالات المستخدم الافتراضي (%s)',
 		'allow_anonymous_refresh' => 'السماح بالتحديث المجهول للمقالات',
 		'api_enabled' => 'السماح بالوصول إلى <abbr>API</abbr> <small>(مطلوب لتطبيقات الجوال ومشاركة استعلامات المستخدم)</small>',
-		'form' => 'نموذج الويب (تقليدي، يتطلب JavaScript)',	// DIRTY - Web form (traditional)
+		'form' => 'نموذج الويب (تقليدي)',
 		'http' => 'HTTP (متقدم: يديره خادم الويب، SSO…)',
 		'none' => 'لا شيء (خطير)',
 		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO

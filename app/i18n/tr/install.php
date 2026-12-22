@@ -52,7 +52,7 @@ return array(
 		),
 		'database-connection' => array(
 			'nok' => 'Veritabanı bağlantı hatası.',
-			'ok' => 'Veritabanı bağlantısı sabit.',
+			'ok' => 'Veritabanı bağlantısı sorunsuz.',
 		),
 		'database-table' => array(
 			'nok' => 'Veritabanı tablosu "%s" eksik.',
@@ -89,8 +89,8 @@ return array(
 			'ok' => 'Uluslararasılaştırma için önerilen php-intl kütüphanesine sahipsiniz.',
 		),
 		'json' => array(
-			'nok' => 'JSON ayrıştırmak için önerilen kütüphane bulunamadı.',
-			'ok' => 'JSON ayrıştırmak için önerilen kütüphaneniz var.',
+			'nok' => 'JSON ayrıştırmak için gerekli kütüphane bulunamadı.',
+			'ok' => 'JSON ayrıştırmak için gerekli kütüphaneniz var.',
 		),
 		'mbstring' => array(
 			'nok' => 'Unicode için önerilen mbstring kütüphanesi bulunamadı.',

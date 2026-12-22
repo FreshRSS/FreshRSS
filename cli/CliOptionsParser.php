@@ -81,14 +81,13 @@ abstract class CliOptionsParser {
 
 	private function appendTypedValidValues(): void {
 		foreach ($this->inputs as $name => $input) {
-			$values = $input['values'] ?? $input['defaultInput'] ?? null;
+			$values = $input['values'] ?? $input['defaultInput'];
 			$types = $this->options[$name]->getTypes();
 
 			if ($this->options[$name]->getValueTaken() === CliOption::VALUE_NONE) {
 				// @phpstan-ignore property.dynamicName
 				$this->$name = $values !== null;
 			} elseif (!empty($values)) {
-				$validValues = [];
 				$typedValues = [];
 
 				switch ($types['type']) {

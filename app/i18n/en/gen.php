@@ -220,6 +220,7 @@ return array(
 		'ro' => 'Română',
 		'ru' => 'Русский',
 		'sk' => 'Slovenčina',
+		'sv' => 'Svenska',
 		'tr' => 'Türkçe',
 		'uk' => 'Українська',
 		'zh-CN' => '简体中文',

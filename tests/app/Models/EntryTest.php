@@ -136,13 +136,13 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		$feed->_id(1);
 		$feed->_name('Feed &amp; me');
 
-		$entry = new FreshRSS_Entry(1, 'tag:example.net,2026:1', 'A &amp; B', 'B &amp; C', 'Hello', 'https://example.net/post-1', 1731312000);
+		$entry = new FreshRSS_Entry(1, 'tag:example.net,2026:1', 'A &amp; B', 'B &amp; &quot;C&quot;', 'Hello', 'https://example.net/post-1', 1731312000);
 		$entry->_id('1731312000000000');
 		$entry->_feed($feed);
 
 		$item = $entry->toGReader('freshrss');
 		self::assertSame('A &amp; B', $item['title']);
-		self::assertSame('B &amp; C', $item['author']);
+		self::assertSame('B &amp; &quot;C&quot;', $item['author']);
 	}
 
 	/** Above PHP_INT_MAX, an integer literal is a float on 32-bit platforms, so an entry ID is only ever a string */
@@ -338,6 +338,10 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 			['search:Unknown', false],
 			['!search:Unknown', true],
 			['search:Unknown intitle:hello', false],
+			['L:*', false],
+			['label:Later', false],
+			['!label:Later', true],
+			['!L:*', true],
 		];
 	}
 }
