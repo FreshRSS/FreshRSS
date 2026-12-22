@@ -21,7 +21,7 @@ final class Minz_User {
 	 * @return string the name of the current user, or null if there is none
 	 */
 	public static function name(): ?string {
-		$currentUser = self::$name ?? trim(Minz_Session::paramString(Minz_User::CURRENT_USER));
+		$currentUser = self::$name ?? trim(Minz_Session::paramString(self::CURRENT_USER));
 		return $currentUser === '' ? null : $currentUser;
 	}
 
@@ -31,6 +31,6 @@ final class Minz_User {
 	public static function change(string $name = ''): void {
 		$name = trim($name);
 		self::$name = $name;
-		Minz_Session::_param(Minz_User::CURRENT_USER, $name === '' ? false : $name);
+		Minz_Session::_param(self::CURRENT_USER, $name === '' ? false : $name);
 	}
 }

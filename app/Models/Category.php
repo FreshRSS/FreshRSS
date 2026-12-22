@@ -224,7 +224,7 @@ class FreshRSS_Category extends Minz_Model {
 				\SimplePie\Misc::url_remove_credentials($url));
 			$ok = false;
 		} else {
-			$dryRunCategory = new FreshRSS_Category();
+			$dryRunCategory = new self();
 			$importService = new FreshRSS_Import_Service();
 			$importService->importOpml($opml, $dryRunCategory, dry_run: true, trusted_source: false);
 			if ($importService->lastStatus()) {

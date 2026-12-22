@@ -73,7 +73,7 @@ class FreshRSS_Export_Service {
 					$outline['type'] = self::TYPE_HTML_XPATH_JSON_DOTNOTATION;
 					break;
 				case FreshRSS_Feed::KIND_PLAIN_TEXT:
-					$outline['type'] = FreshRSS_Export_Service::TYPE_PLAIN_TEXT;
+					$outline['type'] = self::TYPE_PLAIN_TEXT;
 					break;
 			}
 

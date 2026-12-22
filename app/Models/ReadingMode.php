@@ -68,19 +68,19 @@ class FreshRSS_ReadingMode {
 		$urlOutput = Minz_Request::currentRequest();
 
 		$readingModes = [
-			new FreshRSS_ReadingMode(
+			new self(
 				"view-normal",
 				_t('index.menu.normal_view'),
 				array_merge($urlOutput, ['c' => $defaultCtrl, 'a' => 'normal']),
 				($isDefaultCtrl && $actualView === 'normal')
 			),
-			new FreshRSS_ReadingMode(
+			new self(
 				"view-global",
 				_t('index.menu.global_view'),
 				array_merge($urlOutput, ['c' => $defaultCtrl, 'a' => 'global']),
 				($isDefaultCtrl && $actualView === 'global')
 			),
-			new FreshRSS_ReadingMode(
+			new self(
 				"view-reader",
 				_t('index.menu.reader_view'),
 				array_merge($urlOutput, ['c' => $defaultCtrl, 'a' => 'reader']),

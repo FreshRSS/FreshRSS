@@ -16,7 +16,7 @@ class I18nValue implements \Stringable {
 
 	/** @param I18nValue|string $data */
 	public function __construct(I18nValue|string $data) {
-		if ($data instanceof I18nValue) {
+		if ($data instanceof self) {
 			$data = $data->__toString();
 		}
 		$data = explode(' -> ', $data);

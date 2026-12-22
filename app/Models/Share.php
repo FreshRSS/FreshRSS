@@ -22,7 +22,7 @@ class FreshRSS_Share {
 			return;
 		}
 
-		self::$list_sharing[$type] = new FreshRSS_Share(
+		self::$list_sharing[$type] = new self(
 			$type,
 			$share_options['url'],
 			$share_options['transform'] ?? [],

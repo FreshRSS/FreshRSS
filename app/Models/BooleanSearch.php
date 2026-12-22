@@ -323,7 +323,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 					}
 
 					// The text prior to the negation is a BooleanSearch
-					$searchBefore = new FreshRSS_BooleanSearch($before, $level + 1, $nextOperator);
+					$searchBefore = new self($before, $level + 1, $nextOperator);
 					if (count($searchBefore->searches()) > 0) {
 						$this->searches[] = $searchBefore;
 					}
@@ -336,7 +336,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 					$before = substr($before, 0, -2);
 
 					// The text prior to the OR is a BooleanSearch
-					$searchBefore = new FreshRSS_BooleanSearch($before, $level + 1, $nextOperator);
+					$searchBefore = new self($before, $level + 1, $nextOperator);
 					if (count($searchBefore->searches()) > 0) {
 						$this->searches[] = $searchBefore;
 					}
@@ -346,7 +346,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 					$nextOperator = 'OR';
 				} elseif ($before !== '') {
 					// The text prior to the opening parenthesis is a BooleanSearch
-					$searchBefore = new FreshRSS_BooleanSearch($before, $level + 1, $nextOperator);
+					$searchBefore = new self($before, $level + 1, $nextOperator);
 					if (count($searchBefore->searches()) > 0) {
 						$this->searches[] = $searchBefore;
 					}
@@ -368,7 +368,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 						$parentheses--;
 						if ($parentheses === 0) {
 							// Found the matching closing parenthesis
-							$searchSub = new FreshRSS_BooleanSearch($sub, $level + 1, $nextOperator);
+							$searchSub = new self($sub, $level + 1, $nextOperator);
 							$nextOperator = 'AND';
 							if (count($searchSub->searches()) > 0) {
 								$this->searches[] = $searchSub;
@@ -403,7 +403,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 			}
 
 			// The remaining text after the last parenthesis is a BooleanSearch
-			$searchBefore = new FreshRSS_BooleanSearch($before, $level + 1, $nextOperator);
+			$searchBefore = new self($before, $level + 1, $nextOperator);
 			if (count($searchBefore->searches()) > 0) {
 				$this->searches[] = $searchBefore;
 			}
@@ -460,7 +460,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	 */
 	private function wrapSearches(): void {
 		if (count($this->searches) > 1 || (count($this->searches) > 0 && $this->searches[0] instanceof FreshRSS_Search)) {
-			$wrap = new FreshRSS_BooleanSearch('');
+			$wrap = new self('');
 			foreach ($this->searches as $existingSearch) {
 				$wrap->add($existingSearch);
 			}
@@ -506,7 +506,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		}
 		if (count($result->searches) === 2) {
 			foreach ($result->searches as $booleanSearch) {
-				if (!($booleanSearch instanceof FreshRSS_BooleanSearch)) {
+				if (!($booleanSearch instanceof self)) {
 					break;
 				}
 				if ($booleanSearch->operator() === 'AND') {
@@ -541,7 +541,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		}
 		if (count($result->searches) === 2) {
 			foreach ($result->searches as $booleanSearch) {
-				if (!($booleanSearch instanceof FreshRSS_BooleanSearch)) {
+				if (!($booleanSearch instanceof self)) {
 					break;
 				}
 				if ($booleanSearch->operator() === 'AND') {
@@ -564,7 +564,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	public function needVisibility(): ?int {
 		$minVisibility = FreshRSS_Feed::PRIORITY_IMPORTANT + 1;
 		foreach ($this->searches as $search) {
-			if ($search instanceof FreshRSS_BooleanSearch) {
+			if ($search instanceof self) {
 				$visibility = $search->needVisibility();
 				if ($visibility !== null) {
 					$minVisibility = min($minVisibility, $visibility);
@@ -590,7 +590,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 				if ($part === '') {
 					continue;
 				}
-				$operator = $search instanceof FreshRSS_BooleanSearch ? $search->operator : 'OR';
+				$operator = $search instanceof self ? $search->operator : 'OR';
 
 				if ((str_contains($part, ' ') || str_starts_with($part, '-')) && (count($this->searches) > 1 || in_array($operator, ['OR NOT', 'AND NOT'], true))) {
 					$part = '(' . $part . ')';
@@ -619,7 +619,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if ($expandUserQueries) {
 			return $this->__toString();
 		}
-		$this->notExpanded ??= (new FreshRSS_BooleanSearch($this->raw_input, expandUserQueries: false))->__toString();
+		$this->notExpanded ??= (new self($this->raw_input, expandUserQueries: false))->__toString();
 		return $this->notExpanded;
 	}
 

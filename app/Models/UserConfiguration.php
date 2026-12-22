@@ -111,8 +111,8 @@ final class FreshRSS_UserConfiguration extends Minz_Configuration {
 		static $default_user_conf = null;
 		if ($default_user_conf === null) {
 			$namespace = 'user_default';
-			FreshRSS_UserConfiguration::register($namespace, '_', FRESHRSS_PATH . '/config-user.default.php');
-			$default_user_conf = FreshRSS_UserConfiguration::get($namespace);
+			self::register($namespace, '_', FRESHRSS_PATH . '/config-user.default.php');
+			$default_user_conf = self::get($namespace);
 		}
 		return $default_user_conf;
 	}
@@ -133,7 +133,7 @@ final class FreshRSS_UserConfiguration extends Minz_Configuration {
 		}
 		$namespace = 'user_' . $username;
 		try {
-			FreshRSS_UserConfiguration::register($namespace,
+			self::register($namespace,
 				USERS_PATH . '/' . $username . '/config.php',
 				FRESHRSS_PATH . '/config-user.default.php');
 		} catch (Minz_FileNotExistException $e) {
@@ -141,7 +141,7 @@ final class FreshRSS_UserConfiguration extends Minz_Configuration {
 			return null;
 		}
 
-		$user_conf = FreshRSS_UserConfiguration::get($namespace);
+		$user_conf = self::get($namespace);
 		return $user_conf;
 	}
 }

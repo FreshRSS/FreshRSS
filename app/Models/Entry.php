@@ -86,7 +86,7 @@ class FreshRSS_Entry extends Minz_Model {
 				'url' => $dao['thumbnail'],
 			];
 		}
-		$entry = new FreshRSS_Entry(
+		$entry = new self(
 			$dao['id_feed'] ?? 0,
 			$dao['guid'] ?? '',
 			$dao['title'] ?? '',
