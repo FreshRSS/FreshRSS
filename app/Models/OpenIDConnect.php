@@ -677,10 +677,8 @@ class FreshRSS_OpenIDConnect {
 	}
 
 	private static function redirectAfter(string $after): never {
-		if (self::sanitizeAfter($after) === '') {
-			$after = self::appUrl();
-		}
-		self::redirectAndExit($after);
+		// Relative to the callback, as the request path misses the prefix of `base_url` when a reverse proxy strips it
+		self::redirectAndExit(self::sanitizeAfter($after) === '' ? self::appUrl() : './' . strstr($after, '?'));
 	}
 
 	/** Root URL of the FreshRSS application, for redirects and provider logout. */
