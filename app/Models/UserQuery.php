@@ -159,7 +159,7 @@ class FreshRSS_UserQuery {
 			'userLabelPrefix' => $this->userLabelPrefix,
 			'description' => $this->description,
 			'imageUrl' => $this->imageUrl,
-		], fn($v): bool => $v !== '' && $v !== 0 && $v !== false);
+		], fn($v): bool => !in_array($v, ['', 0, false], true));
 	}
 
 	/**
