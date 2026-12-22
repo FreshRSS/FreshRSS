@@ -300,7 +300,8 @@ class FreshRSS_OpenIDConnect {
 		];
 		if ($reauth) {
 			$params['prompt'] = 'login';
-			$params['max_age'] = 0;
+			// Not 0: authentik ignores repeated `prompt=login`, and checks `max_age` again after the login. Must be less than the leeway
+			$params['max_age'] = 30;
 		}
 		self::redirectAndExit(self::metaString($metadata, 'authorization_endpoint'), $params);
 	}
