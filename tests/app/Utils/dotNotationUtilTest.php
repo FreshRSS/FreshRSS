@@ -79,6 +79,35 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		self::assertInstanceOf(Dom\XMLDocument::class, $dom);
 	}
 
+	public static function testConvertJsonToRssKeepsTextContent(): void {
+		FreshRSS_Context::initSystem();
+		Minz_Translate::init('en');
+		$json = <<<json
+		{
+			"items": [
+				{"title": "HTML", "url": "https://example.net/1", "content_html": "<p>html body</p>"},
+				{"title": "Text", "url": "https://example.net/2", "content_text": "plain text body"},
+				{"title": "Markup", "url": "https://example.net/3", "content_text": "markup < & > \"text\" ]]> closing"}
+			]
+		}
+		json;
+		$jf = json_decode($json, true);
+		self::assertIsArray($jf);
+		$rss = FreshRSS_dotNotation_Util::convertJsonToRss($jf, 'https://example.net/', [
+			'item' => 'items',
+			'itemTitle' => 'title',
+			'itemUri' => 'url',
+			'itemContent' => 'content_text',
+			'itemContentHTML' => 'content_html',
+		], 'Test');
+		self::assertIsString($rss);
+		self::assertStringContainsString('<p>html body</p>', $rss);
+		self::assertStringContainsString('plain text body', $rss);
+		// Plain-text fallback must be HTML-escaped, not treated as markup
+		self::assertStringContainsString(
+			'markup &lt; &amp; &gt; &quot;text&quot; ]]&gt; closing', $rss);
+	}
+
 	public static function testConvertJsonToRssKeepsAttachments(): void {
 		FreshRSS_Context::initSystem();
 		Minz_Translate::init('en');
