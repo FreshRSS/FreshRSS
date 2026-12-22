@@ -114,7 +114,6 @@ switch ($cliOptions->action) {
 		break;
 	default:
 		manipulateHelp();
-		exit;
 }
 
 $data->dump($i18nData->getData());
