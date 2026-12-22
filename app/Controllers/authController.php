@@ -291,7 +291,8 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 		if (Minz_Request::isPost()) {
 			$end_session_url = '';
 			if (FreshRSS_Context::systemConf()->auth_type === 'oidc') {
-				$end_session_url = FreshRSS_Auth::hasAccess() ? FreshRSS_OpenIDConnect::endSessionUrl() : '';
+				// Also when the login is expired or refused, as the session at the provider can still be valid
+				$end_session_url = Minz_Session::paramString('oidc_user') !== '' ? FreshRSS_OpenIDConnect::endSessionUrl() : '';
 				FreshRSS_OpenIDConnect::clearSession();
 			}
 			invalidateHttpCache();

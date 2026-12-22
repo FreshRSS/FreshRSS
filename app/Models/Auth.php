@@ -49,6 +49,7 @@ class FreshRSS_Auth {
 				}
 			}
 			if (self::giveAccess()) {
+				Minz_Session::_param('csrf', false);
 				FreshRSS_UserDAO::touch();
 				return self::$login_ok;
 			}
@@ -155,10 +156,7 @@ class FreshRSS_Auth {
 			$login_ok = FreshRSS_user_Controller::createUser($current_user, $email, '', $userConfigOverride);
 		}
 		if ($login_ok) {
-			Minz_Session::_params([
-				Minz_User::CURRENT_USER => $current_user,
-				'csrf' => false,
-			]);
+			Minz_Session::_param(Minz_User::CURRENT_USER, $current_user);
 		}
 		return $login_ok;
 	}
