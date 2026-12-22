@@ -211,12 +211,12 @@ class FreshRSS_Search implements \Stringable {
 		$properties = array_diff($properties, ['raw_input']);	// raw_input is not a constraint parameter
 		foreach ($properties as $property) {
 			// @phpstan-ignore property.dynamicName, property.dynamicName
-			if (gettype($this->$property) !== gettype($search->$property)) {
+			if (gettype($this->{$property}) !== gettype($search->{$property})) {
 				if (is_string($property) && (str_contains($property, 'min_') || str_contains($property, 'max_'))) {
 					// Process {min_*, max_*} pairs together (for dates)
 					$mate = str_contains($property, 'min_') ? str_replace('min_', 'max_', $property) : str_replace('max_', 'min_', $property);
 					// @phpstan-ignore property.dynamicName, property.dynamicName, property.dynamicName, property.dynamicName
-					if (($this->$property !== null || $this->$mate !== null) !== ($search->$property !== null || $search->$mate !== null)) {
+					if (($this->{$property} !== null || $this->{$mate} !== null) !== ($search->{$property} !== null || $search->{$mate} !== null)) {
 						return false;
 					}
 				} else {
@@ -224,9 +224,9 @@ class FreshRSS_Search implements \Stringable {
 				}
 			}
 			// @phpstan-ignore property.dynamicName, property.dynamicName
-			if (is_array($this->$property) && is_array($search->$property)) {
+			if (is_array($this->{$property}) && is_array($search->{$property})) {
 				// @phpstan-ignore property.dynamicName, property.dynamicName
-				if (count($this->$property) !== count($search->$property)) {
+				if (count($this->{$property}) !== count($search->{$property})) {
 					return false;
 				}
 			}
@@ -245,14 +245,14 @@ class FreshRSS_Search implements \Stringable {
 		$result->raw_input = '';
 		foreach ($properties as $property) {
 			// @phpstan-ignore property.dynamicName
-			if ($search->$property !== null) {
+			if ($search->{$property} !== null) {
 				// @phpstan-ignore property.dynamicName, property.dynamicName
-				$result->$property = $search->$property;
+				$result->{$property} = $search->{$property};
 				if (is_string($property) && (str_contains($property, 'min_') || str_contains($property, 'max_'))) {
 					// Process {min_*, max_*} pairs together (for dates)
 					$mate = str_contains($property, 'min_') ? str_replace('min_', 'max_', $property) : str_replace('max_', 'min_', $property);
 					// @phpstan-ignore property.dynamicName, property.dynamicName
-					$result->$mate = $search->$mate;
+					$result->{$mate} = $search->{$mate};
 				}
 			}
 		}
@@ -270,14 +270,14 @@ class FreshRSS_Search implements \Stringable {
 		$result->raw_input = '';
 		foreach ($properties as $property) {
 			// @phpstan-ignore property.dynamicName
-			if ($search->$property !== null) {
+			if ($search->{$property} !== null) {
 				// @phpstan-ignore property.dynamicName
-				$result->$property = null;
+				$result->{$property} = null;
 				if (is_string($property) && (str_contains($property, 'min_') || str_contains($property, 'max_'))) {
 					// Process {min_*, max_*} pairs together (for dates)
 					$mate = str_contains($property, 'min_') ? str_replace('min_', 'max_', $property) : str_replace('max_', 'min_', $property);
 					// @phpstan-ignore property.dynamicName
-					$result->$mate = null;
+					$result->{$mate} = null;
 				}
 			}
 		}

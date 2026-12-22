@@ -86,7 +86,7 @@ abstract class CliOptionsParser {
 
 			if ($this->options[$name]->getValueTaken() === CliOption::VALUE_NONE) {
 				// @phpstan-ignore property.dynamicName
-				$this->$name = $values !== null;
+				$this->{$name} = $values !== null;
 			} elseif (!empty($values)) {
 				$typedValues = [];
 
@@ -107,7 +107,7 @@ abstract class CliOptionsParser {
 
 				if (!empty($typedValues)) {
 					// @phpstan-ignore property.dynamicName
-					$this->$name = $types['isArray'] ? $typedValues : array_pop($typedValues);
+					$this->{$name} = $types['isArray'] ? $typedValues : array_pop($typedValues);
 				}
 			}
 		}
