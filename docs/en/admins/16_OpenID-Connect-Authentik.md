@@ -30,6 +30,14 @@ In the admin interface of Authentik, open *Applications > Applications* and clic
 > ⚠️ When migrating from the Apache module, which needed the port number (`https://freshrss.example.net:443/i/oidc/`),
 > add the redirect URI without it, otherwise Authentik shows a “Redirect URI Error”.
 
+### Logout
+
+By default, logging out of FreshRSS does not log out of Authentik. To log out of both, edit the provider:
+
+* *Advanced flow settings > Invalidation Flow*: select `default-invalidation-flow`.
+* *Redirect URIs/Origins*: optionally, to come back to FreshRSS afterwards, add an entry of type *Post Logout*, e.g. `https://freshrss.example.net/i/`.
+	With the default invalidation flow, it would log users in again immediately.
+
 ## Step 2. Configure FreshRSS
 
 Follow the [native OpenID Connect configuration](16_OpenID-Connect.md#native-configuration), with the values from the previous step:
