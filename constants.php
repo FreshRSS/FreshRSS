@@ -44,20 +44,20 @@ if (file_exists(__DIR__ . '/constants.local.php')) {
 	include __DIR__ . '/constants.local.php';
 }
 
-defined('FRESHRSS_USERAGENT') or define('FRESHRSS_USERAGENT', 'FreshRSS/' . FRESHRSS_VERSION . ' (' . PHP_OS . '; ' . FRESHRSS_WEBSITE . ')');
+defined('FRESHRSS_USERAGENT') || define('FRESHRSS_USERAGENT', 'FreshRSS/' . FRESHRSS_VERSION . ' (' . PHP_OS . '; ' . FRESHRSS_WEBSITE . ')');
 
 // PHP text output compression https://www.php.net/ob_gzhandler (better to do it at Web server level)
-defined('PHP_COMPRESSION') or define('PHP_COMPRESSION', false);
+defined('PHP_COMPRESSION') || define('PHP_COMPRESSION', false);
 
-defined('COPY_LOG_TO_SYSLOG') or define('COPY_LOG_TO_SYSLOG', filter_var(getenv('COPY_LOG_TO_SYSLOG'), FILTER_VALIDATE_BOOLEAN));
+defined('COPY_LOG_TO_SYSLOG') || define('COPY_LOG_TO_SYSLOG', filter_var(getenv('COPY_LOG_TO_SYSLOG'), FILTER_VALIDATE_BOOLEAN));
 // For cases when syslog is not available
-defined('COPY_SYSLOG_TO_STDERR') or define('COPY_SYSLOG_TO_STDERR', filter_var(getenv('COPY_SYSLOG_TO_STDERR'), FILTER_VALIDATE_BOOLEAN));
+defined('COPY_SYSLOG_TO_STDERR') || define('COPY_SYSLOG_TO_STDERR', filter_var(getenv('COPY_SYSLOG_TO_STDERR'), FILTER_VALIDATE_BOOLEAN));
 
 // Maximum log file size in Bytes, before it will be divided by two
-defined('MAX_LOG_SIZE') or define('MAX_LOG_SIZE', 1048576);
+defined('MAX_LOG_SIZE') || define('MAX_LOG_SIZE', 1048576);
 
 // Amount of characters of text shown if feed has no title
-defined('MAX_CHARS_EMPTY_FEED_TITLE') or define('MAX_CHARS_EMPTY_FEED_TITLE', 75);
+defined('MAX_CHARS_EMPTY_FEED_TITLE') || define('MAX_CHARS_EMPTY_FEED_TITLE', 75);
 
 //This directory must be writable
 if (!defined('DATA_PATH')) {
@@ -69,18 +69,18 @@ if (!defined('DATA_PATH')) {
 	}
 }
 
-defined('UPDATE_FILENAME') or define('UPDATE_FILENAME', DATA_PATH . '/update.php');
+defined('UPDATE_FILENAME') || define('UPDATE_FILENAME', DATA_PATH . '/update.php');
 // Exists once FreshRSS is installed (otherwise the Web installer is shown); its name dates from a migration system that was never used
-defined('INSTALLED_FILENAME') or define('INSTALLED_FILENAME', DATA_PATH . '/applied_migrations.txt');
-defined('USERS_PATH') or define('USERS_PATH', DATA_PATH . '/users');
-defined('LOG_FILENAME') or define('LOG_FILENAME', 'log.txt');
-defined('ADMIN_LOG') or define('ADMIN_LOG', USERS_PATH . '/_/' . LOG_FILENAME);
-defined('API_LOG') or define('API_LOG', USERS_PATH . '/_/log_api.txt');
-defined('TOS_FILENAME') or define('TOS_FILENAME', DATA_PATH . '/tos.html');
-defined('CACHE_PATH') or define('CACHE_PATH', DATA_PATH . '/cache');
-defined('PSHB_LOG') or define('PSHB_LOG', USERS_PATH . '/_/log_pshb.txt');
-defined('PSHB_PATH') or define('PSHB_PATH', DATA_PATH . '/PubSubHubbub');
-defined('EXTENSIONS_DATA') or define('EXTENSIONS_DATA', DATA_PATH . '/extensions-data');
+defined('INSTALLED_FILENAME') || define('INSTALLED_FILENAME', DATA_PATH . '/applied_migrations.txt');
+defined('USERS_PATH') || define('USERS_PATH', DATA_PATH . '/users');
+defined('LOG_FILENAME') || define('LOG_FILENAME', 'log.txt');
+defined('ADMIN_LOG') || define('ADMIN_LOG', USERS_PATH . '/_/' . LOG_FILENAME);
+defined('API_LOG') || define('API_LOG', USERS_PATH . '/_/log_api.txt');
+defined('TOS_FILENAME') || define('TOS_FILENAME', DATA_PATH . '/tos.html');
+defined('CACHE_PATH') || define('CACHE_PATH', DATA_PATH . '/cache');
+defined('PSHB_LOG') || define('PSHB_LOG', USERS_PATH . '/_/log_pshb.txt');
+defined('PSHB_PATH') || define('PSHB_PATH', DATA_PATH . '/PubSubHubbub');
+defined('EXTENSIONS_DATA') || define('EXTENSIONS_DATA', DATA_PATH . '/extensions-data');
 
 if (!defined('THIRDPARTY_EXTENSIONS_PATH')) {
 	$thirdpartyExtensionsPath = getenv('THIRDPARTY_EXTENSIONS_PATH');
@@ -92,10 +92,10 @@ if (!defined('THIRDPARTY_EXTENSIONS_PATH')) {
 }
 
 //Deprecated constants
-defined('EXTENSIONS_PATH') or define('EXTENSIONS_PATH', FRESHRSS_PATH . '/extensions');
+defined('EXTENSIONS_PATH') || define('EXTENSIONS_PATH', FRESHRSS_PATH . '/extensions');
 
 //Directory used for feed mutex with *.freshrss.lock files. Must be writable.
-defined('TMP_PATH') or define('TMP_PATH', sys_get_temp_dir());
+defined('TMP_PATH') || define('TMP_PATH', sys_get_temp_dir());
 
 //clean the cache after x hours (720 hours = 30 days)
-defined('CLEANCACHE_HOURS') or define('CLEANCACHE_HOURS', 720);
+defined('CLEANCACHE_HOURS') || define('CLEANCACHE_HOURS', 720);

@@ -514,7 +514,7 @@ final class FreshRSS_Context {
 				self::$description = FreshRSS_Context::systemConf()->meta_description;
 				self::$get_unread = self::$total_starred['unread'];
 				// Update state if favorite is not yet enabled.
-				self::$state = self::$state | FreshRSS_Entry::STATE_FAVORITE;
+				self::$state |= FreshRSS_Entry::STATE_FAVORITE;
 				break;
 			case 'f':	// Feed
 				// We try to find the corresponding feed. When allowing robots, always retrieve the full feed including description
@@ -676,10 +676,7 @@ final class FreshRSS_Context {
 		if (FreshRSS_Context::userConf()->sticky_post) {
 			return true;
 		}
-		if (self::isAutoRemoveAvailable()) {
-			return true;
-		}
-		return false;
+		return self::isAutoRemoveAvailable();
 	}
 
 	public static function defaultTimeZone(): string {

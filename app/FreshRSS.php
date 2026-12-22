@@ -124,7 +124,7 @@ class FreshRSS extends Minz_FrontController {
 						}
 						if (_t('gen.dir') === 'rtl') {
 							$filename = substr($filename, 0, -4);
-							$filename = $filename . '.rtl.css';
+							$filename .= '.rtl.css';
 						}
 						FreshRSS_View::prependStyle(Minz_Url::display(FreshRSS::getThemeFileUrl($theme_id, $filename)));
 				}

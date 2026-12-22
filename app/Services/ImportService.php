@@ -442,7 +442,7 @@ class FreshRSS_Import_Service {
 
 			// Then, we merge the initial arrays with the arrays returned by the outline.
 			// Watch out for category names that are numeric strings such as `'90'`:
-			$categories_elements = $categories_elements + $outline_categories;
+			$categories_elements += $outline_categories;
 
 			foreach ($outline_categories_to_feeds as $category_name => $feeds) {
 				$categories_to_feeds[$category_name] ??= [];

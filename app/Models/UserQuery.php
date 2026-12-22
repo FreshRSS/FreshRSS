@@ -241,10 +241,7 @@ class FreshRSS_UserQuery {
 		if ($this->order !== '' && $this->order !== FreshRSS_Context::userConf()->sort_order) {
 			return true;
 		}
-		if ($this->sort !== '' && $this->sort !== FreshRSS_Context::userConf()->sort) {
-			return true;
-		}
-		return false;
+		return $this->sort !== '' && $this->sort !== FreshRSS_Context::userConf()->sort;
 	}
 
 	/**

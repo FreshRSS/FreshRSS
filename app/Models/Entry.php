@@ -630,7 +630,7 @@ class FreshRSS_Entry extends Minz_Model {
 	 */
 	public function _lastSeen(int|string $value): void {
 		$value = (int)$value;
-		$this->lastSeen = $value > 0 ? $value : 0;
+		$this->lastSeen = max($value, 0);
 	}
 
 	public function _lastModified(int|string $value): void {

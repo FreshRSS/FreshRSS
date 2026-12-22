@@ -270,17 +270,13 @@ final class FeverAPI
 					}
 					break;
 				case 'feed':
-					switch ($_REQUEST['as']) {
-						case 'read':
-							$this->setFeedAsRead(is_numeric($id) ? (int)$id : 0, $before);
-							break;
+					if ($_REQUEST['as'] == 'read') {
+						$this->setFeedAsRead(is_numeric($id) ? (int)$id : 0, $before);
 					}
 					break;
 				case 'group':
-					switch ($_REQUEST['as']) {
-						case 'read':
-							$this->setGroupAsRead(is_numeric($id) ? (int)$id : 0, $before);
-							break;
+					if ($_REQUEST['as'] == 'read') {
+						$this->setGroupAsRead(is_numeric($id) ? (int)$id : 0, $before);
 					}
 					break;
 			}
