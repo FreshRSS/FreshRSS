@@ -206,7 +206,7 @@ class FreshRSS_Search implements \Stringable {
 	/**
 	 * Return true if both searches have the same constraint parameters (even if the values differ), false otherwise.
 	 */
-	public function hasSameOperators(FreshRSS_Search $search): bool {
+	public function hasSameOperators(self $search): bool {
 		$properties = array_keys(get_object_vars($this));
 		$properties = array_diff($properties, ['raw_input']);	// raw_input is not a constraint parameter
 		foreach ($properties as $property) {
@@ -238,7 +238,7 @@ class FreshRSS_Search implements \Stringable {
 	 * Modifies this search by enforcing the constraint parameters of another search.
 	 * @return FreshRSS_Search a new instance, modified.
 	 */
-	public function enforce(FreshRSS_Search $search): self {
+	public function enforce(self $search): self {
 		$result = clone $this;
 		$properties = array_keys(get_object_vars($result));
 		$properties = array_diff($properties, ['raw_input']);	// raw_input is not a constraint parameter
@@ -263,7 +263,7 @@ class FreshRSS_Search implements \Stringable {
 	 * Modifies this search by removing the constraints given by another search.
 	 * @return FreshRSS_Search a new instance, modified.
 	 */
-	public function remove(FreshRSS_Search $search): self {
+	public function remove(self $search): self {
 		$result = clone $this;
 		$properties = array_keys(get_object_vars($result));
 		$properties = array_diff($properties, ['raw_input']);	// raw_input is not a constraint parameter

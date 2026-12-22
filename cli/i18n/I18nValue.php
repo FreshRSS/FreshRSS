@@ -15,7 +15,7 @@ class I18nValue implements \Stringable {
 	private ?string $state = null;
 
 	/** @param I18nValue|string $data */
-	public function __construct(I18nValue|string $data) {
+	public function __construct(self|string $data) {
 		if ($data instanceof self) {
 			$data = $data->__toString();
 		}
@@ -36,7 +36,7 @@ class I18nValue implements \Stringable {
 		$this->markAsTodo();
 	}
 
-	public function equal(I18nValue $value): bool {
+	public function equal(self $value): bool {
 		return $this->value === $value->getValue();
 	}
 

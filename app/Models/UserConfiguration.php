@@ -93,7 +93,7 @@ final class FreshRSS_UserConfiguration extends Minz_Configuration {
 	use FreshRSS_FilterActionsTrait;
 
 	/** @throws Minz_FileNotExistException */
-	public static function init(string $config_filename, ?string $default_filename = null): FreshRSS_UserConfiguration {
+	public static function init(string $config_filename, ?string $default_filename = null): self {
 		parent::register('user', $config_filename, $default_filename);
 		try {
 			return parent::get('user');
@@ -106,7 +106,7 @@ final class FreshRSS_UserConfiguration extends Minz_Configuration {
 	 * Access the default configuration for users.
 	 * @throws Minz_FileNotExistException
 	 */
-	public static function default(): FreshRSS_UserConfiguration {
+	public static function default(): self {
 		/** @var FreshRSS_UserConfiguration|null $default_user_conf */
 		static $default_user_conf = null;
 		if ($default_user_conf === null) {
@@ -127,7 +127,7 @@ final class FreshRSS_UserConfiguration extends Minz_Configuration {
 	 * @return FreshRSS_UserConfiguration|null object, or null if the configuration cannot be loaded.
 	 * @throws Minz_ConfigurationNamespaceException
 	 */
-	public static function getForUser(string $username): ?FreshRSS_UserConfiguration {
+	public static function getForUser(string $username): ?self {
 		if (!FreshRSS_user_Controller::checkUsername($username)) {
 			return null;
 		}

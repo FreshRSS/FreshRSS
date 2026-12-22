@@ -474,7 +474,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	 * Add a search at the beginning of the Boolean expression, as an additional restriction (AND).
 	 * @param FreshRSS_BooleanSearch|FreshRSS_Search $search
 	 */
-	public function prepend(FreshRSS_BooleanSearch|FreshRSS_Search $search): void {
+	public function prepend(self|FreshRSS_Search $search): void {
 		$this->wrapSearches();
 		array_unshift($this->searches, $search);
 	}
@@ -485,7 +485,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	 * while `FreshRSS_BooleanSearch` siblings are combined by their own operator (AND by default).
 	 * @param FreshRSS_BooleanSearch|FreshRSS_Search $search
 	 */
-	public function add(FreshRSS_BooleanSearch|FreshRSS_Search $search): void {
+	public function add(self|FreshRSS_Search $search): void {
 		$this->searches[] = $search;
 	}
 

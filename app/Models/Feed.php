@@ -83,7 +83,7 @@ class FreshRSS_Feed extends Minz_Model {
 		}
 	}
 
-	public static function default(): FreshRSS_Feed {
+	public static function default(): self {
 		$f = new self('http://example.net/', false);
 		$f->faviconPrepare();
 		return $f;

@@ -24,7 +24,7 @@ class FreshRSS_ReadingMode {
 		return $this->name;
 	}
 
-	public function setName(string $name): FreshRSS_ReadingMode {
+	public function setName(string $name): self {
 		$this->name = $name;
 		return $this;
 	}
@@ -33,7 +33,7 @@ class FreshRSS_ReadingMode {
 		return $this->title;
 	}
 
-	public function setTitle(string $title): FreshRSS_ReadingMode {
+	public function setTitle(string $title): self {
 		$this->title = $title;
 		return $this;
 	}
@@ -44,7 +44,7 @@ class FreshRSS_ReadingMode {
 	}
 
 	/** @param array{c:string,a:string,params:array<string,mixed>} $urlParams */
-	public function setUrlParams(array $urlParams): FreshRSS_ReadingMode {
+	public function setUrlParams(array $urlParams): self {
 		$this->urlParams = $urlParams;
 		return $this;
 	}
@@ -53,7 +53,7 @@ class FreshRSS_ReadingMode {
 		return $this->isActive;
 	}
 
-	public function setIsActive(bool $isActive): FreshRSS_ReadingMode {
+	public function setIsActive(bool $isActive): self {
 		$this->isActive = $isActive;
 		return $this;
 	}
