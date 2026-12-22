@@ -11,7 +11,8 @@ The callback URL is `https://<your-domain>/i/oidc/`.
 
 Installations previously using the Apache module `mod_auth_openidc` can switch to the native OpenID Connect support:
 the `OIDC_*` environment variables documented below are still supported, including the Docker secrets [`_FILE` variables](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/README.md#docker-secrets),
-and for an instance reachable under a single address, the callback URL and the client configuration at the identity provider remain valid.
+and for an instance reachable under a single address, the client configuration at the identity provider remains valid,
+except if only a callback URL with the default port is registered (`https://<your-domain>:443/i/oidc/`): add it without the port, or set it as [`redirect_uri`](#native-configuration).
 
 > ⚠️ Our Docker images no longer contain `mod_auth_openidc`.
 > Without it, an instance whose `auth_type` is still `http_auth` trusts the `Remote-User` header of any `TRUSTED_PROXY`, and one with `none` is open to everyone,

@@ -51,6 +51,6 @@ update `./FreshRSS/data/config.php` and switch the authentication method in the 
 (or with `./cli/reconfigure.php --auth-type oidc`).
 
 If after adding to existing it still redirects to a login form after successful PocketID login, you will need to login as an admin and change the Authentication Method.
-Go to Settings->Administration->Authentication and if not already set change the Authentication Method to “HTTP”.
+Go to Settings->Administration->Authentication and if not already set change the Authentication Method to “OpenID Connect”.
 
 See [FreshRSS’ OpenID Connect documentation](16_OpenID-Connect.md) for more information.
