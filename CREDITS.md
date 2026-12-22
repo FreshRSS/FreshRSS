@@ -228,6 +228,7 @@ People are sorted by name so please keep this order.
 * [Kristian Salonen](https://github.com/krisu5): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:krisu5)
 * [Lars Jansen](https://github.com/Lars-): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Lars-)
 * [Lars Kellogg-Stedman](https://github.com/larsks): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:larsks), [Web](https://oddbit.com/)
+* [Lautaro Schiaffino](https://github.com/lschiaffino): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:lschiaffino)
 * [Leepic](https://github.com/Leepic): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Leepic)
 * [Liviu Roman](https://github.com/liviuroman): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:liviuroman)
 * [LLeana](https://github.com/LleanaRuv): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:LleanaRuv)
