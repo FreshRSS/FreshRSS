@@ -56,6 +56,8 @@ Since FreshRSS 1.31.1, set `auth_type` to `oidc` and configure the `oidc` array 
 	This is [not guaranteed for `preferred_username`](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability) by the OpenID Connect specification,
 	so check the policy of your identity provider, or choose a claim controlled by your administrators.
 	On its first login, a FreshRSS account is bound to the provider’s `sub` claim, so a different provider user renamed to the same claim cannot take over an existing account.
+	Until then, whoever the identity provider presents with the name of an account gets it, including existing administrators, so log in once with those before letting other users in.
+	To bind an account again, e.g. after changing identity provider, empty `oidc_sub` in `./FreshRSS/data/users/<name>/config.php`.
 * `mail_claim`: Optional. The claim to use as the email address of the user. Defaults to `email`. Only used when the provider sets `email_verified` to `true`.
 * `provider_end_session_endpoint`: Optional. URL of the identity provider’s logout endpoint, mainly for identity providers not publishing an `end_session_endpoint` in their metadata, such as Authelia. Logging out of FreshRSS then also ends the session at the identity provider, for instance `https://auth.example.net/logout?rd=https%3A%2F%2Ffreshrss.example.net%2F`. If the provider restricts the allowed `post_logout_redirect_uri` values, add `https://<your-domain>/i/` to its allow-list.
 * `session_max_duration`: Optional. Duration in seconds after which users are sent to the identity provider again, which is transparent while their session there is still valid. Defaults to `28800` (8 hours). `0` disables the limit, i.e. the login lasts as long as the FreshRSS session.
