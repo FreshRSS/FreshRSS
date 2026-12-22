@@ -83,7 +83,10 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 
 	/** @return list<array{int}> */
 	public static function provideDisabledProxyTypes(): array {
-		return [[-1], [3]];	// NONE, and its legacy value
+		return [
+			[-1],
+			[3],
+		];	// NONE, and its legacy value
 	}
 
 	/**
@@ -179,7 +182,10 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 
 	/** @return list<array{string}> */
 	public static function provideInternationalizedHosts(): array {
-		return [['bücher.example'], ['b%C3%BCcher.example']];	// The second form is the one of the links given by SimplePie
+		return [
+			['bücher.example'],
+			['b%C3%BCcher.example'],
+		];	// The second form is the one of the links given by SimplePie
 	}
 
 	/** An internationalized host must be converted to Punycode before it is checked and pinned, instead of being refused. */
