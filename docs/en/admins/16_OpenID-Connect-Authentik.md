@@ -66,10 +66,9 @@ Follow the [native OpenID Connect configuration](16_OpenID-Connect.md#native-con
 
 ### Docker Compose
 
-This is a full example docker-compose file. It uses Traefik reverse proxy, Authentik for OAuth.
+This is a full example with the Traefik reverse proxy, using environment variables instead of the `oidc` array, with the client ID and secret in an `.env` file.
 
 ```yaml
-# you will need to define these volumes base on your setup
 volumes:
   freshrss-data:
   freshrss-extensions:
@@ -93,22 +92,26 @@ services:
     volumes:
       - freshrss-data:/var/www/FreshRSS/data
       - freshrss-extensions:/var/www/FreshRSS/extensions
-	  - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro # If using self-signed authentik signing-key issued by your own CA
-    # # Portainer defines the env file as show below, but not needed if using the default `.env`
-    # env_file:
-    #   - ../stack.env
+      # Only if the HTTPS certificate of Authentik is issued by your own certificate authority, trusted by the host:
+      # - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
     environment:
       TZ: America/Chicago
       CRON_MIN: '1,31'
       TRUSTED_PROXY: 172.18.0.30 # internal Docker traefik IP address, could use 172.18.0.1/24 instead to allow the entire internal Docker network to proxy
+      OIDC_PROVIDER_METADATA_URL: https://authentik.example.net/application/o/freshrss/.well-known/openid-configuration
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      OIDC_SCOPES: openid profile
+      # Only if Authentik is on a local network:
+      # INTERNAL_HOST_ALLOWLIST: authentik.example.net:443
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_proxy"
-      - "traefik.http.routers.fressrss.rule=Host(`rss.example.net`)"
-      - "traefik.http.routers.fressrss.entrypoints=https"
-      - "traefik.http.routers.fressrss.tls.certresolver=myresolver"
-      - "traefik.http.routers.fressrss.service=fressrss"
-      - "traefik.http.services.fressrss.loadbalancer.server.port=80"
+      - "traefik.http.routers.freshrss.rule=Host(`freshrss.example.net`)"
+      - "traefik.http.routers.freshrss.entrypoints=https"
+      - "traefik.http.routers.freshrss.tls.certresolver=myresolver"
+      - "traefik.http.routers.freshrss.service=freshrss"
+      - "traefik.http.services.freshrss.loadbalancer.server.port=80"
 ```
 
 > ℹ️ Not sure where `preferred_username` is defined in authentik but using that does work. This does not need to be changed to something else. Note that the authentik documentation states: `By default, every user that has access to an application can request any of the configured scopes.`
