@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -257,6 +258,35 @@ class UserQueryTest extends TestCase {
 		$user_query = new FreshRSS_UserQuery($query, [], []);
 		self::assertFalse($user_query->includeUserLabels());
 		self::assertFalse($user_query->excludeArticleTags());
+	}
+
+	/**
+	 * @param array{get?:string,search?:string,state?:int} $query
+	 */
+	#[DataProvider('provideSafeForOpml')]
+	public static function test_safeForOpml(array $query, bool $expected): void {
+		$user_query = new FreshRSS_UserQuery($query, [], []);
+		self::assertSame($expected, $user_query->safeForOpml());
+	}
+
+	/** @return list<array{array{get?:string,search?:string,state?:int},bool}> */
+	public static function provideSafeForOpml(): array {
+		return [
+			[['get' => 'a'], true],
+			[['get' => 'c_1'], true],
+			[['get' => 'f_1'], true],
+			[['get' => 'a', 'state' => FreshRSS_Entry::STATE_NOT_READ], true],
+			// Query types selecting articles rather than feeds
+			[['get' => 's'], false],
+			[['get' => 't_1'], false],
+			[['get' => 'i'], false],
+			// Favourites or labels can also narrow the query by a search or the state instead of the type
+			[['get' => 'a', 'search' => '-c:3'], false],
+			[['get' => 'a', 'search' => 'L:1'], false],
+			[['get' => 'a', 'state' => FreshRSS_Entry::STATE_FAVORITE], false],
+			[['get' => 'a', 'state' => FreshRSS_Entry::STATE_NOT_FAVORITE], false],
+			[['get' => 'a', 'state' => FreshRSS_Entry::STATE_OR_FAVORITE], false],
+		];
 	}
 
 }

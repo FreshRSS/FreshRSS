@@ -42,6 +42,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 	 * 	pathEntries?:string,httpAuth?:string,error:int|bool,ttl?:int,attributes?:string|array<string|mixed>} $valuesTmp
 	 */
 	public function addFeed(array $valuesTmp): int|false {
+		if (strlen($valuesTmp['url']) > FreshRSS_http_Util::MAX_URL_LENGTH) {
+			Minz_Log::warning(__METHOD__ . ': URL of feed too long!');
+			return false;
+		}
 		if (empty($valuesTmp['id'])) {	// Auto-generated ID
 			$sql = <<<'SQL'
 				INSERT INTO `_feed` (url, kind, category, name, website, description, `lastUpdate`, priority, `pathEntries`, `httpAuth`, error, ttl, attributes)
@@ -55,12 +59,8 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		}
 		$stm = $this->pdo->prepare($sql);
 
-		if (!isset($valuesTmp['pathEntries'])) {
-			$valuesTmp['pathEntries'] = '';
-		}
-		if (!isset($valuesTmp['attributes'])) {
-			$valuesTmp['attributes'] = [];
-		}
+		$valuesTmp['pathEntries'] ??= '';
+		$valuesTmp['attributes'] ??= [];
 
 		$ok = $stm !== false;
 		if ($ok) {
@@ -71,8 +71,9 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$ok &= $stm->bindValue(':kind', $valuesTmp['kind'] ?? FreshRSS_Feed::KIND_RSS, PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':category', $valuesTmp['category'], PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':name', mb_strcut(trim($valuesTmp['name']), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8'), PDO::PARAM_STR);
-			$ok &= $stm->bindValue(':website', safe_ascii($valuesTmp['website']), PDO::PARAM_STR);
-			$ok &= $stm->bindValue(':description', FreshRSS_SimplePieCustom::sanitizeHTML($valuesTmp['description'], ''), PDO::PARAM_STR);
+			$ok &= $stm->bindValue(':website', safe_ascii($valuesTmp['website'], maxLength: FreshRSS_http_Util::MAX_URL_LENGTH, trunc: false), PDO::PARAM_STR);
+			$ok &= $stm->bindValue(':description', FreshRSS_SimplePieCustom::sanitizeHTML(
+				$valuesTmp['description'], maxLength: FreshRSS_DatabaseDAO::LENGTH_TEXT), PDO::PARAM_STR);
 			$ok &= $stm->bindValue(':last_update', $valuesTmp['lastUpdate'], PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':priority', isset($valuesTmp['priority']) ? (int)$valuesTmp['priority'] : FreshRSS_Feed::PRIORITY_MAIN_STREAM, PDO::PARAM_INT);
 			$ok &= $stm->bindValue(':path_entries', mb_strcut($valuesTmp['pathEntries'], 0, 4096, 'UTF-8'), PDO::PARAM_STR);
@@ -138,7 +139,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$existingAttributes = $feed_search->attributes();
 			$importAttributes = $feed->attributes();
 			$mergedAttributes = array_replace_recursive($existingAttributes, $importAttributes);
-			$mergedAttributes = array_filter($mergedAttributes, 'is_string', ARRAY_FILTER_USE_KEY);
+			$mergedAttributes = array_filter($mergedAttributes, is_string(...), ARRAY_FILTER_USE_KEY);
 			$feed->_attributes($mergedAttributes);
 
 			// Update some values of the existing feed using the import
@@ -171,10 +172,17 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$valuesTmp['name'] = mb_strcut(trim($valuesTmp['name']), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
 		}
 		if (isset($valuesTmp['url'])) {
+			if (strlen($valuesTmp['url']) > FreshRSS_http_Util::MAX_URL_LENGTH) {
+				Minz_Log::warning(__METHOD__ . ': URL of feed ' . $id . ' too long');
+				return false;
+			}
 			$valuesTmp['url'] = safe_ascii($valuesTmp['url']);
 		}
 		if (isset($valuesTmp['website'])) {
-			$valuesTmp['website'] = safe_ascii($valuesTmp['website']);
+			$valuesTmp['website'] = safe_ascii($valuesTmp['website'], maxLength: FreshRSS_http_Util::MAX_URL_LENGTH, trunc: false);
+		}
+		if (isset($valuesTmp['description'])) {
+			$valuesTmp['description'] = FreshRSS_SimplePieCustom::sanitizeHTML($valuesTmp['description'], maxLength: FreshRSS_DatabaseDAO::LENGTH_TEXT);
 		}
 
 		$set = '';
@@ -264,9 +272,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 	public function changeCategory(int $idOldCat, int $idNewCat): int|false {
 		$catDAO = FreshRSS_Factory::createCategoryDao();
 		$newCat = $catDAO->searchById($idNewCat);
-		if ($newCat === null) {
-			$newCat = $catDAO->getDefault();
-		}
+		$newCat ??= $catDAO->getDefault();
 		if ($newCat === null) {
 			return false;
 		}
@@ -463,7 +469,8 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 				SQL;
 		}
 		$stm = $this->pdo->query($sql);
-		if ($stm !== false && ($res = $stm->fetchAll(PDO::FETCH_ASSOC)) !== false) {
+		if ($stm !== false) {
+			$res = $stm->fetchAll(PDO::FETCH_ASSOC);
 			/** @var list<array{id?:int,url?:string,kind?:int,category?:int,name?:string,website?:string,description?:string,lastUpdate?:int,priority?:int,
 			 * pathEntries?:string,httpAuth?:string,error?:int,ttl?:int,attributes?:string,cache_nbUnreads?:int,cache_nbEntries?:int}> $res */
 			return self::daoToFeeds($res);
@@ -519,7 +526,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		/** @var list<array{id:int,url:string,kind:int,category:int,name:string,website:string,description:string,lastUpdate:int,priority:int,
 		 * 	pathEntries:string,httpAuth:string,error:int,ttl:int,attributes?:string,cache_nbUnreads:int,cache_nbEntries:int}> $res */
 		$feeds = self::daoToFeeds($res);
-		uasort($feeds, static fn(FreshRSS_Feed $a, FreshRSS_Feed $b) => FreshRSS_Context::localeCompare($a->name(), $b->name()));
+		uasort($feeds, static fn(FreshRSS_Feed $a, FreshRSS_Feed $b): int => FreshRSS_Context::localeCompare($a->name(), $b->name()));
 		return $feeds;
 	}
 

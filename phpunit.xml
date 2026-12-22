@@ -2,14 +2,28 @@
 <phpunit
 	bootstrap="./tests/bootstrap.php"
 	displayDetailsOnAllIssues="true"
-	failOnAllIssues="true"
+	failOnDeprecation="true"
+	failOnEmptyTestSuite="true"
+	failOnIncomplete="true"
+	failOnNotice="true"
+	failOnPhpunitDeprecation="true"
+	failOnPhpunitWarning="true"
+	failOnRisky="true"
+	failOnSkipped="false"
+	failOnWarning="true"
 >
+	<!-- failOnSkipped="false": Skipped tests are legitimate e.g. for PHP < 8.4+ -->
 	<php>
 		<env name="FRESHRSS_ENV" value="silent" force="true"/> <!-- To avoid writing into log files -->
 	</php>
 	<testsuites>
 		<testsuite name="default">
 			<directory>./tests</directory>
+			<exclude>./tests/app/Controllers/syntheticDataE2eTest.php</exclude>
+		</testsuite>
+		<!-- End-to-end tests run last -->
+		<testsuite name="end-to-end">
+			<file>./tests/app/Controllers/syntheticDataE2eTest.php</file>
 		</testsuite>
 	</testsuites>
 </phpunit>

@@ -7,8 +7,6 @@ declare(strict_types=1);
 
 namespace SimplePie;
 
-use DOMDocument;
-use DOMXPath;
 use InvalidArgumentException;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -166,7 +164,6 @@ class Sanitize implements RegistryAware
             $this->cache_location = $cache_location;
         }
 
-        // @phpstan-ignore-next-line Enforce PHPDoc type.
         if (!is_string($cache_name_function) && !$cache_name_function instanceof NameFilter) {
             throw new InvalidArgumentException(sprintf(
                 '%s(): Argument #3 ($cache_name_function) must be of type %s',
@@ -485,27 +482,30 @@ class Sanitize implements RegistryAware
             }
 
             if ($type & (\SimplePie\SimplePie::CONSTRUCT_HTML | \SimplePie\SimplePie::CONSTRUCT_XHTML)) {
-                if (!class_exists('DOMDocument')) {
-                    throw new \SimplePie\Exception('DOMDocument not found, unable to use sanitizer');
-                }
-                $document = new \DOMDocument();
-                $document->encoding = 'UTF-8';
-
                 // PHPStan seems to have trouble resolving int-mask because bitwise
                 // operators are used when operators are used when passing this parameter.
                 // https://github.com/phpstan/phpstan/issues/9384
                 /** @var int-mask-of<SimplePie::CONSTRUCT_*> $type */
                 $data = $this->preprocess($data, $type);
 
-                set_error_handler([Misc::class, 'silence_errors']);
-                $document->loadHTML($data);
-                restore_error_handler();
+                // NB: Unlike with the legacy DOM API, parsing never fails (no recovery needed).
+                // Without HTML_NO_DEFAULT_NS, elements are parsed into their proper
+                // namespaces (XHTML, SVG, MathML), which makes the HTML5 serialiser
+                // emit void elements correctly ("<img>", no "</img>" end tag), and
+                // allows the XPath queries below to use registered prefixes.
+                $document = \Dom\HTMLDocument::createFromString($data, LIBXML_NOERROR);
 
-                $xpath = new \DOMXPath($document);
+                $xpath = new \Dom\XPath($document);
+                // Register the namespaces used by the HTML parser, for the prefixed
+                // XPath queries below. Unprefixed name tests would only match
+                // elements in no namespace, i.e. none.
+                $xpath->registerNamespace('xh', 'http://www.w3.org/1999/xhtml');
+                $xpath->registerNamespace('svg', 'http://www.w3.org/2000/svg');
+                $xpath->registerNamespace('mml', 'http://www.w3.org/1998/Math/MathML');
 
                 // Strip comments
                 if ($this->strip_comments) {
-                    /** @var \DOMNodeList<\DOMComment> */
+                    /** @var \Dom\NodeList<\Dom\Comment> */
                     $comments = $xpath->query('//comment()');
 
                     foreach ($comments as $comment) {
@@ -515,12 +515,18 @@ class Sanitize implements RegistryAware
                     }
                 }
 
+                $this->flatten_raw_text_elements($xpath);
+
                 if (!empty($this->rename_attributes)) {
                     foreach ($this->rename_attributes as $attrib) {
                         $this->rename_attr($attrib, $xpath);
                     }
                 }
 
+                // Set the base before processing allowed nodes so `srcset` URLs
+                // can be absolutised, and keep only allowed HTML elements and
+                // attributes (this also rewrites `<img>`/`<source>` `srcset`).
+                $this->base = $base;
                 if (!empty($this->allowed_html_elements_with_attributes)) {
                     $this->enforce_allowed_html_nodes($document, $this->allow_data_attr, $this->allow_aria_attr);
                 }
@@ -547,7 +553,6 @@ class Sanitize implements RegistryAware
                 }
 
                 // Replace relative URLs and blocks disallowed URI schemes (protocols)
-                $this->base = $base;
                 foreach ($this->replace_url_attributes as $element => $attributes) {
                     $this->replace_urls($document, $element, $attributes);
                 }
@@ -566,7 +571,8 @@ class Sanitize implements RegistryAware
 
                     foreach ($images as $img) {
                         if ($img->hasAttribute('src')) {
-                            $image_url = $this->cache_namefilter->filter($img->getAttribute('src'));
+                            $src = $img->getAttribute('src') ?? '';
+                            $image_url = $this->cache_namefilter->filter($src);
                             $cache = $this->get_cache($image_url);
 
                             if ($cache->get_data($image_url, false)) {
@@ -575,7 +581,7 @@ class Sanitize implements RegistryAware
                                 try {
                                     $file = $this->get_http_client()->request(
                                         Client::METHOD_GET,
-                                        $img->getAttribute('src'),
+                                        $src,
                                         ['X-FORWARDED-FOR' => $_SERVER['REMOTE_ADDR']]
                                     );
                                 } catch (ClientException $th) {
@@ -595,23 +601,18 @@ class Sanitize implements RegistryAware
                 }
 
                 // Get content node
-                $div = null;
-                if (($item = $document->getElementsByTagName('body')->item(0)) !== null) {
-                    $div = $item->firstChild;
-                }
+                $item = $document->getElementsByTagName('body')->item(0);
+                $div = $item !== null ? $item->firstElementChild : null;
                 // Finally, convert to a HTML string
-                $data = trim((string) $document->saveHTML($div));
-
-                if ($this->remove_div) {
-                    $data = preg_replace('/^<div' . \SimplePie\SimplePie::PCRE_XML_ATTRIBUTE . '>/', '', $data);
-                    // Cast for PHPStan, it is unable to validate a non-literal regex above.
-                    $data = preg_replace('/<\/div>$/', '', (string) $data);
+                if ($div != null && $div->localName === 'div') {
+                    $data = $div->innerHTML;
+                    if (!$this->remove_div) {
+                        $data = '<div>' . $data . '</div>';
+                    }
                 } else {
-                    $data = preg_replace('/^<div' . \SimplePie\SimplePie::PCRE_XML_ATTRIBUTE . '>/', '<div>', $data);
+                    // No `<div>` wrapper, so keep the whole content.
+                    $data = $item !== null ? $item->innerHTML : '';
                 }
-
-                // Cast for PHPStan, it is unable to validate a non-literal regex above.
-                $data = str_replace('</source>', '', (string) $data);
             }
 
             if ($type & \SimplePie\SimplePie::CONSTRUCT_IRI) {
@@ -632,6 +633,60 @@ class Sanitize implements RegistryAware
             }
         }
         return $data;
+    }
+
+    /**
+     * Elements whose content is read by Web browsers as text up to their first matching end tag,
+     * whereas HTML parsers may build child elements in them: all of them in the legacy libxml2
+     * parser (under PHP 8.4), and `<noscript>` in `Dom\HTMLDocument`, because server-side
+     * parsing of the HTML5 parser has scripting disabled.
+     * Serializing such child elements would let e.g. `<xmp><a title="<!--</xmp><img>-->">`
+     * end the element early in a browser and turn the rest of the attribute value into live markup.
+     * `<script>` and `<style>` are not listed because libxml2 already parses their content as text.
+     * @var list<string>
+     */
+    private const RAW_TEXT_ELEMENTS = [
+        'iframe',
+        'noembed',
+        'noframes',
+        'noscript',
+        'plaintext',
+        'textarea',
+        'title',
+        'xmp',
+    ];
+
+    /**
+     * Replace the content of raw text elements by its text only.
+     *
+     * Serializing child elements there would let e.g. `<xmp><a title="<!--</xmp><img>-->">`
+     * end the element early in a browser and turn the rest of the attribute value into live markup.
+     *
+     * Runs on every engine: the legacy libxml2 parser (under PHP 8.4) builds child elements in all
+     * of the listed elements, and with the native HTML5 parser (PHP 8.4+) it is a no-op for the
+     * other elements but still required for `<noscript>`, whose text children `saveHtml()`
+     * serializes literally, without escaping markup characters in attribute values.
+     */
+    private function flatten_raw_text_elements(\Dom\XPath $xpath): void
+    {
+        // Only HTML elements get raw text semantics in Web browsers. The HTML5 parser
+        // puts them in the XHTML namespace, matching the `registerNamespace()` calls above,
+        // whereas unprefixed name tests such as `self::iframe` would not match anything.
+        /** @var \Dom\NodeList<\Dom\Element> */
+        $elements = $xpath->query('//*[self::xh:' . implode(' or self::xh:', self::RAW_TEXT_ELEMENTS) . '][node()]');
+        foreach ($elements as $element) {
+            $text = $element->textContent;
+            while (($child = $element->firstChild) !== null) {
+                // This also removes comments and processing instructions, which `textContent` omits
+                $element->removeChild($child);
+            }
+            if ($text !== '') {
+                $ownerDocument = $element->ownerDocument;
+                assert($ownerDocument !== null, 'For PHPStan, element must have an owner document');
+                // Not `new \Dom\Text($text)`, which the `Dom\` polyfill (PHP < 8.4) does not implement
+                $element->appendChild($ownerDocument->createTextNode($text));
+            }
+        }
     }
 
     /**
@@ -660,10 +715,11 @@ class Sanitize implements RegistryAware
     }
 
     /**
+     * @param \Dom\Document|\DOMDocument $document
      * @param array<string>|string $attributes
      * @return void
      */
-    public function replace_urls(DOMDocument $document, string $tag, $attributes)
+    public function replace_urls($document, string $tag, $attributes)
     {
         if (!is_array($attributes)) {
             $attributes = [$attributes];
@@ -674,13 +730,14 @@ class Sanitize implements RegistryAware
             foreach ($elements as $element) {
                 foreach ($attributes as $attribute) {
                     if ($element->hasAttribute($attribute)) {
-                        $value = $this->registry->call(Misc::class, 'absolutize_url', [$element->getAttribute($attribute), $this->base]);
-                        if ($value !== false) {
-                            // Block disallowed URI protocols (e.g. javascript:), otherwise force HTTPS where applicable
-                            $value = ($this->disallowed_uri_schemes !== [] && !$this->is_allowed_uri($tag, $attribute, $value))
-                                ? 'unsafe:' . $value
-                                : $this->https_url($value);
-                            $element->setAttribute($attribute, $value);
+                        $rawValue = $element->getAttribute($attribute) ?? '';
+                        $value = $this->registry->call(Misc::class, 'absolutize_url', [$rawValue, $this->base]);
+                        $uri = is_string($value) ? $value : $rawValue;
+                        // Block disallowed URI protocols (e.g. javascript:), otherwise force HTTPS where applicable
+                        if ($this->disallowed_uri_schemes !== [] && !$this->is_allowed_uri($tag, $attribute, $uri)) {
+                            $element->setAttribute($attribute, 'unsafe:' . $uri);
+                        } elseif (is_string($value)) {
+                            $element->setAttribute($attribute, $this->https_url($value));
                         }
                     }
                 }
@@ -710,12 +767,18 @@ class Sanitize implements RegistryAware
     }
 
     /**
-     * Keep only allowed HTML elements (tags) and their allowed attributes.
+     * Keep only allowed HTML elements (tags) and their allowed attributes,
+     * and rewrite `srcset` URLs on `<img>` and `<source>`.
+     *
+     * @param \Dom\Node|\DOMNode|\DOMElement|\Dom\Element $element
      */
-    protected function enforce_allowed_html_nodes(\DOMNode $element, bool $allow_data_attr = true, bool $allow_aria_attr = true): void
+    protected function enforce_allowed_html_nodes($element, bool $allow_data_attr = true, bool $allow_aria_attr = true): void
     {
-        if ($element instanceof \DOMElement) {
-            $tag = $element->tagName;
+        if ($element instanceof \DOMElement || $element instanceof \Dom\Element) {
+            // NB: `tagName` of namespaced HTML elements is uppercased by libxml.
+            // Use `localName` instead, which is ASCII-lowercased as per HTML,
+            // except for case-adjusted SVG/MathML tag names (e.g. `foreignObject`).
+            $tag = $element->localName;
             $parent = $element->parentNode;
             if (!in_array($tag, ['html', 'head', 'body', 'div'], true)
                 && !isset($this->allowed_html_elements_with_attributes[$tag])) {
@@ -724,7 +787,7 @@ class Sanitize implements RegistryAware
                     $nextSibling = $element->nextSibling;
                     while ($element->firstChild !== null) {
                         $child = $element->firstChild;
-                        if ($child instanceof \DOMText) {
+                        if ($child instanceof \DOMText || $child instanceof \Dom\Text) {
                             $child->nodeValue = htmlspecialchars($child->nodeValue ?? '', ENT_QUOTES, 'UTF-8');
                         }
                         if ($parent !== null) {
@@ -738,25 +801,35 @@ class Sanitize implements RegistryAware
                     }
                 }
                 if ($parent !== null) {
-                    $parent->removeChild($element);
+                    if ($element instanceof \DOMElement) {
+                        $parent->removeChild($element);
+                    } elseif ($parent instanceof \Dom\Element || $parent instanceof \Dom\Document) {
+                        $parent->removeChild($element);
+                    }
                     return;
                 }
             }
             $allowed_attrs = array_merge($this->allowed_html_elements_with_attributes[$tag] ?? [], $this->allowed_html_attributes);
-            for ($i = $element->attributes->length - 1; $i >= 0; $i--) {
-                $attr = $element->attributes[$i]->nodeName;
+            $attributes = $element->attributes ?? [];
+            for ($i = $attributes->length - 1; $i >= 0; $i--) {
+                $attrNode = $attributes[$i];
+                $attr = $attrNode->nodeName;
                 // Skip data-*, aria-* if allowed
-                if (($allow_data_attr && str_starts_with($attr, 'data-'))
-                    || ($allow_aria_attr && str_starts_with($attr, 'aria-'))) {
+                if (($allow_data_attr && substr($attr, 0, 5) === 'data-')
+                    || ($allow_aria_attr && substr($attr, 0, 5) === 'aria-')) {
                     continue;
                 }
 
                 if (!in_array($attr, $allowed_attrs, true)) {
-                    $element->removeAttributeNode($element->attributes[$i]);
+                    $element->removeAttributeNode($attrNode);
                 }
             }
+
+            if (in_array($tag, ['img', 'source'], true) && $element->hasAttribute('srcset')) {
+                $this->rewrite_img_srcset($element);
+            }
         }
-        if ($element instanceof \DOMElement || $element instanceof \DOMDocument) {
+        if ($element instanceof \DOMElement || $element instanceof \Dom\Element || $element instanceof \DOMDocument || $element instanceof \Dom\Document) {
             for ($i = $element->childNodes->length - 1; $i >= 0; $i--) {
                 $child = $element->childNodes->item($i);
                 if ($child !== null) {
@@ -815,41 +888,44 @@ class Sanitize implements RegistryAware
      * This handles MathML and SVG elements which permit href on arbitrary descendant elements
      * For SVG, also checks xlink:href attribute.
      */
-    private function block_disallowed_schemes_in_descendants(\DOMXPath $xpath): void
+    private function block_disallowed_schemes_in_descendants(\Dom\XPath $xpath): void
     {
-        // Note: content is parsed via loadHTML(), which does not namespace-process attributes
-        $elements = $xpath->query('.//*[self::math or self::svg]/descendant-or-self::*[@href or @*[name()="xlink:href"]]');
-        if ($elements === false) {
-            return;
-        }
+        // NB: SVG and MathML elements are parsed into their own namespaces
+        // (cf. the `registerNamespace()` calls above).
+        // Note: content is parsed via the HTML5 parser, which does not namespace-process attributes
+        $elements = $xpath->query('.//*[self::mml:math or self::svg:svg]/descendant-or-self::*[@href or @*[name()="xlink:href"]]');
         foreach ($elements as $element) {
-            if (!($element instanceof \DOMElement)) {
-                continue;
-            }
-            if ($element->hasAttribute('href')) {
-                $href = $element->getAttribute('href');
-                if (!$this->is_allowed_scheme($href)) {
-                    $element->setAttribute('href', 'unsafe:' . $href);
+            if ($element instanceof \DOMElement || $element instanceof \Dom\Element) {
+                if ($element->hasAttribute('href')) {
+                    $href = $element->getAttribute('href') ?? '';
+                    if (!$this->is_allowed_scheme($href)) {
+                        $element->setAttribute('href', 'unsafe:' . $href);
+                    }
                 }
-            }
-            if ($element->hasAttribute('xlink:href')) {
-                $href = $element->getAttribute('xlink:href');
-                if (!$this->is_allowed_scheme($href)) {
-                    $element->setAttribute('xlink:href', 'unsafe:' . $href);
+                if ($element->hasAttribute('xlink:href')) {
+                    $href = $element->getAttribute('xlink:href') ?? '';
+                    if (!$this->is_allowed_scheme($href)) {
+                        $element->setAttribute('xlink:href', 'unsafe:' . $href);
+                    }
                 }
             }
         }
     }
 
     /**
+     * @param \Dom\Document|\DOMDocument $document
      * @param int-mask-of<SimplePie::CONSTRUCT_*> $type
      * @return void
      */
-    protected function strip_tag(string $tag, DOMDocument $document, DOMXPath $xpath, int $type)
+    protected function strip_tag(string $tag, $document, \Dom\XPath $xpath, int $type)
     {
-        $elements = $xpath->query('body//' . $tag);
-
-        if ($elements === false) {
+        try {
+            // Match the requested tag in any of the namespaces the HTML parser
+            // puts elements in (cf. the three `registerNamespace()` calls above):
+            // mostly the XHTML namespace, but e.g. `image` exists in both
+            // XHTML and SVG.
+            $elements = $xpath->query('xh:body//*[self::xh:' . $tag . ' or self::svg:' . $tag . ' or self::mml:' . $tag . ']');
+        } catch (\Throwable $ex) {
             throw new \SimplePie\Exception(sprintf(
                 '%s(): Possibly malformed expression, check argument #1 ($tag)',
                 __METHOD__
@@ -858,7 +934,7 @@ class Sanitize implements RegistryAware
 
         if ($this->encode_instead_of_strip) {
             foreach ($elements as $element) {
-                if (!($element instanceof \DOMNode)) {
+                if (!$element instanceof \DOMElement && !$element instanceof \Dom\Element) {
                     continue;
                 }
                 $fragment = $document->createDocumentFragment();
@@ -866,28 +942,26 @@ class Sanitize implements RegistryAware
                 // For elements which aren't script or style, include the tag itself
                 if (!in_array($tag, ['script', 'style'])) {
                     $text = '<' . $tag;
-                    if ($element->attributes !== null) {
-                        $attrs = [];
-                        foreach ($element->attributes as $name => $attr) {
-                            $value = $attr->value;
+                    $attrs = [];
+                    foreach ($element->attributes as $name => $attr) {
+                        $value = $attr->value;
 
-                            // In XHTML, empty values should never exist, so we repeat the value
-                            if (empty($value) && ($type & \SimplePie\SimplePie::CONSTRUCT_XHTML)) {
-                                $value = $name;
-                            }
-                            // For HTML, empty is fine
-                            elseif (empty($value) && ($type & \SimplePie\SimplePie::CONSTRUCT_HTML)) {
-                                $attrs[] = $name;
-                                continue;
-                            }
-
-                            // Standard attribute text
-                            $attrs[] = $name . '="' . $attr->value . '"';
+                        // In XHTML, empty values should never exist, so we repeat the value
+                        if (empty($value) && ($type & \SimplePie\SimplePie::CONSTRUCT_XHTML)) {
+                            $value = $name;
                         }
-                        $text .= ' ' . implode(' ', $attrs);
+                        // For HTML, empty is fine
+                        elseif (empty($value) && ($type & \SimplePie\SimplePie::CONSTRUCT_HTML)) {
+                            $attrs[] = $name;
+                            continue;
+                        }
+
+                        // Standard attribute text
+                        $attrs[] = $name . '="' . $attr->value . '"';
                     }
+                    $text .= ' ' . implode(' ', $attrs);
                     $text .= '>';
-                    $fragment->appendChild(new \DOMText($text));
+                    $fragment->appendChild($document->createTextNode($text));
                 }
 
                 $number = $element->childNodes->length;
@@ -898,10 +972,15 @@ class Sanitize implements RegistryAware
                 }
 
                 if (!in_array($tag, ['script', 'style'])) {
-                    $fragment->appendChild(new \DOMText('</' . $tag . '>'));
+                    $fragment->appendChild($document->createTextNode('</' . $tag . '>'));
                 }
 
-                if (($parentNode = $element->parentNode) !== null) {
+                $parentNode = $element->parentNode;
+                if ($element instanceof \DOMElement) {
+                    if ($parentNode !== null) {
+                        $parentNode->replaceChild($fragment, $element);
+                    }
+                } elseif ($parentNode instanceof \Dom\Element || $parentNode instanceof \Dom\Document) {
                     $parentNode->replaceChild($fragment, $element);
                 }
             }
@@ -917,9 +996,6 @@ class Sanitize implements RegistryAware
             return;
         } else {
             foreach ($elements as $element) {
-                if (!($element instanceof \DOMNode)) {
-                    continue;
-                }
                 $fragment = $document->createDocumentFragment();
                 $number = $element->childNodes->length;
                 for ($i = $number; $i > 0; $i--) {
@@ -938,18 +1014,18 @@ class Sanitize implements RegistryAware
     /**
      * @return void
      */
-    protected function strip_attr(string $attrib, DOMXPath $xpath)
+    protected function strip_attr(string $attrib, \Dom\XPath $xpath)
     {
-        $elements = $xpath->query('//*[@' . $attrib . ']');
-
-        if ($elements === false) {
+        try {
+            $elements = $xpath->query('//*[@' . $attrib . ']');
+        } catch (\Throwable $ex) {
             throw new \SimplePie\Exception(sprintf(
                 '%s(): Possibly malformed expression, check argument #1 ($attrib)',
                 __METHOD__
             ), 1);
         }
 
-        /** @var \DOMElement $element */
+        /** @var \Dom\Element $element */
         foreach ($elements as $element) {
             $element->removeAttribute($attrib);
         }
@@ -958,32 +1034,33 @@ class Sanitize implements RegistryAware
     /**
      * @return void
      */
-    protected function rename_attr(string $attrib, DOMXPath $xpath)
+    protected function rename_attr(string $attrib, \Dom\XPath $xpath)
     {
-        $elements = $xpath->query('//*[@' . $attrib . ']');
-
-        if ($elements === false) {
+        try {
+            $elements = $xpath->query('//*[@' . $attrib . ']');
+        } catch (\Throwable $ex) {
             throw new \SimplePie\Exception(sprintf(
                 '%s(): Possibly malformed expression, check argument #1 ($attrib)',
                 __METHOD__
             ), 1);
         }
 
-        /** @var \DOMElement $element */
+        /** @var \Dom\Element $element */
         foreach ($elements as $element) {
-            $element->setAttribute('data-sanitized-' . $attrib, $element->getAttribute($attrib));
+            $element->setAttribute('data-sanitized-' . $attrib, $element->getAttribute($attrib) ?? '');
             $element->removeAttribute($attrib);
         }
     }
 
     /**
      * @param array<string, string> $valuePairs
+     * @param \Dom\Document|\DOMDocument $document
      * @return void
      */
-    protected function add_attr(string $tag, array $valuePairs, DOMDocument $document)
+    protected function add_attr(string $tag, array $valuePairs, $document)
     {
         $elements = $document->getElementsByTagName($tag);
-        /** @var \DOMElement $element */
+        /** @var \Dom\Element $element */
         foreach ($elements as $element) {
             foreach ($valuePairs as $attrib => $value) {
                 $element->setAttribute($attrib, $value);
@@ -1033,6 +1110,156 @@ class Sanitize implements RegistryAware
         }
 
         return $this->http_client;
+    }
+
+    /**
+     * Give every URL in `srcset` the same treatment `replace_urls()` gives a
+     * single-URL attribute: absolutise against the document base, block a
+     * disallowed URI scheme, force HTTPS where configured. `srcset` holds a
+     * list rather than one URL, so it cannot go in `replace_url_attributes`
+     * and nothing else in the pipeline touches it.
+     *
+     * For `<img>` only, when `src` is empty or a recognised placeholder
+     * (lazy-loading pattern), write the smallest `Nw` entry (or, failing
+     * that, the lowest-density `Nx` entry) as a fallback. The browser uses
+     * `srcset` for actual selection; `src` only loads when `srcset` can't be
+     * honoured (legacy browsers, non-browser API consumers), so the smallest
+     * is the safest fallback by bandwidth and is never larger than what
+     * `srcset` would have picked. This runs before `replace_urls()`, so that
+     * `src` still goes through the normal single-URL pass afterwards.
+     *
+     * @param \DOMElement|\Dom\Element $element
+     */
+    private function rewrite_img_srcset($element): void
+    {
+        $entries = $this->parse_srcset($element->getAttribute('srcset') ?? '');
+        if ($entries === []) {
+            return;
+        }
+        $absolutised = [];
+        foreach ($entries as $e) {
+            $abs = $this->registry->call(Misc::class, 'absolutize_url', [$e['url'], $this->base]);
+            if (!is_string($abs) || $abs === '') {
+                continue;
+            }
+            // Same condition as replace_urls(), but a blocked entry is dropped
+            // instead of being kept with an `unsafe:` prefix: an entry the
+            // browser must never pick has no reason to stay in the candidate
+            // list, and unlike `src` the attribute tolerates being shorter.
+            if ($this->disallowed_uri_schemes !== [] && !$this->is_allowed_uri($element->localName ?? '', 'srcset', $abs)) {
+                continue;
+            }
+            $absolutised[] = ['url' => $this->https_url($abs), 'descriptor' => $e['descriptor'], 'w' => $e['w'], 'x' => $e['x']];
+        }
+        if ($absolutised === []) {
+            $element->removeAttribute('srcset');
+            return;
+        }
+        $element->setAttribute('srcset', implode(', ', array_map(
+            static function (array $e): string {
+                return $e['descriptor'] === '' ? $e['url'] : $e['url'] . ' ' . $e['descriptor'];
+            },
+            $absolutised
+        )));
+
+        // `<source>` (inside `<picture>`) has no `src` attribute; only `<img>`
+        // needs a fallback `src` rewrite when its current value is a placeholder.
+        // `localName` instead is ASCII-lowercased as per HTML (contrary to `tagName`).
+        if ($element->localName !== 'img') {
+            return;
+        }
+        $current = $element->getAttribute('src') ?? '';
+        if (!$this->is_placeholder_src($current)) {
+            return;
+        }
+        $candidates = array_values(array_filter($absolutised, static function (array $e): bool {
+            return $e['w'] > 0;
+        }));
+        if ($candidates !== []) {
+            usort($candidates, static function (array $a, array $b): int {
+                return $a['w'] <=> $b['w'];
+            });
+        } else {
+            $candidates = array_values(array_filter($absolutised, static function (array $e): bool {
+                return $e['x'] > 0.0;
+            }));
+            usort($candidates, static function (array $a, array $b): int {
+                return $a['x'] <=> $b['x'];
+            });
+        }
+        if ($candidates === []) {
+            return;
+        }
+        $element->setAttribute('src', $candidates[0]['url']);
+    }
+
+    /**
+     * A `src` value is treated as a lazy-load placeholder if it is empty,
+     * matches the de-facto universal 1x1 transparent GIF marker (base64
+     * encoding of the GIF89a header for a 1x1 transparent image), or is
+     * any other `data:` URI under 128 characters. The threshold sits
+     * between common placeholder sizes (~70-120 chars) and the smallest
+     * useful inline rasters (~200+ chars).
+     */
+    private function is_placeholder_src(string $src): bool
+    {
+        return $src === '' ||
+            (strpos($src, 'data:') === 0 &&
+                (strlen($src) < 128 || strpos($src, 'data:image/gif;base64,R0lGODlh') === 0));
+    }
+
+    /**
+     * Follows the WHATWG srcset parsing algorithm rather than splitting on
+     * every comma: a URL is a run of non-whitespace, so unencoded commas
+     * inside URLs (Cloudinary, WordPress image CDNs) do not break entries
+     * apart. A comma only separates entries when it ends a URL or follows
+     * a descriptor.
+     *
+     * @return list<array{url: string, descriptor: string, w: int, x: float}>
+     *         `descriptor` is `''` when the source entry has no descriptor
+     *         (browser implies `1x`, so `x` is 1.0); `w` is 0 and `x` is
+     *         0.0 when the descriptor is not of that kind. Both are used
+     *         when picking a fallback `src`.
+     */
+    private function parse_srcset(string $srcset): array
+    {
+        $out = [];
+        $len = strlen($srcset);
+        $pos = 0;
+        while ($pos < $len) {
+            // Skip whitespace and separating commas
+            while ($pos < $len && (ctype_space($srcset[$pos]) || $srcset[$pos] === ',')) {
+                $pos++;
+            }
+            $start = $pos;
+            while ($pos < $len && !ctype_space($srcset[$pos])) {
+                $pos++;
+            }
+            $url = (string) substr($srcset, $start, $pos - $start);
+            if ($url === '') {
+                break;
+            }
+            $descriptor = '';
+            if (substr($url, -1) === ',') {
+                // Trailing comma terminates the entry: URL without descriptor
+                $url = rtrim($url, ',');
+            } else {
+                $end = strpos($srcset, ',', $pos);
+                if ($end === false) {
+                    $end = $len;
+                }
+                $descriptor = trim((string) substr($srcset, $pos, $end - $pos));
+                $pos = $end;
+            }
+            if ($url === '') {
+                continue;
+            }
+            $w = (preg_match('/^(\d+)w$/', $descriptor, $m) === 1) ? (int)$m[1] : 0;
+            $x = $descriptor === '' ? 1.0
+                : ((preg_match('/^(\d+(?:\.\d+)?)x$/', $descriptor, $m) === 1) ? (float)$m[1] : 0.0);
+            $out[] = ['url' => $url, 'descriptor' => $descriptor, 'w' => $w, 'x' => $x];
+        }
+        return $out;
     }
 }
 

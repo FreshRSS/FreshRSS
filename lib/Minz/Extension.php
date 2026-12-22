@@ -47,25 +47,25 @@ abstract class Minz_Extension {
 	 * contains information about the extension.
 	 */
 	final public function __construct(array $meta_info) {
-		if (!is_string($meta_info['name'] ?? null) || $meta_info['name'] === '') {
+		if (!is_string($meta_info['name']) || $meta_info['name'] === '') {
 			throw new Minz_ExtensionException('Invalid `name` info!');
 		}
 		$this->name = $meta_info['name'];
 
-		if (!is_string($meta_info['entrypoint'] ?? null) || $meta_info['entrypoint'] === '') {
+		if (!is_string($meta_info['entrypoint']) || $meta_info['entrypoint'] === '') {
 			throw new Minz_ExtensionException('Invalid `entrypoint` info!', $this->name);
 		}
 		$this->entrypoint = $meta_info['entrypoint'];
 
-		if (!is_string($meta_info['path'] ?? null) || $meta_info['path'] === '') {
+		if (!is_string($meta_info['path']) || $meta_info['path'] === '') {
 			throw new Minz_ExtensionException('Invalid `path` info!', $this->name);
 		}
 		$this->path = $meta_info['path'];
 
-		$this->author = isset($meta_info['author']) ? $meta_info['author'] : '';
-		$this->description = isset($meta_info['description']) ? $meta_info['description'] : '';
+		$this->author = $meta_info['author'] ?? '';
+		$this->description = $meta_info['description'] ?? '';
 		$this->version = isset($meta_info['version']) ? (string)$meta_info['version'] : '0.1';
-		$this->setType(isset($meta_info['type']) ? $meta_info['type'] : 'user');
+		$this->setType($meta_info['type'] ?? 'user');
 
 		$this->is_enabled = false;
 	}
@@ -93,6 +93,7 @@ abstract class Minz_Extension {
 	 * Call at the initialization of the extension (i.e. when the extension is
 	 * enabled by the extension manager).
 	 * @return void
+	 * @throws Minz_Exception
 	 */
 	public function init() {
 		$this->migrateExtensionUserPath();
@@ -137,6 +138,7 @@ abstract class Minz_Extension {
 	/**
 	 * Handle the configure action.
 	 * @return void
+	 * @throws Minz_Exception
 	 */
 	public function handleConfigureAction() {
 		$this->migrateExtensionUserPath();
@@ -159,6 +161,10 @@ abstract class Minz_Extension {
 	 */
 	final public function getPath(): string {
 		return $this->path;
+	}
+	/** Return whether the extension is shipped with FreshRSS, i.e. is not a third-party one. */
+	final public function isCore(): bool {
+		return dirname($this->path) === CORE_EXTENSIONS_PATH;
 	}
 	final public function getAuthor(): string {
 		return $this->author;
@@ -566,7 +572,7 @@ abstract class Minz_Extension {
 	}
 
 	final protected function removeFile(string $filename): void {
-		$path = $path = $this->getExtensionUserPath() . '/' . $filename;
+		$path = $this->getExtensionUserPath() . '/' . $filename;
 		if (file_exists($path)) {
 			unlink($path);
 		}

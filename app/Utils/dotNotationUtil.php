@@ -27,17 +27,17 @@ final class FreshRSS_dotNotation_Util
 			return $array;
 		}
 
+		// Escape `&` operator
+		$key = preg_replace_callback('/(?P<delim>[\'"])(?P<text>.*?)(?P=delim)/',
+			fn(array $matches): string => str_replace('&', '＆', $matches[0]),
+			$key) ?? $key;
+
 		// If the key is a simple string, return the text
 		if (preg_match('/^(?P<delim>[\'"])(?P<text>[^&]*)(?P=delim)$/', $key, $matches)) {
 			$text = $matches['text'];
 			$text = str_replace('＆', '&', $text);	// Unescape `&`
 			return $text;
 		}
-
-		// Escape `&` operator
-		$key = preg_replace_callback('/(?P<delim>[\'"])(?P<text>.*?)(?P=delim)/',
-			fn(array $matches): string => str_replace('&', '＆', $matches[0]),
-			$key) ?? $key;
 
 		// If the key contains string concatenations with `&`, process them
 		$concats = explode('&', $key);
@@ -162,9 +162,10 @@ final class FreshRSS_dotNotation_Util
 
 			//get simple content, but if a path for HTML content has been provided, replace the simple content with HTML content
 			$rssItem['content'] = isset($dotNotation['itemContent']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContent']) ?? '' : '';
-			$rssItem['content'] = isset($dotNotation['itemContentHTML'])
-				? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContentHTML']) ?? ''
-				: $rssItem['content'];
+			if (isset($dotNotation['itemContentHTML'])) {
+				$htmlContent = FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContentHTML']);
+				$rssItem['content'] = $htmlContent ?? Minz_Helper::htmlspecialchars_utf8($rssItem['content']);
+			}
 
 			if (isset($dotNotation['itemTimeFormat']) && is_string($dotNotation['itemTimeFormat'])) {
 				if ($dotNotation['itemTimeFormat'] === 'U' && strlen($rssItem['timestamp']) > 10) {
@@ -238,6 +239,7 @@ final class FreshRSS_dotNotation_Util
 						$rssItem[$key] = Minz_Helper::htmlspecialchars_utf8($rssItem[$key]);
 					}
 				}
+				$rssItem['content'] = str_replace(']]>', ']]&gt;', $rssItem['content']);
 				$entry = FreshRSS_Entry::fromArray($rssItem);
 				if (!empty($enclosures)) {
 					$entry->_attribute('enclosures', $enclosures);

@@ -11,6 +11,7 @@ if (function_exists('opcache_reset')) {
 }
 header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'");
 header('Referrer-Policy: same-origin');
+header('Cross-Origin-Opener-Policy: same-origin');
 
 require LIB_PATH . '/lib_install.php';
 
@@ -116,13 +117,18 @@ function saveStep2(): void {
 			) {
 				Minz_Session::_param('db_error', 'Missing parameters!');
 			} else {
-				Minz_Session::_params([
+				$dbParams = [
 					'db_base' => substr($_POST['base'], 0, 64),
 					'db_host' => $_POST['host'],
 					'db_user' => $_POST['user'],
 					'db_password' => $_POST['pass'],
 					'db_prefix' => substr($_POST['prefix'], 0, 16),
-				]);
+				];
+				if (!checkDbParameters($dbParams['db_host'], $dbParams['db_user'], $dbParams['db_base'], $dbParams['db_prefix'])) {
+					Minz_Session::_param('db_error', 'Invalid parameters!');
+					return;
+				}
+				Minz_Session::_params($dbParams);
 			}
 		}
 
@@ -152,7 +158,7 @@ function saveStep2(): void {
 			$customConfig = include $customConfigPath;
 			if (is_array($customConfig)) {
 				$config_array = array_merge($customConfig, $config_array);
-				if (!is_string($config_array['default_user'] ?? null)) {
+				if (!is_string($config_array['default_user'])) {
 					$config_array['default_user'] = '_';
 				}
 			}
@@ -182,7 +188,6 @@ function saveStep2(): void {
 			}
 		} catch (Exception $ex) {
 			Minz_Session::_param('db_error', $ex->getMessage());
-			$ok = false;
 		}
 		if (!$ok) {
 			@unlink(join_path(DATA_PATH, 'config.php'));
@@ -262,7 +267,6 @@ function saveStep3(): bool {
 			);
 		} catch (Exception $e) {
 			Minz_Session::_param('db_error', $e->getMessage());
-			$ok = false;
 		}
 		if (!$ok) {
 			checkStep();
@@ -314,7 +318,6 @@ function freshrss_already_installed(): bool {
 	}
 
 	// A configuration file already exists, we try to load it.
-	$system_conf = null;
 	try {
 		$system_conf = FreshRSS_SystemConfiguration::init($conf_path);
 	} catch (Minz_FileNotExistException $e) {
@@ -736,7 +739,7 @@ function printStep5(): void {
 ?>
 	<p class="alert alert-error">
 		<span class="alert-head"><?= _t('gen.short.damn') ?></span>
-		<?= _t('install.missing_applied_migrations', DATA_PATH . '/applied_migrations.txt') ?>
+		<?= _t('install.missing_applied_migrations', INSTALLED_FILENAME) ?>
 	</p>
 <?php
 }
@@ -762,7 +765,7 @@ case 3:
 case 4:
 	break;
 case 5:
-	if (setupMigrations()) {
+	if (markInstalled()) {
 		header('Location: index.php');
 	}
 	break;

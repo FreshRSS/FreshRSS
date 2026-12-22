@@ -5,17 +5,18 @@ Ths2 = "Ths2"
 [default.extend-words]
 ANDS = "ANDS"
 Chanse = "Chanse"
+Raed = "Raed"
 referer = "referer"
 
 [files]
 extend-exclude = [
+	".git/",
 	"*.fr.md",
 	"*.map",
 	"*.min.js",
 	"*.po",
 	"*.pot",
 	"*.rtl.css",
-	".git/",
 	"app/i18n/az/",
 	"app/i18n/be/",
 	"app/i18n/cs/",
@@ -38,8 +39,10 @@ extend-exclude = [
 	"app/i18n/pl/",
 	"app/i18n/pt-BR/",
 	"app/i18n/pt-PT/",
+	"app/i18n/ro/",
 	"app/i18n/ru/",
 	"app/i18n/sk/",
+	"app/i18n/sv/",
 	"app/i18n/tr/",
 	"app/i18n/uk/",
 	"app/i18n/zh-CN/",
@@ -47,11 +50,12 @@ extend-exclude = [
 	"bin/",
 	"composer.lock",
 	"data/",
-	"docs/CHANGELOG-old.md",
 	"docs/_config.yml",
 	"docs/_includes/",
 	"docs/assets/",
+	"docs/CHANGELOG-old.md",
 	"docs/fr/",
+	"lib/core-extensions/SyntheticData/i18n/fr",
 	"lib/marienfressinaud/",
 	"lib/phpgt/",
 	"lib/phpmailer/",

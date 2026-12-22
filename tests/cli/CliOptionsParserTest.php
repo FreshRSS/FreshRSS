@@ -152,6 +152,13 @@ class CliOptionsParserTest extends TestCase {
 		self::assertTrue($result->optionalValueWithDefault);
 	}
 
+	public static function testOptionWithOptionalValueDefaultSetMultipleTimesWithoutValueReturnsOptionalValueDefault(): void {
+		$result = self::runOptionalOptions('--optional-value-with-default=false --optional-value-with-default');
+		self::assertTrue($result->optionalValueWithDefault);
+		$result = self::runOptionalOptions('-e -e');
+		self::assertSame('optional', $result->defaultInputAndOptionalValueWithDefault);
+	}
+
 	public static function testNotSetOptionWithOptionalValueDefaultAndDefaultInputReturnsDefaultInput(): void {
 		$result = self::runOptionalOptions('');
 		self::assertSame('default', $result->defaultInputAndOptionalValueWithDefault);
@@ -196,7 +203,7 @@ class CliOptionsParserTest extends TestCase {
 	}
 
 	private static function runOptionalOptions(string $cliOptions = ''): CliOptionsOptionalTest {
-		$command = __DIR__ . '/cli-parser-test.php';
+		$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/cli-parser-test.php');
 		$className = CliOptionsOptionalTest::class;
 
 		$result = shell_exec("CLI_PARSER_TEST_OPTIONS_CLASS='$className' $command $cliOptions 2>/dev/null");
@@ -207,7 +214,7 @@ class CliOptionsParserTest extends TestCase {
 	}
 
 	private static function runOptionalAndRequiredOptions(string $cliOptions = ''): CliOptionsOptionalAndRequiredTest {
-		$command = __DIR__ . '/cli-parser-test.php';
+		$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/cli-parser-test.php');
 		$className = CliOptionsOptionalAndRequiredTest::class;
 
 		$result = shell_exec("CLI_PARSER_TEST_OPTIONS_CLASS='$className' $command $cliOptions 2>/dev/null");
@@ -218,7 +225,7 @@ class CliOptionsParserTest extends TestCase {
 	}
 
 	private static function runCommandReadingStandardError(string $cliOptions = ''): string {
-		$command = __DIR__ . '/cli-parser-test.php';
+		$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/cli-parser-test.php');
 		$className = CliOptionsOptionalTest::class;
 
 		$result = shell_exec("CLI_PARSER_TEST_OPTIONS_CLASS='$className' $command $cliOptions 2>&1");

@@ -178,6 +178,7 @@ class FreshRSS_Auth {
 		Minz_Session::_params([
 			'loginOk' => false,
 			'lastReauth' => false,
+			'lastReauthUser' => false,
 			// 'csrf' => false, // Must be refreshed separately
 			'REMOTE_USER' => false,
 		]);
@@ -186,7 +187,8 @@ class FreshRSS_Auth {
 		if (!Minz_Request::tokenIsOk()) {
 			$username = FreshRSS_Context::systemConf()->default_user;
 		}
-		Minz_User::change($username);
+		// Do not keep the configuration loaded by giveAccess() for the user who has just been refused
+		FreshRSS_Context::initUser($username);
 
 		switch (FreshRSS_Context::systemConf()->auth_type) {
 			case 'form':
@@ -227,9 +229,7 @@ class FreshRSS_Auth {
 
 	public static function isCsrfOk(?string $token = null): bool {
 		$csrf = Minz_Session::paramString('csrf');
-		if ($token === null) {
-			$token = is_string($_POST['_csrf'] ?? null) ? $_POST['_csrf'] : '';
-		}
+		$token ??= is_string($_POST['_csrf'] ?? null) ? $_POST['_csrf'] : '';
 		return $token != '' && hash_equals($csrf, $token);
 	}
 
@@ -243,6 +243,10 @@ class FreshRSS_Auth {
 		}
 
 		$last_reauth = Minz_Session::paramInt('lastReauth');
+		if (Minz_Session::paramString('lastReauthUser') !== Minz_User::name()) {
+			// A reauthentication is only valid for the user who performed it, not for whoever the session belongs to now
+			$last_reauth = 0;
+		}
 
 		if ($auth_type !== 'none' && time() - $last_reauth > $reauth_time) {
 			if ($auth_type === 'http_auth') {

@@ -20,6 +20,9 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 	// https://dev.mysql.com/doc/refman/26.7/en/innodb-restrictions-limitations.html
 	public const LENGTH_INDEX_UNICODE = 191;
 
+	/** Maximum length in bytes of some text fields: using the limit of `TEXT` in MySQL (not enforced by PostgreSQL and SQLite) */
+	public const LENGTH_TEXT = 65535;
+
 	public function create(): string {
 		require_once APP_PATH . '/SQL/install.sql.' . $this->pdo->dbType() . '.php';
 		$db = FreshRSS_Context::systemConf()->db;
@@ -59,13 +62,7 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			SELECT * FROM `_entry` LIMIT 1
 			SQL;
 		$stm = $this->pdo->query($sql);
-		if ($stm !== false) {
-			$res = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
-			if ($res !== false) {
-				return true;
-			}
-		}
-		return false;
+		return $stm !== false;
 	}
 
 	public function tablesAreCorrect(): bool {
@@ -401,8 +398,6 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			return self::stdError($error);
 		}
 
-		$sqlite = null;
-
 		try {
 			$sqlite = new Minz_PdoSqlite('sqlite:' . $filename);
 			$sqlite->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
@@ -420,14 +415,14 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 
 		switch ($mode) {
 			case self::SQLITE_EXPORT:
-				$userFrom = $userDAO; $userTo = $userDAOSQLite;
+				$userTo = $userDAOSQLite;
 				$catFrom = $catDAO; $catTo = $categoryDAOSQLite;
 				$feedFrom = $feedDAO; $feedTo = $feedDAOSQLite;
 				$entryFrom = $entryDAO; $entryTo = $entryDAOSQLite;
 				$tagFrom = $tagDAO; $tagTo = $tagDAOSQLite;
 				break;
 			case self::SQLITE_IMPORT:
-				$userFrom = $userDAOSQLite; $userTo = $userDAO;
+				$userTo = $userDAO;
 				$catFrom = $categoryDAOSQLite; $catTo = $catDAO;
 				$feedFrom = $feedDAOSQLite; $feedTo = $feedDAO;
 				$entryFrom = $entryDAOSQLite; $entryTo = $entryDAO;

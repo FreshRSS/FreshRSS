@@ -31,7 +31,7 @@ class FreshRSS_FilterAction {
 
 	/** @return array{search?:string,actions?:array<string>} */
 	public function toJSON(): array {
-		if (is_array($this->actions) && $this->booleanSearch != null) {
+		if (is_array($this->actions)) {
 			return [
 				'search' => $this->booleanSearch->toString(expandUserQueries: false),
 				'actions' => $this->actions,

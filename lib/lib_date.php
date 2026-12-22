@@ -46,7 +46,7 @@ function example(string $dateInterval): void {
 
 function _dateFloor(string $isoDate): string {
 	$x = explode('T', $isoDate, 2);
-	$t = isset($x[1]) ? $x[1] : '';
+	$t = $x[1] ?? '';
 	$timezone = '';
 	if (preg_match('/([+-]\d{4}|Z)$/i', $t, $matches)) {
 		$timezone = $matches[1];
@@ -58,7 +58,7 @@ function _dateFloor(string $isoDate): string {
 
 function _dateCeiling(string $isoDate): string {
 	$x = explode('T', $isoDate, 2);
-	$t = isset($x[1]) ? $x[1] : '';
+	$t = $x[1] ?? '';
 	$timezone = '';
 	if (preg_match('/([+-]\d{4}|Z)$/i', $t, $matches)) {
 		$timezone = $matches[1];
@@ -100,7 +100,12 @@ function _dateRelative(?string $d1, ?string $d2): ?string {
 		$y2 = substr($d2, 0, 4);
 		if (strlen($y2) < 4 || !ctype_digit($y2)) {	//Does not start by a year
 			$d2 = _noDelimit($d2);
-			return substr($d1, 0, -strlen($d2)) . $d2;	//Add prefix from $d1
+			// Splice without time zones. The end inherits the time zone of the start, unless it has its own.
+			$timezone1 = preg_match('/([+-]\d{4}|Z)$/', $d1, $matches) ? $matches[1] : '';
+			$timezone2 = preg_match('/([+-]\d{4}|Z)$/', $d2, $matches) ? $matches[1] : '';
+			$d1 = substr($d1, 0, strlen($d1) - strlen($timezone1));
+			$d2 = substr($d2, 0, strlen($d2) - strlen($timezone2));
+			return substr($d1, 0, strlen($d1) - strlen($d2)) . $d2 . ($timezone2 !== '' ? $timezone2 : $timezone1);	//Add prefix from $d1
 		}
 	}
 	return _noDelimit($d2);
@@ -142,7 +147,8 @@ function parseDateInterval(string $dateInterval): array {
 		} elseif ($d1 === null || $d1[0] !== 'P') {
 			$max = @strtotime(_dateCeiling($d2));
 		} else {
-			$max = @strtotime($d2);
+			// strtotime() reads a year or a month alone as a time, such as 201405 as 20:14:05
+			$max = @strtotime(preg_match('/^(\d{4}(?:\d{2})?)(Z|[+-]\d{4})?$/', $d2, $m) ? _dateFloor($m[1]) . ($m[2] ?? '') : $d2);
 		}
 	}
 	if ($d1 !== null && $d1[0] === 'P') {

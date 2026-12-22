@@ -107,8 +107,92 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('poster="' . $png . '"', FreshRSS_SimplePieCustom::sanitizeHTML('<video poster="' . $png . '"></video>'));
 	}
 
+	/**
+	 * `srcset` on `<img>` is kept, and with a legitimate (non-placeholder) `src`
+	 */
+	public static function test_sanitizeHTML_whenImgSrcset_keepsLegitimateSrcAndCandidates(): void {
+		self::assertSame(
+			'<img src="https://example.com/grey.gif" srcset="https://example.com/big.jpg 800w" alt="">',
+			FreshRSS_SimplePieCustom::sanitizeHTML('<img src="https://example.com/grey.gif" srcset="https://example.com/big.jpg 800w" alt="">')
+		);
+	}
+
 	public static function test_sanitizeHTML_whenDisallowedScheme_prefixesUnsafe(): void {
 		$result = FreshRSS_SimplePieCustom::sanitizeHTML('<a href="data:text/html,x">click</a>');
 		self::assertStringContainsString('href="unsafe:data:text/html,x"', $result);
+	}
+
+	public static function test_sanitizeHTML_whenPictureSrcset_keepsSourceCandidatesAndSizes(): void {
+		$html = '<picture>'
+			. '<source srcset="/img/a.jpg 500w, /img/b.jpg 1500w" sizes="100vw">'
+			. '<img src="/img/fallback.jpg" alt="x">'
+			. '</picture>';
+		$out = FreshRSS_SimplePieCustom::sanitizeHTML($html, 'https://example.com/page');
+		self::assertStringContainsString('https://example.com/img/a.jpg 500w', $out);
+		self::assertStringContainsString('https://example.com/img/b.jpg 1500w', $out);
+		self::assertStringContainsString('sizes="100vw"', $out);
+		// <source> does not have a src attribute even if the img placeholder logic considered it.
+		self::assertDoesNotMatchRegularExpression('/<source[^>]*\ssrc=/', $out);
+	}
+
+	public static function test_sanitizeHTML_whenImgSrcsetPlaceholder_picksSmallestWidthFallback(): void {
+		// `src` is a fallback for clients that cannot honour `srcset`; the smallest
+		// entry is the safest by bandwidth and never larger than what the browser picks.
+		$html = '<img srcset="https://example.com/s.jpg 80w, https://example.com/m.jpg 350w, https://example.com/l.jpg 2000w" '
+			. 'src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="x">';
+		$out = FreshRSS_SimplePieCustom::sanitizeHTML($html);
+		self::assertStringContainsString('src="https://example.com/s.jpg"', $out);
+		self::assertStringNotContainsString('data:image/gif', $out);
+	}
+
+	/**
+	 * Test malformed HTML.
+	 * Legacy `DOMDocument` cannot properly handle some unclosed tags,
+	 * but PHP 8.4+ native `Dom\HTMLDocument` parser can.
+	 */
+	#[DataProvider('provideUnclosedDivInListItem')]
+	public static function test_sanitizeHTML_whenUnclosedDivInListItem_keepsListItemsAsSiblings(string $input, string $listTag): void {
+		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
+			self::markTestSkipped('Requires the HTML5 parser of a native `Dom\HTMLDocument` (PHP 8.4+)');
+		}
+		$sanitized = FreshRSS_SimplePieCustom::sanitizeHTML($input);
+		// Embed the result in a minimal page-like context to detect stray closing tags.
+		// Fragment of a page, so prefix with `<!DOCTYPE html>`
+		$document = \Dom\HTMLDocument::createFromString(
+			'<!DOCTYPE html><div class="box">' . $sanitized . '<p id="fragmark">MARK</p></div>',
+			\Dom\HTML_NO_DEFAULT_NS);
+		$list = $document->querySelector($listTag);
+		self::assertNotNull($list, 'The list wrapper must be preserved');
+		$listItems = 0;
+		foreach ($list->childNodes as $child) {
+			if ($child instanceof \Dom\Element && $child->localName === 'li') {
+				$listItems++;
+			}
+		}
+		self::assertSame(2, $listItems, 'Both list items must be direct children of their list');
+		$mark = $document->querySelector('#fragmark');
+		self::assertInstanceOf(\Dom\Element::class, $mark);
+		$markParent = $mark->parentNode;
+		self::assertInstanceOf(\Dom\Element::class, $markParent);
+		self::assertSame('box', $markParent->getAttribute('class'), 'The content after the fragment must stay inside its page container');
+	}
+
+	/** @return Traversable<string,array{string,string}> */
+	public static function provideUnclosedDivInListItem(): Traversable {
+		yield 'Footnote list' => [<<<'HTML'
+			<p>In the end.</p><ol class="footnotes">
+			<li id="footnote_0" class="footnote">First footnote. The full article follows: <hr><div class='footnote'></p>
+			<p><hr></li><li id="footnote_3" class="footnote">Second footnote.</li></ol>
+			HTML, 'ol'];
+		// Unclosed `<div>` inside a list item
+		yield 'Unclosed div in list item' => [<<<'HTML'
+			<ul><li>Text within the first item.<div class="info"></li>
+			<li>Text within the next item.</li></ul>
+			<p>Text after the list.</p>
+			HTML, 'ul'];
+		// In HTML5, an `<li>` start tag must close the previous `<li>`, despite the still-open `<div>`
+		yield 'Minimal unclosed div' => [<<<'HTML'
+			<ul><li>a<div></li><li>b</li></ul>
+			HTML, 'ul'];
 	}
 }

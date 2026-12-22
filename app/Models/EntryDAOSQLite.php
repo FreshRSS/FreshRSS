@@ -45,27 +45,32 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 		return "{$expression} REGEXP ?";
 	}
 
+	private function regexImpl(string $pattern, string $text): bool {
+		$matches = preg_match($pattern, $text) === 1;
+		$error = preg_last_error();
+		if ($error === PREG_BACKTRACK_LIMIT_ERROR || $error === PREG_RECURSION_LIMIT_ERROR || $error === PREG_JIT_STACKLIMIT_ERROR) {
+			// Stop further execution of query
+			throw new FreshRSS_RegexLimit_Exception($pattern, preg_last_error_msg());
+		}
+		return $matches;
+	}
+
+	// Note: After calling this function, it is required to
+	// handle the FreshRSS_RegexLimit_Exception from `PDOStatement->execute()`,
+	// as it may be thrown.
 	#[\Override]
 	protected function registerSqlFunctions(string $sql): void {
 		if (!str_contains($sql, ' REGEXP ')) {
 			return;
 		}
+
+		$callback = $this->regexImpl(...);
 		// https://www.php.net/pdo-sqlite.createfunction
 		// https://www.sqlite.org/lang_expr.html#the_like_glob_regexp_match_and_extract_operators
 		if (class_exists(\Pdo\Sqlite::class) && $this->pdo instanceof \Pdo\Sqlite) {
-			$this->pdo->createFunction('regexp',
-				function (string $pattern, string $text): bool {
-					return preg_match($pattern, $text) === 1;
-				},
-				2
-			);
+			$this->pdo->createFunction('regexp', $callback, 2);
 		} else {	// PHP < 8.4
-			$this->pdo->sqliteCreateFunction('regexp',
-				function (string $pattern, string $text): bool {
-					return preg_match($pattern, $text) === 1;
-				},
-				2
-			);
+			$this->pdo->sqliteCreateFunction('regexp', $callback, 2);
 		}
 	}
 
@@ -118,19 +123,13 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 	 * Toggle the read marker on one or more article.
 	 * Then the cache is updated.
 	 *
-	 * @param numeric-string|array<numeric-string> $ids
+	 * @param numeric-string|list<numeric-string> $ids
 	 * @return int|false affected rows
 	 */
 	#[\Override]
 	public function markRead(array|string $ids, bool $is_read = true): int|false {
 		if (is_array($ids)) {	//Many IDs at once (used by API)
-			//if (true) {	//Speed heuristics	//TODO: Not implemented yet for SQLite (so always call IDs one by one)
-			$affected = 0;
-			foreach ($ids as $id) {
-				$affected += ($this->markRead($id, $is_read) ?: 0);
-			}
-			return $affected;
-			//}
+			return parent::markRead($ids, $is_read);
 		} else {
 			FreshRSS_UserDAO::touch();
 			$this->pdo->beginTransaction();

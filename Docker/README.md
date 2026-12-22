@@ -94,6 +94,7 @@ and with newer packages in general (Apache, PHP).
 * `TZ`: (default is `UTC`) A [server timezone](https://www.php.net/timezones)
 * `CRON_MIN`: (default is disabled) Define minutes for the built-in cron job to automatically refresh feeds (see below for more advanced options)
 * `DATA_PATH`: (default is empty, defined by `./constants.local.php` or `./constants.php`) Defines the path for writable data.
+* `DISABLE_UPDATE`: (default is `1`) Disable the built-in FreshRSS update mechanism, as a Docker image is supposed to be updated as a whole instead. Set to `0` (or `false`/`off`/`no`) to re-enable the built-in updates, unless `disable_update` is set to `true` in the configuration file.
 * `ENABLE_ACCESS_LOG`: (default is `1`) Set to `0` to disable the Apache access log.
 * `FRESHRSS_ENV`: (default is `production`) Enables additional development information if set to `development` (increases the level of logging and ensures that errors are displayed) (see below for more development options)
 * `COPY_LOG_TO_SYSLOG`: (default is `On`) Copy all the logs to syslog
@@ -116,7 +117,7 @@ docker pull freshrss/freshrss:edge
 docker stop freshrss
 docker rename freshrss freshrss_old
 # See the run section above for the full command
-docker run ... --name freshrss freshrss/freshrss:edge
+docker run ... -d --name freshrss freshrss/freshrss:edge
 # If everything is working, delete the old container
 docker rm freshrss_old
 ```
@@ -128,7 +129,7 @@ docker compose -f docker-compose.yml -f docker-compose-db.yml pull
 docker compose -f docker-compose.yml -f docker-compose-db.yml -f docker-compose-local.yml up -d --remove-orphans
 ```
 
-> ⚠️ Keep the same major version of your database image (e.g. `postgres:17`) when updating FreshRSS, even if our example Compose files use a newer one:
+> ⚠️ Keep the same major version of your database image (e.g. `postgres:19`) when updating FreshRSS, even if our example Compose files use a newer one:
 > a new major version of PostgreSQL refuses to start with the data of a previous one. To change it, see [Migrate database](#migrate-database).
 > If you replace your Compose files with newer copies of ours, also check that your `.env` file still uses the same variable names.
 
@@ -154,7 +155,7 @@ while reading the source code from your local (git) directory, like the followin
 
 ```sh
 cd ./FreshRSS/
-docker run --rm \
+docker run --rm --sig-proxy=false \
   -p 8080:80 \
   -e FRESHRSS_ENV=development \
   -e TZ=Europe/Paris \
@@ -166,7 +167,7 @@ docker run --rm \
 ```
 
 This will start a server on port 8080, based on your local PHP code, which will show the logs directly in your terminal.
-Press <kbd>Control</kbd>+<kbd>C</kbd> to exit.
+Press <kbd>Control</kbd>+<kbd>C</kbd> 3 times to exit.
 
 ### Special development images
 
@@ -247,6 +248,9 @@ In the FreshRSS setup, you will then specify the name of the container (`freshrs
 An optional configuration file can be mounted to `/var/www/FreshRSS/data/config.custom.php` to provide custom settings before the FreshRSS setup,
 on the model of [`config.default.php`](../config.default.php).
 
+When this file is not provided, built-in FreshRSS updates are disabled by default in Docker:
+see the [`DISABLE_UPDATE` environment variable](#environment-variables).
+
 ### Provide default user settings
 
 An optional configuration file can be mounted to `/var/www/FreshRSS/data/config-user.default.php` to provide custom user settings before a user is created,
@@ -259,7 +263,7 @@ Changes in [Apache `.htaccess` files](https://httpd.apache.org/docs/trunk/howto/
 In particular, if you want FreshRSS to use HTTP-based login (instead of the easier Web form login), you can mount your own `./FreshRSS/p/i/.htaccess`:
 
 ```sh
-docker run ...
+docker run -d ...
   -v /your/.htaccess:/var/www/FreshRSS/p/i/.htaccess \
   -v /your/.htpasswd:/var/www/FreshRSS/data/.htpasswd \
   ...
@@ -383,6 +387,7 @@ services:
       # ⚠️ Parameters below are only used at the very first run (so far).
       # So if changes are made (or in .env file), first delete the service and volumes.
       # ℹ️ All the --db-* parameters can be omitted if using built-in SQLite database.
+	  # ℹ️ See also alternative below using safer Docker secrets.
       FRESHRSS_INSTALL: |-
         --api-enabled
         --base-url ${BASE_URL}
@@ -408,6 +413,53 @@ services:
       interval: 75s
       retries: 3
 ```
+
+### Docker secrets
+
+Instead of passwords in plain text in `.env` or `docker-compose.yml`, it is safer to use [Docker secrets](https://docs.docker.com/compose/how-tos/use-secrets/):
+the passwords are stored in separate files, which are mounted under `/run/secrets/` and only their paths appear in the Docker Compose configuration.
+
+Starting from the example above, replace the password parameters as follows:
+
+```yaml
+      FRESHRSS_INSTALL: |-
+        --api-enabled
+        --base-url ${BASE_URL}
+        --db-base ${DB_BASE}
+        --db-host ${DB_HOST}
+        --db-password-file /run/secrets/freshrss_db_pass
+        --db-type pgsql
+        --db-user ${DB_USER}
+        --default-user admin
+        --language en
+      FRESHRSS_USER: |-
+        --api-password-file /run/secrets/freshrss_admin_api_pass
+        --email ${ADMIN_EMAIL}
+        --language en
+        --password-file /run/secrets/freshrss_admin_pass
+        --user admin
+    secrets:
+      - freshrss_db_pass
+      - freshrss_admin_pass
+      - freshrss_admin_api_pass
+
+secrets:
+  freshrss_db_pass:
+    file: ./secrets/freshrss_db_pass.txt
+  freshrss_admin_pass:
+    file: ./secrets/freshrss_admin_pass.txt
+  freshrss_admin_api_pass:
+    file: ./secrets/freshrss_admin_api_pass.txt
+```
+
+ℹ️ Trailing line breaks are ignored in secret files; see the [CLI reference](../cli/README.md).
+
+### OpenID Connect secret files (`_FILE` variables)
+
+For the [OpenID Connect](https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html) variables
+`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_CLIENT_CRYPTO_KEY`,
+you can instead provide a `_FILE` suffixed variable pointing to a file containing the value,
+e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret`.
 
 ### Docker Compose with PostgreSQL
 
@@ -632,7 +684,7 @@ containing a valid cron minute definition such as `13,43` (recommended) or `*/20
 Not passing the `CRON_MIN` environment variable – or setting it to empty string – will disable the cron daemon.
 
 ```sh
-docker run ... \
+docker run -d ... \
   -e CRON_MIN=13,43 \
   --name freshrss freshrss/freshrss:edge
 ```
@@ -646,7 +698,7 @@ Remember not pass the `CRON_MIN` environment variable to your Docker run, to avo
 Example on Debian / Ubuntu: Create `/etc/cron.d/FreshRSS` with:
 
 ```text
-7,37 * * * * root docker exec --user www-data freshrss php ./app/actualize_script.php > /tmp/FreshRSS.log 2>&1
+7,37 * * * * root docker exec --user www-data freshrss php ./app/actualize_script.php >> /tmp/FreshRSS.log 2>&1
 ```
 
 ### Option 3) Cron as another instance of the same FreshRSS Docker image
