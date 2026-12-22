@@ -17,6 +17,20 @@ final class OpenIDConnectTest extends \PHPUnit\Framework\TestCase {
 			FreshRSS_OpenIDConnect::codeChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'));
 	}
 
+	public function testRedirectUriForHost(): void {
+		$redirectUris = ['https://freshrss.example.net/i/oidc/', 'http://192.168.1.10:8080/i/oidc/'];
+		// The callback URL matches the browsed address, with or without its default port, and in any case
+		self::assertSame($redirectUris[0], FreshRSS_OpenIDConnect::redirectUriForHost($redirectUris, 'freshrss.example.net'));
+		self::assertSame($redirectUris[0], FreshRSS_OpenIDConnect::redirectUriForHost($redirectUris, 'FreshRSS.example.net:443'));
+		self::assertSame($redirectUris[1], FreshRSS_OpenIDConnect::redirectUriForHost($redirectUris, '192.168.1.10:8080'));
+		// A non-default port is part of the address
+		self::assertSame('https://a.example.net:8443/i/oidc/',
+			FreshRSS_OpenIDConnect::redirectUriForHost(['https://a.example.net/i/oidc/', 'https://a.example.net:8443/i/oidc/'], 'a.example.net:8443'));
+		// The list order provides the fallback
+		self::assertSame($redirectUris[0], FreshRSS_OpenIDConnect::redirectUriForHost($redirectUris, 'other.example.net'));
+		self::assertSame($redirectUris[0], FreshRSS_OpenIDConnect::redirectUriForHost($redirectUris, ''));
+	}
+
 	public function testSanitizeAfterAcceptsLocalPaths(): void {
 		$kept = ['/a/b', '/a/b#frag', '/a/b?x=1&y=2', '/a//b'];
 		foreach ($kept as $url) {

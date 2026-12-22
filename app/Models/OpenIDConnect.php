@@ -155,11 +155,12 @@ class FreshRSS_OpenIDConnect {
 		$verifier = is_string($flow['verifier'] ?? null) ? $flow['verifier'] : '';
 		$after = is_string($flow['after'] ?? null) ? $flow['after'] : '';
 		$reauthTime = is_int($flow['reauth'] ?? null) ? $flow['reauth'] : 0;
+		$redirectUri = is_string($flow['redirect_uri'] ?? null) ? $flow['redirect_uri'] : '';
 		// The callback parameters must be used only once
 		unset($flows[$flowState]);
 		self::savePendingFlows($flows);
 
-		$tokens = self::tokenRequest(self::metaString($metadata, 'token_endpoint'), self::metaArray($metadata, 'token_methods'), $code, $verifier);
+		$tokens = self::tokenRequest(self::metaString($metadata, 'token_endpoint'), self::metaArray($metadata, 'token_methods'), $code, $verifier, $redirectUri);
 		$idToken = is_string($tokens['id_token'] ?? null) ? $tokens['id_token'] : '';
 		if ($idToken === '') {
 			Minz_Error::error(403, ['error' => ['OpenID Connect: unable to exchange the authorization code. Check the FreshRSS logs.']]);
@@ -261,7 +262,8 @@ class FreshRSS_OpenIDConnect {
 			Minz_Error::error(500, ['error' => ['OpenID Connect: invalid provider configuration. Check the FreshRSS logs.']]);
 			return;
 		}
-		if (self::isInsecureUrl(self::redirectUri())) {
+		$redirectUri = self::redirectUriForHost(self::redirectUris(), is_string($_SERVER['HTTP_HOST'] ?? null) ? $_SERVER['HTTP_HOST'] : '');
+		if (self::isInsecureUrl($redirectUri)) {
 			Minz_Log::warning('OpenID Connect: the `redirect_uri` is not HTTPS; the authorization code is only protected by PKCE.');
 		}
 		$state = bin2hex(random_bytes(32));
@@ -277,6 +279,7 @@ class FreshRSS_OpenIDConnect {
 		$flows[$state] = [
 			'nonce' => $nonce,
 			'verifier' => $verifier,
+			'redirect_uri' => $redirectUri,
 			'after' => self::sanitizeAfter(is_string($requestUri) ? $requestUri : ''),
 			'reauth' => $reauth ? $now : 0,
 			'time' => $now,
@@ -285,7 +288,7 @@ class FreshRSS_OpenIDConnect {
 		$params = [
 			'response_type' => 'code',
 			'client_id' => self::config('client_id'),
-			'redirect_uri' => self::redirectUri(),
+			'redirect_uri' => $redirectUri,
 			// Compatibility with : as separator instead of space
 			'scope' => str_replace(':', ' ', self::config('scopes', 'openid')),
 			'state' => $state,
@@ -368,7 +371,8 @@ class FreshRSS_OpenIDConnect {
 		}
 		$response = FreshRSS_http_Util::httpGet($url, null, 'json', [], self::tlsOptions());
 		if ($response['fail'] || $response['status'] !== 200) {
-			Minz_Log::warning('OpenID Connect: unable to fetch the provider configuration (status ' . $response['status'] . ').');
+			$hint = $response['status'] === -500 ? ' It may be refused by a security check, e.g. the internal_host_allowlist configuration.' : '';
+			Minz_Log::warning('OpenID Connect: unable to fetch the provider configuration (status ' . $response['status'] . ').' . $hint);
 			return null;
 		}
 		$document = self::jsonDocument($response['body']);
@@ -461,9 +465,11 @@ class FreshRSS_OpenIDConnect {
 	 * @return array<string, Firebase\JWT\Key>
 	 */
 	private static function familyKeys(array $jwks, string $algorithm): array {
-		$kty = str_starts_with($algorithm, 'RS') ? 'RSA' :
-			(str_starts_with($algorithm, 'ES') ? 'EC' : '');
-		if ($kty === '') {
+		if (str_starts_with($algorithm, 'RS')) {
+			$kty = 'RSA';
+		} elseif (str_starts_with($algorithm, 'ES')) {
+			$kty = 'EC';
+		} else {
 			throw new UnexpectedValueException('Unsupported algorithm family');
 		}
 		$keys = [];
@@ -529,14 +535,14 @@ class FreshRSS_OpenIDConnect {
 	 * @param array<string> $tokenMethods
 	 * @return array<string,mixed>|null
 	 */
-	private static function tokenRequest(string $tokenEndpoint, array $tokenMethods, string $code, string $verifier): ?array {
+	private static function tokenRequest(string $tokenEndpoint, array $tokenMethods, string $code, string $verifier, string $redirectUri = ''): ?array {
 		if ($tokenEndpoint === '') {
 			return null;
 		}
 		$body = [
 			'grant_type' => 'authorization_code',
 			'code' => $code,
-			'redirect_uri' => self::redirectUri(),
+			'redirect_uri' => $redirectUri !== '' ? $redirectUri : self::redirectUriForHost(self::redirectUris(), ''),
 			'code_verifier' => $verifier,
 		];
 		$clientId = self::config('client_id');
@@ -599,14 +605,67 @@ class FreshRSS_OpenIDConnect {
 		return $userinfo;
 	}
 
-	/** `redirect_uri` gained from the configured base URL, unless overridden. */
-	private static function redirectUri(): string {
-		$redirectUri = self::config('redirect_uri');
-		return $redirectUri !== '' ? $redirectUri : Minz_Request::getBaseUrl() . '/i/oidc/';
+	/** Callback URLs in configuration order, defaulting to base_url plus `/i/oidc/`.
+	 * The configuration value may be a string, or an array of URLs to accept several callback addresses,
+	 * such as a public domain and a local network address.
+	 * @return array<string> */
+	private static function redirectUris(): array {
+		$conf = FreshRSS_Context::systemConf()->oidc;
+		$redirectUri = is_array($conf) ? ($conf['redirect_uri'] ?? null) : null;
+		if (is_array($redirectUri)) {
+			$uris = [];
+			foreach ($redirectUri as $value) {
+				if (is_string($value) && $value !== '') {
+					$uris[] = $value;
+				}
+			}
+		} else {
+			$uris = [];
+			$env = getenv('OIDC_REDIRECT_URI');
+			if (is_string($env) && $env !== '') {
+				$uris = preg_split('/\s+/', $env, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+			} elseif (is_string($redirectUri) && $redirectUri !== '') {
+				$uris = [$redirectUri];
+			}
+		}
+		return $uris !== [] ? $uris : [Minz_Request::getBaseUrl() . '/i/oidc/'];
 	}
 
-	/** Send the browser to a redirect to a provider URL, or to a local path, and exit. */
-	/** @param array<string,mixed> $params */
+	/** Callback URL to use for an authorization request: the configured one matching the address the user is browsing, else the first one.
+	 * @param array<string> $redirectUris */
+	public static function redirectUriForHost(array $redirectUris, string $host): string {
+		$host = self::hostOf($host);
+		foreach ($redirectUris as $redirectUri) {
+			if (self::hostOf($redirectUri) === $host) {
+				return $redirectUri;
+			}
+		}
+		return $redirectUris[0] ?? '';
+	}
+
+	/** Lowercase `host[:port]` of a URL or of a bare host value, without the default port as browsers omit it. */
+	private static function hostOf(string $url): string {
+		$parts = parse_url(str_contains($url, '://') ? $url : '//' . $url);
+		if ($parts === false) {
+			return '';
+		}
+		$host = is_string($parts['host'] ?? null) ? strtolower($parts['host']) : '';
+		$port = is_int($parts['port'] ?? null) ? $parts['port'] : 0;
+		$scheme = is_string($parts['scheme'] ?? null) ? $parts['scheme'] : '';
+		$defaultPort = 0;
+		if ($scheme === 'https') {
+			$defaultPort = 443;
+		} elseif ($scheme === 'http') {
+			$defaultPort = 80;
+		}
+		if ($port !== 0 && $port !== $defaultPort) {
+			$host .= ':' . $port;
+		}
+		return $host;
+	}
+
+	/** @param array<string,mixed> $params
+	 * Send the browser to a redirect to a provider URL, or to a local path, and exit. */
 	private static function redirectAndExit(string $url, array $params = []): never {
 		if ($params !== []) {
 			$url = self::appendQuery($url, $params);
@@ -645,8 +704,13 @@ class FreshRSS_OpenIDConnect {
 		$conf = is_array($conf) ? $conf : [];
 		$value = $conf[$key] ?? null;
 		// Booleans are kept distinct from an empty/unset value, e.g. `auto_register` false vs. "use the parent setting"
-		$value = is_bool($value) ? ($value ? '1' : '0') :
-			(is_string($value) || is_int($value) ? (string)$value : '');
+		if (is_bool($value)) {
+			$value = $value ? '1' : '0';
+		} elseif (is_string($value) || is_int($value)) {
+			$value = (string)$value;
+		} else {
+			$value = '';
+		}
 		$value = $value !== '' ? $value : $default;
 		$env = getenv('OIDC_' . strtoupper($key));
 		return is_string($env) && $env !== '' ? $env : $value;
@@ -723,6 +787,11 @@ class FreshRSS_OpenIDConnect {
 
 	/** @param array<string,array<string,mixed>> $flows */
 	private static function savePendingFlows(array $flows): void {
-		Minz_Session::_param('oidc_pending', $flows === [] ? false : (json_encode($flows, JSON_INVALID_UTF8_SUBSTITUTE) ?: ''));
+		if ($flows === []) {
+			Minz_Session::_param('oidc_pending', false);
+			return;
+		}
+		$encoded = json_encode($flows, JSON_INVALID_UTF8_SUBSTITUTE);
+		Minz_Session::_param('oidc_pending', $encoded !== false ? $encoded : '');
 	}
 }

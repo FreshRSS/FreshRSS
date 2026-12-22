@@ -11,7 +11,7 @@ The callback URL is `https://<your-domain>/i/oidc/`.
 
 Installations previously using the Apache module `mod_auth_openidc` can switch to the native OpenID Connect support:
 the `OIDC_*` environment variables documented below are still supported, including the Docker secrets [`_FILE` variables](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/README.md#docker-secrets),
-and the callback URL is unchanged, so the client configuration on the identity provider side remains valid as well.
+and for an instance reachable under a single address, the callback URL and the client configuration at the identity provider remain valid.
 
 > ⚠️ Our Docker images no longer contain `mod_auth_openidc`.
 > An instance whose `auth_type` is still `http_auth` cannot log in after an upgrade until `auth_type` is switched to `oidc`
@@ -19,13 +19,15 @@ and the callback URL is unchanged, so the client configuration on the identity p
 
 1. Switch `auth_type` from `http_auth` to `oidc`, e.g. `./cli/reconfigure.php --auth-type oidc`.
 2. Optionally, move the OpenID Connect values from the environment variables to the `oidc` array of `./FreshRSS/data/config.php`, as described below.
-3. Delete the variables that were specific to the Apache module: `OIDC_ENABLED`, `OIDC_CLIENT_CRYPTO_KEY`, `OIDC_SESSION_INACTIVITY_TIMEOUT`, `OIDC_SESSION_TYPE`, `OIDC_DEFAULT_URL` and `OIDC_X_FORWARDED_HEADERS`.
+3. Delete the variables that were specific to the Apache module: `OIDC_ENABLED`, `OIDC_CLIENT_CRYPTO_KEY`, `OIDC_SESSION_TYPE`, `OIDC_DEFAULT_URL` and `OIDC_X_FORWARDED_HEADERS`, except `OIDC_SESSION_INACTIVITY_TIMEOUT`, which still overrides [`session_inactivity_timeout`](#native-configuration), like the other `OIDC_*` variables.
 4. Remove the corresponding directives from a custom `./p/i/.htaccess` file (such as `OIDCProviderTokenEndpointAuth`, `AuthType openid-connect` and `Require valid-user`), which the native implementation does not use.
 
-The module’s 300-second `OIDCSessionInactivityTimeout` is kept as the default (`session_inactivity_timeout`);
-set it to `0` to disable the limit, or to another value to change it.
-`OIDC_SESSION_MAX_DURATION=0` used to mean “same duration as the ID token” and now means “no limit”,
-so set an explicit duration if you relied on it.
+Unlike the Apache module, which dynamically followed the address in the request (relying on identity providers accepting loosely-matching callback URLs), the callback URL is now taken from the configured [`base_url`](17_configs_not_ui.md) or [`redirect_uri`](#native-configuration) and registered in advance at the identity provider, as required by the [OAuth 2.0 exact-match validation of `redirect_uri`](https://datatracker.ietf.org/doc/html/rfc6749#section-3.1.2.3).
+When the instance is reachable under several addresses, e.g. a public domain and a local network IP, provide them as an array of [`redirect_uri`](#native-configuration) values: each authorization request then uses the one matching the address used to reach FreshRSS, falling back to the first one; all of them must be registered at the identity provider.
+Behind a proxy rewriting the `Host` header (where the Apache module needed `OIDC_X_FORWARDED_HEADERS`), make sure `base_url` is the address seen by users.
+
+The module’s 300-second `OIDCSessionInactivityTimeout` is kept as the default (`session_inactivity_timeout`); set it to `0` to disable the limit, or to another value to change it.
+`OIDC_SESSION_MAX_DURATION=0` used to mean “same duration as the ID token” and now means “no limit”, so set an explicit duration if you relied on it.
 
 ## Native configuration
 
@@ -42,7 +44,10 @@ Since FreshRSS 1.31.1, set `auth_type` to `oidc` and configure the `oidc` array 
 * `provider_metadata_url`: The config URL. Usually looks like: `<issuer>/.well-known/openid-configuration`. Must use HTTPS, like the endpoints it advertises.
 * `client_id`: The OIDC client id from your issuer.
 * `client_secret`: The OIDC client secret from your issuer. Optional for a public client using PKCE.
-* `redirect_uri`: Optional. Defaults to your `base_url` plus `/i/oidc/`, and should keep the trailing slash.
+* `redirect_uri`: Optional. Callback URL of FreshRSS at the identity provider, with the trailing slash. Defaults to your `base_url` plus `/i/oidc/`.
+	When FreshRSS is reachable under several addresses, e.g. a public domain and a local network IP, instead provide the array of the corresponding callback URLs, which must all be registered at the identity provider.
+	Each authorization request then uses the configured callback matching the address used to reach FreshRSS, and falls back to the first one.
+	The array can also be provided via the `OIDC_REDIRECT_URI` environment variable, with the URLs separated by whitespace.
 * `scopes`: Optional. The OIDC scopes to request, separated by spaces (colons are also accepted). Defaults to `openid`. Make sure the scopes you pick contain whatever `remote_user_claim` you chose. For example, Authelia would require setting this value to `openid profile` to make `preferred_username` accessible.
 * `remote_user_claim`: Optional. The claim to use as the username within FreshRSS. Defaults to `preferred_username`.
 	⚠️ This claim decides which FreshRSS account is accessed, so it must be unique, and not editable by end-users at the identity provider.
