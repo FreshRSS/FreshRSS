@@ -234,6 +234,7 @@ Il est possible d’utiliser le champ de recherche pour raffiner les résultats 
 		* `date:2014-03/P1W`
 	* Pour une certaine durée avant une date donnée :
 		* `date:P1W/2014-05-25T23:59:59`
+		* `date:P1M/2014-05` (le mois avant mai 2014)
 	* Pour une certaine durée avant maintenant (la barre oblique finale est facultative) :
 		* `date:P1Y/` ou `date:P1Y` (depuis un an)
 		* `date:P2M/` (depuis deux mois)
