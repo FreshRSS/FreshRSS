@@ -133,6 +133,7 @@ People are sorted by name so please keep this order.
 * [Fabio Lovato](https://github.com/loviuz): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:loviuz)
 * [Fake4d](https://github.com/Fake4d): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Fake4d)
 * [Faris Basha](https://github.com/farisbasha): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:farisbasha)
+* [Fatih Uzuntaş](https://github.com/fatihuzuntas): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:fatihuzuntas)
 * [Federico Scodelaro](https://github.com/pudymody): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:pudymody), [Web](https://federicoscodelaro.com/)
 * [FireFingers21](https://github.com/firefingers21): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:firefingers21)
 * [flo0627](https://github.com/flo0627): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:flo0627)
