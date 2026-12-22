@@ -182,6 +182,20 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		]), true, 8, JSON_THROW_ON_ERROR);
 		self::assertIsArray($quickadd);
 		self::assertSame($feedUrl, $quickadd['query'] ?? null);
+
+		$labels = ['Temp A', 'Temp B'];
+		foreach ($labels as $label) {
+			self::assertNotFalse(FreshRSS_Factory::createTagDao()->addTag(['name' => $label]));
+		}
+		$disabled = FreshRSS_http_Util::httpGet($this->serverBase . '/api/greader.php/reader/api/0/disable-tag', null, 'xml', [], [
+			CURLOPT_HTTPHEADER => $headers,
+			CURLOPT_POST => true,
+			CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken]) . '&s=user/-/label/Temp%20A&s=user/-/label/Temp%20B',
+		]);
+		self::assertSame(200, $disabled['status']);
+		foreach ($labels as $label) {
+			self::assertNull(FreshRSS_Factory::createTagDao()->searchByName($label), 'Every disabled label must be deleted');
+		}
 	}
 
 	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
