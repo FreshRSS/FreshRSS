@@ -1066,7 +1066,7 @@ final class GReaderAPI {
 		self::badRequest();
 	}
 
-	private static function disableTag(string $s): never {
+	private static function disableTag(string $s): bool {
 		if (str_starts_with($s, 'user/-/label/')) {
 			$s = substr($s, 13);
 			$s = htmlspecialchars($s, ENT_COMPAT, 'UTF-8');
@@ -1078,17 +1078,17 @@ final class GReaderAPI {
 				if ($cat->id() > FreshRSS_CategoryDAO::DEFAULTCATEGORYID) {
 					$categoryDAO->deleteCategory($cat->id());
 				}
-				exit('OK');
+				return true;
 			} else {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchByName($s);
 				if ($tag != null) {
 					$tagDAO->deleteTag($tag->id());
-					exit('OK');
+					return true;
 				}
 			}
 		}
-		self::badRequest();
+		return false;
 	}
 
 	/**
@@ -1372,9 +1372,14 @@ final class GReaderAPI {
 					$token = is_string($_POST['T'] ?? null) ? trim($_POST['T']) : '';
 					self::checkToken(FreshRSS_Context::userConf(), $token);
 					$s_s = self::multiplePosts('s');
+					$ok = $s_s !== [];
 					foreach ($s_s as $s) {
-						self::disableTag($s);	//user/-/label/Folder
+						$ok = self::disableTag($s) && $ok;	//user/-/label/Folder
 					}
+					if ($ok) {
+						exit('OK');
+					}
+					self::badRequest();
 					// Always exits
 				case 'mark-all-as-read':
 					$token = is_string($_POST['T'] ?? null) ? trim($_POST['T']) : '';
