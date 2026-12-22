@@ -147,7 +147,8 @@ function parseDateInterval(string $dateInterval): array {
 		} elseif ($d1 === null || $d1[0] !== 'P') {
 			$max = @strtotime(_dateCeiling($d2));
 		} else {
-			$max = @strtotime($d2);
+			// strtotime() reads a year or a month alone as a time, such as 201405 as 20:14:05
+			$max = @strtotime(preg_match('/^\d{4}(\d{2})?$/', $d2) ? _dateFloor($d2) : $d2);
 		}
 	}
 	if ($d1 !== null && $d1[0] === 'P') {
