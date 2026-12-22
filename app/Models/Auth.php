@@ -40,7 +40,8 @@ class FreshRSS_Auth {
 		if (self::accessControl()) {
 			// Rotate the PHP session ID on the unauthenticated->authenticated transition.
 			// Keep the old session (not authenticated) to not break concurrent in-flight requests.
-			if (FreshRSS_Context::systemConf()->auth_type !== 'none') {
+			// Already done by the callback of OpenID Connect, whose session is authenticated and would survive a logout.
+			if (!in_array(FreshRSS_Context::systemConf()->auth_type, ['none', 'oidc'], true)) {
 				try {
 					Minz_Session::regenerateID('FreshRSS', delete_old_session: false);
 				} catch (RuntimeException $e) {

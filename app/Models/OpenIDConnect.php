@@ -242,10 +242,12 @@ class FreshRSS_OpenIDConnect {
 			}
 		}
 		try {
-			// Like after a form login, but keep the previous session on a new login, as it is not authenticated
-			Minz_Session::regenerateID('FreshRSS', delete_old_session: $reauthTime > 0);
+			// Like after a form login, but keep the previous session when it is not authenticated (it is after a login in another tab)
+			Minz_Session::regenerateID('FreshRSS', delete_old_session: self::sessionUser() !== '');
 		} catch (RuntimeException $e) {
 			Minz_Log::error('OpenID Connect: session could not be regenerated: ' . $e->getMessage());
+			Minz_Error::error(500);
+			return;
 		}
 		Minz_Session::_params($params);
 		self::redirectAfter($after);
