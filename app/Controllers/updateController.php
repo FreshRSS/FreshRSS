@@ -97,7 +97,7 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 		}
 		chdir($cwd);
 		$line = implode('; ', $output);
-		return $line == '' ||
+		return $line === '' ||
 			str_contains($line, '[behind') || str_contains($line, '[ahead') || str_contains($line, '[gone');
 	}
 

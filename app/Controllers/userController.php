@@ -95,7 +95,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			}
 		}
 
-		if ($passwordPlain != '') {
+		if ($passwordPlain !== '') {
 			if (!FreshRSS_FormAuth::passwordRequirementsMet($passwordPlain, ['enforceMinLength' => true])) {
 				return false;
 			}
@@ -133,7 +133,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 
 			if ($ok) {
 				$isSelfUpdate = Minz_User::name() === $username;
-				if ($newPasswordPlain == '' || !$isSelfUpdate) {
+				if ($newPasswordPlain === '' || !$isSelfUpdate) {
 					Minz_Request::good(
 						_t('feedback.user.updated', $username),
 						['c' => 'user', 'a' => 'manage'],
@@ -633,7 +633,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			);
 		}
 
-		if ($token != '') {
+		if ($token !== '') {
 			if (!hash_equals($user_config->email_validation_token, $token)) {
 				Minz_Request::bad(
 					_t('user.email.validation.feedback.wrong_token'),

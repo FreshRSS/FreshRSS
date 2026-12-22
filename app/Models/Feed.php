@@ -94,7 +94,7 @@ class FreshRSS_Feed extends Minz_Model {
 	}
 
 	public function hash(): string {
-		if ($this->hash == '') {
+		if ($this->hash === '') {
 			$salt = FreshRSS_Context::systemConf()->salt;
 			$params = $this->url . $this->proxyParam();
 			$this->hash = sha1($salt . $params);
@@ -253,7 +253,7 @@ class FreshRSS_Feed extends Minz_Model {
 	}
 
 	public function hashFavicon(bool $skipCache = false): string {
-		if ($this->hashFavicon == '' || $skipCache) {
+		if ($this->hashFavicon === '' || $skipCache) {
 			$salt = FreshRSS_Context::systemConf()->salt;
 			if ($this->customFavicon()) {
 				$current = $this->id . Minz_User::name();
@@ -305,7 +305,7 @@ class FreshRSS_Feed extends Minz_Model {
 		if ($raw) {
 			return $this->name;
 		}
-		return $this->name != '' ?
+		return $this->name !== '' ?
 			\SimplePie\Misc::url_remove_credentials($this->name) :
 			(preg_replace('%^https?://(www[.])?%i', '', $this->url(includeCredentials: false)) ?? '');
 	}
@@ -571,7 +571,7 @@ class FreshRSS_Feed extends Minz_Model {
 	}
 
 	public function _name(string $value): void {
-		$this->name = $value == '' ? '' : trim($value);
+		$this->name = $value === '' ? '' : trim($value);
 	}
 	public function _website(string $value, bool $validate = true): void {
 		$this->hashFavicon = '';
@@ -584,7 +584,7 @@ class FreshRSS_Feed extends Minz_Model {
 		$this->website = $value;
 	}
 	public function _description(string $value): void {
-		$this->description = $value == '' ? '' : $value;
+		$this->description = $value === '' ? '' : $value;
 	}
 
 	/**
@@ -641,7 +641,7 @@ class FreshRSS_Feed extends Minz_Model {
 	 * @throws FreshRSS_Feed_Exception
 	 */
 	public function load(bool $loadDetails = false, bool $noCache = false): ?FreshRSS_SimplePieCustom {
-		if ($this->url != '') {
+		if ($this->url !== '') {
 			/**
 			 * @throws Minz_FileNotExistException
 			 */
@@ -709,7 +709,7 @@ class FreshRSS_Feed extends Minz_Model {
 					if ($this->name(true) === '') {
 						//HTML to HTML-PRE	//ENT_COMPAT except '&'
 						$title = strtr(html_only_entity_decode($simplePie->get_title()), ['<' => '&lt;', '>' => '&gt;', '"' => '&quot;']);
-						$this->_name($title == '' ? $this->url(includeCredentials: false) : $title);
+						$this->_name($title === '' ? $this->url(includeCredentials: false) : $title);
 					}
 					if ($this->website() === '') {
 						$this->_website(html_only_entity_decode($simplePie->get_link()));
@@ -927,10 +927,10 @@ class FreshRSS_Feed extends Minz_Model {
 						if ($description != '') {
 							$attributeEnclosure['description'] = $description;
 						}
-						if ($mime != '') {
+						if ($mime !== '') {
 							$attributeEnclosure['type'] = $mime;
 						}
-						if ($medium != '') {
+						if ($medium !== '') {
 							$attributeEnclosure['medium'] = $medium;
 						}
 						if ($length != '') {
@@ -1057,7 +1057,7 @@ class FreshRSS_Feed extends Minz_Model {
 	}
 
 	public function loadJson(): ?FreshRSS_SimplePieCustom {
-		if ($this->url == '') {
+		if ($this->url === '') {
 			return null;
 		}
 		$feedSourceUrl = htmlspecialchars_decode($this->url, ENT_QUOTES);
@@ -1096,7 +1096,7 @@ class FreshRSS_Feed extends Minz_Model {
 	}
 
 	public function loadHtmlXpath(): ?FreshRSS_SimplePieCustom {
-		if ($this->url == '') {
+		if ($this->url === '') {
 			return null;
 		}
 		$feedSourceUrl = htmlspecialchars_decode($this->url, ENT_QUOTES);
@@ -1249,7 +1249,7 @@ class FreshRSS_Feed extends Minz_Model {
 
 	/** @return array{FreshRSS_SimplePieCustom, array<string, array{diff: non-empty-string}>}|null */
 	public function loadPlainText(): ?array {
-		if ($this->url == '') {
+		if ($this->url === '') {
 			return null;
 		}
 		$feedSourceUrl = htmlspecialchars_decode($this->url, ENT_QUOTES);

@@ -109,7 +109,7 @@ final class FreshRSS_Context {
 		}
 
 		Minz_Session::lock();
-		if ($username == '') {
+		if ($username === '') {
 			// Do not `Minz_User::change()` until we have verified the user
 			$username = trim(Minz_Session::paramString(Minz_User::CURRENT_USER));
 		}

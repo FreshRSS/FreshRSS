@@ -779,14 +779,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			Minz_Log::debug('Calling markReadTag(0) is deprecated!');
 		}
 
-		$tagCondition = $id == 0 ? '' : 'et.id_tag = ? AND ';
+		$tagCondition = $id === 0 ? '' : 'et.id_tag = ? AND ';
 		$sql = <<<SQL
 			UPDATE `_entry` e INNER JOIN `_entrytag` et ON et.id_entry = e.id
 			SET e.is_read = ?, `lastUserModified` = ?
 			WHERE {$tagCondition} e.is_read <> ? AND e.id <= ?
 			SQL;
 		$values = [$is_read ? 1 : 0, time()];
-		if ($id != 0) {
+		if ($id !== 0) {
 			$values[] = $id;
 		}
 		$values[] = $is_read ? 1 : 0;
@@ -1416,7 +1416,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				}
 			}
 
-			if ($sub_search != '') {
+			if ($sub_search !== '') {
 				if ($isOpen) {
 					$search .= ' OR ';
 				} else {

@@ -100,13 +100,13 @@ final class FeverDAO extends Minz_ModelPdo
 			$sql .= "\n" . <<<SQL
 				id IN($bindEntryIds)
 				SQL;
-		} elseif ($max_id != '') {
+		} elseif ($max_id !== '') {
 			$sql .= "\n" . <<<'SQL'
 				id < :id
 				SQL;
 			$values[':id'] = $max_id;
 			$order = ' ORDER BY id DESC';
-		} elseif ($since_id != '') {
+		} elseif ($since_id !== '') {
 			$sql .= "\n" . <<<'SQL'
 				id > :id
 				SQL;
@@ -566,7 +566,7 @@ final class FeverAPI
 	 * @return numeric-string
 	 */
 	private function convertBeforeToId(int $beforeTimestamp): string {
-		return $beforeTimestamp == 0 ? '0' : $beforeTimestamp . '000000';
+		return $beforeTimestamp === 0 ? '0' : $beforeTimestamp . '000000';
 	}
 
 	private function setFeedAsRead(int $id, int $before): int|false {
@@ -578,7 +578,7 @@ final class FeverAPI
 		$before = $this->convertBeforeToId($before);
 
 		// special case to mark all items as read
-		if ($id == 0) {
+		if ($id === 0) {
 			return $this->entryDAO->markReadEntries($before);
 		}
 

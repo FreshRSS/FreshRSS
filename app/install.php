@@ -36,7 +36,7 @@ function initTranslate(): void {
 	Minz_Translate::init();
 	$available_languages = Minz_Translate::availableLanguages();
 
-	if (Minz_Session::paramString('language') == '') {
+	if (Minz_Session::paramString('language') === '') {
 		Minz_Session::_param('language', get_best_language());
 	}
 
@@ -149,7 +149,7 @@ function saveStep2(): void {
 			],
 			'pubsubhubbub_enabled' => Minz_Request::serverIsPublic($base_url),
 		];
-		if (Minz_Session::paramString('title') != '') {
+		if (Minz_Session::paramString('title') !== '') {
 			$config_array['title'] = Minz_Session::paramString('title');
 		}
 
@@ -196,7 +196,7 @@ function saveStep2(): void {
 		if ($ok) {
 			Minz_Session::_param('db_error');
 			header('Location: index.php?step=3');
-		} elseif (Minz_Session::paramString('db_error') == '') {
+		} elseif (Minz_Session::paramString('db_error') === '') {
 			Minz_Session::_param('db_error', 'Unknown error!');
 		}
 	}
@@ -301,7 +301,7 @@ function checkStep(): void {
 /** @return array<string,string> */
 function checkStep0(): array {
 	$languages = Minz_Translate::availableLanguages();
-	$language = Minz_Session::paramString('language') != '' && in_array(Minz_Session::paramString('language'), $languages, true);
+	$language = Minz_Session::paramString('language') !== '' && in_array(Minz_Session::paramString('language'), $languages, true);
 	$sessionWorking = Minz_Session::paramString('sessionWorking') === 'ok';
 
 	return [
@@ -340,8 +340,8 @@ function freshrss_already_installed(): bool {
 function checkStep2(): array {
 	$conf = is_writable(join_path(DATA_PATH, 'config.php'));
 
-	$db = Minz_Session::paramString('db_type') != '';
-	$conn = Minz_Session::paramString('db_error') == '';
+	$db = Minz_Session::paramString('db_type') !== '';
+	$conn = Minz_Session::paramString('db_error') === '';
 
 	return [
 		'db' => $db ? 'ok' : 'ko',
@@ -353,13 +353,13 @@ function checkStep2(): array {
 
 /** @return array<string,string> */
 function checkStep3(): array {
-	$conf = Minz_Session::paramString('default_user') != '';
+	$conf = Minz_Session::paramString('default_user') !== '';
 
-	$form = Minz_Session::paramString('auth_type') != '';
+	$form = Minz_Session::paramString('auth_type') !== '';
 
 	$defaultUser = is_string($_POST['default_user'] ?? null) ? trim($_POST['default_user']) : '';
 	if ($defaultUser === '') {
-		$defaultUser = Minz_Session::paramString('default_user') == '' ? '' : Minz_Session::paramString('default_user');
+		$defaultUser = Minz_Session::paramString('default_user') === '' ? '' : Minz_Session::paramString('default_user');
 	}
 	$data = is_writable(USERS_PATH . '/' . $defaultUser . '/config.php');
 
@@ -673,7 +673,7 @@ function printStep3(): void {
 			<div class="group-controls">
 				<input type="text" id="default_user" name="default_user" autocomplete="username" required="required" size="16"
 					pattern="<?= FreshRSS_user_Controller::USERNAME_PATTERN ?>" value="<?= $default_user ?>"
-					placeholder="<?= FreshRSS_http_Util::httpAuthUser(false) == '' ? 'alice' : FreshRSS_http_Util::httpAuthUser(false) ?>" tabindex="1" />
+					placeholder="<?= FreshRSS_http_Util::httpAuthUser(false) === '' ? 'alice' : FreshRSS_http_Util::httpAuthUser(false) ?>" tabindex="1" />
 				<p class="help"><?= _i('help') ?> <?= _t('install.default_user.max_char') ?></p>
 			</div>
 		</div>
@@ -685,7 +685,7 @@ function printStep3(): void {
 					<option value="form"<?= $auth_type === 'form' || (no_auth($auth_type) && FreshRSS_password_Util::cryptAvailable()) ? ' selected="selected"' : '',
 						FreshRSS_password_Util::cryptAvailable() ? '' : ' disabled="disabled"' ?>><?= _t('admin.auth.form') ?></option>
 					<option value="http_auth"<?= $auth_type === 'http_auth' ? ' selected="selected"' : '',
-						FreshRSS_http_Util::httpAuthUser(false) == '' ? ' disabled="disabled"' : '' ?>>
+						FreshRSS_http_Util::httpAuthUser(false) === '' ? ' disabled="disabled"' : '' ?>>
 							<?= _t('admin.auth.http') ?> (REMOTE_USER = '<?= FreshRSS_http_Util::httpAuthUser(false) ?>')</option>
 					<option value="none"<?= $auth_type === 'none' || (no_auth($auth_type) && !FreshRSS_password_Util::cryptAvailable()) ? ' selected="selected"' : ''
 						?>><?= _t('admin.auth.none') ?></option>

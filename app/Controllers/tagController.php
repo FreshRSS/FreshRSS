@@ -37,9 +37,9 @@ class FreshRSS_tag_Controller extends FreshRSS_ActionController {
 			$name_tag = Minz_Request::paramString('name_tag');
 			$id_entry = Minz_Request::paramString('id_entry');
 			$checked = Minz_Request::paramBoolean('checked');
-			if ($id_entry != '') {
+			if ($id_entry !== '') {
 				$tagDAO = FreshRSS_Factory::createTagDao();
-				if ($id_tag == 0 && $name_tag !== '' && $checked) {
+				if ($id_tag === 0 && $name_tag !== '' && $checked) {
 					if (($existing_tag = $tagDAO->searchByName($name_tag)) !== null) {
 						// Use existing tag
 						$tagDAO->tagEntry($existing_tag->id(), $id_entry, $checked);
@@ -204,7 +204,7 @@ class FreshRSS_tag_Controller extends FreshRSS_ActionController {
 		$targetName = Minz_Request::paramString('name');
 		$sourceId = Minz_Request::paramInt('id_tag');
 
-		if ($targetName == '' || $sourceId == 0) {
+		if ($targetName === '' || $sourceId === 0) {
 			Minz_Error::error(400);
 			return;
 		}

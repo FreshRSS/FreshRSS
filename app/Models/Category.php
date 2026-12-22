@@ -81,7 +81,7 @@ class FreshRSS_Category extends Minz_Model {
 		$this->error = (bool)$value;
 	}
 	public function isDefault(): bool {
-		return $this->id == FreshRSS_CategoryDAO::DEFAULTCATEGORYID;
+		return $this->id === FreshRSS_CategoryDAO::DEFAULTCATEGORYID;
 	}
 	public function nbFeeds(): int {
 		if ($this->nbFeeds < 0) {

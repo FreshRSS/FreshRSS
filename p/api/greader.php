@@ -478,7 +478,7 @@ final class GReaderAPI {
 							if ($addCatId > 0) {
 								FreshRSS_feed_Controller::moveFeed($feedId, $addCatId);
 							}
-							if ($title != '') {
+							if ($title !== '') {
 								FreshRSS_feed_Controller::renameFeed($feedId, $title);
 							}
 						} else {
@@ -1157,7 +1157,7 @@ final class GReaderAPI {
 		}
 		$pathInfo = rawurldecode($pathInfo);
 		$pathInfo = '' . preg_replace('%^(/api)?(/greader\.php)?%', '', $pathInfo);	//Discard common errors
-		if ($pathInfo == '' && empty($_SERVER['QUERY_STRING'])) {
+		if ($pathInfo === '' && empty($_SERVER['QUERY_STRING'])) {
 			exit('OK');
 		}
 		$pathInfos = explode('/', $pathInfo);

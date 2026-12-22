@@ -76,10 +76,10 @@ class FreshRSS_Auth {
 					'csrf' => false,
 					]);
 				}
-				return $current_user != '';
+				return $current_user !== '';
 			case 'http_auth':
 				$current_user = FreshRSS_http_Util::httpAuthUser();
-				if ($current_user == '') {
+				if ($current_user === '') {
 					return false;
 				}
 				$login_ok = FreshRSS_UserDAO::exists($current_user);
@@ -221,7 +221,7 @@ class FreshRSS_Auth {
 
 	public static function csrfToken(): string {
 		$csrf = Minz_Session::paramString('csrf');
-		if ($csrf == '') {
+		if ($csrf === '') {
 			$csrf = hash('sha256', FreshRSS_Context::systemConf()->salt . random_bytes(32));
 			Minz_Session::_param('csrf', $csrf);
 		}

@@ -6,7 +6,7 @@ const DEFAULT_FAVICON = PUBLIC_PATH . '/themes/icons/default_favicon.ico';
 
 function isImgMime(string $content): bool {
 	//Based on https://github.com/ArthurHoaro/favicon/blob/3a4f93da9bb24915b21771eb7873a21bde26f5d1/src/Favicon/Favicon.php#L311-L319
-	if ($content == '') {
+	if ($content === '') {
 		return false;
 	}
 	if (!extension_loaded('fileinfo')) {

@@ -193,13 +193,13 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 			Minz_Log::debug('Calling markReadTag(0) is deprecated!');
 		}
 
-		$tagCondition = $id == 0 ? '' : 'WHERE et.id_tag = ?';
+		$tagCondition = $id === 0 ? '' : 'WHERE et.id_tag = ?';
 		$sql = <<<SQL
 			UPDATE `_entry` SET is_read = ?, `lastUserModified` = ? WHERE is_read <> ? AND id <= ?
 			AND id IN (SELECT et.id_entry FROM `_entrytag` et {$tagCondition})
 			SQL;
 		$values = [$is_read ? 1 : 0, time(), $is_read ? 1 : 0, $idMax];
-		if ($id != 0) {
+		if ($id !== 0) {
 			$values[] = $id;
 		}
 
