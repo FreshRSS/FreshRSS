@@ -212,6 +212,7 @@ and [Fever API](https://freshrss.github.io/FreshRSS/en/developers/06_Fever_API.h
 * [lib_opml](https://framagit.org/marienfressinaud/lib_opml)
 * [PhpGt/CssXPath](https://github.com/PhpGt/CssXPath) (only for PHP < 8.4)
 * [PHPMailer](https://github.com/PHPMailer/PHPMailer)
+* [php-jwt](https://github.com/firebase/php-jwt)
 * [Chart.js](https://www.chartjs.org)
 
 # Additional credits

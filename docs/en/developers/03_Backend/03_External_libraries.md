@@ -10,6 +10,7 @@ The PHP libraries are in `lib/`, and their versions (a release, or a commit of t
 * [SimplePie](https://github.com/FreshRSS/simplepie), in `lib/simplepie/simplepie/`: fetching and parsing feeds, and sanitising the HTML of articles.
 	FreshRSS uses its own fork (see [below](#simplepie)).
 * [PHPMailer](https://github.com/PHPMailer/PHPMailer), in `lib/phpmailer/phpmailer/`: sending emails (`Minz_Mailer`), e.g. to validate the email address of a user.
+* [php-jwt](https://github.com/firebase/php-jwt), in `lib/firebase/php-jwt/`: encoding and decoding of JSON Web Tokens (JWT), for OpenID Connect (OIDC).
 * [lib_opml](https://framagit.org/marienfressinaud/lib_opml), in `lib/marienfressinaud/lib_opml/`: reading and writing OPML files, for the import and export of subscriptions.
 * [CssXPath](https://github.com/PhpGt/CssXPath), in `lib/phpgt/cssxpath/`: CSS selectors (`querySelector()`) with PHP < 8.4, for the DOM polyfill of SimplePie (`lib/simplepie/simplepie/compat/dom-polyfill.php`).
 
