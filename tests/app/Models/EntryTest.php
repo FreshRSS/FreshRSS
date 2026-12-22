@@ -198,6 +198,26 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('<p>Привет</p>', $content);
 	}
 
+	/** A relative <base href> must be resolved against the article URL, so that relative links stay absolutable during sanitisation */
+	public function test_getContentByParsing_resolvesRelativeBaseHref(): void {
+		$url = 'https://example.net/article.html';
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_pathEntries('#content');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Summary', $url);
+		$entry->_feed($feed);
+
+		$cacheFile = $feed->cacheFilename($url . '#' . $feed->pathEntries());
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<base href="/other/path/"><title>T</title></head>' .
+			'<body><div id="content"><a href="x.html">Link</a></div></body></html>'));
+		try {
+			$content = $entry->getContentByParsing();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertStringContainsString('https://example.net/other/path/x.html', $content);
+	}
+
 	/** @return array<string,array{string,string,string|null}> Content, expected, delimiter (null for the legacy markers) */
 	public static function provideFullContent(): array {
 		$start = '<!-- FULLCONTENT start //-->';
