@@ -78,7 +78,6 @@ return array(
 	),
 	'system' => array(
 		'_' => 'Systemkonfiguration',
-		'auto-update-url' => 'URL till server för automatisk uppdatering',
 		'base-url' => array(
 			'_' => 'Bas-URL',
 			'recommendation' => 'Automatisk rekommendation: <kbd>%s</kbd>',
@@ -129,7 +128,6 @@ return array(
 		'apply' => 'Starta uppdatering',
 		'changelog' => 'Ändringslogg',
 		'check' => 'Sök efter uppdateringar',
-		'copiedFromURL' => 'update.php kopierades från %s till ./data',
 		'current_version' => 'Nuvarande installerad version',
 		'last' => 'Senaste kontroll',
 		'loading' => 'Uppdaterar…',

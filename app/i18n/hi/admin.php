@@ -78,7 +78,6 @@ return array(
 	),
 	'system' => array(
 		'_' => 'सिस्टम कॉन्फ़िगरेशन',
-		'auto-update-url' => 'ऑटो-अपडेट सर्वर URL',
 		'base-url' => array(
 			'_' => 'बेस URL',
 			'recommendation' => 'अपने-आप मिला सुझाव: <kbd>%s</kbd>',
@@ -129,7 +128,6 @@ return array(
 		'apply' => 'अपडेट शुरू करें',
 		'changelog' => 'बदलावों की सूची',
 		'check' => 'नए अपडेट जांचें',
-		'copiedFromURL' => 'update.php को %s से ./data में कॉपी किया गया',
 		'current_version' => 'अभी इंस्टॉल वर्शन',
 		'last' => 'पिछली जांच',
 		'loading' => 'अपडेट हो रहा है…',
