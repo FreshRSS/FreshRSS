@@ -54,7 +54,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		$json = <<<json
 		{
 			"items": [
-				{"title": "First", "url": "https://example.net/1", "categories": ["News & Politics", "Arts & Culture"]},
+				{"title": "First", "url": "https://example.net/1", "content": "a[b[0]]>0", "categories": ["News & Politics", "Arts & Culture"]},
 				{"title": "Second", "url": "https://example.net/2", "categories": "Science & Tech"}
 			]
 		}
@@ -65,6 +65,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 			'item' => 'items',
 			'itemTitle' => 'title',
 			'itemUri' => 'url',
+			'itemContent' => 'content',
 			'itemCategories' => 'categories',
 		], 'Test');
 		self::assertIsString($rss);

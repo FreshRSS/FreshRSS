@@ -239,6 +239,7 @@ final class FreshRSS_dotNotation_Util
 						$rssItem[$key] = Minz_Helper::htmlspecialchars_utf8($rssItem[$key]);
 					}
 				}
+				$rssItem['content'] = str_replace(']]>', ']]&gt;', $rssItem['content']);
 				$entry = FreshRSS_Entry::fromArray($rssItem);
 				if (!empty($enclosures)) {
 					$entry->_attribute('enclosures', $enclosures);
