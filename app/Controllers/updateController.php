@@ -69,9 +69,8 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 		exec('git branch --show-current', $output, $return);
 		if ($return === 0) {
 			return 'git branch: ' . $output[0];
-		} else {
-			return 'git';
 		}
+		return 'git';
 	}
 
 	public static function hasGitUpdate(): bool {

@@ -148,11 +148,10 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 				/** @var array{0:string,1:int,2:string} $info */
 				if ($this->autoUpdateDb($info)) {
 					return $this->markRead($ids, $is_read);
-				} else {
-					Minz_Log::error('SQL error ' . __METHOD__ . ' A ' . json_encode($info));
-					$this->pdo->rollBack();
-					return false;
 				}
+				Minz_Log::error('SQL error ' . __METHOD__ . ' A ' . json_encode($info));
+				$this->pdo->rollBack();
+				return false;
 			}
 			$affected = $stm->rowCount();
 			if ($affected > 0) {

@@ -181,9 +181,8 @@ final class FeverAPI
 					$this->entryDAO = FreshRSS_Factory::createEntryDao();
 					$this->feedDAO = FreshRSS_Factory::createFeedDao();
 					return true;
-				} else {
-					Minz_Translate::init();
 				}
+				Minz_Translate::init();
 				Minz_Log::error('Fever API: Reset API password for user: ' . $username, API_LOG);
 				Minz_Log::error('Fever API: Please reset your API password!');
 				Minz_User::change();

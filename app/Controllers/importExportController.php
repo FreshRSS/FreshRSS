@@ -296,22 +296,24 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 	private static function guessFileType(string $filename): string {
 		if (str_ends_with($filename, '.zip')) {
 			return 'zip';
-		} elseif (str_ends_with($filename, '.txt')) {
+		}
+		if (str_ends_with($filename, '.txt')) {
 			return 'txt';
-		} elseif (stripos($filename, 'opml') !== false) {
+		}
+		if (stripos($filename, 'opml') !== false) {
 			return 'opml';
-		} elseif (str_ends_with($filename, '.json')) {
+		}
+		if (str_ends_with($filename, '.json')) {
 			if (str_contains($filename, 'starred')) {
 				return 'json_starred';
-			} else {
-				return 'json_feed';
 			}
-		} elseif (str_ends_with($filename, '.xml')) {
+			return 'json_feed';
+		}
+		if (str_ends_with($filename, '.xml')) {
 			if (preg_match('/Tiny|tt-?rss/i', $filename)) {
 				return 'ttrss_starred';
-			} else {
-				return 'opml';
 			}
+			return 'opml';
 		}
 		return 'unknown';
 	}

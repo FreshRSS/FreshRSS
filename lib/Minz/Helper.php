@@ -23,11 +23,11 @@ final class Minz_Helper {
 		if (is_array($var)) {
 			// @phpstan-ignore return.type
 			return array_map(fn($v) => self::htmlspecialchars_utf8($v, $flags), $var);
-		} elseif (is_string($var)) {
+		}
+		if (is_string($var)) {
 			// @phpstan-ignore return.type
 			return htmlspecialchars($var, $flags, 'UTF-8');
-		} else {
-			return $var;
 		}
+		return $var;
 	}
 }

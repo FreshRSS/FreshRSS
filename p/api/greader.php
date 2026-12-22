@@ -198,10 +198,9 @@ final class GReaderAPI {
 					}
 					if (hash_equals(sha1(FreshRSS_Context::systemConf()->salt . $user . FreshRSS_Context::userConf()->apiPasswordHash), $headerAuthX[1])) {
 						return $user;
-					} else {
-						Minz_Log::warning('Invalid API authorisation for user ' . $user);
-						self::unauthorized();
 					}
+					Minz_Log::warning('Invalid API authorisation for user ' . $user);
+					self::unauthorized();
 				} else {
 					self::badRequest();
 				}
@@ -226,10 +225,9 @@ final class GReaderAPI {
 					'LSID=null', "\n",	//Vienna RSS
 					'Auth=', $auth, "\n";
 				exit();
-			} else {
-				Minz_Log::warning('Password API mismatch for user ' . $email);
-				self::unauthorized();
 			}
+			Minz_Log::warning('Password API mismatch for user ' . $email);
+			self::unauthorized();
 		} else {
 			self::badRequest();
 		}
@@ -334,9 +332,8 @@ final class GReaderAPI {
 			FreshRSS_feed_Controller::actualizeFeedsAndCommit();
 			invalidateHttpCache($user);
 			exit('OK');
-		} else {
-			self::badRequest();
 		}
+		self::badRequest();
 	}
 
 	private static function subscriptionList(): never {
@@ -1079,13 +1076,12 @@ final class GReaderAPI {
 					$categoryDAO->deleteCategory($cat->id());
 				}
 				return true;
-			} else {
-				$tagDAO = FreshRSS_Factory::createTagDao();
-				$tag = $tagDAO->searchByName($s);
-				if ($tag != null) {
-					$tagDAO->deleteTag($tag->id());
-					return true;
-				}
+			}
+			$tagDAO = FreshRSS_Factory::createTagDao();
+			$tag = $tagDAO->searchByName($s);
+			if ($tag != null) {
+				$tagDAO->deleteTag($tag->id());
+				return true;
 			}
 		}
 		return false;

@@ -78,14 +78,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				}
 				$values[] = $matches['pattern'];
 				return "{$expression} REGEXP ?";
-			} else {	// MySQL
-				if (!str_contains($matchType, 'i')) {
-					// Case-sensitive matching
-					$matchType .= 'c';
-				}
-				$values[] = $matches['pattern'];
-				return "REGEXP_LIKE({$expression},?,'{$matchType}')";
 			}
+			// MySQL
+			if (!str_contains($matchType, 'i')) {
+				// Case-sensitive matching
+				$matchType .= 'c';
+			}
+			$values[] = $matches['pattern'];
+			return "REGEXP_LIKE({$expression},?,'{$matchType}')";
 		}
 		return '';
 	}
@@ -244,20 +244,20 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		}
 		if ($this->addEntryPrepared != false && $this->addEntryPrepared->execute()) {
 			return true;
-		} else {
-			$info = $this->addEntryPrepared == false ? $this->pdo->errorInfo() : $this->addEntryPrepared->errorInfo();
-			/** @var array{id:string,guid:string,title:string,author:string,content:string,link:string,date:int,lastSeen:int,hash:string,
-			 * 	is_read:bool|int|null,is_favorite:bool|int|null,id_feed:int,tags:string,attributes?:null|string|array<string,mixed>} $valuesTmp */
-			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info)) {
-				$this->addEntryPrepared = null;
-				return $this->addEntry($valuesTmp);
-			} elseif ((int)((int)$info[0] / 1000) !== 23) {	//Filter out "SQLSTATE Class code 23: Constraint Violation" because of expected duplicate entries
-				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
-					. ' while adding entry in feed ' . $valuesTmp['id_feed'] . ' with title: ' . $valuesTmp['title']);
-			}
-			return false;
 		}
+		$info = $this->addEntryPrepared == false ? $this->pdo->errorInfo() : $this->addEntryPrepared->errorInfo();
+		/** @var array{id:string,guid:string,title:string,author:string,content:string,link:string,date:int,lastSeen:int,hash:string,
+		 * 	is_read:bool|int|null,is_favorite:bool|int|null,id_feed:int,tags:string,attributes?:null|string|array<string,mixed>} $valuesTmp */
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			$this->addEntryPrepared = null;
+			return $this->addEntry($valuesTmp);
+		}
+		if ((int)((int)$info[0] / 1000) !== 23) {	//Filter out "SQLSTATE Class code 23: Constraint Violation" because of expected duplicate entries
+			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
+				. ' while adding entry in feed ' . $valuesTmp['id_feed'] . ' with title: ' . $valuesTmp['title']);
+		}
+		return false;
 	}
 
 	public function commitNewEntries(): bool {
@@ -376,19 +376,18 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 
 		if ($this->updateEntryPrepared != false && $this->updateEntryPrepared->execute()) {
 			return true;
-		} else {
-			$info = $this->updateEntryPrepared == false ? $this->pdo->errorInfo() : $this->updateEntryPrepared->errorInfo();
-			/** @var array{id:string,guid:string,title:string,author:string,content:string,link:string,
-			 * 	date:int,lastSeen:int,lastModified:int,lastUserModified:int,hash:string,
-			 * 	is_read:bool|int|null,is_favorite:bool|int|null,id_feed:int,tags:string,attributes:array<string,mixed>} $valuesTmp */
-			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info)) {
-				return $this->updateEntry($valuesTmp);
-			}
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
-				. ' while updating entry with GUID ' . $valuesTmp['guid'] . ' in feed ' . $valuesTmp['id_feed']);
-			return false;
 		}
+		$info = $this->updateEntryPrepared == false ? $this->pdo->errorInfo() : $this->updateEntryPrepared->errorInfo();
+		/** @var array{id:string,guid:string,title:string,author:string,content:string,link:string,
+		 * 	date:int,lastSeen:int,lastModified:int,lastUserModified:int,hash:string,
+		 * 	is_read:bool|int|null,is_favorite:bool|int|null,id_feed:int,tags:string,attributes:array<string,mixed>} $valuesTmp */
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			return $this->updateEntry($valuesTmp);
+		}
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
+			. ' while updating entry with GUID ' . $valuesTmp['guid'] . ' in feed ' . $valuesTmp['id_feed']);
+		return false;
 	}
 
 	/**
@@ -439,11 +438,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		if ($stm !== false && $stm->execute($values)) {
 			Minz_ExtensionManager::callHook(Minz_HookType::EntriesFavorite, $ids, $is_favorite);
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	/**
@@ -478,11 +476,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			($feedId == null || $stm->bindValue(':feed_id', $feedId, PDO::PARAM_INT)) &&
 			 $stm->execute()) {
 			return true;
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	/**
@@ -500,7 +497,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 					$affected += ($this->markRead($id, $is_read) ?: 0);
 				}
 				return $affected;
-			} elseif (count($ids) > FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER) {
+			}
+			if (count($ids) > FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER) {
 				// Split a query with too many variables parameters
 				$affected = 0;
 				$idsChunks = array_chunk($ids, FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER);
@@ -525,10 +523,9 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				/** @var array{0:string,1:int,2:string} $info */
 				if ($this->autoUpdateDb($info)) {
 					return $this->markRead($ids, $is_read);
-				} else {
-					Minz_Log::error('SQL error ' . __METHOD__ . ' A ' . json_encode($info));
-					return false;
 				}
+				Minz_Log::error('SQL error ' . __METHOD__ . ' A ' . json_encode($info));
+				return false;
 			}
 			$affected = $stm->rowCount();
 			if (($affected > 0) && (!$this->updateCacheUnreads(null, null))) {
@@ -559,16 +556,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 					Minz_ExtensionManager::callHook(Minz_HookType::EntriesRead, [$ids], $is_read);
 				}
 				return $affected;
-			} else {
-				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-				/** @var array{0:string,1:int,2:string} $info */
-				if ($this->autoUpdateDb($info)) {
-					return $this->markRead($ids, $is_read);
-				} else {
-					Minz_Log::error('SQL error ' . __METHOD__ . ' B ' . json_encode($info));
-					return false;
-				}
 			}
+			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			/** @var array{0:string,1:int,2:string} $info */
+			if ($this->autoUpdateDb($info)) {
+				return $this->markRead($ids, $is_read);
+			}
+			Minz_Log::error('SQL error ' . __METHOD__ . ' B ' . json_encode($info));
+			return false;
 		}
 	}
 
@@ -886,15 +881,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 
 		if ($stm !== false && $stm->execute($params)) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info)) {
-				return $this->cleanOldEntries($id_feed, $options);
-			}
-			Minz_Log::error(__METHOD__ . ' error:' . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			return $this->cleanOldEntries($id_feed, $options);
+		}
+		Minz_Log::error(__METHOD__ . ' error:' . json_encode($info));
+		return false;
 	}
 
 	/**
@@ -1788,17 +1782,16 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				// Minz_Log::debug('SQL params ' . __METHOD__ . ' ' . json_encode($values));
 				// Minz_Log::debug('SQL query ' . __METHOD__ . ' ' . json_encode($sql));
 				return $stm;
-			} else {
-				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-				/** @var array{0:string,1:int,2:string} $info */
-				if ($this->autoUpdateDb($info)) {
-					return $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
-						continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset);
-				}
-				Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
-				Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($sql));
-				return false;
 			}
+			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			/** @var array{0:string,1:int,2:string} $info */
+			if ($this->autoUpdateDb($info)) {
+				return $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
+					continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset);
+			}
+			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
+			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($sql));
+			return false;
 		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
 			Minz_Log::warning($e->getMessage());
 			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
@@ -1968,7 +1961,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		$result = [];
 		if (count($guids) < 1) {
 			return $result;
-		} elseif (count($guids) > FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER) {
+		}
+		if (count($guids) > FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER) {
 			// Split a query with too many variables parameters
 			$guidsChunks = array_chunk($guids, FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER);
 			foreach ($guidsChunks as $guidsChunk) {
@@ -1994,12 +1988,11 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$result[$row['guid']] = ['hash' => $row['hex_hash'], 'date' => (int)$row['date']];
 			}
 			return $result;
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
-				. ' while querying feed ' . $id_feed);
-			return [];
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
+			. ' while querying feed ' . $id_feed);
+		return [];
 	}
 
 	/**
@@ -2009,7 +2002,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	public function updateLastSeen(int $id_feed, array $guids, int $mtime = 0): int|false {
 		if (count($guids) < 1) {
 			return 0;
-		} elseif (count($guids) > FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER) {
+		}
+		if (count($guids) > FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER) {
 			// Split a query with too many variables parameters
 			$affected = 0;
 			$guidsChunks = array_chunk($guids, FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER);
@@ -2035,12 +2029,11 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		$values = array_merge($values, $guids);
 		if ($stm !== false && $stm->execute($values)) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
-				. ' while updating feed ' . $id_feed);
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
+			. ' while updating feed ' . $id_feed);
+		return false;
 	}
 
 	/**
@@ -2067,11 +2060,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id_feed2', $id_feed, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info) . ' while updating feed ' . $id_feed);
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info) . ' while updating feed ' . $id_feed);
+		return false;
 	}
 
 	/** @return array{all:int,unread:int,read:int,favorites:int} */

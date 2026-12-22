@@ -91,10 +91,9 @@ if (!empty($_REQUEST['hub_mode']) && $_REQUEST['hub_mode'] === 'unsubscribe') {
 	if (empty($hubJson['lease_end']) || $hubJson['lease_end'] < time()) {
 		header('Connection: close');
 		exit($_REQUEST['hub_challenge'] ?? '');
-	} else {
-		header('HTTP/1.1 422 Unprocessable Entity');
-		die('We did not ask to unsubscribe!');
 	}
+	header('HTTP/1.1 422 Unprocessable Entity');
+	die('We did not ask to unsubscribe!');
 }
 
 if ($ORIGINAL_INPUT == '') {
@@ -193,12 +192,13 @@ foreach ($users as $userFilename) {
 }
 
 unset($simplePie);
-
 if ($nb === 0) {
 	header('HTTP/1.1 410 Gone');
 	Minz_Log::warning('Warning: Nobody subscribes to this feed anymore after all!: ' . $canonical, PSHB_LOG);
 	die('Nobody subscribes to this feed anymore after all!');
-} elseif (!empty($hubJson['error'])) {
+}
+
+if (!empty($hubJson['error'])) {
 	$hubJson['error'] = false;
 	file_put_contents('./!hub.json', json_encode($hubJson));
 }

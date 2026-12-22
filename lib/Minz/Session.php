@@ -103,7 +103,8 @@ class Minz_Session {
 			$tp = is_string($p) ? trim($p) : true;
 			if ($tp === '' || $tp === 'null') {
 				return null;
-			} elseif ($p == false || $tp == '0' || $tp === 'false' || $tp === 'no') {
+			}
+			if ($p == false || $tp == '0' || $tp === 'false' || $tp === 'no') {
 				return false;
 			}
 			return true;

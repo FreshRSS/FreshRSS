@@ -32,19 +32,19 @@ class Minz_ModelArray {
 	protected function loadArray(): array {
 		if (!file_exists($this->filename)) {
 			throw new Minz_FileNotExistException($this->filename, Minz_Exception::WARNING);
-		} elseif (($handle = $this->getLock()) === false) {
-			throw new Minz_PermissionDeniedException($this->filename);
-		} else {
-			$data = include $this->filename;
-			$this->releaseLock($handle);
-
-			if ($data === false) {
-				throw new Minz_PermissionDeniedException($this->filename);
-			} elseif (!is_array($data) || !is_array_keys_string($data)) {
-				$data = [];
-			}
-			return $data;
 		}
+		if (($handle = $this->getLock()) === false) {
+			throw new Minz_PermissionDeniedException($this->filename);
+		}
+		$data = include $this->filename;
+		$this->releaseLock($handle);
+		if ($data === false) {
+			throw new Minz_PermissionDeniedException($this->filename);
+		}
+		if (!is_array($data) || !is_array_keys_string($data)) {
+			$data = [];
+		}
+		return $data;
 	}
 
 	/**
@@ -77,10 +77,9 @@ class Minz_ModelArray {
 
 		if ($count > 0) {
 			return $handle;
-		} else {
-			fclose($handle);
-			return false;
 		}
+		fclose($handle);
+		return false;
 	}
 
 	/** @param resource $handle */

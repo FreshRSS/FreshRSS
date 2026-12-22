@@ -50,9 +50,8 @@ if (!FreshRSS_Context::hasUserConf() || !FreshRSS_Context::userConf()->enabled) 
 	header('HTTP/1.1 404 Not Found');
 	header('Content-Type: text/plain; charset=UTF-8');
 	die('User not found!');
-} else {
-	usleep(rand(20, 200));
 }
+usleep(rand(20, 200));
 
 require LIB_PATH . '/http-conditional.php';
 $dateLastModification = max(

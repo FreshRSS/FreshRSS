@@ -540,7 +540,8 @@ class FreshRSS_Search implements \Stringable {
 	public function needVisibility(): ?int {
 		if ($this->feed_ids !== null && count($this->feed_ids) > 0) {
 			return FreshRSS_Feed::PRIORITY_HIDDEN;
-		} elseif ($this->category_ids !== null && count($this->category_ids) > 0) {
+		}
+		if ($this->category_ids !== null && count($this->category_ids) > 0) {
 			return FreshRSS_Feed::PRIORITY_CATEGORY;
 		}
 		return null;

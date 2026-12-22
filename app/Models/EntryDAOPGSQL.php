@@ -53,10 +53,9 @@ class FreshRSS_EntryDAOPGSQL extends FreshRSS_EntryDAOSQLite {
 			if (str_contains($matchType, 'i')) {
 				// case-insensitive matching
 				return "{$expression} ~* ?";
-			} else {
-				// case-sensitive matching
-				return "{$expression} ~ ?";
 			}
+			// case-sensitive matching
+			return "{$expression} ~ ?";
 		}
 		return '';
 	}

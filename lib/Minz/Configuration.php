@@ -49,9 +49,8 @@ class Minz_Configuration {
 		$data = @include $filename;
 		if (is_array($data) && is_array_keys_string($data)) {
 			return $data;
-		} else {
-			throw new Minz_FileNotExistException($filename);
 		}
+		throw new Minz_FileNotExistException($filename);
 	}
 
 	/**
@@ -168,12 +167,12 @@ class Minz_Configuration {
 	public function param(string $key, mixed $default = null): mixed {
 		if (isset($this->data[$key])) {
 			return $this->data[$key];
-		} elseif ($default !== null) {
-			return $default;
-		} else {
-			Minz_Log::warning($key . ' does not exist in configuration');
-			return null;
 		}
+		if ($default !== null) {
+			return $default;
+		}
+		Minz_Log::warning($key . ' does not exist in configuration');
+		return null;
 	}
 
 	/**

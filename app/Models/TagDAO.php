@@ -52,11 +52,10 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 			}
 			$this->sqlResetSequence();
 			return $valuesTmp['id'];
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	public function addTagObject(FreshRSS_Tag $tag): int|false {
@@ -91,11 +90,10 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 			$stm->bindValue(':name2', $name, PDO::PARAM_STR) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	/**
@@ -137,11 +135,10 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	/** @return Traversable<array{id:int,name:string,attributes?:array<string,mixed>}> */
@@ -242,11 +239,10 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 			$tags = self::daoToTags($res);
 			uasort($tags, static fn(FreshRSS_Tag $a, FreshRSS_Tag $b): int => FreshRSS_Context::localeCompare($a->name(), $b->name()));
 			return $tags;
-		} else {
-			$info = $this->pdo->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return [];
 		}
+		$info = $this->pdo->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return [];
 	}
 
 	/** @return array<string,string> */

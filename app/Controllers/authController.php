@@ -243,24 +243,23 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			)) {
 				self::loginFailed(403, _t('feedback.auth.login.invalid'));
 				return;
-			} else {
-				try {
-					Minz_Session::regenerateID('FreshRSS');
-					Minz_Session::_params([
-						'lastReauth' => time(),
-						'lastReauthUser' => $username,
-					]);
-					Minz_Request::forward($redirect, redirect: true);
-					return;
-				} catch (RuntimeException $e) {
-					Minz_Log::error("Session could not be regenerated during reauthentication! {$e->getMessage()}");
-					Minz_Session::_params([
-						'lastReauth' => 0,
-						'lastReauthUser' => false,
-					]);
-					self::loginFailed(500, _t('install.session.nok'));
-					return;
-				}
+			}
+			try {
+				Minz_Session::regenerateID('FreshRSS');
+				Minz_Session::_params([
+					'lastReauth' => time(),
+					'lastReauthUser' => $username,
+				]);
+				Minz_Request::forward($redirect, redirect: true);
+				return;
+			} catch (RuntimeException $e) {
+				Minz_Log::error("Session could not be regenerated during reauthentication! {$e->getMessage()}");
+				Minz_Session::_params([
+					'lastReauth' => 0,
+					'lastReauthUser' => false,
+				]);
+				self::loginFailed(500, _t('install.session.nok'));
+				return;
 			}
 		}
 		FreshRSS_View::prependTitle(_t('gen.auth.reauth.title') . ' · ');
@@ -328,8 +327,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			return './oidc/?logout=' . $url_string . '/';
 			# The trailing slash is necessary so that we don’t redirect to http://.
 			# https://bz.apache.org/bugzilla/show_bug.cgi?id=61355#c13
-		} else {
-			return _url('auth', 'logout');
 		}
+		return _url('auth', 'logout');
 	}
 }

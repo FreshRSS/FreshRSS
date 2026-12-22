@@ -49,12 +49,10 @@ class Minz_Request {
 			$p = self::$params[$key];
 			if (is_string($p) || is_array($p)) {
 				return $specialchars ? $p : Minz_Helper::htmlspecialchars_utf8($p);
-			} else {
-				return $p;
 			}
-		} else {
-			return $default;
+			return $p;
 		}
+		return $default;
 	}
 
 	public static function hasParam(string $key): bool {
@@ -117,7 +115,8 @@ class Minz_Request {
 			$tp = is_string($p) ? trim($p) : true;
 			if ($tp === '' || $tp === 'null') {
 				return null;
-			} elseif ($p == false || $tp == '0' || $tp === 'false' || $tp === 'no') {
+			}
+			if ($p == false || $tp == '0' || $tp === 'false' || $tp === 'no') {
 				return false;
 			}
 			return true;
@@ -575,13 +574,12 @@ class Minz_Request {
 				header('Location: ' . $location);
 			}
 			exit();
-		} else {
-			self::_controllerName($url['c']);
-			self::_actionName($url['a']);
-			$merge = array_merge(self::$params, $url['params']);
-			self::_params($merge);
-			Minz_Dispatcher::reset();
 		}
+		self::_controllerName($url['c']);
+		self::_actionName($url['a']);
+		$merge = array_merge(self::$params, $url['params']);
+		self::_params($merge);
+		Minz_Dispatcher::reset();
 	}
 
 	/**

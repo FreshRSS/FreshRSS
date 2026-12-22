@@ -237,9 +237,8 @@ final class FreshRSS_http_Util {
 
 		if (is_string(filter_var($urlRelaxed, FILTER_VALIDATE_URL))) {
 			return $url;
-		} else {
-			return false;
 		}
+		return false;
 	}
 
 	/**
@@ -634,7 +633,8 @@ final class FreshRSS_http_Util {
 					Minz_Log::warning('Fetching this URL is not allowed, because the host’s IP is not in the allowlist [' .
 						\SimplePie\Misc::url_remove_credentials($url) . ']');
 					return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500, 'error' => '', 'method' => $c_method];
-				} elseif ($resolve === false) {
+				}
+				if ($resolve === false) {
 					Minz_Log::warning('Error during HTTP fetch: unable to resolve hostname! ' . \SimplePie\Misc::url_remove_credentials($url));
 					return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500, 'error' => '', 'method' => $c_method];
 				}
@@ -664,7 +664,8 @@ final class FreshRSS_http_Util {
 						\SimplePie\Misc::url_remove_credentials($url) . '] [' .
 						\SimplePie\Misc::url_remove_credentials($proxy_url) . ']');
 					return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500, 'error' => '', 'method' => $c_method];
-				} elseif ($resolve === false) {
+				}
+				if ($resolve === false) {
 					Minz_Log::warning('Error during HTTP fetch: unable to resolve the proxy’s hostname! ' . \SimplePie\Misc::url_remove_credentials($proxy_url));
 					return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500, 'error' => '', 'method' => $c_method];
 				}

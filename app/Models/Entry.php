@@ -187,9 +187,8 @@ class FreshRSS_Entry extends Minz_Model {
 	public function authors(bool $asString = false): string|array {
 		if ($asString) {
 			return $this->authors == null ? '' : ';' . implode('; ', $this->authors);
-		} else {
-			return $this->authors;
 		}
+		return $this->authors;
 	}
 
 	/**
@@ -496,13 +495,11 @@ class FreshRSS_Entry extends Minz_Model {
 		if ($raw) {
 			if ($microsecond) {
 				return $this->date_added;
-			} else {
-				return (int)substr($this->date_added, 0, -6);
 			}
-		} else {
-			$date = (int)substr($this->date_added, 0, -6);
-			return timestamptodate($date);
+			return (int)substr($this->date_added, 0, -6);
 		}
+		$date = (int)substr($this->date_added, 0, -6);
+		return timestamptodate($date);
 	}
 	public function isRead(): ?bool {
 		return $this->is_read;
@@ -542,9 +539,8 @@ class FreshRSS_Entry extends Minz_Model {
 	public function tags(bool $asString = false): array|string {
 		if ($asString) {
 			return $this->tags == null ? '' : '#' . implode(' #', $this->tags);
-		} else {
-			return $this->tags;
 		}
+		return $this->tags;
 	}
 
 	public function hash(): string {
@@ -1165,9 +1161,8 @@ class FreshRSS_Entry extends Minz_Model {
 			}
 
 			return trim($html);
-		} else {
-			throw new Minz_Exception();
 		}
+		throw new Minz_Exception();
 	}
 
 	/**

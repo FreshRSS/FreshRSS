@@ -27,17 +27,18 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		try {
 			if ($name === 'kind') {	//v1.20.0
 				return $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN kind SMALLINT DEFAULT 0') !== false;
-			} elseif ($name === 'lastUpdate') {	//v1.20.0
+			}
+			if ($name === 'lastUpdate') {	//v1.20.0
 				return $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN `lastUpdate` BIGINT DEFAULT 0') !== false;
-			} elseif ($name === 'error') {	//v1.20.0
+			}
+			if ($name === 'error') {	//v1.20.0
 				return $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN error BIGINT DEFAULT 0') !== false;
-			} elseif ('attributes' === $name) {	//v1.15.0
+			}
+			if ('attributes' === $name) {	//v1.15.0
 				$ok = $this->pdo->exec('ALTER TABLE `_category` ADD COLUMN attributes TEXT') !== false;
-
 				/** @var list<array{id:int,url:string,kind:int,category:int,name:string,website:string,lastUpdate:int,
 				 * 	priority:int,pathEntries:string,httpAuth:string,error:int,keep_history:?int,ttl:int,attributes:string}> $feeds */
 				$feeds = $this->fetchAssoc('SELECT * FROM `_feed`') ?? [];
-
 				$stm = $this->pdo->prepare('UPDATE `_feed` SET attributes = :attributes WHERE id = :id');
 				if ($stm === false) {
 					Minz_Log::error('SQL error ' . __METHOD__ . json_encode($this->pdo->errorInfo()));
@@ -72,15 +73,12 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 						Minz_Log::error('SQL error ' . __METHOD__ . json_encode($stm->errorInfo()));
 					}
 				}
-
 				if ($this->pdo->dbType() !== 'sqlite') {	//SQLite does not support DROP COLUMN
 					$this->pdo->exec('ALTER TABLE `_feed` DROP COLUMN keep_history');
 				} else {
 					$this->pdo->exec('DROP INDEX IF EXISTS feed_keep_history_index');	//SQLite at least drop index
 				}
-
 				$this->resetDefaultCategoryName();
-
 				return $ok;
 			}
 		} catch (Exception $e) {
@@ -152,15 +150,14 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			}
 			$this->sqlResetSequence();
 			return $valuesTmp['id'];
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info)) {
-				return $this->addCategory($valuesTmp);
-			}
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			return $this->addCategory($valuesTmp);
+		}
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	public function addCategoryObject(FreshRSS_Category $category): int|false {
@@ -206,15 +203,14 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 				return false;
 			}
 			return $count;
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info)) {
-				return $this->updateCategory($id, $valuesTmp);
-			}
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			return $this->updateCategory($id, $valuesTmp);
+		}
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	public function updateLastUpdate(int $id, int $mtime = 0): int|false {
@@ -227,11 +223,10 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	public function updateLastError(int $id, ?int $mtime = null): int|false {
@@ -244,11 +239,10 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	public function deleteCategory(int $id): int|false {
@@ -258,11 +252,10 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		$stm = $this->pdo->prepare($sql);
 		if ($stm !== false && $stm->bindValue(':id', $id, PDO::PARAM_INT) && $stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	/** @return Traversable<array{id:int,name:string,kind:int,lastUpdate:int,error:int,attributes?:array<string,mixed>}> */
@@ -320,9 +313,11 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$bPosition = $b->attributeInt('position');
 			if ($aPosition === $bPosition) {
 				return FreshRSS_Context::localeCompare($a->name(), $b->name());
-			} elseif (null === $aPosition) {
+			}
+			if (null === $aPosition) {
 				return 1;
-			} elseif (null === $bPosition) {
+			}
+			if (null === $bPosition) {
 				return -1;
 			}
 			return ($aPosition < $bPosition) ? -1 : 1;
@@ -351,20 +346,18 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 				/** @var list<array{c_name:string,c_id:int,c_kind:int,c_last_update:int,c_error:int,c_attributes?:string,
 				 * 	id?:int,name?:string,url?:string,kind?:int,category?:int,website?:string,priority?:int,error?:int,attributes?:string,cache_nbEntries?:int,cache_nbUnreads?:int,ttl?:int}> $res */
 				return self::daoToCategoriesPrepopulated($res);
-			} else {
-				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-				/** @var array{0:string,1:int,2:string} $info */
-				if ($this->autoUpdateDb($info)) {
-					return $this->listCategories($prePopulateFeeds, $details);
-				}
-				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-				return [];
 			}
-		} else {
-			$res = $this->fetchAssoc('SELECT * FROM `_category` ORDER BY name') ?? [];
-			/** @var list<array{name:string,id:int,kind:int,lastUpdate?:int,error?:int,attributes?:string}> $res */
-			return empty($res) ? [] : self::daoToCategories($res);
+			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			/** @var array{0:string,1:int,2:string} $info */
+			if ($this->autoUpdateDb($info)) {
+				return $this->listCategories($prePopulateFeeds, $details);
+			}
+			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+			return [];
 		}
+		$res = $this->fetchAssoc('SELECT * FROM `_category` ORDER BY name') ?? [];
+		/** @var list<array{name:string,id:int,kind:int,lastUpdate?:int,error?:int,attributes?:string}> $res */
+		return empty($res) ? [] : self::daoToCategories($res);
 	}
 
 	/** @return array<int,FreshRSS_Category> where the key is the category ID */
@@ -381,15 +374,14 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$res = $stm->fetchAll(PDO::FETCH_ASSOC);
 			/** @var list<array{name:string,id:int,kind:int,lastUpdate:int,error?:int,attributes?:string}> $res */
 			return self::daoToCategories($res);
-		} else {
-			$info = $stm !== false ? $stm->errorInfo() : $this->pdo->errorInfo();
-			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info)) {
-				return $this->listCategoriesOrderUpdate($defaultCacheDuration, $limit);
-			}
-			Minz_Log::warning(__METHOD__ . ' error: ' . $sql . ' : ' . json_encode($info));
-			return [];
 		}
+		$info = $stm !== false ? $stm->errorInfo() : $this->pdo->errorInfo();
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			return $this->listCategoriesOrderUpdate($defaultCacheDuration, $limit);
+		}
+		Minz_Log::warning(__METHOD__ . ' error: ' . $sql . ' : ' . json_encode($info));
+		return [];
 	}
 
 	public function getDefault(): ?FreshRSS_Category {
@@ -401,13 +393,12 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		$categories = self::daoToCategories($res);
 		if (isset($categories[self::DEFAULTCATEGORYID])) {
 			return $categories[self::DEFAULTCATEGORYID];
-		} else {
-			if (FreshRSS_Context::$isCli) {
-				fwrite(STDERR, 'FreshRSS database error: Default category not found!' . "\n");
-			}
-			Minz_Log::error('FreshRSS database error: Default category not found!');
-			return null;
 		}
+		if (FreshRSS_Context::$isCli) {
+			fwrite(STDERR, 'FreshRSS database error: Default category not found!' . "\n");
+		}
+		Minz_Log::error('FreshRSS database error: Default category not found!');
+		return null;
 	}
 
 	public function checkDefault(): int|bool {
@@ -428,11 +419,10 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 				$catId = $this->pdo->lastInsertId('`_category_id_seq`');
 				$this->sqlResetSequence();
 				return $catId === false ? false : (int)$catId;
-			} else {
-				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-				return false;
 			}
+			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+			return false;
 		}
 		return true;
 	}

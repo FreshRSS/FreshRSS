@@ -355,21 +355,19 @@ class FreshRSS_Feed extends Minz_Model {
 	public function httpAuth(bool $raw = true): array|string {
 		if ($raw) {
 			return $this->httpAuth;
-		} else {
-			$pos_colon = strpos($this->httpAuth, ':');
-			if ($pos_colon !== false) {
-				$user = substr($this->httpAuth, 0, $pos_colon);
-				$pass = substr($this->httpAuth, $pos_colon + 1);
-			} else {
-				$user = '';
-				$pass = '';
-			}
-
-			return [
-				'username' => $user,
-				'password' => $pass,
-				];
 		}
+		$pos_colon = strpos($this->httpAuth, ':');
+		if ($pos_colon !== false) {
+			$user = substr($this->httpAuth, 0, $pos_colon);
+			$pass = substr($this->httpAuth, $pos_colon + 1);
+		} else {
+			$user = '';
+			$pass = '';
+		}
+		return [
+			'username' => $user,
+			'password' => $pass,
+			];
 	}
 
 	/** @return array<int,mixed> */
@@ -651,91 +649,85 @@ class FreshRSS_Feed extends Minz_Model {
 					'CACHE_PATH',
 					Minz_Exception::ERROR
 				);
-			} else {
-				$url = htmlspecialchars_decode($this->url, ENT_QUOTES);
-				$forceFeed = str_ends_with($url, '#force_feed');
-				if ($forceFeed) {
-					$url = substr($url, 0, -11);
-				}
-				// Retry-After is stored for the URL as requested, not as stored for the feed
-				if (($retryAfter = FreshRSS_http_Util::getRetryAfter($url, $this->proxyParam())) > 0) {
-					throw new FreshRSS_Feed_Exception('For that domain, will first retry after ' . date('c', $retryAfter) .
-						'. ' . $this->url(includeCredentials: false), code: 503);
-				}
-				$simplePie = new FreshRSS_SimplePieCustom($this->attributes(), $this->curlOptions());
-				if ($forceFeed) {
-					$simplePie->force_feed(true);
-				}
-				$simplePie->set_feed_url($url);
-				if (!$loadDetails) {	//Only activates auto-discovery when adding a new feed
-					$simplePie->set_autodiscovery_level(\SimplePie\SimplePie::LOCATOR_NONE);
-				}
-				if ($this->attributeBoolean('clear_cache')) {
-					// Do not use `$simplePie->enable_cache(false);` as it would prevent caching in multiuser context
-					$this->clearCache();
-				}
-				Minz_ExtensionManager::callHook(Minz_HookType::SimplepieBeforeInit, $simplePie, $this);
-				$simplePieResult = $simplePie->init();
-				Minz_ExtensionManager::callHook(Minz_HookType::SimplepieAfterInit, $simplePie, $this, $simplePieResult);
-
-				if ($simplePieResult === false || $simplePie->get_hash() === '' || !empty($simplePie->error())) {
-					if ($simplePie->status_code() === 429) {
-						$errorMessage = 'HTTP 429 Too Many Requests!';
-					} elseif ($simplePie->status_code() === 503) {
-						$errorMessage = 'HTTP 503 Service Unavailable!';
-					} else {
-						$errorMessage = $simplePie->error();
-						if (empty($errorMessage)) {
-							$errorMessage = '';
-						} elseif (is_array($errorMessage)) {
-							$errorMessage = json_encode($errorMessage, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS) ?: '';
-						}
-					}
-					throw new FreshRSS_Feed_Exception(
-						($errorMessage == '' ? 'Unknown error for feed' : $errorMessage) .
-							' [' . $this->url(includeCredentials: false) . ']',
-						$simplePie->status_code()
-					);
-				}
-
-				$links = $simplePie->get_links('self');
-				$this->selfUrl = empty($links[0]) ? '' : (FreshRSS_http_Util::checkUrl($links[0]) ?: '');
-				$links = $simplePie->get_links('hub');
-				$this->hubUrl = empty($links[0]) ? '' : (FreshRSS_http_Util::checkUrl($links[0]) ?: '');
-
-				if ($loadDetails) {
-					// If auto-discovery was used, the URL has changed
-					$subscribe_url = $simplePie->subscribe_url(false) ?? '';
-
-					if ($this->name(true) === '') {
-						//HTML to HTML-PRE	//ENT_COMPAT except '&'
-						$title = strtr(html_only_entity_decode($simplePie->get_title()), ['<' => '&lt;', '>' => '&gt;', '"' => '&quot;']);
-						$this->_name($title == '' ? $this->url(includeCredentials: false) : $title);
-					}
-					if ($this->website() === '') {
-						$this->_website(html_only_entity_decode($simplePie->get_link()));
-					}
-					if ($this->description() === '') {
-						$this->_description(html_only_entity_decode($simplePie->get_description()));
-					}
+			}
+			$url = htmlspecialchars_decode($this->url, ENT_QUOTES);
+			$forceFeed = str_ends_with($url, '#force_feed');
+			if ($forceFeed) {
+				$url = substr($url, 0, -11);
+			}
+			// Retry-After is stored for the URL as requested, not as stored for the feed
+			if (($retryAfter = FreshRSS_http_Util::getRetryAfter($url, $this->proxyParam())) > 0) {
+				throw new FreshRSS_Feed_Exception('For that domain, will first retry after ' . date('c', $retryAfter) .
+					'. ' . $this->url(includeCredentials: false), code: 503);
+			}
+			$simplePie = new FreshRSS_SimplePieCustom($this->attributes(), $this->curlOptions());
+			if ($forceFeed) {
+				$simplePie->force_feed(true);
+			}
+			$simplePie->set_feed_url($url);
+			if (!$loadDetails) {	//Only activates auto-discovery when adding a new feed
+				$simplePie->set_autodiscovery_level(\SimplePie\SimplePie::LOCATOR_NONE);
+			}
+			if ($this->attributeBoolean('clear_cache')) {
+				// Do not use `$simplePie->enable_cache(false);` as it would prevent caching in multiuser context
+				$this->clearCache();
+			}
+			Minz_ExtensionManager::callHook(Minz_HookType::SimplepieBeforeInit, $simplePie, $this);
+			$simplePieResult = $simplePie->init();
+			Minz_ExtensionManager::callHook(Minz_HookType::SimplepieAfterInit, $simplePie, $this, $simplePieResult);
+			if ($simplePieResult === false || $simplePie->get_hash() === '' || !empty($simplePie->error())) {
+				if ($simplePie->status_code() === 429) {
+					$errorMessage = 'HTTP 429 Too Many Requests!';
+				} elseif ($simplePie->status_code() === 503) {
+					$errorMessage = 'HTTP 503 Service Unavailable!';
 				} else {
-					//The case of HTTP 301 Moved Permanently
-					$subscribe_url = $simplePie->subscribe_url(true) ?? '';
+					$errorMessage = $simplePie->error();
+					if (empty($errorMessage)) {
+						$errorMessage = '';
+					} elseif (is_array($errorMessage)) {
+						$errorMessage = json_encode($errorMessage, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS) ?: '';
+					}
 				}
+				throw new FreshRSS_Feed_Exception(
+					($errorMessage == '' ? 'Unknown error for feed' : $errorMessage) .
+						' [' . $this->url(includeCredentials: false) . ']',
+					$simplePie->status_code()
+				);
+			}
+			$links = $simplePie->get_links('self');
+			$this->selfUrl = empty($links[0]) ? '' : (FreshRSS_http_Util::checkUrl($links[0]) ?: '');
+			$links = $simplePie->get_links('hub');
+			$this->hubUrl = empty($links[0]) ? '' : (FreshRSS_http_Util::checkUrl($links[0]) ?: '');
+			if ($loadDetails) {
+				// If auto-discovery was used, the URL has changed
+				$subscribe_url = $simplePie->subscribe_url(false) ?? '';
 
-				$clean_url = \SimplePie\Misc::url_remove_credentials($subscribe_url);
-				if ($subscribe_url !== '' && $subscribe_url !== $url) {
-					$this->_url($clean_url);
+				if ($this->name(true) === '') {
+					//HTML to HTML-PRE	//ENT_COMPAT except '&'
+					$title = strtr(html_only_entity_decode($simplePie->get_title()), ['<' => '&lt;', '>' => '&gt;', '"' => '&quot;']);
+					$this->_name($title == '' ? $this->url(includeCredentials: false) : $title);
 				}
-
-				if ($noCache || $simplePie->get_hash() !== $this->attributeString('SimplePieHash')) {
-					// syslog(LOG_DEBUG, 'FreshRSS no cache ' . $simplePie->get_hash() . ' !== ' . $this->attributeString('SimplePieHash') . ' for ' . $clean_url);
-					$this->_attribute('SimplePieHash', $simplePie->get_hash());
-					return $simplePie;
+				if ($this->website() === '') {
+					$this->_website(html_only_entity_decode($simplePie->get_link()));
 				}
-				if (FreshRSS_Context::systemConf()->simplepie_syslog_enabled) {
-					syslog(LOG_DEBUG, 'FreshRSS SimplePie uses cache for ' . $clean_url);
+				if ($this->description() === '') {
+					$this->_description(html_only_entity_decode($simplePie->get_description()));
 				}
+			} else {
+				//The case of HTTP 301 Moved Permanently
+				$subscribe_url = $simplePie->subscribe_url(true) ?? '';
+			}
+			$clean_url = \SimplePie\Misc::url_remove_credentials($subscribe_url);
+			if ($subscribe_url !== '' && $subscribe_url !== $url) {
+				$this->_url($clean_url);
+			}
+			if ($noCache || $simplePie->get_hash() !== $this->attributeString('SimplePieHash')) {
+				// syslog(LOG_DEBUG, 'FreshRSS no cache ' . $simplePie->get_hash() . ' !== ' . $this->attributeString('SimplePieHash') . ' for ' . $clean_url);
+				$this->_attribute('SimplePieHash', $simplePie->get_hash());
+				return $simplePie;
+			}
+			if (FreshRSS_Context::systemConf()->simplepie_syslog_enabled) {
+				syslog(LOG_DEBUG, 'FreshRSS SimplePie uses cache for ' . $clean_url);
 			}
 		}
 		return null;
@@ -1640,12 +1632,11 @@ class FreshRSS_Feed extends Minz_Model {
 					}
 				}
 				return true;
-			} else {
-				$hubJson['lease_start'] = time();	//Prevent trying again too soon
-				$hubJson['error'] = true;
-				file_put_contents($hubFilename, json_encode($hubJson));
-				return false;
 			}
+			$hubJson['lease_start'] = time();	//Prevent trying again too soon
+			$hubJson['error'] = true;
+			file_put_contents($hubFilename, json_encode($hubJson));
+			return false;
 		}
 		return false;
 	}

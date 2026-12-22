@@ -419,10 +419,9 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 			$stm->execute() && is_array($res = $stm->fetchAll(PDO::FETCH_ASSOC))) {
 			/** @var list<array{granularity:string,unread_count:int}> $res */
 			return $res;
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return [];
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return [];
 	}
 }

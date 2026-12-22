@@ -27,9 +27,8 @@ class FreshRSS_api_Controller extends FreshRSS_ActionController {
 		FreshRSS_Context::userConf()->feverKey = $feverKey;
 		if (FreshRSS_Context::userConf()->save()) {
 			return false;
-		} else {
-			return _t('feedback.api.password.failed');
 		}
+		return _t('feedback.api.password.failed');
 	}
 
 	/**

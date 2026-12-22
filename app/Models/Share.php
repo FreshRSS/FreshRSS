@@ -208,9 +208,8 @@ class FreshRSS_Share {
 	public function name(bool $real = false): ?string {
 		if ($real || empty($this->custom_name)) {
 			return $this->name;
-		} else {
-			return $this->custom_name;
 		}
+		return $this->custom_name;
 	}
 
 	/**

@@ -19,11 +19,10 @@ class FreshRSS_UserDAO extends Minz_ModelPdo {
 
 		if ($ok) {
 			return true;
-		} else {
-			$info = $this->pdo->errorInfo();
-			Minz_Log::error(__METHOD__ . ' error: ' . json_encode($info));
-			return false;
 		}
+		$info = $this->pdo->errorInfo();
+		Minz_Log::error(__METHOD__ . ' error: ' . json_encode($info));
+		return false;
 	}
 
 	public function deleteUser(): bool {
@@ -41,11 +40,10 @@ class FreshRSS_UserDAO extends Minz_ModelPdo {
 		if ($ok) {
 			$this->close();
 			return true;
-		} else {
-			$info = $this->pdo->errorInfo();
-			Minz_Log::error(__METHOD__ . ' error: ' . json_encode($info));
-			return false;
 		}
+		$info = $this->pdo->errorInfo();
+		Minz_Log::error(__METHOD__ . ' error: ' . json_encode($info));
+		return false;
 	}
 
 	public static function exists(string $username): bool {

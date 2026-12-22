@@ -230,9 +230,8 @@ final class Minz_ExtensionManager {
 	public static function listExtensions(bool $only_enabled = false): array {
 		if ($only_enabled) {
 			return self::$ext_list_enabled;
-		} else {
-			return self::$ext_list;
 		}
+		return self::$ext_list;
 	}
 
 	/**
@@ -309,7 +308,8 @@ final class Minz_ExtensionManager {
 		$signature = $hook_type->signature();
 		if ($signature === Minz_HookSignature::OneToOne) {
 			return self::callOneToOne($hook_type, $args[0] ?? null);
-		} elseif ($signature === Minz_HookSignature::PassArguments) {
+		}
+		if ($signature === Minz_HookSignature::PassArguments) {
 			foreach (self::retrieveHookList($hook_type) as $hook) {
 				$result = call_user_func($hook->getFunction(), ...$args);
 				if ($result !== null) {

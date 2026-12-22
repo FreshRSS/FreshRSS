@@ -40,11 +40,14 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		}
 		if ($today <= 0) {
 			return '';
-		} elseif ($mayBeFuture && ($timestamp >= $today + 86400)) {
+		}
+		if ($mayBeFuture && ($timestamp >= $today + 86400)) {
 			return '.future';
-		} elseif ($timestamp >= $today) {
+		}
+		if ($timestamp >= $today) {
 			return '.today';
-		} elseif ($timestamp >= $today - 86400) {
+		}
+		if ($timestamp >= $today - 86400) {
 			return '.yesterday';
 		}
 		return '';

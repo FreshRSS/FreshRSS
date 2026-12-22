@@ -411,11 +411,10 @@ class FreshRSS_Import_Service {
 		if ($id !== false) {
 			$category->_id($id);
 			return $category;
-		} else {
-			self::log("Cannot create category {$category->name()}");
-			$this->lastStatus = false;
-			return null;
 		}
+		self::log("Cannot create category {$category->name()}");
+		$this->lastStatus = false;
+		return null;
 	}
 
 	/**

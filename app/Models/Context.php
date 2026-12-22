@@ -363,33 +363,38 @@ final class FreshRSS_Context {
 	public static function currentGet(bool $asArray = false): string|array {
 		if (self::$current_get['all']) {
 			return $asArray ? ['a', true] : 'a';
-		} elseif (self::$current_get['A']) {
+		}
+		if (self::$current_get['A']) {
 			return $asArray ? ['A', true] : 'A';
-		} elseif (self::$current_get['important']) {
+		}
+		if (self::$current_get['important']) {
 			return $asArray ? ['i', true] : 'i';
-		} elseif (self::$current_get['starred']) {
+		}
+		if (self::$current_get['starred']) {
 			return $asArray ? ['s', true] : 's';
-		} elseif (self::$current_get['feed']) {
+		}
+		if (self::$current_get['feed']) {
 			if ($asArray) {
 				return ['f', self::$current_get['feed']];
-			} else {
-				return 'f_' . self::$current_get['feed'];
 			}
-		} elseif (self::$current_get['category']) {
+			return 'f_' . self::$current_get['feed'];
+		}
+		if (self::$current_get['category']) {
 			if ($asArray) {
 				return ['c', self::$current_get['category']];
-			} else {
-				return 'c_' . self::$current_get['category'];
 			}
-		} elseif (self::$current_get['tag']) {
+			return 'c_' . self::$current_get['category'];
+		}
+		if (self::$current_get['tag']) {
 			if ($asArray) {
 				return ['t', self::$current_get['tag']];
-			} else {
-				return 't_' . self::$current_get['tag'];
 			}
-		} elseif (self::$current_get['tags']) {
+			return 't_' . self::$current_get['tag'];
+		}
+		if (self::$current_get['tags']) {
 			return $asArray ? ['T', true] : 'T';
-		} elseif (self::$current_get['Z']) {
+		}
+		if (self::$current_get['Z']) {
 			return $asArray ? ['Z', true] : 'Z';
 		}
 		return '';

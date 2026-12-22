@@ -91,15 +91,14 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			}
 			$this->sqlResetSequence();
 			return $valuesTmp['id'];
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info)) {
-				return $this->addFeed($valuesTmp);
-			}
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			return $this->addFeed($valuesTmp);
+		}
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	public function addFeedObject(FreshRSS_Feed $feed): int|false {
@@ -130,35 +129,30 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			}
 
 			return $id;
-		} else {
-			// The feed already exists so make sure it is not muted
-			$feed->_ttl($feed_search->ttl());
-			$feed->_mute(false);
-
-			// Merge existing and import attributes
-			$existingAttributes = $feed_search->attributes();
-			$importAttributes = $feed->attributes();
-			$mergedAttributes = array_replace_recursive($existingAttributes, $importAttributes);
-			$mergedAttributes = array_filter($mergedAttributes, is_string(...), ARRAY_FILTER_USE_KEY);
-			$feed->_attributes($mergedAttributes);
-
-			// Update some values of the existing feed using the import
-			$values = [
-				'kind' => $feed->kind(),
-				'name' => $feed->name(true),
-				'website' => $feed->website(),
-				'description' => $feed->description(),
-				'pathEntries' => $feed->pathEntries(),
-				'ttl' => $feed->ttl(true),
-				'attributes' => $feed->attributes(),
-			];
-
-			if (!$this->updateFeed($feed_search->id(), $values)) {
-				return false;
-			}
-
-			return $feed_search->id();
 		}
+		// The feed already exists so make sure it is not muted
+		$feed->_ttl($feed_search->ttl());
+		$feed->_mute(false);
+		// Merge existing and import attributes
+		$existingAttributes = $feed_search->attributes();
+		$importAttributes = $feed->attributes();
+		$mergedAttributes = array_replace_recursive($existingAttributes, $importAttributes);
+		$mergedAttributes = array_filter($mergedAttributes, is_string(...), ARRAY_FILTER_USE_KEY);
+		$feed->_attributes($mergedAttributes);
+		// Update some values of the existing feed using the import
+		$values = [
+			'kind' => $feed->kind(),
+			'name' => $feed->name(true),
+			'website' => $feed->website(),
+			'description' => $feed->description(),
+			'pathEntries' => $feed->pathEntries(),
+			'ttl' => $feed->ttl(true),
+			'attributes' => $feed->attributes(),
+		];
+		if (!$this->updateFeed($feed_search->id(), $values)) {
+			return false;
+		}
+		return $feed_search->id();
 	}
 
 	/**
@@ -209,15 +203,14 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 
 		if ($stm !== false && $stm->execute($values)) {
 			return true;
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info)) {
-				return $this->updateFeed($id, $originalValues);
-			}
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info) . ' for feed ' . $id);
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			return $this->updateFeed($id, $originalValues);
+		}
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info) . ' for feed ' . $id);
+		return false;
 	}
 
 	/**
@@ -245,11 +238,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::warning(__METHOD__ . ' error: ' . $sql . ' : ' . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::warning(__METHOD__ . ' error: ' . $sql . ' : ' . json_encode($info));
+		return false;
 	}
 
 	public function updateLastError(int $id, ?int $mtime = null): int|false {
@@ -262,11 +254,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::warning(__METHOD__ . ' error: ' . $sql . ' : ' . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::warning(__METHOD__ . ' error: ' . $sql . ' : ' . json_encode($info));
+		return false;
 	}
 
 	public function changeCategory(int $idOldCat, int $idNewCat): int|false {
@@ -286,11 +277,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$stm->bindValue(':old_category', $idOldCat, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	public function deleteFeed(int $id): int|false {
@@ -302,11 +292,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	/**
@@ -332,11 +321,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$stm->bindValue(':category', $id, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	/** @return Traversable<array{id:int,url:string,kind:int,category:int,name:string,website:string,description:string,lastUpdate:int,priority?:int,
@@ -474,15 +462,14 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			/** @var list<array{id?:int,url?:string,kind?:int,category?:int,name?:string,website?:string,description?:string,lastUpdate?:int,priority?:int,
 			 * pathEntries?:string,httpAuth?:string,error?:int,ttl?:int,attributes?:string,cache_nbUnreads?:int,cache_nbEntries?:int}> $res */
 			return self::daoToFeeds($res);
-		} else {
-			$info = $this->pdo->errorInfo();
-			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info)) {
-				return $this->listFeedsOrderUpdate($defaultCacheDuration, $limit);
-			}
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return [];
 		}
+		$info = $this->pdo->errorInfo();
+		/** @var array{0:string,1:int,2:string} $info */
+		if ($this->autoUpdateDb($info)) {
+			return $this->listFeedsOrderUpdate($defaultCacheDuration, $limit);
+		}
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return [];
 	}
 
 	/** @return list<string> */
@@ -589,11 +576,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 		$stm = $this->pdo->prepare($sql);
 		if ($stm !== false && $stm->execute(array_merge($feedIds, $feedIds))) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	/**
@@ -618,11 +604,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$stm->bindValue(':limit', $n, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	/**
@@ -640,11 +625,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$stm->bindValue(':min_last_seen', $minLastSeen, PDO::PARAM_INT) &&
 			$stm->execute()) {
 			return $stm->rowCount();
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
-			return false;
 		}
+		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		return false;
 	}
 
 	public function truncate(int $id): int|false {

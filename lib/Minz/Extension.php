@@ -242,17 +242,16 @@ abstract class Minz_Extension {
 			$file_name_url = urlencode("{$dir}/static/{$filename}");
 			$mtime = @filemtime("{$this->path}/static/{$filename}");
 			return Minz_Url::display("/ext.php?f={$file_name_url}&amp;{$mtime}", 'php');
-		} else {
-			$username = Minz_User::name();
-			if ($username == null) {
-				return '';
-			}
-			return Minz_Url::display(['c' => 'extension', 'a' => 'serve', 'params' => [
-				'x' => $this->getName(),
-				'f' => $filename,
-				'm' => $this->mtimeFile($filename),	// cache-busting
-			]]);
 		}
+		$username = Minz_User::name();
+		if ($username == null) {
+			return '';
+		}
+		return Minz_Url::display(['c' => 'extension', 'a' => 'serve', 'params' => [
+			'x' => $this->getName(),
+			'f' => $filename,
+			'm' => $this->mtimeFile($filename),	// cache-busting
+		]]);
 	}
 
 	/**
