@@ -95,7 +95,6 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 	/**
 	 * Verify that database table has at least the given columns
 	 *
-	 * @param string $table
 	 * @param array<string> $expectedColumns
 	 */
 	public function checkTable(string $table, array $expectedColumns): bool {
