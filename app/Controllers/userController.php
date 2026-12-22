@@ -725,7 +725,11 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 
 		if (Minz_Request::isPost()) {
 			$ok = true;
-			if ($self_deletion) {
+			if ($self_deletion && FreshRSS_Context::systemConf()->auth_type === 'oidc') {
+				if (FreshRSS_Auth::requestReauth(['c' => 'user', 'a' => 'profile'])) {
+					return;
+				}
+			} elseif ($self_deletion) {
 				// We check the password if it’s a self-destruction
 				$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
 
@@ -745,7 +749,9 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			if ($ok && $self_deletion) {
 				FreshRSS_Auth::removeAccess();
 				if (FreshRSS_Context::systemConf()->auth_type === 'oidc') {
-					FreshRSS_OpenIDConnect::clearSession();
+					// Also log out at the provider, otherwise the account would be registered again at once
+					Minz_Request::forward(['c' => 'auth', 'a' => 'logout']);
+					return;
 				}
 				Minz_Session::_param('csrf', false);
 				$redirect_url = ['c' => 'index', 'a' => 'index'];

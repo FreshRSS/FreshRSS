@@ -161,6 +161,7 @@
 
 		<p class="alert alert-warn"><span class="alert-head"><?= _t('gen.short.attention') ?></span> <?= _t('conf.profile.delete.warn') ?></p>
 
+		<?php if (FreshRSS_Context::systemConf()->auth_type !== 'oidc') { ?>
 		<div class="form-group">
 			<label class="group-name" for="passwordPlain"><?= _t('gen.auth.password') ?></label>
 			<div class="group-controls">
@@ -171,6 +172,7 @@
 				<br />
 			</div>
 		</div>
+		<?php } ?>
 
 		<div class="form-group form-actions">
 			<div class="group-controls">
