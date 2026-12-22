@@ -3,7 +3,7 @@
 # Do not modify this file, which defines default values, but create a
 # `./data/config-user.custom.php` file instead, containing the keys you want to
 # override.
-return array (
+return [
 	'enabled' => true,
 	'is_admin' => false,
 	'language' => 'en',
@@ -67,7 +67,7 @@ return array (
 	'sticky_sort' => true,
 
 	'anon_access' => false,
-	'mark_when' => array (
+	'mark_when' => [
 		'article' => true,
 		'gone' => false,
 		'max_n_unread' => false,
@@ -76,12 +76,12 @@ return array (
 		'scroll' => false,
 		'focus' => false,
 		'site' => true,
-	),
+	],
 	'filters' => [],
 	'theme' => 'Origine',
 	'darkMode' => 'auto',
 	'content_width' => 'thin',
-	'shortcuts' => array (
+	'shortcuts' => [
 		'actualize' => 'q',
 		'mark_read' => 'r',
 		'mark_favorite' => 'f',
@@ -106,7 +106,7 @@ return array (
 		'reading_view' => '3',
 		'toggle_media' => 'v',
 		'toggle_aside' => 't',
-	),
+	],
 
 	# Disabling favicons and using emojis instead of icons improves performance for users with many feeds
 	'show_favicons' => true,
@@ -132,10 +132,10 @@ return array (
 	'bottomline_myLabels' => true,
 	'bottomline_date' => true,
 	'bottomline_link' => true,
-	'sharing' => array (
-	),
-	'queries' => array (
-	),
+	'sharing' => [
+	],
+	'queries' => [
+	],
 	'html5_notif_timeout' => 0,
 	'html5_enable_notif' => true,
 	'good_notification_timeout' => 3,
@@ -149,4 +149,4 @@ return array (
 	'send_referrer_allowlist' => [],
 	# Extensions configurations
 	'extensions' => [],
-);
+];
