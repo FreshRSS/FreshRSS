@@ -162,9 +162,10 @@ final class FreshRSS_dotNotation_Util
 
 			//get simple content, but if a path for HTML content has been provided, replace the simple content with HTML content
 			$rssItem['content'] = isset($dotNotation['itemContent']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContent']) ?? '' : '';
-			$rssItem['content'] = isset($dotNotation['itemContentHTML'])
-				? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContentHTML']) ?? $rssItem['content']
-				: $rssItem['content'];
+			if (isset($dotNotation['itemContentHTML'])) {
+				$htmlContent = FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContentHTML']);
+				$rssItem['content'] = $htmlContent ?? Minz_Helper::htmlspecialchars_utf8($rssItem['content']);
+			}
 
 			if (isset($dotNotation['itemTimeFormat']) && is_string($dotNotation['itemTimeFormat'])) {
 				if ($dotNotation['itemTimeFormat'] === 'U' && strlen($rssItem['timestamp']) > 10) {
