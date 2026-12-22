@@ -15,7 +15,6 @@ class FreshRSS_Share {
 	 * Register a new sharing option.
 	 * @param array{type:string,url:string,transform?:array<callable>|array<string,array<callable>>,field?:string,help?:string,form?:'simple'|'advanced',
 	 *	method?:'GET'|'POST',HTMLtag?:'button',deprecated?:bool} $share_options is an array defining the share option.
-	 * @param array<string,mixed> $share_options
 	 */
 	public static function register(array $share_options): void {
 		$type = $share_options['type'];

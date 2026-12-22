@@ -52,7 +52,6 @@ class FreshRSS_UserQuery {
 	 * @param array<FreshRSS_Category> $categories
 	 * @param array<FreshRSS_Tag> $labels
 	 * @throws Minz_BadRequestException if the search is too long or if the parentheses are nested too deeply
-	 * @param array<string,mixed> $query
 	 */
 	public function __construct(array $query, array $categories, array $labels) {
 		$this->categories = [];
