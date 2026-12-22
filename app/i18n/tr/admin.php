@@ -93,11 +93,11 @@ return array(
 		'instance-name' => 'Örnek adı',
 		'internal-host-allowlist' => array(
 			'_' => 'Dahili sunucu izin listesi',
-			'help' => 'Satır başına bir giriş:<ul><li>A <code>host:port</code>. Örneğin <code>127.0.0.1:8080</code> veya <code>rss-bridge:80</code></li><li>A CIDR notation. Örneğin herhangi bir IPv4 adresine izin vermek için <code>0.0.0.0/0</code> , herhangi bir IPv6 adresine izin vermek için <code>::/0</code> </li><li>A , Herhangi bir sunucuya izin vermek için <code>*</code> (unsafe)</li></ul>',
+			'help' => 'Satır başına bir giriş:<ul><li>Bir <code>host:port</code>. Örneğin <code>127.0.0.1:8080</code> veya <code>rss-bridge:80</code></li><li>Bir CIDR gösterimi. Örneğin herhangi bir IPv4 adresine izin vermek için <code>0.0.0.0/0</code>, herhangi bir IPv6 adresine izin vermek için <code>::/0</code></li><li>Herhangi bir sunucuya izin vermek için <code>*</code> (güvenli değil)</li></ul>',
 		),
 		'max-categories' => 'Kullanıcı başına maksimum kategori sayısı',
 		'max-feeds' => 'Kullanıcı başına maksimum besleme sayısı',
-		'override-by-env-var' => 'Bu ayar, ortam değişkeni tarafından belirlenir. <kbd>%s</kbd>.',
+		'override-by-env-var' => 'Bu ayar, <kbd>%s</kbd> ortam değişkeni tarafından belirlenir.',
 		'registration' => array(
 			'number' => 'Maksimum hesap sayısı',
 			'select' => array(
@@ -137,7 +137,7 @@ return array(
 		'releaseChannel' => array(
 			'_' => 'Yayın kanalı',
 			'edge' => 'Sürekli yayın (“edge”)',
-			'latest' => 'Kararlı yayın (“latest”)',	// DIRTY - Versioned release (“latest”)
+			'latest' => 'Sürümlü yayın (“latest”)',
 		),
 		'title' => 'FreshRSS’yi Güncelle',
 		'viaGit' => 'Git ve GitHub.com üzerinden güncelleme başlatıldı',
