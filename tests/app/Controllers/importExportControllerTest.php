@@ -50,7 +50,7 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame(1, $doc->querySelectorAll('img')->length);
 		self::assertSame('https://example.net/1.png"><img src="https://example.net/extra.png', $doc->querySelector('img')?->getAttribute('src'));
 		$audio = $doc->querySelector('audio');
-		self::assertNotNull($audio);
+		self::assertInstanceOf(\Dom\Element::class, $audio);
 		self::assertSame('https://example.net/2.mp3?a=1&copy;b=2', $audio->getAttribute('src'));
 		self::assertSame('audio/mpeg; codecs="mp3"', $audio->getAttribute('data-type'));
 
