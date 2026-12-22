@@ -55,6 +55,17 @@ class FreshRSS_Auth {
 		}
 		// Be sure all accesses are removed!
 		self::removeAccess();
+		// Browsers do not send `Sec-Fetch-Mode` over plain HTTP
+		$accept = is_string($_SERVER['HTTP_ACCEPT'] ?? null) ? $_SERVER['HTTP_ACCEPT'] : '';
+		$fetchMode = $_SERVER['HTTP_SEC_FETCH_MODE'] ?? (str_contains($accept, 'text/html') ? 'navigate' : '');
+		if (FreshRSS_Context::systemConf()->auth_type === 'oidc' &&
+				Minz_Session::paramString('oidc_user') !== '' && FreshRSS_OpenIDConnect::sessionUser() === '' &&
+				($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && $fetchMode === 'navigate' &&
+				!Minz_Request::paramBoolean('ajax') && Minz_Request::controllerName() !== 'error' &&
+				!(self::allowAnonymous() && Minz_Request::controllerName() === 'index')) {
+			// Expired session: log in again and come back, which only works when navigating to a page
+			FreshRSS_OpenIDConnect::authorizeAndExit();
+		}
 		return false;
 	}
 
