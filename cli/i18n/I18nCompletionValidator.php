@@ -15,7 +15,7 @@ class I18nCompletionValidator implements I18nValidatorInterface {
 	 */
 	public function __construct(
 		private readonly array $reference,
-		private array $language,
+		private readonly array $language,
 	) {
 	}
 
