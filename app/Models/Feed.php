@@ -1419,7 +1419,6 @@ class FreshRSS_Feed extends Minz_Model {
 		return @unlink($this->cacheFilename());
 	}
 
-	/** @return int|false */
 	public function cacheModifiedTime(): int|false {
 		$filename = $this->cacheFilename();
 		clearstatcache(true, $filename);
