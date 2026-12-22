@@ -8,12 +8,11 @@ class FreshRSS_password_Util {
 	 * Return a hash of a plain password, using BCRYPT
 	 */
 	public static function hash(#[\SensitiveParameter] string $passwordPlain): string {
-		$passwordHash = password_hash(
+		return password_hash(
 			$passwordPlain,
 			PASSWORD_BCRYPT,
 			['cost' => self::BCRYPT_COST]
 		);
-		return $passwordHash;
 	}
 
 	public static function cryptAvailable(): bool {

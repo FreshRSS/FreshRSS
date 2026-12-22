@@ -163,11 +163,10 @@ class FreshRSS_BooleanSearch implements \Stringable {
 			function (array $matches): string {
 				$match = $matches[0];
 				$match = str_replace(['(', ')', ':'], ['\\u0028', '\\u0029', '\\u003a'], $match);
-				$match = preg_replace_callback('/\bOR\b/i', fn(array $ms): string =>
+				return preg_replace_callback('/\bOR\b/i', fn(array $ms): string =>
 					str_replace(['O', 'o', 'R', 'r'], ['\\u004f', '\\u006f', '\\u0052', '\\u0072'], $ms[0]),
 					$match
 				) ?? '';
-				return $match;
 			},
 			$input
 		) ?? '';
