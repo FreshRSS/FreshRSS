@@ -68,6 +68,7 @@ In Docker, `client_id` and `client_secret` can also be provided as [Docker secre
 
 When [re-authentication](09_AccessControl.md) is required (`reauth_required`, enabled by default) before sensitive actions such as changing the configuration,
 users are asked to log in again at the identity provider, which must then confirm it by returning the `auth_time` claim.
+A normal login only counts as a recent authentication when it returns a recent `auth_time`.
 
 > ℹ️ Unknown users are automatically registered on their first login unless [`auto_register`](#native-configuration) (or `http_auth_auto_register`) is disabled.
 > With auto-registration enabled, any identity the provider will certify gets a FreshRSS account,

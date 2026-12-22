@@ -214,6 +214,7 @@ class FreshRSS_OpenIDConnect {
 		}
 
 		$now = time();
+		$authTime = is_numeric($claims['auth_time'] ?? null) ? (int)$claims['auth_time'] : 0;
 		$params = [
 			'oidc_user' => $username,
 			'oidc_sub' => $sub,
@@ -221,8 +222,8 @@ class FreshRSS_OpenIDConnect {
 			'oidc_id_token' => $idToken,
 			'oidc_login_time' => $now,
 			'oidc_last_seen' => $now,
-			// The end-user has just authenticated at the provider
-			'lastReauth' => $now,
+			// A login can be silent, thanks to an existing session at the provider
+			'lastReauth' => $reauthTime > 0 ? $now : min($authTime, $now),
 			'lastReauthUser' => $username,
 		];
 		if ($reauthTime > 0) {
@@ -233,7 +234,6 @@ class FreshRSS_OpenIDConnect {
 				return;
 			}
 			// Required when `max_age` is requested: https://openid.net/specs/openid-connect-core-1_0.html#IDToken
-			$authTime = is_numeric($claims['auth_time'] ?? null) ? (int)$claims['auth_time'] : 0;
 			if ($authTime < $reauthTime - self::LEEWAY) {
 				Minz_Log::warning('OpenID Connect: the provider did not confirm a new authentication (`auth_time`).');
 				Minz_Error::error(403, ['error' => ['OpenID Connect: the provider did not confirm the re-authentication. ' .
