@@ -557,7 +557,8 @@ class FreshRSS_OpenIDConnect {
 			$body['client_secret'] = $clientSecret;
 			$curlOptions = [];
 		} else {
-			$curlOptions = [CURLOPT_USERPWD => $clientId . ':' . $clientSecret];
+			// https://www.rfc-editor.org/rfc/rfc6749#section-2.3.1
+			$curlOptions = [CURLOPT_USERPWD => urlencode($clientId) . ':' . urlencode($clientSecret)];
 		}
 		$response = FreshRSS_http_Util::httpGet($tokenEndpoint, null, 'json', [], $curlOptions + self::tlsOptions() + [
 			CURLOPT_POST => true,
