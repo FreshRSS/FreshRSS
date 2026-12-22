@@ -163,6 +163,11 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		self::assertIsInt($max);
 		self::assertSame(6, $max);
 
+		$itemsIds = '/api/greader.php/reader/api/0/stream/items/ids?output=json&s=user/-/state/com.google/reading-list';
+		self::assertSame(6, substr_count($this->fetch($itemsIds . '&ot=1&nt=4102444800', [CURLOPT_HTTPHEADER => $headers]), '"id"'));
+		self::assertSame(0, substr_count($this->fetch($itemsIds . '&ot=1&nt=2', [CURLOPT_HTTPHEADER => $headers]), '"id"'),
+			'`ot` and `nt` must be combined with AND');
+
 		$apiToken = trim($this->fetch('/api/greader.php/reader/api/0/token', [CURLOPT_HTTPHEADER => $headers]));
 		self::assertNotFalse(FreshRSS_Factory::createTagDao()->addTag(['name' => 'Later']));
 		foreach (['Synthetic' => 'Later', 'Later' => 'Synthetic'] as $source => $target) {

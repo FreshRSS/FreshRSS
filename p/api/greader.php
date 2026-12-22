@@ -690,7 +690,7 @@ final class GReaderAPI {
 			$search->setMaxDate($stop_time);
 			// AND
 			$search->setMaxModifiedDate($stop_time);
-			$searches->add($search);
+			$searches->prepend($search);
 		}
 
 		return [$type, $streamId, $state, $searches];

@@ -479,7 +479,12 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		array_unshift($this->searches, $search);
 	}
 
-	/** @param FreshRSS_BooleanSearch|FreshRSS_Search $search */
+	/**
+	 * Add a search at the end of the Boolean expression.
+	 * `FreshRSS_Search` siblings are combined by OR,
+	 * while `FreshRSS_BooleanSearch` siblings are combined by their own operator (AND by default).
+	 * @param FreshRSS_BooleanSearch|FreshRSS_Search $search
+	 */
 	public function add(FreshRSS_BooleanSearch|FreshRSS_Search $search): void {
 		$this->searches[] = $search;
 	}
