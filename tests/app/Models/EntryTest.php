@@ -233,7 +233,7 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 			$separator = $delimiter === null ? '' : " {$delimiter}";
 			$full = "<!-- FULLCONTENT{$separator} start //--><p>Full</p><!-- FULLCONTENT{$separator} end //-->";
 			$unpairedStart = "<!-- FULLCONTENT{$separator} start //-->Full";
-			$cases = $cases + [
+			$cases += [
 				"none $label" => [$cleanOriginal, $cleanOriginal, $delimiter],
 				"prepend $label" => [$full . $original, $original, $delimiter],
 				"append $label" => [$cleanOriginal . $full, $cleanOriginal, $delimiter],

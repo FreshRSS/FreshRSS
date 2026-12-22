@@ -423,7 +423,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		$segment = '';
 		$ns = count($splits);
 		for ($i = 0; $i < $ns; $i++) {
-			$segment = $segment . $splits[$i];
+			$segment .= $splits[$i];
 			if (trim($segment) === '' || strcasecmp($segment, 'OR') === 0) {
 				$segment = '';
 			} else {

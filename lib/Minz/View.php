@@ -223,7 +223,7 @@ class Minz_View {
 		self::$title = $title . self::$title;
 	}
 	public static function appendTitle(string $title): void {
-		self::$title = self::$title . $title;
+		self::$title .= $title;
 	}
 
 	/**

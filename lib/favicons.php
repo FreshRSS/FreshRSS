@@ -146,10 +146,8 @@ function contentType(string $ico): string {
 	if (function_exists('mime_content_type')) {
 		$ico_content_type = mime_content_type($ico) ?: $ico_content_type;
 	}
-	switch ($ico_content_type) {
-		case 'image/svg':
-			$ico_content_type = 'image/svg+xml';
-			break;
+	if ($ico_content_type == 'image/svg') {
+		$ico_content_type = 'image/svg+xml';
 	}
 	return $ico_content_type;
 }

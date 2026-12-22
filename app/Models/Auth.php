@@ -250,11 +250,8 @@ class FreshRSS_Auth {
 		}
 
 		if ($auth_type !== 'none' && time() - $last_reauth > $reauth_time) {
-			if ($auth_type === 'http_auth') {
-				// TODO: not implemented - just let the user through
-				return false;
-			}
-			return true;
+			// TODO: not implemented - just let the user through
+			return $auth_type !== 'http_auth';
 		}
 		return false;
 	}
