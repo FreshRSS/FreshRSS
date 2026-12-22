@@ -254,7 +254,7 @@ function format_bytes(int $bytes, int $precision = 2, string $system = 'IEC'): s
 	$bytes = max(intval($bytes), 0);
 	$pow = $bytes === 0 ? 0 : (int)floor(log($bytes) / log($base));
 	$pow = min(max(0, $pow), count($units) - 1);
-	$bytes /= pow($base, $pow);
+	$bytes /= $base ** $pow;
 	return format_number($bytes, $precision) . ' ' . $units[$pow];
 }
 
