@@ -53,10 +53,6 @@ final class CategoryDAOTest extends \PHPUnit\Framework\TestCase {
 
 	/** @return list<array{string}> */
 	public static function provideLanguages(): array {
-		return [
-			['en'],
-			['ru'],
-			['fr'],
-		];
+		return [['en'], ['ru'], ['fr']];
 	}
 }
