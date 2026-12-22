@@ -458,7 +458,7 @@ function errorMessageInfo(string $errorTitle, string $error = ''): string {
 		$error = htmlspecialchars($error, ENT_NOQUOTES, 'UTF-8') . "\n";
 
 		// First line is the main message, other lines are the details
-		list($message, $details) = explode("\n", $error, 2);
+		[$message, $details] = explode("\n", $error, 2);
 
 		$message = "<h2>{$message}</h2>";
 		$details = "<pre>{$details}</pre>";
