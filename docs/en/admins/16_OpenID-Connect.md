@@ -17,6 +17,8 @@ and for an instance reachable under a single address, the callback URL and the c
 > Without it, an instance whose `auth_type` is still `http_auth` trusts the `Remote-User` header of any `TRUSTED_PROXY`, and one with `none` is open to everyone,
 > so they switch `auth_type` to `oidc` at start-up while `OIDC_ENABLED` is set.
 > With `none`, everybody shared the account of the `default_user`, which now needs an identity of the same name.
+>
+> The module also required a login for everything under `/i/`: anonymous reading (`allow_anonymous`) and the URLs with a user token now work without it, so disable them if not wanted.
 
 1. Switch `auth_type` from `http_auth` (or `none`) to `oidc`, e.g. `./cli/reconfigure.php --auth-type oidc`.
 2. When the identity provider is on a local network (including a Docker network), add its host and port to [`INTERNAL_HOST_ALLOWLIST`](09_AccessControl.md), e.g. `id.example.net:443`: unlike the module, FreshRSS otherwise refuses to connect to it, and nobody can log in.
