@@ -81,6 +81,13 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	public function test_httpGetWithoutRetryAfter(): void {
+		$url = 'http://retry-after.invalid/';
+		FreshRSS_http_Util::setRetryAfter($url, '', '60');
+		self::assertSame(-429, FreshRSS_http_Util::httpGet($url)['status']);
+		self::assertNotSame(-429, FreshRSS_http_Util::httpGet($url, useRetryAfter: false)['status']);
+	}
+
 	/** @return list<array{int}> */
 	public static function provideDisabledProxyTypes(): array {
 		return [[-1], [3]];	// NONE, and its legacy value

@@ -371,7 +371,7 @@ class FreshRSS_OpenIDConnect {
 				return $document;
 			}
 		}
-		$response = FreshRSS_http_Util::httpGet($url, null, 'json', [], self::tlsOptions());
+		$response = FreshRSS_http_Util::httpGet($url, null, 'json', [], self::tlsOptions(), useRetryAfter: false);
 		if ($response['fail'] || $response['status'] !== 200) {
 			$hint = $response['status'] === -500 ? ' It may be refused by a security check, e.g. the internal_host_allowlist configuration.' : '';
 			Minz_Log::warning('OpenID Connect: unable to fetch the provider configuration (status ' . $response['status'] . ').' . $hint);
@@ -562,7 +562,7 @@ class FreshRSS_OpenIDConnect {
 		$response = FreshRSS_http_Util::httpGet($tokenEndpoint, null, 'json', [], $curlOptions + self::tlsOptions() + [
 			CURLOPT_POST => true,
 			CURLOPT_POSTFIELDS => http_build_query($body),
-		]);
+		], useRetryAfter: false);
 		if ($response['fail'] || $response['status'] !== 200) {
 			$tokens = json_decode($response['body'], true);
 			Minz_Log::warning('OpenID Connect: token request failed (status ' . $response['status'] . ')' .
@@ -594,7 +594,7 @@ class FreshRSS_OpenIDConnect {
 				'Authorization: Bearer ' . $accessToken,
 				'Accept: ' . FreshRSS_http_Util::acceptHeader('json'),
 			],
-		]);
+		], useRetryAfter: false);
 		if ($response['fail'] || $response['status'] !== 200) {
 			Minz_Log::warning('OpenID Connect: userinfo request failed (status ' . $response['status'] . ').');
 			return null;

@@ -547,6 +547,7 @@ final class FreshRSS_http_Util {
 	 * @param array<string,mixed> $attributes May contain user-defined cURL options in `$attributes['curl_params']`
 	 * @param array<int,mixed> $curl_options Internal overrides of cURL options
 	 * @param bool $allowInternalHosts Skip the checks of the internal host allowlist (also for the proxy)
+	 * @param bool $useRetryAfter Whether to respect and record `Retry-After` periods; false for requests that a user is waiting for
 	 * @return array{body:string,effective_url:string,redirect_count:int,fail:bool,status:int,error:string,method:string}
 	 *   `status` is the HTTP response code (e.g. 200, 404), or a custom negative value:
 	 *   * `-200` served from local cache;
@@ -556,7 +557,7 @@ final class FreshRSS_http_Util {
 	 *   `method` is the HTTP method used for the request producing `status` ('GET' or 'POST').
 	 */
 	public static function httpGet(string $url, ?string $cachePath = null, string $type = 'html', array $attributes = [], array $curl_options = [],
-		bool $allowInternalHosts = false): array {
+		bool $allowInternalHosts = false, bool $useRetryAfter = true): array {
 		$options = is_array($attributes['curl_params'] ?? null) ?
 			self::sanitizeCurlParams($attributes['curl_params']) : [];	// User-defined cURL options
 		$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';
@@ -603,7 +604,7 @@ final class FreshRSS_http_Util {
 		$proxy = is_string($proxy_options[CURLOPT_PROXY] ?? null) ? $proxy_options[CURLOPT_PROXY] : '';
 		$proxy_type = is_int($proxy_options[CURLOPT_PROXYTYPE] ?? null) ? $proxy_options[CURLOPT_PROXYTYPE] : 0;
 
-		if (($retryAfter = FreshRSS_http_Util::getRetryAfter($url, $proxy)) > 0) {
+		if ($useRetryAfter && ($retryAfter = FreshRSS_http_Util::getRetryAfter($url, $proxy)) > 0) {
 			Minz_Log::warning('For that domain, will first retry after ' . date('c', $retryAfter) . '. ' . \SimplePie\Misc::url_remove_credentials($url));
 			return ['body' => '', 'effective_url' => $url, 'redirect_count' => 0, 'fail' => true, 'status' => -429, 'error' => '', 'method' => $c_method];
 		}
@@ -820,7 +821,7 @@ final class FreshRSS_http_Util {
 			if ($fail) {
 				$body = '';
 				Minz_Log::warning('Error fetching content: HTTP code ' . $c_status . ': ' . $c_error . ' ' . $url);
-				if (in_array($c_status, [429, 503], true)) {
+				if ($useRetryAfter && in_array($c_status, [429, 503], true)) {
 					$retryAfter = FreshRSS_http_Util::setRetryAfter($url, $proxy, $headers['retry-after'] ?? '');
 					if ($c_status === 429) {
 						$errorMessage = 'HTTP 429 Too Many Requests! [' . \SimplePie\Misc::url_remove_credentials($url) . ']';
