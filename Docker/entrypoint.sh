@@ -32,12 +32,12 @@ for secret_var in OIDC_CLIENT_SECRET OIDC_CLIENT_ID; do
 	file_env "$secret_var"
 done
 
-case "${OIDC_ENABLED:-}" in
-'' | 0) ;;
+case "$(printf '%s' "$OIDC_ENABLED" | tr '[:upper:]' '[:lower:]')" in
+'' | 0 | false | no | off) OIDC_ENABLED= ;;
 *)
 	echo 'ℹ️ OIDC_ENABLED is no longer used. OpenID Connect is now native to FreshRSS and is enabled by setting auth_type to oidc.'
-	echo "   Before upgrading, switch auth_type to oidc and configure the \`oidc\` array of ./data/config.php (or the OIDC_* environment variables):"
-	echo '   docker exec <container> ./cli/reconfigure.php --auth-type oidc'
+	echo "   Configure the \`oidc\` array of ./data/config.php (or the OIDC_* environment variables), then remove OIDC_ENABLED."
+	echo '   If the provider is on a local network, also add its host and port to INTERNAL_HOST_ALLOWLIST, e.g. id.example.net:443'
 	echo '   See https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html'
 	;;
 esac
@@ -126,6 +126,20 @@ if [ -n "$FRESHRSS_USER" ]; then
 		echo '❌ FreshRSS error during the creation of a user!'
 		exit $EXITCODE
 	fi
+fi
+
+# Without mod_auth_openidc, http_auth would trust the Remote-User header of any TRUSTED_PROXY, and none would be open to everyone
+if [ -n "$OIDC_ENABLED" ]; then
+	auth_type=$(php -r 'require "./constants.php"; echo (@include DATA_PATH . "/config.php")["auth_type"] ?? "";')
+	case "$auth_type" in
+	http_auth | none)
+		echo "⚠️ OIDC_ENABLED is set: switching auth_type from $auth_type to oidc."
+		php -f ./cli/reconfigure.php -- --auth-type oidc || {
+			echo '❌ Could not save auth_type: set it to oidc in ./data/config.php'
+			exit 16
+		}
+		;;
+	esac
 fi
 
 # Fix permissions of data added by prepare.php as well as a potential

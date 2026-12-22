@@ -14,13 +14,15 @@ the `OIDC_*` environment variables documented below are still supported, includi
 and for an instance reachable under a single address, the callback URL and the client configuration at the identity provider remain valid.
 
 > ⚠️ Our Docker images no longer contain `mod_auth_openidc`.
-> An instance whose `auth_type` is still `http_auth` cannot log in after an upgrade until `auth_type` is switched to `oidc`
-> (e.g. `docker exec <container> ./cli/reconfigure.php --auth-type oidc`), so do it as part of the upgrade.
+> Without it, an instance whose `auth_type` is still `http_auth` trusts the `Remote-User` header of any `TRUSTED_PROXY`, and one with `none` is open to everyone,
+> so they switch `auth_type` to `oidc` at start-up while `OIDC_ENABLED` is set.
+> With `none`, everybody shared the account of the `default_user`, which now needs an identity of the same name.
 
-1. Switch `auth_type` from `http_auth` to `oidc`, e.g. `./cli/reconfigure.php --auth-type oidc`.
-2. Optionally, move the OpenID Connect values from the environment variables to the `oidc` array of `./FreshRSS/data/config.php`, as described below.
-3. Delete the variables that were specific to the Apache module: `OIDC_ENABLED`, `OIDC_CLIENT_CRYPTO_KEY`, `OIDC_SESSION_TYPE`, `OIDC_DEFAULT_URL` and `OIDC_X_FORWARDED_HEADERS`, except `OIDC_SESSION_INACTIVITY_TIMEOUT`, which still overrides [`session_inactivity_timeout`](#native-configuration), like the other `OIDC_*` variables.
-4. Remove the corresponding directives from a custom `./p/i/.htaccess` file (such as `OIDCProviderTokenEndpointAuth`, `AuthType openid-connect` and `Require valid-user`), which the native implementation does not use.
+1. Switch `auth_type` from `http_auth` (or `none`) to `oidc`, e.g. `./cli/reconfigure.php --auth-type oidc`.
+2. When the identity provider is on a local network (including a Docker network), add its host and port to [`INTERNAL_HOST_ALLOWLIST`](09_AccessControl.md), e.g. `id.example.net:443`: unlike the module, FreshRSS otherwise refuses to connect to it, and nobody can log in.
+3. Optionally, move the OpenID Connect values from the environment variables to the `oidc` array of `./FreshRSS/data/config.php`, as described below.
+4. Delete the variables that were specific to the Apache module: `OIDC_ENABLED`, `OIDC_CLIENT_CRYPTO_KEY`, `OIDC_SESSION_TYPE`, `OIDC_DEFAULT_URL` and `OIDC_X_FORWARDED_HEADERS`, except `OIDC_SESSION_INACTIVITY_TIMEOUT`, which still overrides [`session_inactivity_timeout`](#native-configuration), like the other `OIDC_*` variables.
+5. Remove the corresponding directives from a custom `./p/i/.htaccess` file (such as `OIDCProviderTokenEndpointAuth`, `AuthType openid-connect` and `Require valid-user`), which the native implementation does not use.
 
 Unlike the Apache module, which dynamically followed the address in the request (relying on identity providers accepting loosely-matching callback URLs), the callback URL is now taken from the configured [`base_url`](17_configs_not_ui.md) or [`redirect_uri`](#native-configuration) and registered in advance at the identity provider, as required by the [OAuth 2.0 exact-match validation of `redirect_uri`](https://datatracker.ietf.org/doc/html/rfc6749#section-3.1.2.3).
 When the instance is reachable under several addresses, e.g. a public domain and a local network IP, provide them as an array of [`redirect_uri`](#native-configuration) values: each authorization request then uses the one matching the address used to reach FreshRSS, falling back to the first one; all of them must be registered at the identity provider.
@@ -81,7 +83,7 @@ The OpenID Connect method is only selectable once the `oidc` configuration above
 
 ## Adding to existing installation
 
-Follow the instructions above and make sure your admin username matches the original admin username used to install FreshRSS. Upon logging in after starting with OIDC enabled go to Settings->Administration->Authentication and if not already set change the Authentication Method to “HTTP”.
+Follow the instructions above and make sure your admin username matches the original admin username used to install FreshRSS. Upon logging in after starting with OIDC enabled go to Settings->Administration->Authentication and if not already set change the Authentication Method to “OpenID Connect”.
 
 ## Identity Provider
 
