@@ -408,7 +408,7 @@ class FreshRSS_OpenIDConnect {
 				$algorithm = $header['alg'];
 			}
 			if (!in_array($algorithm, self::ALLOWED_ALGORITHMS, true)) {
-				throw new UnexpectedValueException('Unauthorised ID token algorithm');
+				throw new UnexpectedValueException('Unauthorised ID token algorithm ' . $algorithm);
 			}
 			$keys = self::familyKeys($jwks, $algorithm);
 			$single = array_values($keys)[0] ?? null;
@@ -417,7 +417,7 @@ class FreshRSS_OpenIDConnect {
 			JWT::$leeway = self::LEEWAY;
 			$payload = JWT::decode($idToken, $key);
 		} catch (Throwable $e) {
-			Minz_Log::warning('OpenID Connect: invalid ID token (' . $e::class . ').');
+			Minz_Log::warning('OpenID Connect: invalid ID token (' . $e::class . ': ' . self::logValue($e->getMessage()) . ').');
 			return null;
 		}
 		$claims = self::jsonDocument((string) json_encode($payload, JSON_THROW_ON_ERROR));
