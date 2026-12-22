@@ -296,12 +296,11 @@ abstract class Minz_Extension {
 			return false;
 		}
 
-		switch ($type) {
-			case 'system': return FreshRSS_Context::hasSystemConf();
-			case 'user': return FreshRSS_Context::hasUserConf();
-			default:
-				return false;
-		}
+		return match ($type) {
+			'system' => FreshRSS_Context::hasSystemConf(),
+			'user' => FreshRSS_Context::hasUserConf(),
+			default => false,
+		};
 	}
 
 	/** @param 'system'|'user' $type */
