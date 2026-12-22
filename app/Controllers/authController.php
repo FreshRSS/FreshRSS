@@ -205,7 +205,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 
 				// All is good, go back to the original request or the index.
 				$url = Minz_Url::unserialize(Minz_Request::paramString('original_request'));
-				if (empty($url)) {
+				if ($url === []) {
 					$url = [ 'c' => 'index', 'a' => 'index' ];
 				}
 				Minz_Request::good(

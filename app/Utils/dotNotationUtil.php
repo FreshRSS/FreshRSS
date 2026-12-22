@@ -241,7 +241,7 @@ final class FreshRSS_dotNotation_Util
 				}
 				$rssItem['content'] = str_replace(']]>', ']]&gt;', $rssItem['content']);
 				$entry = FreshRSS_Entry::fromArray($rssItem);
-				if (!empty($enclosures)) {
+				if ($enclosures !== []) {
 					$entry->_attribute('enclosures', $enclosures);
 				}
 				$view->entries[] = $entry;

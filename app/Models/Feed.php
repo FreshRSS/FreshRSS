@@ -880,7 +880,7 @@ class FreshRSS_Feed extends Minz_Model {
 					$text = html_only_entity_decode($category->get_label());
 					//Some feeds use a single category with comma-separated tags
 					$labels = explode(',', $text);
-					if (!empty($labels)) {
+					if ($labels !== []) {
 						foreach ($labels as $label) {
 							$tags[] = trim($label);
 						}

@@ -85,7 +85,7 @@ class FreshRSS_Themes extends Minz_Model {
 				return self::load(self::$defaultTheme);
 			}
 			$themes_list = self::getList();
-			if (!empty($themes_list)) {
+			if ($themes_list !== []) {
 				if ($theme_id !== $themes_list[0]) {	//Fall-back to first theme
 					return self::load($themes_list[0]);
 				}

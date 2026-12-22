@@ -165,7 +165,7 @@ abstract class CliOptionsParser {
 
 		$sanitizeInput = $this->getAliasesUsed($input, $this->makeInputRegex());
 		$unknownAliases = array_diff($sanitizeInput, $valid);
-		if (empty($unknownAliases)) {
+		if ($unknownAliases === []) {
 			return;
 		}
 
@@ -189,7 +189,7 @@ abstract class CliOptionsParser {
 			}
 		}
 
-		if (empty($deprecated)) {
+		if ($deprecated === []) {
 			return false;
 		}
 

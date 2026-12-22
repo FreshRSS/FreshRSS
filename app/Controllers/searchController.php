@@ -56,7 +56,7 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 			$terms[] = $prefix . $quoted;
 		}
 
-		if (empty($terms)) {
+		if ($terms === []) {
 			return '';
 		}
 		if (count($terms) === 1) {
@@ -186,22 +186,22 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 		}
 
 		$feedIds = Minz_Request::paramArrayInt('feed_ids');
-		if (!empty($feedIds)) {
+		if ($feedIds !== []) {
 			$searchTerms[] = 'f:' . implode(',', $feedIds);
 		}
 
 		$categoryIds = Minz_Request::paramArrayInt('category_ids');
-		if (!empty($categoryIds)) {
+		if ($categoryIds !== []) {
 			$searchTerms[] = 'c:' . implode(',', $categoryIds);
 		}
 
 		$labelIds = Minz_Request::paramArrayInt('label_ids');
-		if (!empty($labelIds)) {
+		if ($labelIds !== []) {
 			$searchTerms[] = 'L:' . implode(',', $labelIds);
 		}
 
 		$userQueryIds = Minz_Request::paramArrayInt('user_query_ids');
-		if (!empty($userQueryIds)) {
+		if ($userQueryIds !== []) {
 			$searchTerms[] = 'S:' . implode(',', $userQueryIds);
 		}
 

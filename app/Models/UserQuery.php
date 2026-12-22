@@ -77,7 +77,7 @@ class FreshRSS_UserQuery {
 			$this->sort = $query['sort'];
 		}
 		if (empty($query['url'])) {
-			if (!empty($query)) {
+			if ($query !== []) {
 				$link = $query;
 				unset($link['description']);
 				unset($link['imageUrl']);

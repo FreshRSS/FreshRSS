@@ -71,7 +71,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 			$all_matches[] = $matchesFound;
 		}
 
-		if (!empty($all_matches)) {
+		if ($all_matches !== []) {
 			$queries = [];
 			foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
 				if (($raw_query['name'] ?? '') !== '' && ($raw_query['search'] ?? '') !== '') {
@@ -113,7 +113,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 			$all_matches[] = $matchesFound;
 		}
 
-		if (!empty($all_matches)) {
+		if ($all_matches !== []) {
 			$queries = [];
 			foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
 				$queries[] = trim($raw_query['search'] ?? '');
@@ -138,7 +138,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 					$fromS[] = $matches[0][$i];
 					if ($allowUserQueries) {
-						if (empty($matchedQueries)) {
+						if ($matchedQueries === []) {
 							$toS[] = '(e:0)';	// Set to impossible for non-existent user query
 						} else {
 							$escapedQueries = array_map(fn(string $query): string => self::escapeLiterals($query), $matchedQueries);
