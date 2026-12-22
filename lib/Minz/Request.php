@@ -637,11 +637,11 @@ class Minz_Request {
 
 	public static function tokenIsOk(): bool {
 		$token_param = self::paramString('token');
-		if ($token_param == '') {
+		if ($token_param === '') {
 			return false;
 		}
 		$username = self::paramString('user');
-		if ($username == '') {
+		if ($username === '') {
 			return false;
 		}
 		$conf = FreshRSS_UserConfiguration::getForUser($username);
