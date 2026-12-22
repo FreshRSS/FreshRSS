@@ -510,9 +510,9 @@ final class GReaderAPI {
 			$feed = FreshRSS_feed_Controller::addFeed($url, kind: self::detectFeedKind($url));
 			exit(json_encode([
 					'numResults' => 1,
-					'query' => $feed->url(),
+					'query' => htmlspecialchars_decode($feed->url(), ENT_QUOTES),
 					'streamId' => 'feed/' . $feed->id(),
-					'streamName' => $feed->name(),
+					'streamName' => escapeToUnicodeAlternative($feed->name(), extended: true),
 				], JSON_OPTIONS));
 		} catch (Exception $e) {
 			Minz_Log::error('quickadd error: ' . $e->getMessage(), API_LOG);
@@ -1050,15 +1050,15 @@ final class GReaderAPI {
 			$categoryDAO = FreshRSS_Factory::createCategoryDao();
 			$cat = $categoryDAO->searchByName($s);
 			if ($cat != null) {
-				$categoryDAO->updateCategory($cat->id(), [
+				if ($s === $dest || $categoryDAO->updateCategory($cat->id(), [
 					'name' => $dest, 'kind' => $cat->kind(), 'attributes' => $cat->attributes()
-				]);
-				exit('OK');
+				]) > 0) {
+					exit('OK');
+				}
 			} else {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchByName($s);
-				if ($tag != null) {
-					$tagDAO->updateTagName($tag->id(), $dest);
+				if ($tag != null && $tagDAO->updateTagName($tag->id(), $dest) !== false) {
 					exit('OK');
 				}
 			}
