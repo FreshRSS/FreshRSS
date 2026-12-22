@@ -129,7 +129,7 @@ class FreshRSS_Feed extends Minz_Model {
 	*
 	* @throws FreshRSS_Feed_Exception
 	*/
-	public function resetCustomFavicon(?array &$values = null, bool $updateFeed = true) {
+	public function resetCustomFavicon(?array &$values = null, bool $updateFeed = true): void {
 		if (!$this->customFavicon()) {
 			return;
 		}
