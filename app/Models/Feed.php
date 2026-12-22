@@ -349,8 +349,7 @@ class FreshRSS_Feed extends Minz_Model {
 		return $this->pathEntries;
 	}
 	/**
-	 * @phpstan-return ($raw is true ? string : array{'username':string,'password':string})
-	 * @return array{'username':string,'password':string}|string
+	 * @return ($raw is true ? string : array{'username':string,'password':string})
 	 */
 	public function httpAuth(bool $raw = true): array|string {
 		if ($raw) {

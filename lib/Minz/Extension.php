@@ -525,7 +525,7 @@ abstract class Minz_Extension {
 		$this->setConfiguration('user', $this->user_configuration);
 	}
 
-	/** @phpstan-param 'system'|'user' $type */
+	/** @param 'system'|'user' $type */
 	private function removeConfiguration(string $type): void {
 		if (!$this->isConfigurationEnabled($type) || !$this->isExtensionConfigured($type)) {
 			return;

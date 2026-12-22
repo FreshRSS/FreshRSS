@@ -75,7 +75,7 @@ class FreshRSS_Share {
 	}
 	private readonly string $name;
 	/**
-	 * @phpstan-var 'simple'|'advanced'
+	 * @var 'simple'|'advanced'
 	 */
 	private readonly string $form_type;
 	private ?string $custom_name = null;
@@ -84,7 +84,7 @@ class FreshRSS_Share {
 	private ?string $title = null;
 	private ?string $link = null;
 	/**
-	 * @phpstan-var 'GET'|'POST'
+	 * @var 'GET'|'POST'
 	 */
 	private string $method;
 

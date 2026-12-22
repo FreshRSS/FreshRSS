@@ -77,7 +77,7 @@ function _dateCeiling(string $isoDate): string {
 	return $x[0] . 'T' . $t;
 }
 
-/** @phpstan-return ($isoDate is null ? null : ($isoDate is '' ? null : string)) */
+/** @return ($isoDate is null ? null : ($isoDate is '' ? null : string)) */
 function _noDelimit(?string $isoDate): ?string {
 	if ($isoDate === null || $isoDate === '') {
 		return null;
