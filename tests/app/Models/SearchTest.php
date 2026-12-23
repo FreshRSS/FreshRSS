@@ -163,6 +163,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['inurl:word1 inurl:word10', ['word1', 'word10'], null],
 			["inurl:word1 'word2 word3' word4", ['word1'], ['word2 word3', 'word4']],
 			['inurl:word1+word2', ['word1+word2'], null],
+			['inurl:https://example.com:8080/feed', ['https://example.com:8080/feed'], null],
 		];
 	}
 
@@ -924,6 +925,11 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				[strtotime('2007-03-01T00:00:00Z') . '000000', strtotime('2008-05-11T23:59:59Z')],
 			],
 			[
+				'pubdate:/2007-03-01 OR date:/2008-05-11',
+				'(e.date <= ?) OR (e.id <= ?)',
+				[strtotime('2007-03-01T23:59:59Z'), strtotime('2008-05-11T23:59:59Z') . '000000'],
+			],
+			[
 				'pubdate:2007-03-01/ userdate:/2008-05-11',
 				'(e.date >= ? AND (e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?))',
 				[strtotime('2007-03-01T00:00:00Z'), strtotime('2008-05-11T23:59:59Z')],
@@ -1327,6 +1333,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			[
 				'"-50%" OR "!important"',
 				'"-50%" OR "!important"',
+			],
+			[
+				'"#foo" -"a #b" /c #d/ #"e"',
+				'#e /c #d/ "#foo" -"a #b"',
 			],
 		];
 	}
