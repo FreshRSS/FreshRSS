@@ -8149,9 +8149,11 @@ msgid "by URL: `inurl:keyword` or `inurl:'composed keyword'`"
 msgstr ""
 
 #. type: Bullet: '* '
-#: en/./users/10_filter.md:93
+#: en/./users/10_filter.md:54
 #, markdown-text
-msgid "by tag: `#tag` or `#tag+with+whitespace`"
+msgid ""
+"by tag: `#tag` or `#tag+with+whitespace` or `#'tag with whitespace'` (use "
+"quotes for a tag containing a plus sign: `#'A+B'`)"
 msgstr ""
 
 #. type: Bullet: '* '

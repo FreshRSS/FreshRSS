@@ -368,6 +368,7 @@ People are sorted by name so please keep this order.
 * [Rune Klein](https://github.com/rnkln): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:rnkln)
 * [rupak](https://github.com/rupakbajgain): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:rupakbajgain)
 * [ryoku-cha](https://github.com/ryoku-cha): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ryoku-cha)
+* [ryrk1020](https://github.com/ryrk1020): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ryrk1020)
 * [S M Nazmuz Sakib](https://github.com/Sakibpedia): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Sakibpedia)
 * [Sadetdin EYILI](https://github.com/sad270): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:sad270)
 * [Sam Cohen](https://github.com/samc1213): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:samc1213)

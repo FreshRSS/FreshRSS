@@ -169,12 +169,12 @@ class FreshRSS_Search implements \Stringable {
 		$this->parseSearch($input);
 	}
 
-	private static function quote(string $s): string {
+	public static function quote(string $s): string {
 		if (str_starts_with($s, 'S:') || str_starts_with($s, 'search:')) {
 			// Discard user queries
 			return $s;
 		}
-		if (strpbrk($s, ' "\'\\/:()') !== false || $s === '' || preg_match('/\bOR\b/i', $s) === 1) {
+		if (strpbrk($s, ' +"\'\\/:()') !== false || $s === '' || preg_match('/\bOR\b/i', $s) === 1) {
 			$delimiter = str_contains($s, '"') ? "'" : '"';
 			return $delimiter . $s . $delimiter;
 		}
@@ -758,7 +758,7 @@ class FreshRSS_Search implements \Stringable {
 				$val = self::decodeSpaces($val);
 			}
 		} else {
-			$value = trim(str_replace('+', ' ', $value));
+			$value = preg_replace('/(?<=[^+])\+(?=[^+])/', ' ', $value) ?? '';
 		}
 		return $value;
 	}
@@ -1383,14 +1383,12 @@ class FreshRSS_Search implements \Stringable {
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/#(?P<search>[^\\s"]+)/', $input, $matches)) {
-			$this->tags = array_merge($this->tags ?? [], $matches['search']);
+			$this->tags = array_merge($this->tags ?? [], self::decodeSpaces($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->tags = self::removeEmptyValues($this->tags);
 		if (empty($this->tags)) {
 			$this->tags = null;
-		} else {
-			$this->tags = self::decodeSpaces($this->tags);
 		}
 		return $input;
 	}
@@ -1405,14 +1403,12 @@ class FreshRSS_Search implements \Stringable {
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]#(?P<search>[^\\s"]+)/', $input, $matches)) {
-			$this->not_tags = array_merge($this->not_tags ?? [], $matches['search']);
+			$this->not_tags = array_merge($this->not_tags ?? [], self::decodeSpaces($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_tags = self::removeEmptyValues($this->not_tags);
 		if (empty($this->not_tags)) {
 			$this->not_tags = null;
-		} else {
-			$this->not_tags = self::decodeSpaces($this->not_tags);
 		}
 		return $input;
 	}
