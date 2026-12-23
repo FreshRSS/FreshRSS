@@ -166,16 +166,17 @@ class FreshRSS_Import_Service {
 			$feed->_website($website);
 			$feed->_description($description);
 
-			match (strtolower($feed_elt['type'] ?? '')) {
-				strtolower(FreshRSS_Export_Service::TYPE_HTML_XPATH) => $feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH),
-				strtolower(FreshRSS_Export_Service::TYPE_XML_XPATH) => $feed->_kind(FreshRSS_Feed::KIND_XML_XPATH),
+			$kind = match (strtolower($feed_elt['type'] ?? '')) {
+				strtolower(FreshRSS_Export_Service::TYPE_HTML_XPATH) => FreshRSS_Feed::KIND_HTML_XPATH,
+				strtolower(FreshRSS_Export_Service::TYPE_XML_XPATH) => FreshRSS_Feed::KIND_XML_XPATH,
 				strtolower(FreshRSS_Export_Service::TYPE_JSON_DOTNOTATION),
-				strtolower(FreshRSS_Export_Service::TYPE_JSON_DOTPATH) => $feed->_kind(FreshRSS_Feed::KIND_JSON_DOTNOTATION),
-				strtolower(FreshRSS_Export_Service::TYPE_JSONFEED) => $feed->_kind(FreshRSS_Feed::KIND_JSONFEED),
-				strtolower(FreshRSS_Export_Service::TYPE_HTML_XPATH_JSON_DOTNOTATION) => $feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION),
-				strtolower(FreshRSS_Export_Service::TYPE_PLAIN_TEXT) => $feed->_kind(FreshRSS_Feed::KIND_PLAIN_TEXT),
-				default => $feed->_kind(FreshRSS_Feed::KIND_RSS),
+				strtolower(FreshRSS_Export_Service::TYPE_JSON_DOTPATH) => FreshRSS_Feed::KIND_JSON_DOTNOTATION,
+				strtolower(FreshRSS_Export_Service::TYPE_JSONFEED) => FreshRSS_Feed::KIND_JSONFEED,
+				strtolower(FreshRSS_Export_Service::TYPE_HTML_XPATH_JSON_DOTNOTATION) => FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION,
+				strtolower(FreshRSS_Export_Service::TYPE_PLAIN_TEXT) => FreshRSS_Feed::KIND_PLAIN_TEXT,
+				default => FreshRSS_Feed::KIND_RSS,
 			};
+			$feed->_kind($kind);
 
 			$feed->_priority(match (strtolower($feed_elt['frss:priority'] ?? '')) {
 				FreshRSS_Export_Service::PRIORITY_IMPORTANT => FreshRSS_Feed::PRIORITY_IMPORTANT,
