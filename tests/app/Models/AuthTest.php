@@ -41,6 +41,21 @@ final class AuthTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('hash-phpunit-alice', FreshRSS_Context::userConf()->passwordHash);
 	}
 
+	public function testFormAuthRefusesSessionWhenPasswordHashIsEmpty(): void {
+		file_put_contents(USERS_PATH . '/phpunit-alice/config.php',
+			'<?php return ' . var_export(['passwordHash' => '', 'token' => 'token-phpunit-alice'], true) . ';');
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::systemConf()->auth_type = 'form';
+		Minz_Session::init('FreshRSS', volatile: true);
+		Minz_Session::_params([
+			Minz_User::CURRENT_USER => 'phpunit-alice',
+			'loginOk' => true,
+			'passwordHash' => '',
+		]);
+
+		self::assertFalse(FreshRSS_Auth::init());
+	}
+
 	public function testReauthenticationIsBoundToTheUserWhoPerformedIt(): void {
 		FreshRSS_Context::initSystem();
 		FreshRSS_Context::systemConf()->auth_type = 'form';
