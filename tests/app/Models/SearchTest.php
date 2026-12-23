@@ -1357,7 +1357,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 
 
 	/**
-	 * @param list<array{search:string,name?:string}> $queries
+	 * @param array<int,array{search:string,name?:string}> $queries
 	 */
 	#[DataProvider('provideBooleanSearchToStringExpansion')]
 	public static function testBooleanSearchToStringExpansion(array $queries, string $input,
@@ -1377,7 +1377,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * @return array<string,array{0:list<array{search:string,name?:string}>,1:string,2:string,3:string}>
+	 * @return array<string,array{0:array<int,array{search:string,name?:string}>,1:string,2:string,3:string}>
 	 */
 	public static function provideBooleanSearchToStringExpansion(): array {
 		$overlappingQueries = array_fill(0, 11, ['search' => 'author:Unused']);
@@ -1411,6 +1411,15 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'S:0,1 ',
 				'S:0,1',
 				'author:Alice OR intitle:World',
+			],
+			'Found IDs after a deleted query' => [
+				[
+					1 => ['search' => 'author:Alice'],
+					2 => ['search' => 'intitle:World'],
+				],
+				'S:1 S:2 ',
+				'S:1 S:2',
+				'author:Alice intitle:World',
 			],
 			'Found names' => [
 				[

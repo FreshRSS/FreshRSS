@@ -112,8 +112,8 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 		if (!empty($all_matches)) {
 			$queries = [];
-			foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
-				$queries[] = trim($raw_query['search'] ?? '');
+			foreach (FreshRSS_Context::userConf()->queries as $key => $raw_query) {
+				$queries[$key] = trim($raw_query['search'] ?? '');
 			}
 
 			$fromS = [];
