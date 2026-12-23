@@ -47,7 +47,7 @@ return array(
 	'stats' => array(
 		'_' => '统计数据',
 		'all_feeds' => '所有订阅源',
-		'average' => 'Average (%.2f)',	// TODO
+		'average' => '平均 (%.2f)',
 		'category' => '分类',
 		'date_published' => '发布日期',
 		'date_received' => '接收日期',
