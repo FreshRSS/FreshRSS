@@ -782,7 +782,7 @@ class Sanitize implements RegistryAware
             $parent = $element->parentNode;
             if (!in_array($tag, ['html', 'head', 'body', 'div'], true)
                 && !isset($this->allowed_html_elements_with_attributes[$tag])) {
-                if (!in_array($tag, ['script', 'style', 'svg', 'math', 'template'], true)) {
+                if (!in_array($tag, ['script', 'style', 'svg', 'math', 'template', 'annotation', 'annotation-xml', 'malignmark', 'mglyph'], true)) {
                     // Preserve children inside the disallowed element
                     $nextSibling = $element->nextSibling;
                     while ($element->firstChild !== null) {
