@@ -2,37 +2,209 @@
 
 See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 
-## 2026-XX-XX FreshRSS 1.30.5-dev
+## 2026-12-XX FreshRSS 1.31.1-dev
+
+* Features
+	* New feed kind to track plain-text file changes, diffing against previous content [#8107](https://github.com/FreshRSS/FreshRSS/pull/8107), [Extensions#609](https://github.com/FreshRSS/Extensions/pull/609)
+	* Ease keyboard navigation within article contents [#9643](https://github.com/FreshRSS/FreshRSS/pull/9643)
+	* New core extension to generate synthetic data [#9808](https://github.com/FreshRSS/FreshRSS/pull/9808)
+	* Implement some CLI passwords from file (e.g. `--api-password-file`) [#9745](https://github.com/FreshRSS/FreshRSS/pull/9745)
+	* Add sharing to PieFed [#9746](https://github.com/FreshRSS/FreshRSS/pull/9746)
+* Bug fixes
+	* Proper PHP 8.4+ use of `Pdo\Sqlite::createFunction` for SQLite [#9773](https://github.com/FreshRSS/FreshRSS/pull/9773)
+	* Fix custom `DATA_PATH` [#9734](https://github.com/FreshRSS/FreshRSS/pull/9734)
+	* Preserve publication date changes during feed refresh [#9725](https://github.com/FreshRSS/FreshRSS/pull/9725)
+	* API: Do not skip an article when paging past one that left the stream [#9727](https://github.com/FreshRSS/FreshRSS/pull/9727)
+	* API: Return no labels for an empty entry list [#9693](https://github.com/FreshRSS/FreshRSS/pull/9693)
+	* Fix some missing reauthentications [#9704](https://github.com/FreshRSS/FreshRSS/pull/9704)
+	* Fix time zone handling for abbreviated date interval ends [#9724](https://github.com/FreshRSS/FreshRSS/pull/9724)
+	* Fix language fallback when the stored language is unavailable [#9767](https://github.com/FreshRSS/FreshRSS/pull/9767)
+	* Fix legacy charsets declared only in HTML [#9683](https://github.com/FreshRSS/FreshRSS/pull/9683), [#9682](https://github.com/FreshRSS/FreshRSS/pull/9682), [#9649](https://github.com/FreshRSS/FreshRSS/pull/9649), [FreshRSS/simplepie#103](https://github.com/FreshRSS/simplepie/pull/103), [FreshRSS/simplepie#104](https://github.com/FreshRSS/simplepie/pull/104)
+	* Keep the per-type `Accept` header beside custom feed headers [#9697](https://github.com/FreshRSS/FreshRSS/pull/9697)
+	* Reset the endless-mode state after a failed load-more request [#9816](https://github.com/FreshRSS/FreshRSS/pull/9816)
+	* Report a refused label rename as a failure [#9707](https://github.com/FreshRSS/FreshRSS/pull/9707)
+	* Fix the unread counter when marking a feed as unread [#9775](https://github.com/FreshRSS/FreshRSS/pull/9775)
+	* Fix sidebar not closing on mobile during repartition statistics [#9700](https://github.com/FreshRSS/FreshRSS/pull/9700)
+	* Fix searching by modification date marking all articles as read on SQLite [#9774](https://github.com/FreshRSS/FreshRSS/pull/9774)
+	* Fix searches with a double quote changing when they are reused [#9778](https://github.com/FreshRSS/FreshRSS/pull/9778)
+	* Fix filter actions matching articles that are no longer part of the same search [#9776](https://github.com/FreshRSS/FreshRSS/pull/9776)
+	* Search only on full tag names [#9777](https://github.com/FreshRSS/FreshRSS/pull/9777)
+	* Fix loading more articles when sorting by title [#9779](https://github.com/FreshRSS/FreshRSS/pull/9779)
+	* Keep the errors filter after removing a feed [#9656](https://github.com/FreshRSS/FreshRSS/pull/9656)
+	* Keep feeds when saving their metadata fails during a refresh [#9751](https://github.com/FreshRSS/FreshRSS/pull/9751)
+	* Handle failures of the final feed refresh commit [#9794](https://github.com/FreshRSS/FreshRSS/pull/9794)
+	* Fix the error 500 when previewing a feed with an invalid URL [#9785](https://github.com/FreshRSS/FreshRSS/pull/9785)
+	* Fix the error when emptying a category without matching feeds [#9787](https://github.com/FreshRSS/FreshRSS/pull/9787)
+	* PostgreSQL: Fix statistics [#9659](https://github.com/FreshRSS/FreshRSS/pull/9659)
+	* Keep enclosures when importing articles from JSON, encoding their URLs [#9686](https://github.com/FreshRSS/FreshRSS/pull/9686), [#9694](https://github.com/FreshRSS/FreshRSS/pull/9694)
+	* Fix fatal error when returning 304 for cached extension files [#9758](https://github.com/FreshRSS/FreshRSS/pull/9758)
+	* Delete the stale legacy session cookie when duplicated [#9685](https://github.com/FreshRSS/FreshRSS/pull/9685)
+	* Fix `escapeToUnicodeAlternative()` extended mode dropping `' " ^` [#9679](https://github.com/FreshRSS/FreshRSS/pull/9679)
+	* Make configuration saves crash-safe [#9651](https://github.com/FreshRSS/FreshRSS/pull/9651)
+	* Fix cURL proxy options during requests (default port 1080) [#9604](https://github.com/FreshRSS/FreshRSS/pull/9604)
+* Security
+	* Harden SSRF guard: reject remaining reserved/special-use IP ranges [#9621](https://github.com/FreshRSS/FreshRSS/pull/9621),
+		[GHSA-2983-h3r5-qv6j](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-2983-h3r5-qv6j), [GHSA-8f2g-vq96-ffxw](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-8f2g-vq96-ffxw)
+	* Minz: Launch actions case-sensitively [#9620](https://github.com/FreshRSS/FreshRSS/pull/9620) [GHSA-gqgh-h7rm-f87f](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-gqgh-h7rm-f87f)
+	* Avoid duplicated enclosure titles [#9615](https://github.com/FreshRSS/FreshRSS/pull/9615) [GHSA-pwpq-78jm-px4m](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-pwpq-78jm-px4m)
+	* Fix credential leak in feed name, e.g. OPML [#9733](https://github.com/FreshRSS/FreshRSS/pull/9733), [GHSA-4hj8-wfgp-fh6j](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-4hj8-wfgp-fh6j)
+	* Fix some OPML leaks [#9687](https://github.com/FreshRSS/FreshRSS/pull/9687), [GHSA-2hjr-xvq2-f8c6](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-2hjr-xvq2-f8c6), [GHSA-ggqg-w92v-xfm5](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-ggqg-w92v-xfm5)
+	* Send the credentials of a feed only to its own origin when fetching articles: [#9752](https://github.com/FreshRSS/FreshRSS/pull/9752), [GHSA-58cx-cq4j-qvjv](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-58cx-cq4j-qvjv), [GHSA-r477-q488-vp56](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-r477-q488-vp56)
+	* Fix HTML injection via GUID in JSON import [#9708](https://github.com/FreshRSS/FreshRSS/pull/9708), [GHSA-rqgm-763c-736h](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-rqgm-763c-736h)
+	* Apply the environment error display everywhere [#9783](https://github.com/FreshRSS/FreshRSS/pull/9783), [#9765](https://github.com/FreshRSS/FreshRSS/pull/9765), [GHSA-f4rh-9776-5p8r](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-f4rh-9776-5p8r)
+	* Enforce the lengths of the URLs, web site, and description of a feed [#9755](https://github.com/FreshRSS/FreshRSS/pull/9755)
+	* Require internal host allowlist for local update hosts [#9797](https://github.com/FreshRSS/FreshRSS/pull/9797)
+	* Refuse WebSub notifications when WebSub is disabled [#9788](https://github.com/FreshRSS/FreshRSS/pull/9788)
+	* Treat link-local and unspecified IPv4 addresses as non-public [#9770](https://github.com/FreshRSS/FreshRSS/pull/9770)
+	* Halt further regex searching after a limit is hit once [#8922](https://github.com/FreshRSS/FreshRSS/pull/8922)
+	* Autocomplete attributes for login forms [#9786](https://github.com/FreshRSS/FreshRSS/pull/9786)
+	* Log login attempts with invalid user names [#9793](https://github.com/FreshRSS/FreshRSS/pull/9793), [#9815](https://github.com/FreshRSS/FreshRSS/pull/9815)
+	* Reply with the error status code instead of a 302 to the error page [#9742](https://github.com/FreshRSS/FreshRSS/pull/9742)
+	* SimplePie: Fix regex in clean hash (security + bug for PHP < 8.4) [#9616](https://github.com/FreshRSS/FreshRSS/pull/9616), [FreshRSS/simplepie#99](https://github.com/FreshRSS/simplepie/pull/99), [GHSA-8pj8-6xgr-8r8f](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-8pj8-6xgr-8r8f)
+	* SimplePie: Cancel feed requests when cURL refuses an option [#9747](https://github.com/FreshRSS/FreshRSS/pull/9747), [FreshRSS/simplepie#105](https://github.com/FreshRSS/simplepie/pull/105), [FreshRSS/simplepie#106](https://github.com/FreshRSS/simplepie/pull/106), [GHSA-mp24-7f7p-f7rr](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-mp24-7f7p-f7rr)
+	* SimplePie: More security fixes [#9639](https://github.com/FreshRSS/FreshRSS/pull/9639), [GHSA-7m4j-xpgq-7m3h](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-7m4j-xpgq-7m3h),
+		* Fix sanitizer bypass via `<xmp>`, `<textarea>`, `<iframe>` [simplepie#1026](https://github.com/simplepie/simplepie/pull/1026), [FreshRSS/simplepie#101](https://github.com/FreshRSS/simplepie/pull/101), [GHSA-4xgp-wh7q-984f](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-4xgp-wh7q-984f)
+		* Fix credential leaks in URLs [simplepie#1025](https://github.com/simplepie/simplepie/pull/1025), [FreshRSS/simplepie#100](https://github.com/FreshRSS/simplepie/pull/100), [GHSA-g7fv-8j56-6v5f](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-g7fv-8j56-6v5f)
+		* Fix credentials leak to other origins via auto-discovery and redirects [simplepie#1027](https://github.com/simplepie/simplepie/pull/1027), [FreshRSS/simplepie#102](https://github.com/FreshRSS/simplepie/pull/102), [GHSA-fc32-79hf-pcmw](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-fc32-79hf-pcmw)
+* SimplePie
+	* Fix `img srcset` [#8843](https://github.com/FreshRSS/FreshRSS/pull/8843), [FreshRSS/simplepie#87](https://github.com/FreshRSS/simplepie/pull/87)
+		* Polyfill (PHP < 8.4) parse `<image>` as `<img>` like the native parser [FreshRSS/simplepie#109](https://github.com/FreshRSS/simplepie/pull/109)
+	* Improve `Dom` polyfill (PHP < 8.4) with document charset detection [#9721](https://github.com/FreshRSS/FreshRSS/pull/9721), [FreshRSS/simplepie#103](https://github.com/FreshRSS/simplepie/pull/103), [FreshRSS/simplepie#104](https://github.com/FreshRSS/simplepie/pull/104)
+* Performance
+	* Reduce memory consumption during JSON import [#9754](https://github.com/FreshRSS/FreshRSS/pull/9754)
+	* Reduce memory consumption during API `stream/items/ids` [#9669](https://github.com/FreshRSS/FreshRSS/pull/9669)
+* Deployment
+	* Docker default image (Debian Trixie) updated with PHP 8.4.29, Apache 2.4.72 [#9688](https://github.com/FreshRSS/FreshRSS/pull/9688)
+	* Docker alternative image updated to Alpine 3.25 with PHP 8.5.14, Apache 2.4.72 [#9688](https://github.com/FreshRSS/FreshRSS/pull/9688), [#9738](https://github.com/FreshRSS/FreshRSS/pull/9738)
+	* Docker: Refuse to start with an invalid `OIDC_ENABLED` value [#9748](https://github.com/FreshRSS/FreshRSS/pull/9748)
+	* Docker: Support secrets via `_FILE` suffixed environment variables [#9030](https://github.com/FreshRSS/FreshRSS/pull/9030)
+	* New environment variable `DISABLE_UPDATE` to disable the update process [#9737](https://github.com/FreshRSS/FreshRSS/pull/9737)
+	* New environment variable `THIRDPARTY_EXTENSIONS_PATH` to ease packaging [#9741](https://github.com/FreshRSS/FreshRSS/pull/9741)
+	* Check for updates through `httpGet()`, with the cURL options of the system: [#9792](https://github.com/FreshRSS/FreshRSS/pull/9792)
+* CLI
+	* Add `--i18n-path` to manipulate the translations of an extension [#9718](https://github.com/FreshRSS/FreshRSS/pull/9718)
+	* Help Alpine Linux package of PHP [#9735](https://github.com/FreshRSS/FreshRSS/pull/9735)
+* Extensions
+	* New hook: `Minz_HookType::BeforeLoginFields` for the login and registration forms [#9790](https://github.com/FreshRSS/FreshRSS/pull/9790)
+	* AutofillField: Let extensions fill in the other fields of the registration form [#9791](https://github.com/FreshRSS/FreshRSS/pull/9791)
+* I18n
+	* Add Romanian [#9714](https://github.com/FreshRSS/FreshRSS/pull/9714)
+	* Improve German [#9709](https://github.com/FreshRSS/FreshRSS/pull/9709)
+	* Improve Japanese [#9698](https://github.com/FreshRSS/FreshRSS/pull/9698)
+	* Improve Korean [#9640](https://github.com/FreshRSS/FreshRSS/pull/9640)
+	* Improve Polish [#9801](https://github.com/FreshRSS/FreshRSS/pull/9801)
+	* Improve Portuguese [#9807](https://github.com/FreshRSS/FreshRSS/pull/9807)
+	* Improve Simplified Chinese [#9633](https://github.com/FreshRSS/FreshRSS/pull/9633)
+	* Improve Spanish [#9795](https://github.com/FreshRSS/FreshRSS/pull/9795)
+	* Improve Traditional Chinese [#9634](https://github.com/FreshRSS/FreshRSS/pull/9634), [#9723](https://github.com/FreshRSS/FreshRSS/pull/9723)
+	* Add Hindi [#9645](https://github.com/FreshRSS/FreshRSS/pull/9645)
+	* Improve Brazilian Portuguese [#9655](https://github.com/FreshRSS/FreshRSS/pull/9655), [#9657](https://github.com/FreshRSS/FreshRSS/pull/9657), [#9670](https://github.com/FreshRSS/FreshRSS/pull/9670)
+	* Fix broken placeholders in some languages (el, he, ja, nl, uk, zh-CN) [#9811](https://github.com/FreshRSS/FreshRSS/pull/9811)
+* CI/CD
+	* Label pull requests with their size [#9760](https://github.com/FreshRSS/FreshRSS/pull/9760), [#9763](https://github.com/FreshRSS/FreshRSS/pull/9763)
+	* Improve Lychee CI [#9798](https://github.com/FreshRSS/FreshRSS/pull/9798), [#9744](https://github.com/FreshRSS/FreshRSS/pull/9744)
+	* Test Jekyll documentation build in pull requests [#9653](https://github.com/FreshRSS/FreshRSS/pull/9653)
+	* Avoid some warnings in CI/CD [#9661](https://github.com/FreshRSS/FreshRSS/pull/9661)
+	* Fix RTLCSS flakiness [#9771](https://github.com/FreshRSS/FreshRSS/pull/9771)
+	* Fix Docker volumes for `test-all-php-versions` [#9810](https://github.com/FreshRSS/FreshRSS/pull/9810)
+* Misc.
+	* Improve PHP code [#9784](https://github.com/FreshRSS/FreshRSS/pull/9784), [#9681](https://github.com/FreshRSS/FreshRSS/pull/9681)
+	* Remove the unused Minz migration system [#9789](https://github.com/FreshRSS/FreshRSS/pull/9789)
+	* Bump PHPMailer to 7.4.1 [#9720](https://github.com/FreshRSS/FreshRSS/pull/9720)
+	* Add Makefile commands for building documentation [#9652](https://github.com/FreshRSS/FreshRSS/pull/9652)
+	* Dev Container: bump to Alpine 3.25 [#9739](https://github.com/FreshRSS/FreshRSS/pull/9739)
+	* Update dev dependencies [#9671](https://github.com/FreshRSS/FreshRSS/pull/9671), [#9672](https://github.com/FreshRSS/FreshRSS/pull/9672), [#9673](https://github.com/FreshRSS/FreshRSS/pull/9673), [#9675](https://github.com/FreshRSS/FreshRSS/pull/9675), [#9676](https://github.com/FreshRSS/FreshRSS/pull/9676), [#9703](https://github.com/FreshRSS/FreshRSS/pull/9703)
+
+
+## 2026-11-23 FreshRSS 1.31.0
 
 * Compatibility
-	* 💥 Require PHP 8.2+ (drop PHP 8.1) [#9470](https://github.com/FreshRSS/FreshRSS/pull/9470)
+	* 💥 Require PHP 8.2+ (drop PHP 8.1) [#9470](https://github.com/FreshRSS/FreshRSS/pull/9470), [GHSA-66ff-8p23-wx95](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-66ff-8p23-wx95)
+		* And recommend PHP 8.4+ for native HTML5 parsing (compliance, security, performance)
 * Features
-	* User queries can define their own sort criterion (field and direction) [#8954](https://github.com/FreshRSS/FreshRSS/pull/8954)
+	* Use PHP 8.4+ `\Dom` classes and functions when available (polyfill for PHP < 8.4) [#9567](https://github.com/FreshRSS/FreshRSS/pull/9567)
+		* Polyfill `GT\CssXPath`: Add support for case insensitivity [phpgt/CssXPath#256](https://github.com/phpgt/CssXPath/pull/256)
+	* Use native HTML5 `<img loading="lazy"` instead of custom JavaScript [#5816](https://github.com/FreshRSS/FreshRSS/pull/5816), [#9601](https://github.com/FreshRSS/FreshRSS/pull/9601), [GHSA-fc53-pf4q-9phm](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-fc53-pf4q-9phm)
+	* User queries can define their own sorting criterion (field and direction) [#8954](https://github.com/FreshRSS/FreshRSS/pull/8954)
+	* Better catch and log user regex errors [#9559](https://github.com/FreshRSS/FreshRSS/pull/9559)
+	* Sharing by RSS emit `<enclosure>` for BitTorrent attachments [#9553](https://github.com/FreshRSS/FreshRSS/pull/9553)
+	* Add filter preview button to label configuration [#9538](https://github.com/FreshRSS/FreshRSS/pull/9538)
 * Bug fixes
 	* Fix HTTP Retry-After cache when proxy is used [#9508](https://github.com/FreshRSS/FreshRSS/pull/9508)
 	* Fix 32-bit systems provide a string for SQL BIGINT [#9486](https://github.com/FreshRSS/FreshRSS/pull/9486)
+	* Fix tests for 32-bit systems [#9578](https://github.com/FreshRSS/FreshRSS/pull/9578)
+	* Fix API lookup of the localised default category [#9543](https://github.com/FreshRSS/FreshRSS/pull/9543)
 	* Keep JSON feed attachments as enclosures [#9510](https://github.com/FreshRSS/FreshRSS/pull/9510)
-	* Fix saved search references with overlapping IDs or names [#9484](https://github.com/FreshRSS/FreshRSS/pull/9484)
+	* Fix: do not double-encode titles and authors when importing JSON [#9556](https://github.com/FreshRSS/FreshRSS/pull/9556)
+	* Fix OPML import of numeric-string category names [#9552](https://github.com/FreshRSS/FreshRSS/pull/9552)
+	* Fix saved search references with overlapping IDs or names [#9484](https://github.com/FreshRSS/FreshRSS/pull/9484), [#9524](https://github.com/FreshRSS/FreshRSS/pull/9524)
+	* Fix shared queries: keep user search in HTML pagination [#9545](https://github.com/FreshRSS/FreshRSS/pull/9545)
 	* Fix non-ASCII characters in scripts of fetched HTML pages [#9384](https://github.com/FreshRSS/FreshRSS/pull/9384)
+	* PostgreSQL: detect FreshRSS tables by visibility rather than owner [#9535](https://github.com/FreshRSS/FreshRSS/pull/9535)
+	* Fix UI: Load theme icons in views rendered without layout [#9564](https://github.com/FreshRSS/FreshRSS/pull/9564)
+	* GReader API: compare `Authorization:GoogleLogin` and other headers case insensitive [#9534](https://github.com/FreshRSS/FreshRSS/pull/9534)
+	* Return false when the configuration file cannot be replaced [#9580](https://github.com/FreshRSS/FreshRSS/pull/9580)
+	* Fix technical details in documentation system [#9520](https://github.com/FreshRSS/FreshRSS/pull/9520), [#9521](https://github.com/FreshRSS/FreshRSS/pull/9521)
 * Security
-	* 💥 Replace bcrypt challenge auth with direct password comparison [#9358](https://github.com/FreshRSS/FreshRSS/pull/9358)
-	* WebSub security: Implement support for `hub.secret` [#9430](https://github.com/FreshRSS/FreshRSS/pull/9430)
-	* Fix escape labels during JSON import and render tag dropdown as text [#9504](https://github.com/FreshRSS/FreshRSS/pull/9504)
+	* 💥 Replace bcrypt challenge auth with direct password comparison [#9358](https://github.com/FreshRSS/FreshRSS/pull/9358), [#9550](https://github.com/FreshRSS/FreshRSS/pull/9550), [#9566](https://github.com/FreshRSS/FreshRSS/pull/9566), [GHSA-8pvw-w7w8-vjj7](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-8pvw-w7w8-vjj7), [GHSA-5vxm-62pg-frff](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-5vxm-62pg-frff)
+	* Search: quote parentheses and `OR` when serialising terms [#9541](https://github.com/FreshRSS/FreshRSS/pull/9541)
+	* Use HTTP header `Cross-Origin-Opener-Policy: same-origin` [#9588](https://github.com/FreshRSS/FreshRSS/pull/9588), [GHSA-75f7-8cvm-v87v](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-75f7-8cvm-v87v), [GHSA-gpvq-chwv-g674](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-gpvq-chwv-g674)
+	* WebSub security: Implement support for `hub.secret` [#9430](https://github.com/FreshRSS/FreshRSS/pull/9430), [GHSA-498g-vgpq-mr66](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-498g-vgpq-mr66)
+	* Reduce risk of data cache leak [#9591](https://github.com/FreshRSS/FreshRSS/pull/9591), [GHSA-4r8m-g5px-6pg7](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-4r8m-g5px-6pg7), [GHSA-fhcq-gjx8-fg9g](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-fhcq-gjx8-fg9g)
+	* Fix leak of feed credentials to anonymous readers [#9591](https://github.com/FreshRSS/FreshRSS/pull/9591), [GHSA-fr4r-3w2g-rqf5](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-fr4r-3w2g-rqf5)
+	* Sanitize Punycode [#9591](https://github.com/FreshRSS/FreshRSS/pull/9591), [GHSA-qv45-78vh-92w4](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-qv45-78vh-92w4)
+	* Validate domain in SSRF check [#9611](https://github.com/FreshRSS/FreshRSS/pull/9611), [GHSA-3ch8-46c3-xr9h](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-3ch8-46c3-xr9h)
+	* Fix search references [#9591](https://github.com/FreshRSS/FreshRSS/pull/9591), [GHSA-qwpx-vccf-m8xf](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-qwpx-vccf-m8xf)
+	* Prevent use of irrelevant parameter in shared user queries [#9589](https://github.com/FreshRSS/FreshRSS/pull/9589), [GHSA-9v4j-jqr6-4cvv](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-9v4j-jqr6-4cvv)
+	* Fix user enumeration by probing inconsistent error responses on failed logins [#9568](https://github.com/FreshRSS/FreshRSS/pull/9568)
+	* Safer login [#9592](https://github.com/FreshRSS/FreshRSS/pull/9592), [#9598](https://github.com/FreshRSS/FreshRSS/pull/9598), [GHSA-rqqp-9h9w-h9m5](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-rqqp-9h9w-h9m5)
+	* More secure remove access [#9610](https://github.com/FreshRSS/FreshRSS/pull/9610), [GHSA-r27w-hr3c-hjr3](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-r27w-hr3c-hjr3)
+	* Better sanitize bookmark [#9594](https://github.com/FreshRSS/FreshRSS/pull/9594), [GHSA-jc2v-8853-5jqf](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-jc2v-8853-5jqf)
+	* Fix escape labels during JSON import and render tag dropdown as text [#9504](https://github.com/FreshRSS/FreshRSS/pull/9504), [GHSA-4vcq-4q92-v45q](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-4vcq-4q92-v45q)
+	* More security for extension files: `X-Content-Type-Options: nosniff` [#9593](https://github.com/FreshRSS/FreshRSS/pull/9593), [GHSA-w38f-92pp-95hg](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-w38f-92pp-95hg)
+	* Fix HTML injection in view mode error notification [#9605](https://github.com/FreshRSS/FreshRSS/pull/9605), [GHSA-wpf6-5v7v-6cvj](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-wpf6-5v7v-6cvj)
+	* Fix HTML injection in extension names [#9608](https://github.com/FreshRSS/FreshRSS/pull/9608), [GHSA-crc7-3qcq-m9h3](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-crc7-3qcq-m9h3)
+	* Fix full-content logic [#9602](https://github.com/FreshRSS/FreshRSS/pull/9602), [GHSA-5hcv-wqwr-j8r8](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-5hcv-wqwr-j8r8)
+	* Sanitize DB install params [#9595](https://github.com/FreshRSS/FreshRSS/pull/9595), [GHSA-xm97-f66c-q5fx](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-xm97-f66c-q5fx)
 	* Document threat model for security scanners [#9509](https://github.com/FreshRSS/FreshRSS/pull/9509)
+		* Enrolled in Anthropic OSS Scanner service that scans critical open-source repositories for security vulnerabilities [anthropics/oss-scanner#1434](https://github.com/anthropics/oss-scanner/pull/1434)
+	* Use a keyed hash for favicon cache keys [#9518](https://github.com/FreshRSS/FreshRSS/pull/9518), [GHSA-jqm2-jqjv-m87h](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-jqm2-jqjv-m87h)
+* Performance
+	* SQL speed improvement for batch mark as read under SQLite and PostgreSQL [#9575](https://github.com/FreshRSS/FreshRSS/pull/9575)
+* SimplePie
+	* Use PHP 8.4+ `\Dom` classes and functions when available (polyfill for PHP < 8.4) [FreshRSS/simplepie#98](https://github.com/FreshRSS/simplepie/pull/98)
+		* Upgrade to PHPStan 2 [FreshRSS/simplepie#97](https://github.com/FreshRSS/simplepie/pull/97), [simplepie#939](https://github.com/simplepie/simplepie/pull/939)
+		* Add unit test for HTML5 sanitizing compliance [simplepie#1022](https://github.com/simplepie/simplepie/pull/1022)
+		* Remove obsolete `xml_is_sane` and `XMLReader` fallback [simplepie#1023](https://github.com/simplepie/simplepie/pull/1023)
+	* Bump [#9562](https://github.com/FreshRSS/FreshRSS/pull/9562), [FreshRSS/simplepie#96](https://github.com/FreshRSS/simplepie/pull/96)
+		* Remove support for local files
+		* Ignore whitespace before the XML declaration
+		* Treat https Atom 1.0 namespace as Atom
 * Deployment
 	* Docker: dev image `freshrss/freshrss:oldest` updated to Alpine 3.18 with PHP 8.2.16 and Apache 2.4.62 [#9470](https://github.com/FreshRSS/FreshRSS/pull/9470)
+	* Docker: dev image `freshrss/freshrss:newest` updated with PHP 8.6.0 and Apache 2.4.71
+	* Docker: dev image `freshrss/freshrss:newest` updated to use HTTPs for downloading packages [#9584](https://github.com/FreshRSS/FreshRSS/pull/9584)
 * UI
+	* Add option to open articles on their original website by default [#9554](https://github.com/FreshRSS/FreshRSS/pull/9554)
 	* <kbd>Esc</kbd> leaves the search box [#9462](https://github.com/FreshRSS/FreshRSS/pull/9462)
 * Extensions
 	* Add `feeds_after_actualize` hook [#9438](https://github.com/FreshRSS/FreshRSS/pull/9438)
+* I18n
+	* Add current English text to `DIRTY` translation comments [#9525](https://github.com/FreshRSS/FreshRSS/pull/9525)
 	* Add Arabic [#9502](https://github.com/FreshRSS/FreshRSS/pull/9502)
+	* Improve Portuguese [#9573](https://github.com/FreshRSS/FreshRSS/pull/9573), [#9583](https://github.com/FreshRSS/FreshRSS/pull/9583)
+	* Improve traditional Chinese [#9540](https://github.com/FreshRSS/FreshRSS/pull/9540), [#9590](https://github.com/FreshRSS/FreshRSS/pull/9590)
 * CI/CD
 	* Add a link checker workflow using lychee [#9209](https://github.com/FreshRSS/FreshRSS/pull/9209), [#9495](https://github.com/FreshRSS/FreshRSS/pull/9495),
-		[#9507](https://github.com/FreshRSS/FreshRSS/pull/9507), [#9511](https://github.com/FreshRSS/FreshRSS/pull/9511)
+		[#9507](https://github.com/FreshRSS/FreshRSS/pull/9507), [#9511](https://github.com/FreshRSS/FreshRSS/pull/9511), [#9614](https://github.com/FreshRSS/FreshRSS/pull/9614)
 	* Update to PHPUnit 11.x (PHP 8.2+) [#9470](https://github.com/FreshRSS/FreshRSS/pull/9470)
 	* Group auto dependency updates into one PR per ecosystem [#9496](https://github.com/FreshRSS/FreshRSS/pull/9496)
+* Misc.
+	* New `make test-all-php-versions` to run tests with all supported PHP versions in Docker [#9576](https://github.com/FreshRSS/FreshRSS/pull/9576), [#9606](https://github.com/FreshRSS/FreshRSS/pull/9606)
+	* Fix `make start` stopping on terminal resize [#9603](https://github.com/FreshRSS/FreshRSS/pull/9603)
 	* Update dev dependencies [#9494](https://github.com/FreshRSS/FreshRSS/pull/9494), [#9497](https://github.com/FreshRSS/FreshRSS/pull/9497), [#9498](https://github.com/FreshRSS/FreshRSS/pull/9498),
-		[#9499](https://github.com/FreshRSS/FreshRSS/pull/9499),[#9500](https://github.com/FreshRSS/FreshRSS/pull/9500),[#9501](https://github.com/FreshRSS/FreshRSS/pull/9501)
+		[#9499](https://github.com/FreshRSS/FreshRSS/pull/9499),[#9500](https://github.com/FreshRSS/FreshRSS/pull/9500),[#9501](https://github.com/FreshRSS/FreshRSS/pull/9501),
+		[#9522](https://github.com/FreshRSS/FreshRSS/pull/9522), [#9523](https://github.com/FreshRSS/FreshRSS/pull/9523), [#9561](https://github.com/FreshRSS/FreshRSS/pull/9561)
 
 
 ## 2026-10-21 FreshRSS 1.30.4
@@ -59,7 +231,7 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 ## 2026-10-19 FreshRSS 1.30.2
 
 * Security
-	* SimplePie sanitizer: block `data:` URI scheme while keeping `data:image` for images [#9417](https://github.com/FreshRSS/FreshRSS/pull/9417)
+	* SimplePie sanitizer: block `data:` URI scheme while keeping `data:image` for images [#9417](https://github.com/FreshRSS/FreshRSS/pull/9417), [GHSA-5pmx-x7q6-hv7m](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-5pmx-x7q6-hv7m)
 	* Mitigate some 404 situations [#9435](https://github.com/FreshRSS/FreshRSS/pull/9435)
 	* Do not log the Fever API key on authentication failure [#9468](https://github.com/FreshRSS/FreshRSS/pull/9468)
 	* Fix local DNS leak when fetching feeds through a proxy [#9451](https://github.com/FreshRSS/FreshRSS/pull/9451)
@@ -147,11 +319,11 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 
 * Security
 	* 💥 SSRF mitigation: disallow access to local networks such as `127.0.0.1` by default, for security reasons (breaking change) [#8400](https://github.com/FreshRSS/FreshRSS/pull/8400),
-		[#8950](https://github.com/FreshRSS/FreshRSS/pull/8950), [#9195](https://github.com/FreshRSS/FreshRSS/pull/9195)
+		[#8950](https://github.com/FreshRSS/FreshRSS/pull/8950), [#9195](https://github.com/FreshRSS/FreshRSS/pull/9195), [GHSA-hcv2-vrhw-mjq8](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-hcv2-vrhw-mjq8)
 		* Selected local networks can be allowed under *System configuration* or using the `INTERNAL_HOST_ALLOWLIST` environment variable
 		* Passing `*` allows all networks like before (unsafe)
 	* Fix auth CSRFs (login and register actions) [#9171](https://github.com/FreshRSS/FreshRSS/pull/9171)
-	* Log invalid challenge and ignore JSON error during login [#9278](https://github.com/FreshRSS/FreshRSS/pull/9278)
+	* Log invalid challenge and ignore JSON error during login [#9278](https://github.com/FreshRSS/FreshRSS/pull/9278), [GHSA-8pvw-w7w8-vjj7](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-8pvw-w7w8-vjj7)
 	* Disallow fetching of non remote URI [#9215](https://github.com/FreshRSS/FreshRSS/pull/9215)
 	* Only allow HTTP/HTTPS schemes for enclosure and thumbnail URLs [#9272](https://github.com/FreshRSS/FreshRSS/pull/9272)
 	* Fix access control in `rss` and `opml` actions [#8912](https://github.com/FreshRSS/FreshRSS/pull/8912)

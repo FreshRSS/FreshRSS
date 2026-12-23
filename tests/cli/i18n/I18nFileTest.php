@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__, 3) . '/cli/i18n/I18nFile.php';
+require_once dirname(__DIR__, 3) . '/cli/i18n/I18nData.php';
 
 final class I18nFileTest extends \PHPUnit\Framework\TestCase {
 	public function testDirtyCommentsContainTheMatchingEnglishText(): void {
@@ -115,6 +116,41 @@ final class I18nFileTest extends \PHPUnit\Framework\TestCase {
 		$after = $this->computeFilesHash();
 
 		self::assertSame($before, $after);
+	}
+
+	public function testExtensionDirectory(): void {
+		self::assertFalse((new I18nFile())->isExtension());
+		self::assertFalse((new I18nFile(APP_PATH . '/../app/i18n/'))->isExtension());
+
+		$path = sys_get_temp_dir() . '/freshrss-i18n-extension-' . bin2hex(random_bytes(8));
+		mkdir($path . '/en', 0777, true);
+		mkdir($path . '/pl');
+		file_put_contents($path . '/en/ext.php', "<?php\nreturn ['hello' => ['title' => 'Hello', 'bye' => 'Bye']];\n");
+		file_put_contents($path . '/pl/ext.php', "<?php\nreturn ['hello' => ['title' => 'Witaj']];\n");
+		try {
+			$file = new I18nFile($path);
+			self::assertTrue($file->isExtension());
+			self::assertSame(['en', 'pl'], $file->getLanguages());
+
+			$data = new I18nData($file->load());
+			self::assertSame(['en', 'pl'], $data->getAvailableLanguages());
+			$data->addKey('ext.hello.new', 'New');
+			$file->dump($data->getData());
+
+			self::assertSame(['en', 'pl'], $file->getLanguages());
+			self::assertSame(['hello' => ['bye' => 'Bye', 'new' => 'New', 'title' => 'Hello']], include $path . '/en/ext.php');
+			self::assertSame(['hello' => ['bye' => 'Bye', 'new' => 'New', 'title' => 'Witaj']], include $path . '/pl/ext.php');
+			$pl = file_get_contents($path . '/pl/ext.php');
+			self::assertIsString($pl);
+			self::assertStringContainsString("'bye' => 'Bye',\t// TODO\n", $pl);
+			self::assertStringContainsString("'new' => 'New',\t// TODO\n", $pl);
+
+			$before = file_get_contents($path . '/pl/ext.php');
+			$file->dump((new I18nData($file->load()))->getData());
+			self::assertSame($before, file_get_contents($path . '/pl/ext.php'));
+		} finally {
+			recursive_unlink($path);
+		}
 	}
 
 	/** @return array<string,string|false> */

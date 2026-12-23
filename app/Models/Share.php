@@ -55,7 +55,7 @@ class FreshRSS_Share {
 			self::register($share_options);
 		}
 
-		uasort(self::$list_sharing, static fn(FreshRSS_Share $a, FreshRSS_Share $b) => FreshRSS_Context::localeCompare($a->name() ?? '', $b->name() ?? ''));
+		uasort(self::$list_sharing, static fn(FreshRSS_Share $a, FreshRSS_Share $b): int => FreshRSS_Context::localeCompare($a->name() ?? '', $b->name() ?? ''));
 	}
 
 	/**
@@ -75,7 +75,7 @@ class FreshRSS_Share {
 	}
 	private readonly string $name;
 	/**
-	 * @phpstan-var 'simple'|'advanced'
+	 * @var 'simple'|'advanced'
 	 */
 	private readonly string $form_type;
 	private ?string $custom_name = null;
@@ -84,7 +84,7 @@ class FreshRSS_Share {
 	private ?string $title = null;
 	private ?string $link = null;
 	/**
-	 * @phpstan-var 'GET'|'POST'
+	 * @var 'GET'|'POST'
 	 */
 	private string $method;
 

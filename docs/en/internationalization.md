@@ -6,14 +6,16 @@ Thanks to our contributors, FreshRSS is translated into [more than 20 languages]
 
 It is common (and that’s an understatement) to want to show some text to the user. The problem is that FreshRSS has users of different nationalities. It is therefore necessary to be able to manage different languages in order not to remain confined to English or French.
 
-The solution is to use the `Minz_Translate` module, which allows dynamic translation of FreshRSS. Before using this module, it is necessary to know where to find the strings to be translated. Each language has its own subdirectory in a parent directory named `app/i18n/`. For example, English language files are located in [`app/i18n/en/`](https://github.com/FreshRSS/FreshRSS/tree/edge/app/i18n/en). There are seven different files:
+The solution is to use the `Minz_Translate` module, which allows dynamic translation of FreshRSS. Before using this module, it is necessary to know where to find the strings to be translated. Each language has its own subdirectory in a parent directory named `app/i18n/`. For example, English language files are located in [`app/i18n/en/`](https://github.com/FreshRSS/FreshRSS/tree/edge/app/i18n/en). The files are:
 
 * `admin.php` for anything related to FreshRSS administration
+* `api.php` for the API information page
 * `conf.php` for configuration
 * `feedback.php` contains translations of feedback messages
 * `gen.php` stores what is global to FreshRSS (`gen` stands for “general”)
 * `index.php` for the main page that lists feeds and the About page
 * `install.php` contains strings related to the installation
+* `plurals.php` defines the plural forms of the language, used by `Minz_Translate::plural()`
 * `sub.php` for subscription management (`sub` stands for “subscription”)
 * `user.php` contains some strings related to the User model
 
@@ -73,10 +75,17 @@ Entries marked `// DIRTY` need review. Formatting adds the current English text 
 
 For translations with a single plural form, the comment includes both English forms, labelled `Singular:` and `Plural:`.
 
-The strings to translate can be easily found in the translations files thanks to the tag we spoke about at the end of the previous section. Indeed, it indicates to our tools that the strings are not translated yet. This means you can find them with Git. For instance for the Greek language:
+The strings to translate can be easily found thanks to the tag we spoke about at the end of the previous section. Indeed, it indicates to our tools that the strings are not translated yet. For instance for the Greek language, this lists the untranslated keys with their English text, and the completion of the translation:
 
 ```sh
-git grep TODO app/i18n/he
+./cli/check.translation.php --language el --display-result
+./cli/check.translation.php --language el --display-report
+```
+
+The checker doesn’t list the entries marked `// DIRTY`. To find both the strings to translate and the ones to review in the files, with their line numbers, you can use Git:
+
+```sh
+git grep -n -E '// (TODO|DIRTY)' app/i18n/el
 ```
 
 ## Acknowledge a false-positive
@@ -116,6 +125,26 @@ The key will simply be removed and added back with the new value.
 If you want to move/rename a key, you can use:
 ```sh
 make i18n-move-key key=the.key.to.move new-key=new.location.of.the.key
+```
+
+## Translations of an extension
+
+The same commands work on the translations of an [extension](./developers/03_Backend/05_Extensions.md), with the `i18n-path` variable set to the `i18n` directory of the extension:
+
+```sh
+make i18n-add-key key=ext.hello_world.greeting value='Greeting' i18n-path=extensions/xExtension-HelloWorld/i18n
+make i18n-format i18n-path=extensions/xExtension-HelloWorld/i18n
+```
+
+* Only the languages that the extension already has are changed: a new key is added to each of them, in English and marked with `// TODO`.
+* `make i18n-add-language lang=pl i18n-path=…` adds a language to the extension. It must be one of the languages of FreshRSS (the directories of `app/i18n/`, e.g. `pt-BR`), since the translations of an extension are only used for those.
+* The path is relative to the FreshRSS directory. When the commands run with Docker (the default if it is installed), only the FreshRSS directory is available, so the extension must be inside it (e.g. in `extensions/`), otherwise add `NO_DOCKER=1`.
+* The first `make i18n-format` may change the existing files of an extension a lot: the keys get sorted, the comment explaining the markers is added at the top, and the texts identical to English are marked with `// TODO` (use `make i18n-ignore-key` for those that need no translation).
+
+To check the translations of an extension (untranslated keys, and English keys that the code of the extension does not use):
+
+```sh
+./cli/check.translation.php --i18n-path extensions/xExtension-HelloWorld/i18n --display-result --display-report
 ```
 
 ## How to access a translation programmatically

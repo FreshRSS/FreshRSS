@@ -30,25 +30,19 @@ final class CategoryTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	public function test_feedOrdering(): void {
-		$feed_1 = $this->getMockBuilder(FreshRSS_Feed::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$feed_1 = $this->createMock(FreshRSS_Feed::class);
 		$feed_1->method('id')->withAnyParameters()->willReturn(1);
 		$feed_1->expects(self::any())
 			->method('name')
 			->willReturn('AAA');
 
-		$feed_2 = $this->getMockBuilder(FreshRSS_Feed::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$feed_2 = $this->createMock(FreshRSS_Feed::class);
 		$feed_2->method('id')->withAnyParameters()->willReturn(2);
 		$feed_2->expects(self::any())
 			->method('name')
 			->willReturn('ZZZ');
 
-		$feed_3 = $this->getMockBuilder(FreshRSS_Feed::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$feed_3 = $this->createMock(FreshRSS_Feed::class);
 		$feed_3->method('id')->withAnyParameters()->willReturn(3);
 		$feed_3->expects(self::any())
 			->method('name')
@@ -70,9 +64,7 @@ final class CategoryTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('ZZZ', $feed->name());
 
 		/** @var FreshRSS_Feed&PHPUnit\Framework\MockObject\MockObject */
-		$feed_4 = $this->getMockBuilder(FreshRSS_Feed::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$feed_4 = $this->createMock(FreshRSS_Feed::class);
 		$feed_4->method('id')->withAnyParameters()->willReturn(4);
 		$feed_4->expects(self::any())
 			->method('name')

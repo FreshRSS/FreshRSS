@@ -126,6 +126,12 @@ The status of articles to display when loading FreshRSS. "Adjust showing" will d
 
 This will set images to load as they are viewed. This can save data, but will can cause images to load in later.
 
+### Open articles on their original website
+
+When “Clicking on the article title opens it on its original website” is enabled, clicking on the title of an article in the normal view opens it on its original website in a new tab, instead of in FreshRSS.
+The link icon at the end of the article header is then replaced by an icon to read the article in FreshRSS.
+The article is marked as read according to the “when the article is opened on its original website” option.
+
 ## Archival
 
 ### Archiving
@@ -194,7 +200,7 @@ You can change your email address or password here. The authentication token is 
 
 ## Extensions
 
-Extensions can be managed from this menu. Note that while extensions can be removed from the web interface, they cannot be added from it.
+Extensions can be managed from this menu. Note that while third-party extensions can be removed from the web interface, they cannot be added from it.
 
 Each extension that you can manage is listed with a switch to enable or disable it, followed by a gear icon (⚙️ _Manage_) and the name of the extension.
 

@@ -1,13 +1,15 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 ENV TZ=UTC
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 
+# Set by docker-publish.yml: a new date installs the current packages instead of reusing the cached ones
+ARG PACKAGES_DATE
 RUN apk add --no-cache \
 	tzdata supercronic \
 	apache2 php-apache2 \
 	php php-curl php-gmp php-intl php-mbstring php-xml php-zip \
-	php-ctype php-dom php-fileinfo php-iconv php-json php-opcache php-openssl php-phar php-session php-simplexml php-xmlreader php-xmlwriter php-xml php-tokenizer php-zlib \
+	php-ctype php-dom php-fileinfo php-iconv php-json php-openssl php-phar php-session php-simplexml php-xmlwriter php-xml php-tokenizer php-zlib \
 	php-pdo_sqlite php-pdo_mysql php-pdo_pgsql
 
 RUN adduser -D -u 1000 -G apache -h /var/www/FreshRSS freshrss && \
@@ -56,6 +58,7 @@ ENV COPY_LOG_TO_SYSLOG=On
 ENV COPY_SYSLOG_TO_STDERR=On
 ENV CRON_MIN=''
 ENV DATA_PATH=''
+ENV DISABLE_UPDATE=1
 ENV ENABLE_ACCESS_LOG=1
 ENV FRESHRSS_ENV=''
 ENV LISTEN=8080
