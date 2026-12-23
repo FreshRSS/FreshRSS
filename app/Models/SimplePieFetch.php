@@ -9,7 +9,8 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 		?array $headers = null, ?string $useragent = null, bool $force_fsockopen = false, array $curl_options = []) {
 		// Redirects re-enter this constructor: do not follow a redirect into a host
 		// that is still in its Retry-After period
-		if ($this->is_redirect && FreshRSS_http_Util::getRetryAfter($url, is_string($curl_options[CURLOPT_PROXY] ?? null) ? $curl_options[CURLOPT_PROXY] : '') > time()) {
+		$proxy = is_string($curl_options[CURLOPT_PROXY] ?? null) ? $curl_options[CURLOPT_PROXY] : '';
+		if ($this->is_redirect && FreshRSS_http_Util::getRetryAfter($url, $proxy) > time()) {
 			$this->success = false;
 			$this->error = 'Too Many Requests (Retry-After)';
 			$this->set_status_code(429);
