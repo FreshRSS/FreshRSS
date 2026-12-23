@@ -3,11 +3,20 @@ declare(strict_types=1);
 
 final class FreshRSS_SimplePieFetch extends \SimplePie\File
 {
-	private ?string $initial_url = null;
+	private bool $is_redirect = false;
 
 	public function __construct(string $url, int $timeout = 10, int $redirects = 5,
 		?array $headers = null, ?string $useragent = null, bool $force_fsockopen = false, array $curl_options = []) {
-		$this->initial_url ??= $url;	// Redirects re-enter this constructor; keep the URL as requested
+		// Redirects re-enter this constructor: do not follow a redirect into a host
+		// that is still in its Retry-After period
+		if ($this->is_redirect && FreshRSS_http_Util::getRetryAfter($url, is_string($curl_options[CURLOPT_PROXY] ?? null) ? $curl_options[CURLOPT_PROXY] : '') > time()) {
+			$this->success = false;
+			$this->error = 'Too Many Requests (Retry-After)';
+			$this->set_status_code(429);
+			$this->set_body_content('');
+			return;
+		}
+		$this->is_redirect = true;
 
 		// Remove case-insensitively default HTTP headers passed by $headers if they are overridden by $curl_options[CURLOPT_HTTPHEADER]
 		if (is_array($curl_options[CURLOPT_HTTPHEADER] ?? null) && is_array($headers)) {
@@ -84,7 +93,7 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 			}
 
 			$proxy = is_string($curl_options[CURLOPT_PROXY] ?? null) ? $curl_options[CURLOPT_PROXY] : '';
-			$requestedUrl = $this->initial_url ?? $this->get_final_requested_uri();
+			$requestedUrl = $this->get_final_requested_uri(); // Host that actually answered
 			$retryAfter = FreshRSS_http_Util::setRetryAfter($requestedUrl, $proxy, $headers['retry-after'] ?? '');
 			if ($retryAfter > 0) {
 				$domain = parse_url($requestedUrl, PHP_URL_HOST);
