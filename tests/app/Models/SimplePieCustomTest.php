@@ -162,7 +162,7 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 			'<!DOCTYPE html><div class="box">' . $sanitized . '<p id="fragmark">MARK</p></div>',
 			\Dom\HTML_NO_DEFAULT_NS);
 		$list = $document->querySelector($listTag);
-		self::assertNotNull($list, 'The list wrapper must be preserved');
+		self::assertInstanceOf(\Dom\Element::class, $list, 'The list wrapper must be preserved');
 		$listItems = 0;
 		foreach ($list->childNodes as $child) {
 			if ($child instanceof \Dom\Element && $child->localName === 'li') {

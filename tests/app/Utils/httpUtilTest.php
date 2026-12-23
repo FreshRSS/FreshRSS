@@ -10,7 +10,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 
 	#[DataProvider('provideUrlsIgnoringHttps')]
 	public function test_compareUrlIgnoringHttps(string $url1, string $url2, bool $expected): void {
-		self::assertEquals($expected, FreshRSS_http_Util::compareUrlIgnoringHttps($url1, $url2) === 0);
+		self::assertSame($expected, FreshRSS_http_Util::compareUrlIgnoringHttps($url1, $url2) === 0);
 	}
 
 	#[DataProvider('provideCurlProxyValues')]
@@ -452,7 +452,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		// Extract a fragment the way done when fetching the full content of an article
 		$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
 		$node = $doc->querySelector('div.artikel>p');
-		self::assertNotNull($node);
+		self::assertInstanceOf(\Dom\Element::class, $node);
 		self::assertSame('Gr' . "\xC3\xB6" . 'nemeyer, oft w' . "\xC3\xBC" . 'tend', $node->textContent);
 		$fragment = $doc->saveHTML($node);
 		// The serialised fragment must remain valid UTF-8 and not be corrupted to U+FFFD replacement characters
@@ -522,7 +522,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		// Extract a fragment the way done when fetching the full content of an article
 		$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
 		$node = $doc->querySelector('div#cmsBody>p');
-		self::assertNotNull($node);
+		self::assertInstanceOf(\Dom\Element::class, $node);
 		self::assertSame("\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF" . 'world', $node->textContent);
 		$fragment = $doc->saveHTML($node);
 		// The serialised fragment must remain valid UTF-8 and not be corrupted to U+FFFD replacement characters
