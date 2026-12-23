@@ -281,6 +281,7 @@ People are sorted by name so please keep this order.
 * [Minna N.](https://github.com/minna-xd): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:minna-xd)
 * [Mohammad Lashkari](https://github.com/mohammadlashkari): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mohammadlashkari)
 * [Morax](https://github.com/fzlzjerry): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:fzlzjerry), [Web](https://moraxcheng.me/)
+* [Morro888](https://github.com/Morro888): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Morro888)
 * [Mossroy](https://github.com/mossroy): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mossroy)
 * [Mossroy](https://github.com/mossroy): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mossroy), [Web](https://blog.mossroy.fr/)
 * [MSZ](https://github.com/mszkb): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mszkb)

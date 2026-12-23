@@ -67,7 +67,7 @@ class FreshRSS_ReadingMode {
 		$isDefaultCtrl = Minz_Request::controllerName() === $defaultCtrl;
 		$urlOutput = Minz_Request::currentRequest();
 
-		$readingModes = [
+		return [
 			new self(
 				"view-normal",
 				_t('index.menu.normal_view'),
@@ -87,7 +87,5 @@ class FreshRSS_ReadingMode {
 				($isDefaultCtrl && $actualView === 'reader')
 			)
 		];
-
-		return $readingModes;
 	}
 }
