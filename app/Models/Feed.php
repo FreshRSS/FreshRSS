@@ -1318,8 +1318,7 @@ class FreshRSS_Feed extends Minz_Model {
 			return false;
 		}
 		$feedDAO = FreshRSS_Factory::createFeedDao();
-		$affected = $feedDAO->markAsReadMaxUnread($this->id(), $keepMaxUnread);
-		return $affected;
+		return $feedDAO->markAsReadMaxUnread($this->id(), $keepMaxUnread);
 	}
 
 	/**
