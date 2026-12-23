@@ -1387,7 +1387,7 @@ class FreshRSS_Entry extends Minz_Model {
 		foreach ($this->enclosures() as $enclosure) {
 			if (!empty($enclosure['url'])) {
 				$media = [
-						'href' => $enclosure['url'],
+						'href' => htmlspecialchars_decode($enclosure['url'], ENT_QUOTES),
 						'type' => $enclosure['type'] ?? $enclosure['medium'] ??
 							(self::enclosureIsImage($enclosure) ? 'image' : ''),
 					];
