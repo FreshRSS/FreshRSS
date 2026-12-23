@@ -6,6 +6,9 @@ declare(strict_types=1);
  */
 class FreshRSS_BooleanSearch implements \Stringable {
 
+	/** The keyword `OR`, but not inside words such as `d'Or`, `señor`, `example.or.jp` */
+	private const OR_REGEX = '(?<![^\\s()"])OR(?![^\\s()"!-])';
+
 	private string $raw_input = '';
 	/** @var list<FreshRSS_BooleanSearch|FreshRSS_Search> */
 	private array $searches = [];
@@ -192,7 +195,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if ($input === '') {
 			return '';
 		}
-		$splits = preg_split('/\b(OR)\b/i', $input, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+		$splits = preg_split('/(' . self::OR_REGEX . ')/i', $input, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
 		$ns = count($splits);
 		if ($ns <= 1) {
 			return $input;
@@ -312,7 +315,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 				if (preg_match('/[!-]$/', $before)) {
 					// Trim trailing negation
 					$before = rtrim($before, ' !-');
-					$isOr = preg_match('/\bOR$/i', $before);
+					$isOr = preg_match('/' . self::OR_REGEX . '$/i', $before);
 					if ($isOr) {
 						// Trim trailing OR
 						$before = substr($before, 0, -2);
@@ -327,7 +330,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 					// The next BooleanSearch will have to be combined with AND NOT or OR NOT instead of default AND
 					$nextOperator = $isOr ? 'OR NOT' : 'AND NOT';
-				} elseif (preg_match('/\bOR$/i', $before)) {
+				} elseif (preg_match('/' . self::OR_REGEX . '$/i', $before)) {
 					// Trim trailing OR
 					$before = substr($before, 0, -2);
 
@@ -391,7 +394,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		}
 		if ($hasParenthesis) {
 			$before = trim($before);
-			if (preg_match('/^OR\b/i', $before)) {
+			if (preg_match('/^' . self::OR_REGEX . '/i', $before)) {
 				// The next BooleanSearch will have to be combined with OR instead of default AND
 				$nextOperator = 'OR';
 				// Trim leading OR
@@ -414,7 +417,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if ($input === '') {
 			return;
 		}
-		$splits = preg_split('/\b(OR)\b/i', $input, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+		$splits = preg_split('/(' . self::OR_REGEX . ')/i', $input, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
 		$segment = '';
 		$ns = count($splits);
 		for ($i = 0; $i < $ns; $i++) {

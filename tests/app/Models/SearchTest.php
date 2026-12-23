@@ -1313,6 +1313,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'"x.OR.y"',
 			],
 			[
+				'señor (-inurl:example.or.jp) OR (d\'Or)',
+				'"señor" (-inurl:"example.or.jp") OR "d\'Or"',
+			],
+			[
 				'intitle:\'5" screen\'',
 				'intitle:\'5" screen\'',
 			],
