@@ -774,19 +774,12 @@ final class FreshRSS_http_Util {
 					$body = '';
 					break;
 				}
-				if (!self::compareURLOrigins($url, $location)) {
-					unset($curl_options[CURLOPT_COOKIE]);
-					unset($curl_options[CURLOPT_USERPWD]);
-					unset($options[CURLOPT_COOKIE]);
-					unset($options[CURLOPT_USERPWD]);
-					if (is_array($options[CURLOPT_HTTPHEADER] ?? null)) {
-						$options[CURLOPT_HTTPHEADER] = array_filter($options[CURLOPT_HTTPHEADER], fn(mixed $header): bool =>
-							is_string($header) && !preg_match('/^(Cookie|Authorization)\\s*:/i', $header));
-					}
-					if (is_array($curl_options[CURLOPT_HTTPHEADER] ?? null)) {
-						$curl_options[CURLOPT_HTTPHEADER] = array_filter($curl_options[CURLOPT_HTTPHEADER], fn(mixed $header): bool =>
-							is_string($header) && !preg_match('/^(Cookie|Authorization)\\s*:/i', $header));
-					}
+				$crossOrigin = !self::compareURLOrigins($url, $location);
+				if ($crossOrigin) {
+					// Custom headers may carry credentials (e.g. X-Api-Key): send none of them to another origin
+					unset($curl_options[CURLOPT_COOKIE], $curl_options[CURLOPT_USERPWD], $curl_options[CURLOPT_HTTPHEADER]);
+					unset($options[CURLOPT_COOKIE], $options[CURLOPT_USERPWD], $options[CURLOPT_HTTPHEADER]);
+					unset($system_curl_options[CURLOPT_COOKIE], $system_curl_options[CURLOPT_USERPWD], $system_curl_options[CURLOPT_HTTPHEADER]);
 				}
 				if ($max_redirs >= 0) {
 					$redirs++;
@@ -798,7 +791,7 @@ final class FreshRSS_http_Util {
 					break;
 				}
 				if (self::isPost($options, $curl_options) &&
-					in_array($c_status, [301, 302, 303], true)) {	// Not for 307 and 308, which must not change the HTTP method
+					($crossOrigin || in_array($c_status, [301, 302, 303], true))) {	// 307/308 keep the method only on the same origin
 					unset($curl_options[CURLOPT_POST]);
 					unset($curl_options[CURLOPT_POSTFIELDS]);
 					unset($options[CURLOPT_POST]);

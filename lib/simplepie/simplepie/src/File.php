@@ -294,7 +294,7 @@ class File implements Response
                                 }
 
                                 // FreshRSS: POST to GET on redirect
-                                if (isset($curl_options[CURLOPT_POST]) && in_array($this->status_code, [301, 302, 303], true)) {	// Not for 307 and 308, which must not change the HTTP method
+                                if ((isset($curl_options[CURLOPT_POST]) || isset($curl_options[CURLOPT_POSTFIELDS])) && in_array($this->status_code, [301, 302, 303], true)) {	// Not for 307 and 308, which must not change the HTTP method
                                     unset($curl_options[CURLOPT_POST]);
                                     unset($curl_options[CURLOPT_POSTFIELDS]);
                                     if (is_array($curl_options[CURLOPT_HTTPHEADER] ?? null)) {
@@ -331,16 +331,15 @@ class File implements Response
                                     ($url_parts_from['host'] ?? '') === ($url_parts_to['host'] ?? '') &&
                                     ($url_parts_from['port'] ?? '') === ($url_parts_to['port'] ?? '');
                                 if (!$sameOriginRedirect) {
-                                    unset($curl_options[CURLOPT_COOKIE]);
-                                    unset($curl_options[CURLOPT_USERPWD]);
-                                    if (is_array($curl_options[CURLOPT_HTTPHEADER] ?? null)) {
-                                        $curl_options[CURLOPT_HTTPHEADER] = array_filter(
-                                            $curl_options[CURLOPT_HTTPHEADER],
-                                            function ($header) {
-                                                return is_string($header) && !preg_match('/^(Cookie|Authorization)\s*:/i', $header);
-                                            }
-                                        );
-                                    }
+                                    // FreshRSS: custom headers may carry credentials (e.g. X-Api-Key), and the
+                                    // POST body may be secret: send neither to another origin, even on 307/308
+                                    unset(
+                                        $curl_options[CURLOPT_COOKIE],
+                                        $curl_options[CURLOPT_USERPWD],
+                                        $curl_options[CURLOPT_HTTPHEADER],
+                                        $curl_options[CURLOPT_POST],
+                                        $curl_options[CURLOPT_POSTFIELDS]
+                                    );
                                 }
 
                                 $this->permanentUrlMutable = $this->permanentUrlMutable && ($this->status_code == 301 || $this->status_code == 308);

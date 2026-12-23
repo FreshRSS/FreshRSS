@@ -244,6 +244,49 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	/** Custom headers and the POST body of a feed must not follow a cross-origin redirect, even a 307. */
+	public function test_httpGetDropsCustomHeadersAndBodyOnCrossOriginRedirect(): void {
+		$requestsFile = tempnam(sys_get_temp_dir(), 'freshrss-test-');
+		self::assertIsString($requestsFile);
+		$server = proc_open([PHP_BINARY, '-r', '$one = stream_socket_server("tcp://127.0.0.1:0");
+			$two = stream_socket_server("tcp://127.0.0.1:0");
+			echo stream_socket_get_name($one, false), " ", stream_socket_get_name($two, false), "\n";
+			fflush(STDOUT);
+			$client = stream_socket_accept($one, 5);
+			file_put_contents($argv[1], fread($client, 8192));
+			fwrite($client, "HTTP/1.1 307 Temporary Redirect\r\nLocation: http://" .
+				stream_socket_get_name($two, false) . "/collect\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+			fclose($client);
+			$client = stream_socket_accept($two, 5);
+			file_put_contents($argv[1], "\n---\n" . fread($client, 8192), FILE_APPEND);
+			fwrite($client, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK");
+			fclose($client);', $requestsFile], [1 => ['pipe', 'w']], $pipes);
+		self::assertIsResource($server);
+		$addresses = explode(' ', trim((string)fgets($pipes[1])));
+		self::assertCount(2, $addresses);
+		putenv('INTERNAL_HOST_ALLOWLIST=' . implode(' ', $addresses));
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			$result = FreshRSS_http_Util::httpGet('http://' . $addresses[0] . '/feed.xml', attributes: ['timeout' => 2, 'curl_params' => [
+				CURLOPT_HTTPHEADER => ['X-Api-Key: secret', 'Content-Type: text/plain'],
+				CURLOPT_POST => true, CURLOPT_POSTFIELDS => 'secret-body',
+			]]);
+			self::assertSame(200, $result['status']);
+			$requests = explode("\n---\n", (string)file_get_contents($requestsFile));
+			self::assertCount(2, $requests);
+			self::assertStringContainsString('X-Api-Key: secret', $requests[0]);
+			self::assertStringContainsString('secret-body', $requests[0]);
+			self::assertStringStartsWith('GET /collect ', $requests[1]);
+			self::assertStringNotContainsString('X-Api-Key', $requests[1]);
+			self::assertStringNotContainsString('secret-body', $requests[1]);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			proc_terminate($server);
+			proc_close($server);
+			unlink($requestsFile);
+		}
+	}
+
 	public function test_checkUrl_refusesTooLongUrls(): void {
 		$url = 'https://example.net/?' . str_repeat('a', FreshRSS_http_Util::MAX_URL_LENGTH - 21);
 		self::assertSame($url, FreshRSS_http_Util::checkUrl($url));
