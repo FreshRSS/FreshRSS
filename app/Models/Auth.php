@@ -124,7 +124,7 @@ class FreshRSS_Auth {
 		switch (FreshRSS_Context::systemConf()->auth_type) {
 			case 'form':
 				$passwordHash = FreshRSS_Context::userConf()->passwordHash;
-				self::$login_ok = $passwordHash !== '' && Minz_Session::paramString('passwordHash') === $passwordHash;
+				self::$login_ok = Minz_Session::paramString('passwordHash') === $passwordHash && $passwordHash !== '';
 				break;
 			case 'http_auth':
 				$current_user = Minz_User::name() ?? '';

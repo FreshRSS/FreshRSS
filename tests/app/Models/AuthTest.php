@@ -43,7 +43,7 @@ final class AuthTest extends \PHPUnit\Framework\TestCase {
 
 	public function testFormAuthRefusesSessionWhenPasswordHashIsEmpty(): void {
 		file_put_contents(USERS_PATH . '/phpunit-alice/config.php',
-			'<?php return ' . var_export(['passwordHash' => '', 'token' => 'token-phpunit-alice'], true) . ';');
+			'<?php return ' . var_export(['passwordHash' => ''], true) . ';');
 		FreshRSS_Context::initSystem();
 		FreshRSS_Context::systemConf()->auth_type = 'form';
 		Minz_Session::init('FreshRSS', volatile: true);
