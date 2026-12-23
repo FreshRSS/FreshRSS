@@ -13,7 +13,6 @@ class LibDateTest extends \PHPUnit\Framework\TestCase {
 	/**
 	 * Test parseDateInterval function with various ISO 8601 interval formats
 	 *
-	 * @param string $interval
 	 * @param int|null|false $expectedMin
 	 * @param int|null|false $expectedMax
 	 */
