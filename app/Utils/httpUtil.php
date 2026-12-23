@@ -776,7 +776,10 @@ final class FreshRSS_http_Util {
 				}
 				$crossOrigin = !self::compareURLOrigins($url, $location);
 				if ($crossOrigin) {
-					// Custom headers may carry credentials (e.g. X-Api-Key): send none of them to another origin
+					// Custom headers may carry credentials (e.g. X-Api-Key), whether they were
+					// configured per feed or system-wide, so send none of them to another origin.
+					// Headers that are safe for the new origin, such as Accept, are added again
+					// below by Misc::curl_options_for_origin().
 					unset($curl_options[CURLOPT_COOKIE], $curl_options[CURLOPT_USERPWD], $curl_options[CURLOPT_HTTPHEADER]);
 					unset($options[CURLOPT_COOKIE], $options[CURLOPT_USERPWD], $options[CURLOPT_HTTPHEADER]);
 					unset($system_curl_options[CURLOPT_COOKIE], $system_curl_options[CURLOPT_USERPWD], $system_curl_options[CURLOPT_HTTPHEADER]);
@@ -791,7 +794,7 @@ final class FreshRSS_http_Util {
 					break;
 				}
 				if (self::isPost($options, $curl_options) &&
-					($crossOrigin || in_array($c_status, [301, 302, 303], true))) {	// 307/308 keep the method only on the same origin
+					($crossOrigin || in_array($c_status, [301, 302, 303], true))) {	// 307/308 would normally replay the method and body, which may contain secrets: keep them only on the same origin
 					unset($curl_options[CURLOPT_POST]);
 					unset($curl_options[CURLOPT_POSTFIELDS]);
 					unset($options[CURLOPT_POST]);
