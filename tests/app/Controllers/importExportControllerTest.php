@@ -64,4 +64,37 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		$view->entries = [$entry];
 		self::assertTrue((new DOMDocument())->loadXML($view->renderToString(), LIBXML_NOERROR | LIBXML_NOWARNING));
 	}
+
+	public function test_importJson_sameGuidInTwoFeeds(): void {
+		FreshRSS_Context::initSystem();
+		Minz_Session::init('FreshRSS', volatile: true);
+		$user = 'phpunit-import-' . uniqid();
+		self::assertTrue(FreshRSS_user_Controller::createUser($user, null, '', insertDefaultFeeds: false));
+		$this->user = $user;
+		FreshRSS_Context::initUser($user);
+		$path = tempnam(sys_get_temp_dir(), 'freshrss_test_');
+		self::assertIsString($path);
+		$items = array_map(static fn(string $name): array => [
+			'id' => 'article-1',
+			'title' => $name,
+			'origin' => ['feedUrl' => "https://example.net/$name.xml", 'title' => $name],
+			'alternate' => [['href' => 'https://example.net/article-1']],
+			'content' => ['content' => 'Content'],
+		], ['A', 'B']);
+		file_put_contents($path, json_encode(['items' => $items]));
+
+		try {
+			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('starred.json', $path, $user));
+		} finally {
+			unlink($path);
+		}
+
+		$feedDAO = FreshRSS_Factory::createFeedDao($user);
+		$feedNames = [];
+		foreach (FreshRSS_Factory::createEntryDao($user)->selectAll() as $row) {
+			$entry = FreshRSS_Entry::fromArray($row);
+			$feedNames[$entry->title()] = $feedDAO->searchById($entry->feedId())?->name();
+		}
+		self::assertSame(['A' => 'A', 'B' => 'B'], $feedNames);
+	}
 }
