@@ -176,7 +176,7 @@ final class FreshRSS_http_Util {
 		if (!is_string($proxy) || $proxy === '' || !is_int($type) || $type < 0 || $type === 3) {	// 3 is legacy for NONE
 			return $curl_options;	// No proxy, or disabled for this feed
 		}
-		defined('CURLPROXY_HTTPS') || define('CURLPROXY_HTTPS', 2);	// Compatibility cURL 7.51
+		defined('CURLPROXY_HTTPS') or define('CURLPROXY_HTTPS', 2);	// Compatibility cURL 7.51
 		if (preg_match('#^([a-z0-9]+)://([^/]*)/?$#i', $proxy, $matches) === 1) {
 			$type = match (strtolower($matches[1])) {	// As in cURL, the scheme takes precedence over `CURLOPT_PROXYTYPE`
 				'http' => CURLPROXY_HTTP,
@@ -642,7 +642,7 @@ final class FreshRSS_http_Util {
 					$curl_options[CURLOPT_RESOLVE] = $resolve;	// Prevent DNS rebinding
 				}
 			} else {
-				defined('CURLPROXY_HTTPS') || define('CURLPROXY_HTTPS', 2);	// Compatibility cURL 7.51
+				defined('CURLPROXY_HTTPS') or define('CURLPROXY_HTTPS', 2);	// Compatibility cURL 7.51
 				$proxy_scheme = match ($proxy_type) {
 					CURLPROXY_HTTP => 'http',
 					CURLPROXY_HTTPS => 'https',
