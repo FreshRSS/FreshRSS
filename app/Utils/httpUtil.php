@@ -794,7 +794,7 @@ final class FreshRSS_http_Util {
 					break;
 				}
 				if (self::isPost($options, $curl_options) &&
-					($crossOrigin || in_array($c_status, [301, 302, 303], true))) {	// 307/308 would normally replay the method and body, which may contain secrets: keep them only on the same origin
+					($crossOrigin || in_array($c_status, [301, 302, 303], true))) {	// 307/308 replay the body, which may contain secrets
 					unset($curl_options[CURLOPT_POST]);
 					unset($curl_options[CURLOPT_POSTFIELDS]);
 					unset($options[CURLOPT_POST]);
