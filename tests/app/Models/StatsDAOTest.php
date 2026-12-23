@@ -49,7 +49,7 @@ final class StatsDAOTest extends TestCase {
 		if ($dsn === false || $dsn === '') {
 			self::markTestSkipped('FRESHRSS_TEST_PGSQL_DSN is not configured.');
 		}
-		$pdo = new Minz_PdoPgsql($dsn, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+		$pdo = new Minz_PdoPgsql($dsn . ';options=-cTimeZone=Pacific/Kiritimati', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 		$prefix = 'stats_test_' . getmypid() . '_';
 		$pdo->setPrefix($prefix);
 		$pdo->exec("CREATE TABLE {$prefix}entry (id BIGSERIAL PRIMARY KEY, date BIGINT)");
@@ -57,6 +57,8 @@ final class StatsDAOTest extends TestCase {
 			$dao = new FreshRSS_StatsDAOPGSQL('test', $pdo);
 			$pdo->exec("INSERT INTO {$prefix}entry(date) VALUES (" . mktime(12, 0, 0, 1, 7, 2024) . ')');	// 2024-01-07 is a Sunday
 			$pdo->exec("INSERT INTO {$prefix}entry(date) VALUES (" . mktime(12, 0, 0, 12, 15, 2024) . ')');
+
+			self::assertSame(2, $dao->calculateEntryRepartitionPerFeedPerHour()[12]);
 
 			$dayOfWeek = $dao->calculateEntryRepartitionPerFeedPerDayOfWeek();
 			self::assertCount(7, $dayOfWeek);

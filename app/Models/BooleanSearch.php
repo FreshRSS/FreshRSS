@@ -112,8 +112,8 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 		if (!empty($all_matches)) {
 			$queries = [];
-			foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
-				$queries[] = trim($raw_query['search'] ?? '');
+			foreach (FreshRSS_Context::userConf()->queries as $key => $raw_query) {
+				$queries[$key] = trim($raw_query['search'] ?? '');
 			}
 
 			$fromS = [];
@@ -156,10 +156,10 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	 * Temporarily escape parentheses and 'OR' used in regex expressions or inside "quoted strings".
 	 */
 	public static function escapeLiterals(string $input): string {
-		return preg_replace_callback('%(?<=[\\s(:#!-]|^)(?<![\\\\])(?P<delim>[\'"/]).+?(?<!\\\\)(?P=delim)[im]*%',
+		return preg_replace_callback('%(?<=[\\s(:#!-]|^)(?<![\\\\]|date:)(?P<delim>[\'"/]).+?(?<!\\\\)(?P=delim)[im]*%',
 			function (array $matches): string {
 				$match = $matches[0];
-				$match = str_replace(['(', ')', ':'], ['\\u0028', '\\u0029', '\\u003a'], $match);
+				$match = str_replace(['(', ')', ':', '#'], ['\\u0028', '\\u0029', '\\u003a', '\\u0023'], $match);
 				return preg_replace_callback('/\bOR\b/i', fn(array $ms): string =>
 					str_replace(['O', 'o', 'R', 'r'], ['\\u004f', '\\u006f', '\\u0052', '\\u0072'], $ms[0]),
 					$match
@@ -178,8 +178,8 @@ class FreshRSS_BooleanSearch implements \Stringable {
 			return array_map(self::unescapeLiterals(...), $input);
 		}
 		return str_replace(
-			['\\u0028', '\\u0029', '\\u004f', '\\u006f', '\\u0052', '\\u0072', '\\u003a'],
-			['(', ')', 'O', 'o', 'R', 'r', ':'],
+			['\\u0028', '\\u0029', '\\u004f', '\\u006f', '\\u0052', '\\u0072', '\\u003a', '\\u0023'],
+			['(', ')', 'O', 'o', 'R', 'r', ':', '#'],
 			$input
 		);
 	}
@@ -250,7 +250,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 		for ($i = 0; $i < $length; $i++) {
 			$c = $input[$i];
-			$backslashed = $i >= 1 ? $input[$i - 1] === '\\' : false;
+			$backslashed = $i >= 1 && $input[$i - 1] === '\\';
 			if (!$backslashed) {
 				if ($c === '(') {
 					if ($parenthesesCount === 0) {
@@ -303,7 +303,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		$nextOperator = 'AND';
 		while ($i < $length) {
 			$c = $input[$i];
-			$backslashed = $i >= 1 ? $input[$i - 1] === '\\' : false;
+			$backslashed = $i >= 1 && $input[$i - 1] === '\\';
 
 			if ($c === '(' && !$backslashed) {
 				$hasParenthesis = true;

@@ -249,7 +249,7 @@ final class FeverAPI
 				$id = array_values(array_filter(explode(',', $_REQUEST['with_ids']), ctype_digit(...)));
 				// N.B.: Not supported by 'feed' and 'group' functions
 			} else {
-				$id = '0';
+				$id = '-1';
 			}
 			$before = is_numeric($_REQUEST['before'] ?? null) ? (int)$_REQUEST['before'] : 0;
 			switch (strtolower($_REQUEST['mark'])) {
@@ -276,7 +276,7 @@ final class FeverAPI
 					break;
 				case 'group':
 					if ($_REQUEST['as'] == 'read') {
-						$this->setGroupAsRead(is_numeric($id) ? (int)$id : 0, $before);
+						$this->setGroupAsRead(is_numeric($id) ? (int)$id : -1, $before);
 					}
 					break;
 			}

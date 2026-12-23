@@ -439,7 +439,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 		$limits = FreshRSS_Context::systemConf()->limits;
 
 		// First, we check feeds of articles are in DB (and add them if needed).
-		foreach ($items as &$item) {
+		foreach ($items as $k => &$item) {
 			if (!is_array($item)) {
 				continue;
 			}
@@ -497,7 +497,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			}
 
 			if ($feed !== null) {
-				$article_to_feed[$item['guid']] = $feed->id();
+				$article_to_feed[$k] = $feed->id();
 				$newFeedGuids['f_' . $feed->id()] ??= [];
 				$newFeedGuids['f_' . $feed->id()][] = safe_ascii($item['guid']);
 			}
@@ -525,12 +525,12 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 		$this->entryDAO->beginTransaction();
 		foreach ($items as $k => $item) {
 			unset($items[$k]);
-			if (!is_array($item) || empty($item['guid']) || !is_string($item['guid']) || empty($article_to_feed[$item['guid']])) {
+			if (!is_array($item) || empty($item['guid']) || !is_string($item['guid']) || empty($article_to_feed[$k])) {
 				// Related feed does not exist for this entry, do nothing.
 				continue;
 			}
 
-			$feed_id = $article_to_feed[$item['guid']];
+			$feed_id = $article_to_feed[$k];
 			$author = is_string($item['author'] ?? null) ? Minz_Helper::htmlspecialchars_utf8(htmlspecialchars_decode($item['author'], ENT_QUOTES)) : '';
 			$is_starred = null; // null is used to preserve the current state if that item exists and is already starred
 			$is_read = null;
@@ -612,10 +612,10 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			$entry->_id(uTimeString());
 			$entry->_tags($tags);
 
-			if (isset($newGuids[$entry->guid()])) {
-				continue;	//Skip subsequent articles with same GUID
+			if (isset($newGuids[$feed_id][$entry->guid()])) {
+				continue;	//Skip subsequent articles with same GUID in the same feed
 			}
-			$newGuids[$entry->guid()] = true;
+			$newGuids[$feed_id][$entry->guid()] = true;
 
 			$enclosures = [];
 			foreach (is_array($item['enclosure'] ?? null) ? $item['enclosure'] : [] as $media) {
