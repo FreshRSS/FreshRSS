@@ -14,10 +14,10 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 
 	/**
 	 * ZIP import safety limits (defence against ZIP bombs / decompression DoS).
-	 * A legitimate export is an OPML plus a handful of JSON files, so these ceilings
+	 * A legitimate export is an OPML plus one JSON file per feed, so these ceilings
 	 * sit far above any realistic export while keeping import memory bounded.
 	 */
-	private const IMPORT_ZIP_MAX_MEMBERS = 100;
+	private const IMPORT_ZIP_MAX_MEMBERS = 5000;
 	private const IMPORT_ZIP_MEMBER_MAX_SIZE = 64 * 1024 * 1024;
 	private const IMPORT_ZIP_TOTAL_MAX_SIZE = 128 * 1024 * 1024;
 	private const IMPORT_ZIP_MAX_RATIO = 100;
@@ -147,6 +147,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				}
 				if ($accepted >= self::IMPORT_ZIP_MAX_MEMBERS) {
 					Minz_Log::warning('Import: ZIP member budget reached, remaining members skipped');
+					$skipped = true;
 					break;
 				}
 				// ...then enforce the real decompressed size while streaming, since the

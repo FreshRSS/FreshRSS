@@ -68,5 +68,21 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		$view->description = 'Test';
 		$view->entries = [$entry];
 		self::assertTrue((new DOMDocument())->loadXML($view->renderToString(), LIBXML_NOERROR | LIBXML_NOWARNING));
+
+		$zip = new ZipArchive();
+		$path = tempnam(sys_get_temp_dir(), 'freshrss_test_');
+		self::assertIsString($path);
+		self::assertTrue($zip->open($path, ZipArchive::OVERWRITE));
+		for ($i = 0; $i < 150; $i++) {
+			$item['id'] = 'zip-' . $i;
+			$zip->addFromString('feed_' . $i . '.json', json_encode(['items' => [$item]]) ?: '');
+		}
+		$zip->close();
+		try {
+			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('export.zip', $path, $user));
+		} finally {
+			unlink($path);
+		}
+		self::assertCount(152, iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll()));
 	}
 }
