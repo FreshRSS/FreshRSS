@@ -14,7 +14,6 @@ class I18nValue implements \Stringable {
 	private readonly string $value;
 	private ?string $state = null;
 
-	/** @param I18nValue|string $data */
 	public function __construct(self|string $data) {
 		if ($data instanceof self) {
 			$data = $data->__toString();
