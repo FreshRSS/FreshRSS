@@ -80,6 +80,42 @@ final class StatsDAOTest extends TestCase {
 		}
 	}
 
+	public static function testGetMaxUnreadDatesRespectsMinPriorityWithSQLite(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		$pdo->setPrefix('');
+		$pdo->exec('CREATE TABLE feed (id INTEGER PRIMARY KEY, priority INTEGER)');
+		$pdo->exec('CREATE TABLE entry (id INTEGER PRIMARY KEY, id_feed INTEGER, date INTEGER, is_read INTEGER)');
+		$dao = new FreshRSS_StatsDAOSQLite('test', $pdo);
+		$noon = mktime(12, 0, 0, 5, 26, 2026) ?: 0;
+		$priorities = [
+			FreshRSS_Feed::PRIORITY_IMPORTANT,
+			FreshRSS_Feed::PRIORITY_MAIN_STREAM,
+			FreshRSS_Feed::PRIORITY_CATEGORY,
+			FreshRSS_Feed::PRIORITY_HIDDEN,
+		];
+		foreach ($priorities as $i => $priority) {
+			$feedId = $i + 1;
+			$pdo->exec("INSERT INTO feed(id, priority) VALUES ($feedId, $priority)");
+			// Entry id is in microseconds, as in the real schema.
+			$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . ($noon * 1000000 + $feedId) . ", $feedId, $noon, 0)");
+		}
+		// A read entry must not be counted.
+		$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . ($noon * 1000000 + 99) . ", 1, $noon, 1)");
+
+		$expected = [
+			FreshRSS_Feed::PRIORITY_HIDDEN => 4,
+			FreshRSS_Feed::PRIORITY_CATEGORY => 3,
+			FreshRSS_Feed::PRIORITY_MAIN_STREAM => 2,
+			FreshRSS_Feed::PRIORITY_IMPORTANT => 1,
+		];
+		foreach ($expected as $minPriority => $count) {
+			$rows = $dao->getMaxUnreadDates('id', 'day', 100, $minPriority);
+			self::assertCount(1, $rows);
+			self::assertSame('2026-05-26', $rows[0]['granularity']);
+			self::assertSame($count, (int)$rows[0]['unread_count']);
+		}
+	}
+
 	public static function testCalculateEntryAverageFromRepartition(): void {
 		self::assertSame(2.0, FreshRSS_StatsDAO::calculateEntryAverageFromRepartition([0, 2, 4]));
 	}

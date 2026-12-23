@@ -9,10 +9,13 @@ class FreshRSS_StatsDAOPGSQL extends FreshRSS_StatsDAO {
 			throw new InvalidArgumentException('Invalid date field!');
 		}
 		$offset = $this->getTimezoneOffset();
+		// to_timestamp() is rendered in the database session time zone by to_char(),
+		// so pin it to UTC: the result must be the wall-clock date at $offset from UTC,
+		// matching how the date:/pubdate: search parses the linked date in PHP.
 		return match ($granularity) {
-			'day' => "to_char(to_timestamp(($field / $precision) + $offset), 'YYYY-MM-DD')",
-			'month' => "to_char(to_timestamp(($field / $precision) + $offset), 'YYYY-MM')",
-			'year' => "to_char(to_timestamp(($field / $precision) + $offset), 'YYYY')",
+			'day' => "to_char(to_timestamp(($field / $precision) + $offset) AT TIME ZONE 'UTC', 'YYYY-MM-DD')",
+			'month' => "to_char(to_timestamp(($field / $precision) + $offset) AT TIME ZONE 'UTC', 'YYYY-MM')",
+			'year' => "to_char(to_timestamp(($field / $precision) + $offset) AT TIME ZONE 'UTC', 'YYYY')",
 			default => throw new InvalidArgumentException('Invalid date granularity'),
 		};
 	}

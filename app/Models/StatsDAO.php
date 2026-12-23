@@ -21,10 +21,14 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 			throw new InvalidArgumentException('Invalid date field!');
 		}
 		$offset = $this->getTimezoneOffset();
+		// FROM_UNIXTIME() renders in the database session time zone, so cancel that
+		// offset out: the result must be the wall-clock date at $offset from UTC,
+		// matching how the date:/pubdate: search parses the linked date in PHP.
+		$sessionOffset = 'TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), NOW())';
 		return match ($granularity) {
-			'day' => "FROM_UNIXTIME(($field / $precision) + $offset, '%Y-%m-%d')",
-			'month' => "FROM_UNIXTIME(($field / $precision) + $offset, '%Y-%m')",
-			'year' => "FROM_UNIXTIME(($field / $precision) + $offset, '%Y')",
+			'day' => "FROM_UNIXTIME(($field / $precision) + $offset - $sessionOffset, '%Y-%m-%d')",
+			'month' => "FROM_UNIXTIME(($field / $precision) + $offset - $sessionOffset, '%Y-%m')",
+			'year' => "FROM_UNIXTIME(($field / $precision) + $offset - $sessionOffset, '%Y')",
 			default => throw new InvalidArgumentException('Invalid date granularity!'),
 		};
 	}
