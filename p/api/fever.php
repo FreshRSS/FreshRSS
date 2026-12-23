@@ -321,14 +321,9 @@ final class FeverAPI
 	 */
 	private function lastRefreshedOnTime(): int {
 		$lastUpdate = 0;
-
-		$entries = $this->feedDAO->listFeedsOrderUpdate(-1, 1);
-		$feed = current($entries);
-
-		if (!empty($feed)) {
-			$lastUpdate = $feed->lastUpdate();
+		foreach ($this->feedDAO->listFeeds() as $feed) {
+			$lastUpdate = max($lastUpdate, $feed->lastUpdate());
 		}
-
 		return $lastUpdate;
 	}
 
