@@ -447,9 +447,9 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 					$query['search'] = urldecode($query['search']);
 				}
 				$shareRss = $query['shareRss'] ?? null;
-				$query['shareRss'] = (is_string($shareRss) && ctype_digit($shareRss)) ? (bool)$shareRss : false;
+				$query['shareRss'] = (is_string($shareRss) && ctype_digit($shareRss)) && (bool)$shareRss;
 				$shareOpml = $query['shareOpml'] ?? null;
-				$query['shareOpml'] = (is_string($shareOpml) && ctype_digit($shareOpml)) ? (bool)$shareOpml : false;
+				$query['shareOpml'] = (is_string($shareOpml) && ctype_digit($shareOpml)) && (bool)$shareOpml;
 				$queries[$key] = (new FreshRSS_UserQuery($query, FreshRSS_Context::categories(), FreshRSS_Context::labels()))->toArray();
 			}
 			FreshRSS_Context::userConf()->queries = $queries;
