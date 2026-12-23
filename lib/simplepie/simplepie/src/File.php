@@ -307,6 +307,8 @@ class File implements Response
                                     }
                                 }
                                 // FreshRSS: cross-origin authentication headers removal
+                                // Intended: like cURL, and not like browsers. The other custom HTTP headers are still sent (e.g. `X-Api-Key`), while a browser
+                                // would ask the other origin first (CORS). The body of a POST is also sent for 307 and 308. Removing them could break feeds.
                                 if (($url_parts_from = parse_url(strtolower($url))) === false) {
                                     throw new \InvalidArgumentException('Malformed URL: ' . $url);
                                 }

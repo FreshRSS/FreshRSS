@@ -269,6 +269,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['#word1 #word10', ['word1', 'word10'], null],
 			['#word10 #word1', ['word10', 'word1'], null],
 			["#word1 'word2 word3' word4", ['word1'], ['word2 word3', 'word4']],
+			['#"word1+word2"', ['word1+word2'], null],
+			['#C++ #Disney+', ['C++', 'Disney+'], null],
 			['#word1+word2', ['word1 word2'], null]
 		];
 	}
@@ -1313,6 +1315,14 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			[
 				'intitle:\'5" screen\'',
 				'intitle:\'5" screen\'',
+			],
+			[
+				'#"A+B" -#C++',
+				'#"A+B" -#"C++"',
+			],
+			[
+				'#' . FreshRSS_tag_Controller::escapeForSearch('R&amp;B + Soul or Funk'),
+				'#"R&B + Soul or Funk"',
 			],
 		];
 	}

@@ -659,19 +659,19 @@ final class GReaderAPI {
 		$state = match ($filter_target) {
 			'user/-/state/com.google/read' => FreshRSS_Entry::STATE_READ,
 			'user/-/state/com.google/unread' => FreshRSS_Entry::STATE_NOT_READ,
-			'user/-/state/com.google/starred' => FreshRSS_Entry::STATE_FAVORITE,
+			'user/-/state/com.google/starred' => FreshRSS_Entry::STATE_ALL | FreshRSS_Entry::STATE_FAVORITE,
 			default => FreshRSS_Entry::STATE_ALL,
 		};
 
 		switch ($exclude_target) {
 			case 'user/-/state/com.google/read':
-				$state &= FreshRSS_Entry::STATE_NOT_READ;
+				$state &= ~FreshRSS_Entry::STATE_READ;
 				break;
 			case 'user/-/state/com.google/unread':
-				$state &= FreshRSS_Entry::STATE_READ;
+				$state &= ~FreshRSS_Entry::STATE_NOT_READ;
 				break;
 			case 'user/-/state/com.google/starred':
-				$state &= FreshRSS_Entry::STATE_NOT_FAVORITE;
+				$state |= FreshRSS_Entry::STATE_NOT_FAVORITE;
 				break;
 		}
 
