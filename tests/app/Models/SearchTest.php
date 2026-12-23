@@ -1329,6 +1329,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'"-50%" OR "!important"',
 				'"-50%" OR "!important"',
 			],
+			[
+				'"#foo" -"a #b" /c #d/ #"e"',
+				'#e /c #d/ "#foo" -"a #b"',
+			],
 		];
 	}
 
