@@ -125,12 +125,8 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 
 		// 7. Test a minimum set of the GReader API over HTTP, as a mobile client would.
 		$apiPassword = 'API password ' . $this->username;
-		$feverKey = md5($this->username . ':' . $apiPassword);
 		FreshRSS_Context::userConf()->apiPasswordHash = FreshRSS_password_Util::hash($apiPassword);
-		FreshRSS_Context::userConf()->feverKey = $feverKey;
 		self::assertTrue(FreshRSS_Context::userConf()->save(), 'Cannot save the API password');
-		mkdir($this->serverDataPath . '/fever');
-		file_put_contents($this->serverDataPath . '/fever/.key-' . sha1('Test salt for SyntheticData E2E') . "-{$feverKey}.txt", $this->username);
 
 		$clientLogin = $this->fetch('/api/greader.php/accounts/ClientLogin', [
 			CURLOPT_POST => true,
@@ -212,7 +208,14 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			self::assertNull(FreshRSS_Factory::createTagDao()->searchByName($label), 'Every disabled label must be deleted');
 		}
 
-		// 8. Only the Fever group 0 means all articles.
+		// 8. Test a minimum set of the Fever API. Only the Fever group 0 means all articles.
+		$feverKey = md5($this->username . ':' . $apiPassword);
+		FreshRSS_Context::userConf()->feverKey = $feverKey;
+		self::assertTrue(FreshRSS_Context::userConf()->save(), 'Cannot save the user configuration');
+		mkdir($this->serverDataPath . '/fever');
+		// The key file must be in the data path of the test server, like the one managed by FreshRSS_fever_Util in production
+		file_put_contents($this->serverDataPath . '/fever/.key-' . sha1('Test salt for SyntheticData E2E') . "-{$feverKey}.txt", $this->username);
+
 		$feverUnread = fn(string $fields): mixed => ((array)json_decode($this->fetch('/api/fever.php?api', [
 			CURLOPT_POST => true,
 			CURLOPT_POSTFIELDS => "api_key={$feverKey}&{$fields}",
