@@ -115,7 +115,7 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 
 		if ($dateNumber > 0 && $dateUnit !== '') {
 			// Convert to ISO 8601 duration format: P1D, P1W, P1M, PT1H, etc.
-			// Hours require a T separator, while M means months
+			// Hours require a T separator
 			$prefix = $dateUnit === 'H' ? 'PT' : 'P';
 			$searchTerms[] = "date:{$prefix}{$dateNumber}{$dateUnit}";
 		} elseif ($dateFrom !== '' || $dateTo !== '') {
