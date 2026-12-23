@@ -379,6 +379,7 @@ People are sorted by name so please keep this order.
 * [SamCyber001](https://github.com/SamCyber001): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:SamCyber001)
 * [Sandro Jäckel](https://github.com/SuperSandro2000): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:SuperSandro2000), [Web](https://supersandro.de/)
 * [Satyam](https://github.com/satyvm): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:satyvm), [Web](https://satyam.cv/)
+* [satyam45-dev](https://github.com/satyam45-dev): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:satyam45-dev), [Web](https://satyam45-dev.vercel.app/)
 * [scmaybee](https://github.com/scmaybee): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:scmaybee)
 * [scollovati](https://github.com/scollovati): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:scollovati)
 * [Sebastian K](https://github.com/skrollme): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:skrollme)
