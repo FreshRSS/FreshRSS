@@ -925,6 +925,11 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				[strtotime('2007-03-01T00:00:00Z') . '000000', strtotime('2008-05-11T23:59:59Z')],
 			],
 			[
+				'pubdate:/2007-03-01 OR date:/2008-05-11',
+				'(e.date <= ?) OR (e.id <= ?)',
+				[strtotime('2007-03-01T23:59:59Z'), strtotime('2008-05-11T23:59:59Z') . '000000'],
+			],
+			[
 				'pubdate:2007-03-01/ userdate:/2008-05-11',
 				'(e.date >= ? AND (e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?))',
 				[strtotime('2007-03-01T00:00:00Z'), strtotime('2008-05-11T23:59:59Z')],
