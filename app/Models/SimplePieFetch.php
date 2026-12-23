@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 final class FreshRSS_SimplePieFetch extends \SimplePie\File
 {
+	private ?string $initial_url = null;
+
 	public function __construct(string $url, int $timeout = 10, int $redirects = 5,
 		?array $headers = null, ?string $useragent = null, bool $force_fsockopen = false, array $curl_options = []) {
+		$this->initial_url ??= $url;	// Redirects re-enter this constructor; keep the URL as requested
 
 		// Remove case-insensitively default HTTP headers passed by $headers if they are overridden by $curl_options[CURLOPT_HTTPHEADER]
 		if (is_array($curl_options[CURLOPT_HTTPHEADER] ?? null) && is_array($headers)) {
@@ -81,11 +84,12 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 			}
 
 			$proxy = is_string($curl_options[CURLOPT_PROXY] ?? null) ? $curl_options[CURLOPT_PROXY] : '';
-			$retryAfter = FreshRSS_http_Util::setRetryAfter($this->get_final_requested_uri(), $proxy, $headers['retry-after'] ?? '');
+			$requestedUrl = $this->initial_url ?? $this->get_final_requested_uri();
+			$retryAfter = FreshRSS_http_Util::setRetryAfter($requestedUrl, $proxy, $headers['retry-after'] ?? '');
 			if ($retryAfter > 0) {
-				$domain = parse_url($this->get_final_requested_uri(), PHP_URL_HOST);
+				$domain = parse_url($requestedUrl, PHP_URL_HOST);
 				if (is_string($domain) && $domain !== '') {
-					if (is_int($port = parse_url($this->get_final_requested_uri(), PHP_URL_PORT))) {
+					if (is_int($port = parse_url($requestedUrl, PHP_URL_PORT))) {
 						$domain .= ':' . $port;
 					}
 					$errorMessage = 'Will retry after ' . date('c', $retryAfter) . ' for domain `' . $domain . '`';

@@ -821,7 +821,7 @@ final class FreshRSS_http_Util {
 				$body = '';
 				Minz_Log::warning('Error fetching content: HTTP code ' . $c_status . ': ' . $c_error . ' ' . $url);
 				if (in_array($c_status, [429, 503], true)) {
-					$retryAfter = FreshRSS_http_Util::setRetryAfter($url, $proxy, $headers['retry-after'] ?? '');
+					$retryAfter = FreshRSS_http_Util::setRetryAfter($original_url, $proxy, $headers['retry-after'] ?? '');
 					if ($c_status === 429) {
 						$errorMessage = 'HTTP 429 Too Many Requests! [' . \SimplePie\Misc::url_remove_credentials($url) . ']';
 					} elseif ($c_status === 503) {
