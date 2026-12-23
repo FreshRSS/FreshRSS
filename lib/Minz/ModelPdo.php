@@ -186,7 +186,6 @@ class Minz_ModelPdo {
 	 */
 	private function fetchAny(string $sql, array $values, int $mode, int $column = 0): ?array {
 		$ok = true;
-		$stm = false;
 		if (empty($values)) {
 			$stm = $this->pdo->query($sql);
 		} else {
