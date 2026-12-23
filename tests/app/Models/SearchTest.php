@@ -163,6 +163,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['inurl:word1 inurl:word10', ['word1', 'word10'], null],
 			["inurl:word1 'word2 word3' word4", ['word1'], ['word2 word3', 'word4']],
 			['inurl:word1+word2', ['word1+word2'], null],
+			['inurl:https://example.com:8080/feed', ['https://example.com:8080/feed'], null],
 		];
 	}
 
@@ -1332,6 +1333,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			[
 				'"-50%" OR "!important"',
 				'"-50%" OR "!important"',
+			],
+			[
+				'"#foo" -"a #b" /c #d/ #"e"',
+				'#e /c #d/ "#foo" -"a #b"',
 			],
 		];
 	}
