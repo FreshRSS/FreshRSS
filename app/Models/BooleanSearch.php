@@ -162,7 +162,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		return preg_replace_callback('%(?<=[\\s(:#!-]|^)(?<![\\\\])(?P<delim>[\'"/]).+?(?<!\\\\)(?P=delim)[im]*%',
 			function (array $matches): string {
 				$match = $matches[0];
-				$match = str_replace(['(', ')', ':'], ['\\u0028', '\\u0029', '\\u003a'], $match);
+				$match = str_replace(['(', ')', ':', '#'], ['\\u0028', '\\u0029', '\\u003a', '\\u0023'], $match);
 				return preg_replace_callback('/\bOR\b/i', fn(array $ms): string =>
 					str_replace(['O', 'o', 'R', 'r'], ['\\u004f', '\\u006f', '\\u0052', '\\u0072'], $ms[0]),
 					$match
@@ -181,8 +181,8 @@ class FreshRSS_BooleanSearch implements \Stringable {
 			return array_map(self::unescapeLiterals(...), $input);
 		}
 		return str_replace(
-			['\\u0028', '\\u0029', '\\u004f', '\\u006f', '\\u0052', '\\u0072', '\\u003a'],
-			['(', ')', 'O', 'o', 'R', 'r', ':'],
+			['\\u0028', '\\u0029', '\\u004f', '\\u006f', '\\u0052', '\\u0072', '\\u003a', '\\u0023'],
+			['(', ')', 'O', 'o', 'R', 'r', ':', '#'],
 			$input
 		);
 	}
