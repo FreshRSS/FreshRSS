@@ -49,6 +49,7 @@ People are sorted by name so please keep this order.
 * [Aryan Pasreja](https://github.com/ARAYN7011): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ARAYN7011)
 * [ASMfreaK](https://github.com/ASMfreaK): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ASMfreaK)
 * [Attention Cat(hrrym)](https://github.com/hrrym): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:hrrym)
+* [Avinash Peteti](https://github.com/peteti-avinash): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:peteti-avinash)
 * [Axel Leroy](https://github.com/axeleroy): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:axeleroy), [Web](https://axel.leroy.sh/)
 * [azlux](https://github.com/azlux): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:azlux), [Web](https://azlux.fr/)
 * [Balázs Keresztury](https://github.com/belidzs/): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:belidzs), [Web](https://www.keresztury.com/)
