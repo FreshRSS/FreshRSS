@@ -117,7 +117,7 @@ foreach ($values as $name => $value) {
 				break;
 		}
 		// @phpstan-ignore assign.propertyType
-		$systemConf->{$name} = $value;
+		$systemConf->$name = $value;
 	}
 }
 
