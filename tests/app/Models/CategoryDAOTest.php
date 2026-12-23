@@ -26,6 +26,31 @@ final class CategoryDAOTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	public function test_addCategory_failsWhenTheNameIsAlreadyUsedByALabel(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		$pdo->exec('CREATE TABLE category (id INTEGER PRIMARY KEY, name TEXT, kind INTEGER DEFAULT 0, attributes TEXT)');
+		$pdo->exec('CREATE TABLE tag (id INTEGER PRIMARY KEY, name TEXT)');
+		$pdo->exec("INSERT INTO tag (id, name) VALUES (1, 'Saved')");
+		$dao = new FreshRSS_CategoryDAOSQLite(currentPdo: $pdo);
+
+		self::assertFalse($dao->addCategory(['name' => 'Saved']));
+		self::assertSame(1, $dao->addCategory(['name' => 'Kitchen']));
+	}
+
+	public function test_updateCategory_failsWhenTheNameIsAlreadyUsedByALabel(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		$pdo->exec('CREATE TABLE category (id INTEGER PRIMARY KEY, name TEXT, kind INTEGER DEFAULT 0, attributes TEXT)');
+		$pdo->exec('CREATE TABLE tag (id INTEGER PRIMARY KEY, name TEXT)');
+		$pdo->exec("INSERT INTO category (id, name) VALUES (2, 'Personal')");
+		$pdo->exec("INSERT INTO tag (id, name) VALUES (1, 'Saved')");
+		$dao = new FreshRSS_CategoryDAOSQLite(currentPdo: $pdo);
+
+		self::assertFalse($dao->updateCategory(2, ['name' => 'Saved', 'kind' => FreshRSS_Category::KIND_NORMAL]));
+		self::assertSame('Personal', $dao->searchById(2)?->name());
+
+		self::assertSame(1, $dao->updateCategory(2, ['name' => 'Books', 'kind' => FreshRSS_Category::KIND_NORMAL]));
+	}
+
 	/** @return list<array{string}> */
 	public static function provideLanguages(): array {
 		return [['en'], ['ru'], ['fr']];

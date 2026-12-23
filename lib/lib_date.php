@@ -46,7 +46,7 @@ function example(string $dateInterval): void {
 
 function _dateFloor(string $isoDate): string {
 	$x = explode('T', $isoDate, 2);
-	$t = isset($x[1]) ? $x[1] : '';
+	$t = $x[1] ?? '';
 	$timezone = '';
 	if (preg_match('/([+-]\d{4}|Z)$/i', $t, $matches)) {
 		$timezone = $matches[1];
@@ -58,7 +58,7 @@ function _dateFloor(string $isoDate): string {
 
 function _dateCeiling(string $isoDate): string {
 	$x = explode('T', $isoDate, 2);
-	$t = isset($x[1]) ? $x[1] : '';
+	$t = $x[1] ?? '';
 	$timezone = '';
 	if (preg_match('/([+-]\d{4}|Z)$/i', $t, $matches)) {
 		$timezone = $matches[1];
@@ -77,7 +77,7 @@ function _dateCeiling(string $isoDate): string {
 	return $x[0] . 'T' . $t;
 }
 
-/** @phpstan-return ($isoDate is null ? null : ($isoDate is '' ? null : string)) */
+/** @return ($isoDate is null ? null : ($isoDate is '' ? null : string)) */
 function _noDelimit(?string $isoDate): ?string {
 	if ($isoDate === null || $isoDate === '') {
 		return null;
@@ -147,7 +147,8 @@ function parseDateInterval(string $dateInterval): array {
 		} elseif ($d1 === null || $d1[0] !== 'P') {
 			$max = @strtotime(_dateCeiling($d2));
 		} else {
-			$max = @strtotime($d2);
+			// strtotime() reads a year or a month alone as a time, such as 201405 as 20:14:05
+			$max = @strtotime(preg_match('/^(\d{4}(?:\d{2})?)(Z|[+-]\d{4})?$/', $d2, $m) ? _dateFloor($m[1]) . ($m[2] ?? '') : $d2);
 		}
 	}
 	if ($d1 !== null && $d1[0] === 'P') {

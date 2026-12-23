@@ -246,7 +246,7 @@ final class FeverAPI
 			if (is_string($_REQUEST['id'] ?? null) && ctype_digit($_REQUEST['id'])) {
 				$id = $_REQUEST['id'];
 			} elseif (is_string($_REQUEST['with_ids'] ?? null)) {
-				$id = array_values(array_filter(explode(',', $_REQUEST['with_ids']), 'ctype_digit'));
+				$id = array_values(array_filter(explode(',', $_REQUEST['with_ids']), ctype_digit(...)));
 				// N.B.: Not supported by 'feed' and 'group' functions
 			} else {
 				$id = '0';
@@ -321,14 +321,9 @@ final class FeverAPI
 	 */
 	private function lastRefreshedOnTime(): int {
 		$lastUpdate = 0;
-
-		$entries = $this->feedDAO->listFeedsOrderUpdate(-1, 1);
-		$feed = current($entries);
-
-		if (!empty($feed)) {
-			$lastUpdate = $feed->lastUpdate();
+		foreach ($this->feedDAO->listFeeds() as $feed) {
+			$lastUpdate = max($lastUpdate, $feed->lastUpdate());
 		}
-
 		return $lastUpdate;
 	}
 
@@ -383,7 +378,6 @@ final class FeverAPI
 		require_once LIB_PATH . '/favicons.php';
 
 		$favicons = [];
-		$salt = FreshRSS_Context::systemConf()->salt;
 		$myFeeds = $this->feedDAO->listFeeds();
 
 		foreach ($myFeeds as $feed) {
@@ -498,27 +492,27 @@ final class FeverAPI
 		$since_id = '';
 
 		if (is_string($_REQUEST['feed_ids'] ?? null)) {
-			$feed_ids = array_filter(explode(',', $_REQUEST['feed_ids']), 'ctype_digit');
+			$feed_ids = array_filter(explode(',', $_REQUEST['feed_ids']), ctype_digit(...));
 		} elseif (is_string($_REQUEST['group_ids'] ?? null)) {
-			$group_ids = explode(',', $_REQUEST['group_ids']);
-			$categoryDAO = FreshRSS_Factory::createCategoryDao();
-			$feeds = [];
-			foreach ($group_ids as $id) {
-				if (!is_numeric($id)) {
-					continue;
-				}
-				$category = $categoryDAO->searchById((int)$id);	//TODO: Transform to SQL query without loop! Consider FreshRSS_CategoryDAO::listCategories(true)
-				if ($category === null) {
-					continue;
-				}
-				foreach ($category->feeds() as $feed) {
-					if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
+			$group_ids = array_filter(explode(',', $_REQUEST['group_ids']), is_numeric(...));
+			if (!empty($group_ids)) {
+				$categoryDAO = FreshRSS_Factory::createCategoryDao();
+				$categories = $categoryDAO->listCategories(prePopulateFeeds: true);
+				$feeds = [];
+				foreach ($group_ids as $id) {
+					$category = $categories[(int)$id] ?? null;
+					if ($category === null) {
 						continue;
 					}
-					$feeds[] = $feed->id();
+					foreach ($category->feeds() as $feed) {
+						if ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
+							continue;
+						}
+						$feeds[] = $feed->id();
+					}
 				}
+				$feed_ids = array_unique($feeds);
 			}
-			$feed_ids = array_unique($feeds);
 		}
 
 		if (is_string($_REQUEST['max_id'] ?? null)) {
@@ -528,7 +522,7 @@ final class FeverAPI
 				$max_id = '';
 			}
 		} elseif (is_string($_REQUEST['with_ids'] ?? null)) {
-			$entry_ids = array_filter(explode(',', $_REQUEST['with_ids']), 'ctype_digit');
+			$entry_ids = array_filter(explode(',', $_REQUEST['with_ids']), ctype_digit(...));
 		} elseif (is_string($_REQUEST['since_id'] ?? null)) {
 			// use the since_id argument to request the next $item_limit items
 			$since_id = $_REQUEST['since_id'];
@@ -555,7 +549,7 @@ final class FeverAPI
 				'id' => $entry->id(),
 				'feed_id' => $entry->feedId(),
 				'title' => escapeToUnicodeAlternative($entry->title(), false),
-				'author' => escapeToUnicodeAlternative(trim($entry->authors(true), '; '), false),
+				'author' => escapeToUnicodeAlternative(ltrim($entry->authors(true), '; '), false),
 				'html' => $entry->attributeString('diff') ?? $entry->content($entry->feed()?->attributeBoolean('display_enclosures') ?? true),
 				'url' => htmlspecialchars_decode($entry->link(), ENT_QUOTES),
 				'is_saved' => $entry->isFavorite() ? 1 : 0,

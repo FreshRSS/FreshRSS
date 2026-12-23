@@ -158,7 +158,7 @@ function saveStep2(): void {
 			$customConfig = include $customConfigPath;
 			if (is_array($customConfig)) {
 				$config_array = array_merge($customConfig, $config_array);
-				if (!is_string($config_array['default_user'] ?? null)) {
+				if (!is_string($config_array['default_user'])) {
 					$config_array['default_user'] = '_';
 				}
 			}
@@ -188,7 +188,6 @@ function saveStep2(): void {
 			}
 		} catch (Exception $ex) {
 			Minz_Session::_param('db_error', $ex->getMessage());
-			$ok = false;
 		}
 		if (!$ok) {
 			@unlink(join_path(DATA_PATH, 'config.php'));
@@ -268,7 +267,6 @@ function saveStep3(): bool {
 			);
 		} catch (Exception $e) {
 			Minz_Session::_param('db_error', $e->getMessage());
-			$ok = false;
 		}
 		if (!$ok) {
 			checkStep();
@@ -320,7 +318,6 @@ function freshrss_already_installed(): bool {
 	}
 
 	// A configuration file already exists, we try to load it.
-	$system_conf = null;
 	try {
 		$system_conf = FreshRSS_SystemConfiguration::init($conf_path);
 	} catch (Minz_FileNotExistException $e) {

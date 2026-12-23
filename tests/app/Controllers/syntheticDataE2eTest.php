@@ -162,6 +162,51 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		$max = $unreadCounts['max'] ?? -1;
 		self::assertIsInt($max);
 		self::assertSame(6, $max);
+
+		$itemsIds = '/api/greader.php/reader/api/0/stream/items/ids?output=json&s=user/-/state/com.google/reading-list';
+		self::assertSame(6, substr_count($this->fetch($itemsIds . '&ot=1&nt=4102444800', [CURLOPT_HTTPHEADER => $headers]), '"id"'));
+		self::assertSame(0, substr_count($this->fetch($itemsIds . '&ot=1&nt=2', [CURLOPT_HTTPHEADER => $headers]), '"id"'),
+			'`ot` and `nt` must be combined with AND');
+		$entryDAO = FreshRSS_Factory::createEntryDao();
+		self::assertSame(1, $entryDAO->markFavorite($entryDAO->listIdsWhere(limit: 1) ?? []));
+		$state = 'user/-/state/com.google/';
+		foreach (["xt={$state}starred" => 5, "it={$state}starred&xt={$state}read" => 1, "it={$state}starred&xt={$state}unread" => 0] as $filter => $expected) {
+			self::assertSame($expected, substr_count($this->fetch($itemsIds . '&' . $filter, [CURLOPT_HTTPHEADER => $headers]), '"id"'), $filter);
+		}
+
+		$apiToken = trim($this->fetch('/api/greader.php/reader/api/0/token', [CURLOPT_HTTPHEADER => $headers]));
+		self::assertNotFalse(FreshRSS_Factory::createTagDao()->addTag(['name' => 'Later']));
+		foreach (['Synthetic' => 'Later', 'Later' => 'Synthetic'] as $source => $target) {
+			$renamed = FreshRSS_http_Util::httpGet($this->serverBase . '/api/greader.php/reader/api/0/rename-tag', null, 'xml', [], [
+				CURLOPT_HTTPHEADER => $headers,
+				CURLOPT_POST => true,
+				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 's' => 'user/-/label/' . $source, 'dest' => 'user/-/label/' . $target]),
+			]);
+			self::assertSame(400, $renamed['status'], 'A refused rename must not answer OK');
+		}
+
+		$feedUrl = $this->serverBase . '/api/misc.php?ext=SyntheticData&mode=atom&feed=3';
+		$quickadd = json_decode($this->fetch('/api/greader.php/reader/api/0/subscription/quickadd', [
+			CURLOPT_HTTPHEADER => $headers,
+			CURLOPT_POST => true,
+			CURLOPT_POSTFIELDS => http_build_query(['quickadd' => $feedUrl]),
+		]), true, 8, JSON_THROW_ON_ERROR);
+		self::assertIsArray($quickadd);
+		self::assertSame($feedUrl, $quickadd['query'] ?? null);
+
+		$labels = ['Temp A', 'Temp B'];
+		foreach ($labels as $label) {
+			self::assertNotFalse(FreshRSS_Factory::createTagDao()->addTag(['name' => $label]));
+		}
+		$disabled = FreshRSS_http_Util::httpGet($this->serverBase . '/api/greader.php/reader/api/0/disable-tag', null, 'xml', [], [
+			CURLOPT_HTTPHEADER => $headers,
+			CURLOPT_POST => true,
+			CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken]) . '&s=user/-/label/Temp%20A&s=user/-/label/Temp%20B',
+		]);
+		self::assertSame(200, $disabled['status']);
+		foreach ($labels as $label) {
+			self::assertNull(FreshRSS_Factory::createTagDao()->searchByName($label), 'Every disabled label must be deleted');
+		}
 	}
 
 	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
@@ -182,7 +227,7 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 				} catch (Throwable \$t) {
 					header('HTTP/1.1 500 Internal Server Error', true, 500);
 					header('Content-Type: text/plain; charset=UTF-8');
-					echo get_class(\$t) . ': ' . \$t->getMessage() . PHP_EOL . \$t->getTraceAsString();
+					echo \$t::class . ': ' . \$t->getMessage() . PHP_EOL . \$t->getTraceAsString();
 					exit(1);
 				}
 			}
@@ -220,7 +265,8 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			[1 => ['file', $this->serverLog, 'w'], 2 => ['file', $this->serverLog, 'a']],
 			$pipes,
 			FRESHRSS_PATH,
-			array_merge(getenv(), ['DATA_PATH' => $this->serverDataPath, 'FRESHRSS_ENV' => 'silent']),
+			// NB: PHP_CLI_SERVER_WORKERS > 1 needed for concurrent requests (e.g. download RSS and use API simultaneously)
+			array_merge(getenv(), ['DATA_PATH' => $this->serverDataPath, 'FRESHRSS_ENV' => 'silent', 'PHP_CLI_SERVER_WORKERS' => '2']),
 		);
 		if (!is_resource($process)) {
 			self::fail('Cannot start the test server: ' . $this->serverLogContent());

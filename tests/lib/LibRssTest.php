@@ -33,7 +33,7 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 		// Under the limit, the work is still bounded and lazy loading is applied
 		$atLimit = str_repeat('a', 980);	// 6 + 980 + 13 = 999 characters of attributes
 		$placeholder = Minz_Url::display('/themes/icons/grey.gif');
-		self::assertSame('<img loading="lazy" alt="' . $atLimit . '" src="a.png">',
+		self::assertSame('<img loading=lazy alt="' . $atLimit . '" src="a.png">',
 			lazyimg('<img alt="' . $atLimit . '" src="a.png">'));
 		self::assertSame('<video data-x="' . $atLimit . '" poster="' . $placeholder . '" data-original="p.jpg"></video>',
 			lazyimg('<video data-x="' . $atLimit . '" poster="p.jpg"></video>'));
@@ -43,9 +43,9 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 	public static function provideLazyimg(): array {
 		$placeholder = Minz_Url::display('/themes/icons/grey.gif');
 		return [
-			'ordinary image' => ['<img src="a.png">', '<img loading="lazy" src="a.png">'],
+			'ordinary image' => ['<img src="a.png">', '<img loading=lazy src="a.png">'],
 			'multiple tags' => ['<img src="1.png"><iframe src="2.html" width="9"></iframe>',
-				'<img loading="lazy" src="1.png"><iframe loading="lazy" src="2.html" width="9"></iframe>'],
+				'<img loading=lazy src="1.png"><iframe loading=lazy src="2.html" width="9"></iframe>'],
 			'video poster' => ['<video poster="p.jpg"></video>', '<video poster="' . $placeholder . '" data-original="p.jpg"></video>'],
 			'video poster with other attributes' => ['<video poster="p.jpg" width="9"></video>',
 				'<video poster="' . $placeholder . '" data-original="p.jpg" width="9"></video>'],
@@ -57,34 +57,43 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 			'track data-src is not rewritten' => ['<track data-src="x.vtt">', '<track data-src="x.vtt">'],
 			'poster inside attribute value untouched' => ['<video title="poster=" src="v.mp4"></video>',
 				'<video title="poster=" src="v.mp4"></video>'],
+			'video inside an attribute value stays inert' => [
+				'<div data-conf="<video poster=\'v.mp4\'">t</div><img src="a.png">',
+				'<div data-conf="<video poster=\'' . $placeholder . '\' data-original=\'v.mp4\'">t</div><img loading=lazy src="a.png">',
+			],
 			'legacy video data-original untouched' => ['<video data-original="p.jpg" poster="p.jpg"></video>',
 				'<video data-original="p.jpg" poster="p.jpg"></video>'],
-			'case insensitive' => ['<IMG SRC="A.PNG">', '<IMG loading="lazy" SRC="A.PNG">'],
+			'case insensitive' => ['<IMG SRC="A.PNG">', '<IMG loading=lazy SRC="A.PNG">'],
 
-			'already lazy' => ['<img loading="lazy" src="a.png">', '<img loading="lazy" src="a.png">'],
+			'already lazy' => ['<img loading=lazy src="a.png">', '<img loading=lazy src="a.png">'],
 			'deliberate eager opt-out kept' => ['<img loading="eager" src="a.png">', '<img loading="eager" src="a.png">'],
 			'legacy data-original untouched' => ['<iframe data-original="x.pdf" src="alias.pdf">',
 				'<iframe data-original="x.pdf" src="alias.pdf">'],
 			'tag name boundary' => ['<imgish src="a.png">', '<imgish src="a.png">'],
 			'end tag untouched' => ['</img src="a.png">', '</img src="a.png">'],
 
-			'iframe data-src is not rewritten' => ['<iframe data-src="javascript:x()">', '<iframe loading="lazy" data-src="javascript:x()">'],
+			'iframe data-src is not rewritten' => ['<iframe data-src="javascript:x()">', '<iframe loading=lazy data-src="javascript:x()">'],
 
 			'src inside a title value' => [
 				'<iframe title="src=" data-x=" srcdoc=\'<p>doc</p>\' sandbox=\'allow-scripts allow-same-origin allow-forms\' " src="doc.pdf">',
-				'<iframe loading="lazy" title="src=" data-x=" srcdoc=\'<p>doc</p>\' sandbox=\'allow-scripts allow-same-origin allow-forms\' " src="doc.pdf">',
+				'<iframe loading=lazy title="src=" data-x=" srcdoc=\'<p>doc</p>\' sandbox=\'allow-scripts allow-same-origin allow-forms\' " src="doc.pdf">',
 			],
 			'value holding a comment and a tag' => [
 				'<img alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png">',
-				'<img loading="lazy" alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png">',
+				'<img loading=lazy alt="src=" title=" <!-- ><a href=x>t</a><i title=--> " src="u.png">',
 			],
 			'single quote look-alike' => [
 				'<img alt=\'" src=\' title="x\' onerror=\'e()\' data-x=" src="u.png">',
-				'<img loading="lazy" alt=\'" src=\' title="x\' onerror=\'e()\' data-x=" src="u.png">',
+				'<img loading=lazy alt=\'" src=\' title="x\' onerror=\'e()\' data-x=" src="u.png">',
+			],
+
+			'tag in an attribute value' => [
+				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img src="a.png">',
+				'<div data-v="{&quot;embedCode&quot;:&quot;<iframe loading=lazy src=\&quot;p.html\&quot;></iframe>&quot;}">t</div><img loading=lazy src="a.png">',
 			],
 
 			'processing instruction' => ['<?pi <img title="?><p title=" src="u.png">',
-				'<?pi <img loading="lazy" title="?><p title=" src="u.png">'],
+				'<?pi <img loading=lazy title="?><p title=" src="u.png">'],
 		];
 	}
 

@@ -43,8 +43,8 @@
 		</thead>
 		<tbody>
 			<?php foreach ($this->unreadDates as $row): ?>
-				<tr><?php /* TODO: Make that URL show all articles, including those with PRIORITY_ARCHIVED */ ?>
-					<td><a href="<?= _url('index', 'index', 'search',
+				<tr>
+					<td><a href="<?= _url('index', 'index', 'get', 'Z', 'search',
 						(Minz_Request::paramString('field') === 'date' ? 'pubdate:' : 'date:') . $row['granularity']) ?>">
 						<?= htmlspecialchars($row['granularity'], ENT_NOQUOTES, 'UTF-8') ?>
 					</a></td>

@@ -296,7 +296,7 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 	public static function getNonStandardShortcuts(array $shortcuts): array {
 		$standard = strtolower(implode(' ', self::SHORTCUT_KEYS));
 
-		$nonStandard = array_filter($shortcuts, static function (string $shortcut) use ($standard) {
+		$nonStandard = array_filter($shortcuts, static function (string $shortcut) use ($standard): bool {
 			$shortcut = trim($shortcut);
 			return $shortcut !== '' && stripos($standard, $shortcut) === false;
 		});
@@ -326,7 +326,7 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 				$shortcuts = $default['shortcuts'];
 			}
 			/** @var array<string,string> $shortcuts */
-			FreshRSS_Context::userConf()->shortcuts = array_map('trim', $shortcuts);
+			FreshRSS_Context::userConf()->shortcuts = array_map(trim(...), $shortcuts);
 			FreshRSS_Context::userConf()->save();
 			invalidateHttpCache();
 
@@ -447,9 +447,9 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 					$query['search'] = urldecode($query['search']);
 				}
 				$shareRss = $query['shareRss'] ?? null;
-				$query['shareRss'] = (is_string($shareRss) && ctype_digit($shareRss)) ? (bool)$shareRss : false;
+				$query['shareRss'] = (is_string($shareRss) && ctype_digit($shareRss)) && (bool)$shareRss;
 				$shareOpml = $query['shareOpml'] ?? null;
-				$query['shareOpml'] = (is_string($shareOpml) && ctype_digit($shareOpml)) ? (bool)$shareOpml : false;
+				$query['shareOpml'] = (is_string($shareOpml) && ctype_digit($shareOpml)) && (bool)$shareOpml;
 				$queries[$key] = (new FreshRSS_UserQuery($query, FreshRSS_Context::categories(), FreshRSS_Context::labels()))->toArray();
 			}
 			FreshRSS_Context::userConf()->queries = $queries;
@@ -544,7 +544,7 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 				$queryParams['search'] = htmlspecialchars_decode($params['search'], ENT_QUOTES);
 			}
 			if (!empty($params['state']) && is_array($params['state'])) {
-				$queryParams['state'] = (int)array_sum(array_map('intval', $params['state']));
+				$queryParams['state'] = (int)array_sum(array_map(intval(...), $params['state']));
 			}
 			if (empty($params['token']) || !is_string($params['token'])) {
 				$queryParams['token'] = FreshRSS_UserQuery::generateToken($name);
@@ -669,7 +669,7 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 			$queryParams['search'] = htmlspecialchars_decode($params['search'], ENT_QUOTES);
 		}
 		if (is_array($params['state'] ?? null)) {
-			$queryParams['state'] = (int)array_sum(array_map('intval', $params['state']));
+			$queryParams['state'] = (int)array_sum(array_map(intval(...), $params['state']));
 		}
 		$queryParams['token'] = FreshRSS_UserQuery::generateToken($name);
 		$queryParams['url'] = Minz_Url::display(['params' => $queryParams]);

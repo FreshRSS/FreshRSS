@@ -269,6 +269,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['#word1 #word10', ['word1', 'word10'], null],
 			['#word10 #word1', ['word10', 'word1'], null],
 			["#word1 'word2 word3' word4", ['word1'], ['word2 word3', 'word4']],
+			['#"word1+word2"', ['word1+word2'], null],
+			['#C++ #Disney+', ['C++', 'Disney+'], null],
 			['#word1+word2', ['word1 word2'], null]
 		];
 	}
@@ -308,8 +310,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				],
 				'S:3',
 				[
-					'',
-					[],
+					'((e.id IN (?)))',
+					['0'],
 				],
 				'S:3',
 			],
@@ -320,8 +322,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				],
 				'search:Third',
 				[
-					'',
-					[],
+					'((e.id IN (?)))',
+					['0'],
 				],
 				'search:Third',
 			],
@@ -500,6 +502,18 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				strtotime('2008-05-12') - 1,
 				['word4', 'word5'],
 				['word7 word8', 'word6']
+			],
+			[
+				'"photo f:2.8" intitle:"Release date: TBA" author:"Q&A: e:1" date:2007-03-01/2008-05-11',
+				['Q&amp;A: e:1'],
+				strtotime('2007-03-01'),
+				strtotime('2008-05-12') - 1,
+				['Release date: TBA'],
+				null,
+				null,
+				null,
+				null,
+				['photo f:2.8']
 			]
 		];
 	}
@@ -758,7 +772,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		[$filterValues, $filterSearch] = FreshRSS_EntryDAOPGSQL::sqlBooleanSearch('e.', $searches);
 
 		$filterSearch = preg_replace('/\s+/', ' ', trim($filterSearch)) ?? '';
-		self::assertSame('(e.id >= ? AND e.`lastModified` >= ?)', $filterSearch);
+		self::assertSame('(e.id >= ? AND (e.`lastModified` IS NOT NULL AND e.`lastModified` >= ?))', $filterSearch);
 		self::assertSame([$startTime . '000000', $startTime], $filterValues);
 	}
 
@@ -777,17 +791,27 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		[$filterValues, $filterSearch] = FreshRSS_EntryDAOPGSQL::sqlBooleanSearch('e.', $searches);
 
 		$filterSearch = preg_replace('/\s+/', ' ', trim($filterSearch)) ?? '';
-		self::assertSame('(e.id >= ?) OR (e.`lastModified` >= ?)', $filterSearch);
+		self::assertSame('(e.id >= ?) OR ((e.`lastModified` IS NOT NULL AND e.`lastModified` >= ?))', $filterSearch);
 		self::assertSame([$startTime . '000000', $startTime], $filterValues);
 	}
 	public function test__add_boolean_searches_combines_with_and(): void {
-		$combined = new FreshRSS_BooleanSearch('');
-		$combined->add(new FreshRSS_BooleanSearch('ab'));
-		$combined->add(new FreshRSS_BooleanSearch('cd OR ef', 0, 'AND', allowUserQueries: false));
-		self::assertSame('ab (cd OR ef)', $combined->toString());
+		$previousUserConf = FreshRSS_Context::hasUserConf() ? FreshRSS_Context::userConf() : null;
+		FreshRSS_Context::setUserConf(FreshRSS_UserConfiguration::default());
 
-		[$filterValues] = FreshRSS_EntryDAOPGSQL::sqlBooleanSearch('e.', $combined);
-		self::assertSame(['%ab%', '%ab%', '%cd%', '%cd%', '%ef%', '%ef%'], $filterValues);
+		try {
+			$combined = new FreshRSS_BooleanSearch('');
+			$combined->add(new FreshRSS_BooleanSearch('ab'));
+			$combined->add(new FreshRSS_BooleanSearch('cd OR ef', 0, 'AND', allowUserQueries: false));
+
+			// References to user queries in searches with allowUserQueries=false are removed entirely
+			$combined->add(new FreshRSS_BooleanSearch('search:Third', 0, 'AND', allowUserQueries: false));
+			self::assertSame('ab (cd OR ef)', $combined->toString());
+
+			[$filterValues] = FreshRSS_EntryDAOPGSQL::sqlBooleanSearch('e.', $combined);
+			self::assertSame(['%ab%', '%ab%', '%cd%', '%cd%', '%ef%', '%ef%'], $filterValues);
+		} finally {
+			FreshRSS_Context::setUserConf($previousUserConf);
+		}
 	}
 
 	/**
@@ -838,12 +862,12 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			// Basic modified date operator tests
 			[
 				'mdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'(e.`lastModified` >= ? AND (e.`lastModified` IS NULL OR e.`lastModified` <= ?))',
+				'((e.`lastModified` IS NOT NULL AND e.`lastModified` >= ?) AND (e.`lastModified` IS NULL OR e.`lastModified` <= ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
 				'mdate:2007-03-01/',
-				'(e.`lastModified` >= ?)',
+				'((e.`lastModified` IS NOT NULL AND e.`lastModified` >= ?))',
 				[strtotime('2007-03-01T00:00:00Z')],
 			],
 			[
@@ -854,17 +878,17 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			// Basic userdate operator tests
 			[
 				'userdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'(e.`lastUserModified` >= ? AND e.`lastUserModified` <= ?)',
+				'((e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?) AND (e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
 				'userdate:2007-03-01/',
-				'(e.`lastUserModified` >= ?)',
+				'((e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?))',
 				[strtotime('2007-03-01T00:00:00Z')],
 			],
 			[
 				'userdate:/2008-05-11',
-				'(e.`lastUserModified` <= ?)',
+				'((e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?))',
 				[strtotime('2008-05-11T23:59:59Z')],
 			],
 			// Negative date operator tests
@@ -880,13 +904,18 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'!mdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'((e.`lastModified` IS NULL OR e.`lastModified` < ? OR e.`lastModified` > ?))',
+				'((e.`lastModified` IS NULL OR e.`lastModified` < ? OR (e.`lastModified` IS NOT NULL AND e.`lastModified` > ?)))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
 			],
 			[
 				'!userdate:2007-03-01T13:00:00Z/2008-05-11T15:30:00Z',
-				'((e.`lastUserModified` IS NULL OR e.`lastUserModified` < ? OR e.`lastUserModified` > ?))',
+				'((e.`lastUserModified` IS NULL OR e.`lastUserModified` < ? OR (e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` > ?)))',
 				[strtotime('2007-03-01T13:00:00Z'), strtotime('2008-05-11T15:30:00Z')],
+			],
+			[
+				'!(userdate:2007-03-01/)',
+				'NOT (((e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?)))',
+				[strtotime('2007-03-01T00:00:00Z')],
 			],
 			// Combined date operators
 			[
@@ -896,17 +925,17 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'pubdate:2007-03-01/ userdate:/2008-05-11',
-				'(e.date >= ? AND e.`lastUserModified` <= ?)',
+				'(e.date >= ? AND (e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?))',
 				[strtotime('2007-03-01T00:00:00Z'), strtotime('2008-05-11T23:59:59Z')],
 			],
 			[
 				'userdate:2007-03-01/ mdate:/2008-05-11',
-				'((e.`lastModified` IS NULL OR e.`lastModified` <= ?) AND e.`lastUserModified` >= ?)',
+				'((e.`lastModified` IS NULL OR e.`lastModified` <= ?) AND (e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?))',
 				[strtotime('2008-05-11T23:59:59Z'), strtotime('2007-03-01T00:00:00Z')],
 			],
 			[
 				'date:2007-03-01/ userdate:2007-06-01/',
-				'(e.id >= ? AND e.`lastUserModified` >= ?)',
+				'(e.id >= ? AND (e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?))',
 				[strtotime('2007-03-01T00:00:00Z') . '000000', strtotime('2007-06-01T00:00:00Z')],
 			],
 			// Complex combinations with other operators
@@ -917,7 +946,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'author:john userdate:2007-03-01/2008-05-11',
-				'(e.`lastUserModified` >= ? AND e.`lastUserModified` <= ? AND e.author LIKE ?)',
+				'((e.`lastUserModified` IS NOT NULL AND e.`lastUserModified` >= ?) AND (e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?)' .
+					' AND e.author LIKE ?)',
 				[strtotime('2007-03-01T00:00:00Z'), strtotime('2008-05-11T23:59:59Z'), '%john%'],
 			],
 			// Mixed positive and negative date operators
@@ -1286,6 +1316,18 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'intitle:\'5" screen\'',
 				'intitle:\'5" screen\'',
 			],
+			[
+				'#"A+B" -#C++',
+				'#"A+B" -#"C++"',
+			],
+			[
+				'#' . FreshRSS_tag_Controller::escapeForSearch('R&amp;B + Soul or Funk'),
+				'#"R&B + Soul or Funk"',
+			],
+			[
+				'"-50%" OR "!important"',
+				'"-50%" OR "!important"',
+			],
 		];
 	}
 
@@ -1309,6 +1351,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['intitle:\'the "best" screen\' OR author:Alice'],
 			['intitle:"O\'Neil" author:"a OR b"'],
 			['#"25\' egg" intitle:\'17" screen\''],
+			['"!important" "-50%"'],
 		];
 	}
 
@@ -1349,7 +1392,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				],
 				'S:3 S:4,5 ',
 				'S:3 S:4,5',
-				'',
+				'e:0 e:0',
 			],
 			'Not found name' => [
 				[
@@ -1358,7 +1401,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				],
 				'search:Third ',
 				'search:Third',
-				'',
+				'e:0',
 			],
 			'Found IDs' => [
 				[

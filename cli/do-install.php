@@ -143,7 +143,7 @@ if ((!empty($config['base_url'])) && is_string($config['base_url']) && Minz_Requ
 if (!is_array($config['db'])) {
 	$config['db'] = [];
 }
-$config['db'] = array_merge($config['db'], array_filter($dbValues, static fn($value) => $value !== null));
+$config['db'] = array_merge($config['db'], array_filter($dbValues, static fn($value): bool => $value !== null));
 
 if (!is_string($config['db']['type'] ?? null)) {
 	$config['db']['type'] = '';

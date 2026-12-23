@@ -42,31 +42,30 @@ toutes les heures.
 0 * * * * php /chemin/vers/FreshRSS/app/actualize_script.php >> /tmp/FreshRSS.log 2>&1
 ```
 
-« Paramètres de configuration du script; Ils sont utilisables simultanément
-: »
+Paramètres de configuration du script, utilisables simultanément :
 
-* Parameter `ajax` <https://freshrss.example.net/i/?c=feed&a=actualize&ajax=1>
-Only a status site is returned and not a complete website. Example: "OK"
+* Paramètre `ajax` : <https://freshrss.example.net/i/?c=feed&a=actualize&ajax=1>
+Seule une page de statut est renvoyée, et non une page web complète. Exemple : « OK »
 
-* Parameter `maxFeeds`
-<https://freshrss.example.net/i/?c=feed&a=actualize&maxFeeds=30> If *maxFeeds*
-is set the configured amount of feeds is refreshed at once. The default
-setting is `10`.
+* Paramètre `maxFeeds` :
+<https://freshrss.example.net/i/?c=feed&a=actualize&maxFeeds=30> Si *maxFeeds*
+est défini, le nombre de flux indiqué est actualisé en une seule fois. La valeur
+par défaut est `10`.
 
-* Parameter `token`
+* Paramètre `token` :
 <https://freshrss.example.net/i/?c=feed&a=actualize&token=542345872345734>
-Security parameter to prevent unauthorized refreshes. For detailed
-Documentation see "Form authentication".
+Paramètre de sécurité destiné à empêcher les mises à jour non autorisées. Pour plus
+de détails, voir « Authentification par formulaire ».
 
-#### Online cron
+#### Cron en ligne
 
-If you do not have access to the installation server scheduled task, you can
-still automate the update process.
+Si vous n’avez pas accès aux tâches planifiées du serveur sur lequel FreshRSS est
+installé, vous pouvez tout de même automatiser la mise à jour.
 
-To do so, you need to create a scheduled task, which need to call a specific
-URL: <https://freshrss.example.net/i/?c=feed&a=actualize> (it could be
-different depending on your installation). Depending on your application
-authentication method, you need to adapt the scheduled task.
+Pour cela, vous devez créer une tâche planifiée qui appelle une URL
+spécifique : <https://freshrss.example.net/i/?c=feed&a=actualize> (elle peut être
+différente selon votre installation). La tâche planifiée est à adapter selon la
+méthode d’authentification de votre application.
 
 ##### Aucune authentification
 
@@ -99,8 +98,8 @@ La tâche cron à utiliser sera de la forme suivante :
 0 * * * * curl 'https://freshrss.example.net/i/?c=feed&a=actualize&token=mon-token'
 ```
 
-You can also target a different user by adding their username to the query
-string, with `&user=insert-username`:
+Vous pouvez aussi cibler un autre utilisateur en ajoutant son nom d’utilisateur à
+l’URL, avec `&user=nom-d-utilisateur` :
 
 ```cron
 0 * * * * curl 'https://freshrss.example.net/i/?c=feed&a=actualize&user=quelquun&token=mon-token'
@@ -186,19 +185,19 @@ afficher les articles lus qui ont été notés comme favori.
 
 ![Filtrer par attribut en version 0.7](../img/users/status.filter.0.7.png)
 
-Starting with version 0.8, all attribute filters are visible as toggle
-icons. They can be combined. As any combination is possible, some have the
-same result. For instance, the result for all filters selected is the same
-as no filter selected.
+À partir de la version 0.8, tous les filtres sur les attributs sont visibles sous
+forme d’icônes à activer ou désactiver. Ils peuvent être combinés. Comme toutes les
+combinaisons sont possibles, certaines donnent le même résultat. Par exemple,
+sélectionner tous les filtres revient à n’en sélectionner aucun.
 
-![Attribute filters in 0.8](../img/users/status.filter.0.8.png)
+![Filtrer par attribut en version 0.8](../img/users/status.filter.0.8.png)
 
-By default, this filter displays only unread articles
+Par défaut, ce filtre n’affiche que les articles non lus.
 
-### By content
+### Par contenu
 
-It is possible to filter articles by their content by inputting a string in
-the search field.
+Il est possible de filtrer les articles selon leur contenu en saisissant un texte
+dans le champ de recherche.
 
 ### Grâce au champ de recherche
 
@@ -210,12 +209,12 @@ Il est possible d’utiliser le champ de recherche pour raffiner les résultats 
 * par titre : `intitle:mot` ou `intitle:'mot composé'`
 * par texte (contenu) : `intext:mot` ou `intext:'mot composé'`
 * par URL : `inurl:mot` ou `inurl:'mot composé'`
-* par tag : `#tag` ou `#'tag avec espace'`
+* par tag : `#tag` ou `#'tag avec espace'` (utilisez des guillemets pour un tag contenant un plus : `#'A+B'`)
 * par texte libre : `mot` ou `'mot composé'`
 * par date d’ajout, en utilisant le [format ISO 8601 d’intervalle entre deux dates](https://fr.wikipedia.org/wiki/ISO_8601#Intervalle_entre_deux_dates) : `date:<intervalle-de-dates>`
 	* D’un jour spécifique, ou mois, ou année :
 		* `date:2014-03-30`
-		* `date:2014-03` or `date:201403`
+		* `date:2014-03` ou `date:201403`
 		* `date:2014`
 	* D’une heure spécifiée d’un jour donné :
 		* `date:2014-05-30T13`
@@ -235,8 +234,9 @@ Il est possible d’utiliser le champ de recherche pour raffiner les résultats 
 		* `date:2014-03/P1W`
 	* Pour une certaine durée avant une date donnée :
 		* `date:P1W/2014-05-25T23:59:59`
+		* `date:P1M/2014-05` (le mois avant mai 2014)
 	* Pour une certaine durée avant maintenant (la barre oblique finale est facultative) :
-		* `date:P1Y/` or `date:P1Y` (depuis un an)
+		* `date:P1Y/` ou `date:P1Y` (depuis un an)
 		* `date:P2M/` (depuis deux mois)
 		* `date:P3W/` (depuis trois semaines)
 		* `date:P4D/` (depuis quatre jours)
