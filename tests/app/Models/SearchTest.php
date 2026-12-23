@@ -1324,6 +1324,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'#' . FreshRSS_tag_Controller::escapeForSearch('R&amp;B + Soul or Funk'),
 				'#"R&B + Soul or Funk"',
 			],
+			[
+				'"-50%" OR "!important"',
+				'"-50%" OR "!important"',
+			],
 		];
 	}
 
@@ -1347,6 +1351,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['intitle:\'the "best" screen\' OR author:Alice'],
 			['intitle:"O\'Neil" author:"a OR b"'],
 			['#"25\' egg" intitle:\'17" screen\''],
+			['"!important" "-50%"'],
 		];
 	}
 

@@ -250,7 +250,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 		for ($i = 0; $i < $length; $i++) {
 			$c = $input[$i];
-			$backslashed = $i >= 1 ? $input[$i - 1] === '\\' : false;
+			$backslashed = $i >= 1 && $input[$i - 1] === '\\';
 			if (!$backslashed) {
 				if ($c === '(') {
 					if ($parenthesesCount === 0) {
@@ -303,7 +303,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		$nextOperator = 'AND';
 		while ($i < $length) {
 			$c = $input[$i];
-			$backslashed = $i >= 1 ? $input[$i - 1] === '\\' : false;
+			$backslashed = $i >= 1 && $input[$i - 1] === '\\';
 
 			if ($c === '(' && !$backslashed) {
 				$hasParenthesis = true;
