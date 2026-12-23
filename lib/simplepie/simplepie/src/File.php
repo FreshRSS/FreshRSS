@@ -293,7 +293,9 @@ class File implements Response
                                     return;
                                 }
 
-                                // FreshRSS: POST to GET on redirect
+                                // FreshRSS: POST to GET on redirect. CURLOPT_POSTFIELDS alone (without
+                                // CURLOPT_POST) also counts as a POST body, e.g. for OPML imports, and must
+                                // not be replayed to another origin.
                                 if ((isset($curl_options[CURLOPT_POST]) || isset($curl_options[CURLOPT_POSTFIELDS])) && in_array($this->status_code, [301, 302, 303], true)) {	// Not for 307 and 308, which must not change the HTTP method
                                     unset($curl_options[CURLOPT_POST]);
                                     unset($curl_options[CURLOPT_POSTFIELDS]);
@@ -306,7 +308,9 @@ class File implements Response
                                         );
                                     }
                                 }
-                                // FreshRSS: cross-origin authentication headers removal
+                                // FreshRSS: cross-origin authentication headers removal. Only custom
+                                // headers, which may carry credentials, are dropped; SimplePie's default
+                                // headers (e.g. Accept) stay, as they are safe for the new origin.
                                 if (($url_parts_from = parse_url(strtolower($url))) === false) {
                                     throw new \InvalidArgumentException('Malformed URL: ' . $url);
                                 }
@@ -429,7 +433,9 @@ class File implements Response
                                 }
 
                                 // FreshRSS: POST to GET on redirect is not applicable here as fsockopen only ever performs GET requests.
-                                // FreshRSS: cross-origin authentication headers removal
+                                // FreshRSS: cross-origin authentication headers removal. Only custom
+                                // headers, which may carry credentials, are dropped; SimplePie's default
+                                // headers (e.g. Accept) stay, as they are safe for the new origin.
                                 if (($url_parts_from = parse_url(strtolower($url))) === false) {
                                     throw new \InvalidArgumentException('Malformed URL: ' . $url);
                                 }
