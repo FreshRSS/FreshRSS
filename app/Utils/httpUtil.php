@@ -617,7 +617,6 @@ final class FreshRSS_http_Util {
 		}
 
 		$accept = self::acceptHeader($type);
-		$original_url = $url;
 		$fail = false;
 		$redirs = 0;
 		$max_redirs = $curl_options[CURLOPT_MAXREDIRS] ?? $options[CURLOPT_MAXREDIRS] ?? $system_curl_options[CURLOPT_MAXREDIRS] ?? null;
@@ -792,7 +791,7 @@ final class FreshRSS_http_Util {
 					$redirs++;
 				}
 				if ($redirs > $max_redirs) {
-					Minz_Log::warning('Error fetching content: Too many redirects were hit [' . \SimplePie\Misc::url_remove_credentials($original_url) . ']');
+					Minz_Log::warning('Error fetching content: Too many redirects were hit [' . \SimplePie\Misc::url_remove_credentials($url) . ']');
 					$fail = true;
 					$body = '';
 					break;
@@ -813,6 +812,11 @@ final class FreshRSS_http_Util {
 					}
 				}
 				$url = $location;
+				// Do not follow a redirect into a host still in its Retry-After period
+				if (self::getRetryAfter($url, $proxy) > 0) {
+					return ['body' => '', 'effective_url' => $url, 'redirect_count' => $redirs, 'fail' => true, 'status' => -429,
+						'error' => 'Too Many Requests (Retry-After)', 'method' => $c_method];
+				}
 				continue;
 			}
 
@@ -821,7 +825,7 @@ final class FreshRSS_http_Util {
 				$body = '';
 				Minz_Log::warning('Error fetching content: HTTP code ' . $c_status . ': ' . $c_error . ' ' . $url);
 				if (in_array($c_status, [429, 503], true)) {
-					$retryAfter = FreshRSS_http_Util::setRetryAfter($original_url, $proxy, $headers['retry-after'] ?? '');
+					$retryAfter = FreshRSS_http_Util::setRetryAfter($url, $proxy, $headers['retry-after'] ?? '');
 					if ($c_status === 429) {
 						$errorMessage = 'HTTP 429 Too Many Requests! [' . \SimplePie\Misc::url_remove_credentials($url) . ']';
 					} elseif ($c_status === 503) {
