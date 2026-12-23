@@ -47,6 +47,7 @@ return array(
 	'stats' => array(
 		'_' => 'आंकड़े',
 		'all_feeds' => 'सभी फ़ीड',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'श्रेणी',
 		'date_published' => 'प्रकाशन की तारीख',
 		'date_received' => 'मिलने की तारीख',

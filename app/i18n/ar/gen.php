@@ -43,7 +43,7 @@ return array(
 		'open_url' => 'فتح URL',
 		'promote' => 'ترقية',
 		'purge' => 'تطهير',
-		'read_in_freshrss' => 'Read in FreshRSS',	// TODO
+		'read_in_freshrss' => 'قراءة في FreshRSS',
 		'refresh_opml' => 'تحديث OPML',
 		'remove' => 'إزالة',
 		'rename' => 'إعادة تسمية',
@@ -252,6 +252,7 @@ return array(
 		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE
@@ -344,6 +345,7 @@ return array(
 		'movim' => 'Movim',	// IGNORE
 		'nextcloud-bookmarks' => 'الإشارات المرجعية في Nextcloud',
 		'omnivore' => 'Omnivore',	// IGNORE
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => 'Pinboard',	// IGNORE
 		'pinterest' => 'Pinterest',	// IGNORE
 		'print' => 'طباعة',

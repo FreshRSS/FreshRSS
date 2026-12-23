@@ -376,7 +376,13 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 
 			$catDAO = FreshRSS_Factory::createCategoryDao();
 			$this->view->categories = $catDAO->listCategories(prePopulateFeeds: false);
-			$this->view->feed = new FreshRSS_Feed($url);
+			try {
+				$this->view->feed = new FreshRSS_Feed($url);
+			} catch (FreshRSS_BadUrl_Exception $e) {
+				Minz_Log::warning($e->getMessage());
+				Minz_Request::bad(_t('feedback.sub.feed.invalid_url', $url), $url_redirect);
+				return;
+			}
 			try {
 				// We try to get more information about the feed.
 				$this->view->feed->load(loadDetails: true);
@@ -509,9 +515,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			if (!($feed instanceof FreshRSS_Feed)) {
 				continue;
 			}
-			if (null === $firstFeed) {
-				$firstFeed = $feed;
-			}
+			$firstFeed ??= $feed;
 			$feed = Minz_ExtensionManager::callHook(Minz_HookType::FeedBeforeActualize, $feed);
 			if (!($feed instanceof FreshRSS_Feed)) {
 				continue;
@@ -555,6 +559,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 
 			$feedIsNew = $feed->lastUpdate() <= 0;	// New feed, never actualized yet
 			$noCache = $feed->lastUpdate() <= 1;	// Feed being reloaded or new
+			$attributesByGuid = [];
 
 			try {
 				if ($simplePiePush !== null) {
@@ -584,6 +589,12 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					if ($simplePie === null) {
 						throw new FreshRSS_Feed_Exception('HTML+XPath+JSON parsing failed for [' . $feed->url(false) . ']');
 					}
+				} elseif ($feed->kind() === FreshRSS_Feed::KIND_PLAIN_TEXT) {
+					$loadResult = $feed->loadPlainText();
+					if ($loadResult === null) {
+						throw new FreshRSS_Feed_Exception('Plain text loading failed for [' . $feed->url(false) . ']');
+					}
+					[$simplePie, $attributesByGuid] = $loadResult;
 				} else {
 					$simplePie = $feed->load(false, $noCache);
 				}
@@ -616,7 +627,6 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			}
 
 			$needFeedCacheRefresh = false;
-			$nbMarkedUnread = 0;
 
 			if (count($newGuids) > 0) {
 				if (!$feed->hasAttribute('read_when_same_title_in_feed')) {
@@ -661,6 +671,11 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					}
 					$newGuids[$entry->guid()] = true;
 					$entry->_lastSeen($mtime);
+					if (isset($attributesByGuid[$entry->guid()])) {
+						foreach ($attributesByGuid[$entry->guid()] as $key => $value) {
+							$entry->_attribute($key, $value);
+						}
+					}
 
 					['hash' => $existingHash, 'date' => $existingDate] = $existingEntryInfos[$entry->guid()] ?? ['hash' => null, 'date' => null];
 					if ($existingHash !== null) {
@@ -698,7 +713,6 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 
 							if (!$entry->isRead()) {
 								$needFeedCacheRefresh = true;	//Maybe
-								$nbMarkedUnread++;
 							}
 
 							// If the entry has changed, there is a good chance for the full content to have changed as well.
@@ -860,7 +874,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			}
 			$feed->unlock();
 			$nbUpdatedFeeds++;
-			unset($feed);
+			unset($feed, $simplePie);
 			gc_collect_cycles();
 
 			if ($nbUpdatedFeeds >= $maxFeeds) {
@@ -901,7 +915,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 	private static function applyLabelActions(int $nbNewEntries): int|false {
 		$tagDAO = FreshRSS_Factory::createTagDao();
 		$labels = FreshRSS_Context::labels();
-		$labels = array_filter($labels, static fn(FreshRSS_Tag $label) => !empty($label->filtersAction('label')));
+		$labels = array_filter($labels, static fn(FreshRSS_Tag $label): bool => !empty($label->filtersAction('label')));
 		if (count($labels) <= 0) {
 			return 0;
 		}
@@ -952,7 +966,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 		if (count($feedsCacheToRefresh) > 0) {
 			$feedDAO = FreshRSS_Factory::createFeedDao();
 			self::keepMaxUnreads(...$feedsCacheToRefresh);
-			$feedDAO->updateCachedValues(...array_map(fn(FreshRSS_Feed $f) => $f->id(), $feedsCacheToRefresh));
+			$feedDAO->updateCachedValues(...array_map(fn(FreshRSS_Feed $f): int => $f->id(), $feedsCacheToRefresh));
 		}
 		if ($entryDAO->inTransaction()) {
 			$entryDAO->commit();
@@ -1019,7 +1033,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				} elseif (count($feedsCacheToRefresh) > 0) {
 					self::keepMaxUnreads(...$feedsCacheToRefresh);
 					// Case of multiple feeds refreshed, only update cache of affected feeds
-					$feedDAO->updateCachedValues(...array_map(fn(FreshRSS_Feed $f) => $f->id(), $feedsCacheToRefresh));
+					$feedDAO->updateCachedValues(...array_map(fn(FreshRSS_Feed $f): int => $f->id(), $feedsCacheToRefresh));
 				}
 			}
 			if ($entryDAO->inTransaction()) {

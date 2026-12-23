@@ -220,6 +220,7 @@ return array(
 		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE
@@ -312,6 +313,7 @@ return array(
 		'movim' => ' Movim',
 		'nextcloud-bookmarks' => 'Nextcloud نشانک‌ها',	// DIRTY - Nextcloud Bookmarks
 		'omnivore' => ' همه چیزخوار',
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => ' پینبرد',
 		'pinterest' => ' پینترست',
 		'print' => ' چاپ',

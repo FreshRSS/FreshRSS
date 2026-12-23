@@ -22,6 +22,7 @@ class FreshRSS_Export_Service {
 	final public const TYPE_JSON_DOTNOTATION = 'JSON+DotNotation';
 	final public const TYPE_JSONFEED = 'JSONFeed';
 	final public const TYPE_HTML_XPATH_JSON_DOTNOTATION = 'HTML+XPath+JSON+DotNotation';
+	final public const TYPE_PLAIN_TEXT = 'text';
 
 	final public const PRIORITY_IMPORTANT = 'important';
 	final public const PRIORITY_MAIN_STREAM = 'main';
@@ -70,6 +71,9 @@ class FreshRSS_Export_Service {
 					break;
 				case FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION:
 					$outline['type'] = self::TYPE_HTML_XPATH_JSON_DOTNOTATION;
+					break;
+				case FreshRSS_Feed::KIND_PLAIN_TEXT:
+					$outline['type'] = FreshRSS_Export_Service::TYPE_PLAIN_TEXT;
 					break;
 			}
 
@@ -158,7 +162,7 @@ class FreshRSS_Export_Service {
 			// NB: Only include sensitive cURL parameters for private exports, not for public shares
 			if ($includeSensitiveCurlParams && !empty($curl_params)) {
 				$outline['frss:CURLOPT_COOKIE'] = $curl_params[CURLOPT_COOKIE] ?? null;
-				$outline['frss:CURLOPT_COOKIEFILE'] = $curl_params[CURLOPT_COOKIEFILE] ?? null;
+				$outline['frss:CURLOPT_COOKIEFILE'] = isset($curl_params[CURLOPT_COOKIEFILE]) ? '1' : null;
 				$outline['frss:CURLOPT_FOLLOWLOCATION'] = $curl_params[CURLOPT_FOLLOWLOCATION] ?? null;
 				$outline['frss:CURLOPT_MAXREDIRS'] = $curl_params[CURLOPT_MAXREDIRS] ?? null;
 				$outline['frss:CURLOPT_POST'] = $curl_params[CURLOPT_POST] ?? null;
@@ -183,7 +187,7 @@ class FreshRSS_Export_Service {
 			}
 
 			// Remove null or invalid attributes
-			$outline = array_filter($outline, static function ($value) { return (is_string($value) || is_int($value) || is_bool($value)) && $value !== ''; });
+			$outline = array_filter($outline, static function ($value): bool { return (is_string($value) || is_int($value) || is_bool($value)) && $value !== ''; });
 
 			$outlines[] = $outline;
 		}
@@ -344,7 +348,7 @@ class FreshRSS_Export_Service {
 		if ($filename === false) {
 			throw new Minz_PermissionDeniedException(TMP_PATH);
 		}
-		register_shutdown_function(static fn() => @unlink($filename));
+		register_shutdown_function(static fn(): bool => @unlink($filename));
 		return $filename;
 	}
 

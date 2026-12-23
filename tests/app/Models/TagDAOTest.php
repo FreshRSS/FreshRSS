@@ -47,4 +47,15 @@ final class TagDAOTest extends \PHPUnit\Framework\TestCase {
 		$renamed = $dao->searchById(1);
 		self::assertSame('Books', $renamed->name());
 	}
+
+	public function test_addTag_failsWhenTheNameIsAlreadyUsedByACategory(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		$pdo->exec('CREATE TABLE category (id INTEGER PRIMARY KEY, name TEXT, kind INTEGER DEFAULT 0)');
+		$pdo->exec('CREATE TABLE tag (id INTEGER PRIMARY KEY AUTOINCREMENT, name VARCHAR(191) NOT NULL UNIQUE, attributes TEXT)');
+		$pdo->exec("INSERT INTO category (id, name) VALUES (2, 'News')");
+		$dao = new FreshRSS_TagDAOSQLite(currentPdo: $pdo);
+
+		self::assertFalse($dao->addTag(['name' => 'News']));
+		self::assertSame(1, $dao->addTag(['name' => 'Reading']));
+	}
 }

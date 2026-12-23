@@ -28,6 +28,8 @@ Dans tous les cas, vérifiez votre `./data/config.php` pour :
 'pubsubhubbub_enabled' => true,
 ```
 
+Avec `'pubsubhubbub_enabled' => false`, FreshRSS ne s’abonne pas aux hubs et refuse leurs notifications (HTTP 503), et actualise les flux en les récupérant lui-même.
+
 Des logs supplémentaires relatifs à WebSub sont consultables dans `./FreshRSS/data/users/_/log_pshb.txt`
 
 ## Tester la compatibilité WebSub de votre instance FreshRSS

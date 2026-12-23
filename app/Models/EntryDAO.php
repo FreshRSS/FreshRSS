@@ -231,9 +231,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			$valuesTmp['tags'] = mb_strcut($valuesTmp['tags'], 0, 2048, 'UTF-8');
 			$valuesTmp['tags'] = safe_utf8($valuesTmp['tags']);
 			$this->addEntryPrepared->bindValue(':tags', $valuesTmp['tags']);
-			if (!isset($valuesTmp['attributes'])) {
-				$valuesTmp['attributes'] = [];
-			}
+			$valuesTmp['attributes'] ??= [];
 			$this->addEntryPrepared->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -364,9 +362,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			$valuesTmp['tags'] = mb_strcut($valuesTmp['tags'], 0, 2048, 'UTF-8');
 			$valuesTmp['tags'] = safe_utf8($valuesTmp['tags']);
 			$this->updateEntryPrepared->bindValue(':tags', $valuesTmp['tags']);
-			if (!isset($valuesTmp['attributes'])) {
-				$valuesTmp['attributes'] = [];
-			}
+			$valuesTmp['attributes'] ??= [];
 			$this->updateEntryPrepared->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -746,9 +742,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		$affected = $stm->rowCount();
 
 		if ($affected > 0) {
+			$delta = ($is_read ? '-' : '+') . $affected;
 			$sql = <<<SQL
 				UPDATE `_feed`
-				SET `cache_nbUnreads`=`cache_nbUnreads`-{$affected}
+				SET `cache_nbUnreads`=`cache_nbUnreads` {$delta}
 				WHERE id=:id
 				SQL;
 			$stm = $this->pdo->prepare($sql);
@@ -953,6 +950,26 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		return isset($res[0]) ? FreshRSS_Entry::fromArray($res[0]) : null;
 	}
 
+	public function latestExceptGuid(int $id_feed, string $guid): ?FreshRSS_Entry {
+		$content = static::isCompressed() ? 'UNCOMPRESS(content_bin) AS content' : 'content';
+		$contentLength = 'LENGTH(' . (static::isCompressed() ? 'content_bin' : 'content') . ') AS content_length';
+		$hash = static::sqlHexEncode('hash');
+		$sql = <<<SQL
+			SELECT id, guid, title, author, {$content}, link, date, `lastSeen`, `lastModified`, `lastUserModified`,
+				{$hash} AS hash, is_read, is_favorite, id_feed, tags, attributes,
+				{$contentLength}
+			FROM `_entry` WHERE id_feed=:id_feed AND guid!=:guid
+			ORDER BY id DESC
+			LIMIT 1
+			SQL;
+		$res = $this->fetchAssoc($sql, [':id_feed' => $id_feed, ':guid' => $guid]);
+		/** @var list<array{id:string,guid:string,title:string,author:string,content:string,link:string,date:int,
+		 *		lastSeen:int,lastModified:int,lastUserModified:int,hash:string,is_read:int,is_favorite:int,id_feed:int,
+		 *		tags:string,attributes:?string,
+		 *		content_length:int}> $res */
+		return isset($res[0]) ? FreshRSS_Entry::fromArray($res[0]) : null;
+	}
+
 	public function searchById(string $id): ?FreshRSS_Entry {
 		$content = static::isCompressed() ? 'UNCOMPRESS(content_bin) AS content' : 'content';
 		$contentLength = 'LENGTH(' . (static::isCompressed() ? 'content_bin' : 'content') . ') AS content_length';
@@ -1044,19 +1061,19 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$values[] = $filter->getMaxPubdate();
 			}
 			if ($filter->getMinModifiedDate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastModified` >= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastModified` IS NOT NULL AND ' . $alias . '`lastModified` >= ?) ';
 				$values[] = $filter->getMinModifiedDate();
 			}
 			if ($filter->getMaxModifiedDate() !== null) {
-				$sub_search .= 'AND COALESCE(' . $alias . '`lastModified`, 0) <= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastModified` IS NULL OR ' . $alias . '`lastModified` <= ?) ';
 				$values[] = $filter->getMaxModifiedDate();
 			}
 			if ($filter->getMinUserdate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastUserModified` >= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastUserModified` IS NOT NULL AND ' . $alias . '`lastUserModified` >= ?) ';
 				$values[] = $filter->getMinUserdate();
 			}
 			if ($filter->getMaxUserdate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastUserModified` <= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastUserModified` IS NULL OR ' . $alias . '`lastUserModified` <= ?) ';
 				$values[] = $filter->getMaxUserdate();
 			}
 
@@ -1094,14 +1111,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getNotMinModifiedDate() !== null || $filter->getNotMaxModifiedDate() !== null) {
 				$sub_search .= 'AND (';
 				if ($filter->getNotMinModifiedDate() !== null) {
-					$sub_search .= 'COALESCE(' . $alias . '`lastModified`, 0) < ?';
+					$sub_search .= $alias . '`lastModified` IS NULL OR ' . $alias . '`lastModified` < ?';
 					$values[] = $filter->getNotMinModifiedDate();
 					if ($filter->getNotMaxModifiedDate()) {
 						$sub_search .= ' OR ';
 					}
 				}
 				if ($filter->getNotMaxModifiedDate() !== null) {
-					$sub_search .= $alias . '`lastModified` > ?';
+					$sub_search .= '(' . $alias . '`lastModified` IS NOT NULL AND ' . $alias . '`lastModified` > ?)';
 					$values[] = $filter->getNotMaxModifiedDate();
 				}
 				$sub_search .= ') ';
@@ -1109,14 +1126,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getNotMinUserdate() !== null || $filter->getNotMaxUserdate() !== null) {
 				$sub_search .= 'AND (';
 				if ($filter->getNotMinUserdate() !== null) {
-					$sub_search .= 'COALESCE(' . $alias . '`lastUserModified`, 0) < ?';
+					$sub_search .= $alias . '`lastUserModified` IS NULL OR ' . $alias . '`lastUserModified` < ?';
 					$values[] = $filter->getNotMinUserdate();
 					if ($filter->getNotMaxUserdate()) {
 						$sub_search .= ' OR ';
 					}
 				}
 				if ($filter->getNotMaxUserdate() !== null) {
-					$sub_search .= $alias . '`lastUserModified` > ?';
+					$sub_search .= '(' . $alias . '`lastUserModified` IS NOT NULL AND ' . $alias . '`lastUserModified` > ?)';
 					$values[] = $filter->getNotMaxUserdate();
 				}
 				$sub_search .= ') ';
@@ -1263,7 +1280,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getTags() !== null) {
 				foreach ($filter->getTags() as $tag) {
 					$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' LIKE ? ';
-					$values[] = "%{$tag} #%";
+					$values[] = "%#{$tag} #%";
 				}
 			}
 			if ($filter->getTagsRegex() !== null) {
@@ -1332,7 +1349,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getNotTags() !== null) {
 				foreach ($filter->getNotTags() as $tag) {
 					$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' NOT LIKE ? ';
-					$values[] = "%{$tag} #%";
+					$values[] = "%#{$tag} #%";
 				}
 			}
 			if ($filter->getNotTagsRegex() !== null) {
@@ -1890,7 +1907,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($stm !== false && $stm->execute($values)) {
 				/** @var list<int|numeric-string> $res */
 				$res = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
-				$res = array_map('strval', $res);
+				$res = array_map(strval(...), $res);
 				/** @var list<numeric-string> $res */
 				return $res;
 			}

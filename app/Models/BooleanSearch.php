@@ -6,15 +6,15 @@ declare(strict_types=1);
  */
 class FreshRSS_BooleanSearch implements \Stringable {
 
+	/** The keyword `OR`, but not inside words such as `d'Or`, `señor`, `example.or.jp` */
+	private const OR_REGEX = '(?<![^\\s()"])OR(?![^\\s()"!-])';
+
 	private string $raw_input = '';
 	/** @var list<FreshRSS_BooleanSearch|FreshRSS_Search> */
 	private array $searches = [];
 
 	/**
-	 * @param string $input
-	 * @param int $level
 	 * @param 'AND'|'OR'|'AND NOT'|'OR NOT' $operator
-	 * @param bool $allowUserQueries
 	 * @throws Minz_BadRequestException if the search is too long or if the parentheses are nested too deeply
 	 */
 	public function __construct(
@@ -86,8 +86,12 @@ class FreshRSS_BooleanSearch implements \Stringable {
 					$name = trim($matches['search'][$i]);
 					$name = self::unescapeLiterals($name);
 					$fromS[] = $matches[0][$i];
-					if ($allowUserQueries && !empty($queries[$name])) {
-						$toS[] = '(' . self::escapeLiterals($queries[$name]) . ')';
+					if ($allowUserQueries) {
+						if (empty($queries[$name])) {
+							$toS[] = '(e:0)';	// Set to impossible for non-existent user query
+						} else {
+							$toS[] = '(' . self::escapeLiterals($queries[$name]) . ')';
+						}
 					} else {
 						$toS[] = '';
 					}
@@ -111,8 +115,8 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 		if (!empty($all_matches)) {
 			$queries = [];
-			foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
-				$queries[] = trim($raw_query['search'] ?? '');
+			foreach (FreshRSS_Context::userConf()->queries as $key => $raw_query) {
+				$queries[$key] = trim($raw_query['search'] ?? '');
 			}
 
 			$fromS = [];
@@ -123,7 +127,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 				}
 				for ($i = count($matches['search']) - 1; $i >= 0; $i--) {
 					$ids = explode(',', $matches['search'][$i]);
-					$ids = array_map('intval', $ids);
+					$ids = array_map(intval(...), $ids);
 
 					$matchedQueries = [];
 					foreach ($ids as $id) {
@@ -133,9 +137,13 @@ class FreshRSS_BooleanSearch implements \Stringable {
 					}
 
 					$fromS[] = $matches[0][$i];
-					if ($allowUserQueries && !empty($matchedQueries)) {
-						$escapedQueries = array_map(fn(string $query): string => self::escapeLiterals($query), $matchedQueries);
-						$toS[] = '((' . implode(') OR (', $escapedQueries) . '))';
+					if ($allowUserQueries) {
+						if (empty($matchedQueries)) {
+							$toS[] = '(e:0)';	// Set to impossible for non-existent user query
+						} else {
+							$escapedQueries = array_map(fn(string $query): string => self::escapeLiterals($query), $matchedQueries);
+							$toS[] = '((' . implode(') OR (', $escapedQueries) . '))';
+						}
 					} else {
 						$toS[] = '';
 					}
@@ -151,24 +159,30 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	 * Temporarily escape parentheses and 'OR' used in regex expressions or inside "quoted strings".
 	 */
 	public static function escapeLiterals(string $input): string {
-		return preg_replace_callback('%(?<=[\\s(:#!-]|^)(?<![\\\\])(?P<delim>[\'"/]).+?(?<!\\\\)(?P=delim)[im]*%',
+		return preg_replace_callback('%(?<=[\\s(:#!-]|^)(?<![\\\\]|date:)(?P<delim>[\'"/]).+?(?<!\\\\)(?P=delim)[im]*%',
 			function (array $matches): string {
 				$match = $matches[0];
-				$match = str_replace(['(', ')'], ['\\u0028', '\\u0029'], $match);
-				$match = preg_replace_callback('/\bOR\b/i', fn(array $ms): string =>
+				$match = str_replace(['(', ')', ':', '#'], ['\\u0028', '\\u0029', '\\u003a', '\\u0023'], $match);
+				return preg_replace_callback('/\bOR\b/i', fn(array $ms): string =>
 					str_replace(['O', 'o', 'R', 'r'], ['\\u004f', '\\u006f', '\\u0052', '\\u0072'], $ms[0]),
 					$match
 				) ?? '';
-				return $match;
 			},
 			$input
 		) ?? '';
 	}
 
-	public static function unescapeLiterals(string $input): string {
+	/**
+	 * @param string|list<string> $input
+	 * @return ($input is string ? string : list<string>)
+	 */
+	public static function unescapeLiterals(string|array $input): string|array {
+		if (is_array($input)) {
+			return array_map(self::unescapeLiterals(...), $input);
+		}
 		return str_replace(
-			['\\u0028', '\\u0029', '\\u004f', '\\u006f', '\\u0052', '\\u0072'],
-			['(', ')', 'O', 'o', 'R', 'r'],
+			['\\u0028', '\\u0029', '\\u004f', '\\u006f', '\\u0052', '\\u0072', '\\u003a', '\\u0023'],
+			['(', ')', 'O', 'o', 'R', 'r', ':', '#'],
 			$input
 		);
 	}
@@ -181,7 +195,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if ($input === '') {
 			return '';
 		}
-		$splits = preg_split('/\b(OR)\b/i', $input, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+		$splits = preg_split('/(' . self::OR_REGEX . ')/i', $input, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
 		$ns = count($splits);
 		if ($ns <= 1) {
 			return $input;
@@ -239,7 +253,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 		for ($i = 0; $i < $length; $i++) {
 			$c = $input[$i];
-			$backslashed = $i >= 1 ? $input[$i - 1] === '\\' : false;
+			$backslashed = $i >= 1 && $input[$i - 1] === '\\';
 			if (!$backslashed) {
 				if ($c === '(') {
 					if ($parenthesesCount === 0) {
@@ -292,7 +306,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		$nextOperator = 'AND';
 		while ($i < $length) {
 			$c = $input[$i];
-			$backslashed = $i >= 1 ? $input[$i - 1] === '\\' : false;
+			$backslashed = $i >= 1 && $input[$i - 1] === '\\';
 
 			if ($c === '(' && !$backslashed) {
 				$hasParenthesis = true;
@@ -301,7 +315,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 				if (preg_match('/[!-]$/', $before)) {
 					// Trim trailing negation
 					$before = rtrim($before, ' !-');
-					$isOr = preg_match('/\bOR$/i', $before);
+					$isOr = preg_match('/' . self::OR_REGEX . '$/i', $before);
 					if ($isOr) {
 						// Trim trailing OR
 						$before = substr($before, 0, -2);
@@ -316,7 +330,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 					// The next BooleanSearch will have to be combined with AND NOT or OR NOT instead of default AND
 					$nextOperator = $isOr ? 'OR NOT' : 'AND NOT';
-				} elseif (preg_match('/\bOR$/i', $before)) {
+				} elseif (preg_match('/' . self::OR_REGEX . '$/i', $before)) {
 					// Trim trailing OR
 					$before = substr($before, 0, -2);
 
@@ -358,7 +372,6 @@ class FreshRSS_BooleanSearch implements \Stringable {
 							if (count($searchSub->searches()) > 0) {
 								$this->searches[] = $searchSub;
 							}
-							$sub = '';
 							break;
 						} else {
 							$sub .= $c;
@@ -381,7 +394,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		}
 		if ($hasParenthesis) {
 			$before = trim($before);
-			if (preg_match('/^OR\b/i', $before)) {
+			if (preg_match('/^' . self::OR_REGEX . '/i', $before)) {
 				// The next BooleanSearch will have to be combined with OR instead of default AND
 				$nextOperator = 'OR';
 				// Trim leading OR
@@ -390,7 +403,6 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 			// The remaining text after the last parenthesis is a BooleanSearch
 			$searchBefore = new FreshRSS_BooleanSearch($before, $level + 1, $nextOperator);
-			$nextOperator = 'AND';
 			if (count($searchBefore->searches()) > 0) {
 				$this->searches[] = $searchBefore;
 			}
@@ -405,7 +417,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if ($input === '') {
 			return;
 		}
-		$splits = preg_split('/\b(OR)\b/i', $input, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+		$splits = preg_split('/(' . self::OR_REGEX . ')/i', $input, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
 		$segment = '';
 		$ns = count($splits);
 		for ($i = 0; $i < $ns; $i++) {
@@ -459,14 +471,17 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 	/**
 	 * Add a search at the beginning of the Boolean expression, as an additional restriction (AND).
-	 * @param FreshRSS_BooleanSearch|FreshRSS_Search $search
 	 */
 	public function prepend(FreshRSS_BooleanSearch|FreshRSS_Search $search): void {
 		$this->wrapSearches();
 		array_unshift($this->searches, $search);
 	}
 
-	/** @param FreshRSS_BooleanSearch|FreshRSS_Search $search */
+	/**
+	 * Add a search at the end of the Boolean expression.
+	 * `FreshRSS_Search` siblings are combined by OR,
+	 * while `FreshRSS_BooleanSearch` siblings are combined by their own operator (AND by default).
+	 */
 	public function add(FreshRSS_BooleanSearch|FreshRSS_Search $search): void {
 		$this->searches[] = $search;
 	}
@@ -601,9 +616,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if ($expandUserQueries) {
 			return $this->__toString();
 		}
-		if ($this->notExpanded === null) {
-			$this->notExpanded = (new FreshRSS_BooleanSearch($this->raw_input, expandUserQueries: false))->__toString();
-		}
+		$this->notExpanded ??= (new FreshRSS_BooleanSearch($this->raw_input, expandUserQueries: false))->__toString();
 		return $this->notExpanded;
 	}
 

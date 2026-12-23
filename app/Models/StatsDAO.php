@@ -74,7 +74,7 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 			SQL;
 		$res = $this->fetchAssoc($sql);
 		if (is_array($res) && !empty($res[0]) && is_array($res[0])) {
-			$dao = array_map('intval', $res[0]);
+			$dao = array_map(intval(...), $res[0]);
 			/** @var array{total:int,count_unreads:int,count_reads:int,count_favorites:int} $dao */
 			return $dao;
 		}
@@ -267,7 +267,7 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 	 * @return array<int,int>
 	 */
 	protected function initStatsArray(int $min, int $max): array {
-		return array_map(fn() => 0, array_flip(range($min, $max)));
+		return array_map(fn(): int => 0, array_flip(range($min, $max)));
 	}
 
 	/**
@@ -390,9 +390,7 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 	 * @return list<string>
 	 */
 	private function convertToTranslatedJson(array $data = []): array {
-		$translated = array_map(static fn(string $a) => _t('gen.date.' . $a), $data);
-
-		return $translated;
+		return array_map(static fn(string $a) => _t('gen.date.' . $a), $data);
 	}
 
 	/**
