@@ -1081,7 +1081,7 @@ class FreshRSS_Search implements \Stringable {
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\bintitle:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->intitle = array_merge($this->intitle ?? [], $matches['search']);
+			$this->intitle = array_merge($this->intitle ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->intitle = self::removeEmptyValues($this->intitle);
@@ -1101,7 +1101,7 @@ class FreshRSS_Search implements \Stringable {
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]intitle:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->not_intitle = array_merge($this->not_intitle ?? [], $matches['search']);
+			$this->not_intitle = array_merge($this->not_intitle ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_intitle = self::removeEmptyValues($this->not_intitle);
@@ -1124,7 +1124,7 @@ class FreshRSS_Search implements \Stringable {
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\bintext:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->intext = array_merge($this->intext ?? [], $matches['search']);
+			$this->intext = array_merge($this->intext ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->intext = self::removeEmptyValues($this->intext);
@@ -1144,7 +1144,7 @@ class FreshRSS_Search implements \Stringable {
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]intext:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->not_intext = array_merge($this->not_intext ?? [], $matches['search']);
+			$this->not_intext = array_merge($this->not_intext ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_intext = self::removeEmptyValues($this->not_intext);
@@ -1169,7 +1169,7 @@ class FreshRSS_Search implements \Stringable {
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\bauthor:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->author = array_merge($this->author ?? [], $matches['search']);
+			$this->author = array_merge($this->author ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->author = self::removeEmptyValues($this->author);
@@ -1189,7 +1189,7 @@ class FreshRSS_Search implements \Stringable {
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]author:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->not_author = array_merge($this->not_author ?? [], $matches['search']);
+			$this->not_author = array_merge($this->not_author ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_author = self::removeEmptyValues($this->not_author);
@@ -1213,7 +1213,7 @@ class FreshRSS_Search implements \Stringable {
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\binurl:(?P<search>[^\\s"]*)/', $input, $matches)) {
-			$this->inurl = array_merge($this->inurl ?? [], $matches['search']);
+			$this->inurl = array_merge($this->inurl ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->inurl = self::removeEmptyValues($this->inurl);
@@ -1233,7 +1233,7 @@ class FreshRSS_Search implements \Stringable {
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]inurl:(?P<search>[^\\s"]*)/', $input, $matches)) {
-			$this->not_inurl = array_merge($this->not_inurl ?? [], $matches['search']);
+			$this->not_inurl = array_merge($this->not_inurl ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_inurl = self::removeEmptyValues($this->not_inurl);
