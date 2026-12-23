@@ -185,6 +185,18 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			self::assertSame(400, $renamed['status'], 'A refused rename must not answer OK');
 		}
 
+		$entryId = FreshRSS_Factory::createEntryDao()->listIdsWhere()[0] ?? '';
+		foreach (['a' => 1, 'r' => 0] as $action => $expectedEntries) {
+			$this->fetch('/api/greader.php/reader/api/0/edit-tag', [
+				CURLOPT_HTTPHEADER => $headers,
+				CURLOPT_POST => true,
+				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'i' => $entryId, $action => 'user/' . $this->username . '/label/UserPrefix']),
+			]);
+			$tag = FreshRSS_Factory::createTagDao()->searchByName('UserPrefix');
+			self::assertNotNull($tag);
+			self::assertSame($expectedEntries, FreshRSS_Factory::createTagDao()->countEntries($tag->id()));
+		}
+
 		$feedUrl = $this->serverBase . '/api/misc.php?ext=SyntheticData&mode=atom&feed=3';
 		$quickadd = json_decode($this->fetch('/api/greader.php/reader/api/0/subscription/quickadd', [
 			CURLOPT_HTTPHEADER => $headers,

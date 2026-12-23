@@ -231,6 +231,7 @@ People are sorted by name so please keep this order.
 * [Konrad Gräfe](https://github.com/kgraefe): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:kgraefe)
 * [Konstantinos Megas](https://github.com/nextdoorpanda): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:nextdoorpanda)
 * [Kristian Salonen](https://github.com/krisu5): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:krisu5)
+* [ksuvar](https://github.com/ksuvar): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ksuvar)
 * [Lars Jansen](https://github.com/Lars-): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Lars-)
 * [Lars Kellogg-Stedman](https://github.com/larsks): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:larsks), [Web](https://oddbit.com/)
 * [Lautaro Schiaffino](https://github.com/lschiaffino): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:lschiaffino)
