@@ -167,6 +167,12 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame(6, substr_count($this->fetch($itemsIds . '&ot=1&nt=4102444800', [CURLOPT_HTTPHEADER => $headers]), '"id"'));
 		self::assertSame(0, substr_count($this->fetch($itemsIds . '&ot=1&nt=2', [CURLOPT_HTTPHEADER => $headers]), '"id"'),
 			'`ot` and `nt` must be combined with AND');
+		$entryDAO = FreshRSS_Factory::createEntryDao();
+		self::assertSame(1, $entryDAO->markFavorite($entryDAO->listIdsWhere(limit: 1) ?? []));
+		$state = 'user/-/state/com.google/';
+		foreach (["xt={$state}starred" => 5, "it={$state}starred&xt={$state}read" => 1, "it={$state}starred&xt={$state}unread" => 0] as $filter => $expected) {
+			self::assertSame($expected, substr_count($this->fetch($itemsIds . '&' . $filter, [CURLOPT_HTTPHEADER => $headers]), '"id"'), $filter);
+		}
 
 		$apiToken = trim($this->fetch('/api/greader.php/reader/api/0/token', [CURLOPT_HTTPHEADER => $headers]));
 		self::assertNotFalse(FreshRSS_Factory::createTagDao()->addTag(['name' => 'Later']));
