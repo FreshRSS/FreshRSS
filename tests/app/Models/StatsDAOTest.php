@@ -112,7 +112,7 @@ final class StatsDAOTest extends TestCase {
 			$rows = $dao->getMaxUnreadDates('id', 'day', 100, $minPriority);
 			self::assertCount(1, $rows);
 			self::assertSame('2026-05-26', $rows[0]['granularity']);
-			self::assertSame($count, (int)$rows[0]['unread_count']);
+			self::assertSame($count, $rows[0]['unread_count']);
 		}
 	}
 

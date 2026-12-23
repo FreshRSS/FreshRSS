@@ -26,10 +26,6 @@
 			<option value="<?= FreshRSS_Feed::PRIORITY_CATEGORY ?>" <?= $currentPriority === FreshRSS_Feed::PRIORITY_CATEGORY ? 'selected="selected"' : '' ?>><?= _t('sub.feed.priority.category') ?></option>
 		</select>
 		<?php
-			// Map the minimum priority to the reading-view scope with exactly the same
-			// feed visibility, so that a date link shows the articles counted in its row.
-			// There is no reading-view scope for PRIORITY_FEED, so it is not offered above;
-			// any other value (including the default) means all feeds, including hidden ones.
 			$get = match ($currentPriority) {
 				FreshRSS_Feed::PRIORITY_IMPORTANT => 'i',
 				FreshRSS_Feed::PRIORITY_MAIN_STREAM => 'a',
