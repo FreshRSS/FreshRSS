@@ -115,8 +115,8 @@ class FreshRSS_BooleanSearch implements \Stringable {
 
 		if (!empty($all_matches)) {
 			$queries = [];
-			foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
-				$queries[] = trim($raw_query['search'] ?? '');
+			foreach (FreshRSS_Context::userConf()->queries as $key => $raw_query) {
+				$queries[$key] = trim($raw_query['search'] ?? '');
 			}
 
 			$fromS = [];
@@ -159,7 +159,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	 * Temporarily escape parentheses and 'OR' used in regex expressions or inside "quoted strings".
 	 */
 	public static function escapeLiterals(string $input): string {
-		return preg_replace_callback('%(?<=[\\s(:#!-]|^)(?<![\\\\])(?P<delim>[\'"/]).+?(?<!\\\\)(?P=delim)[im]*%',
+		return preg_replace_callback('%(?<=[\\s(:#!-]|^)(?<![\\\\]|date:)(?P<delim>[\'"/]).+?(?<!\\\\)(?P=delim)[im]*%',
 			function (array $matches): string {
 				$match = $matches[0];
 				$match = str_replace(['(', ')', ':', '#'], ['\\u0028', '\\u0029', '\\u003a', '\\u0023'], $match);

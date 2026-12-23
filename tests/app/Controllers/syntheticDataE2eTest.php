@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * a dynamic OPML is served by FreshRSS itself, imported as a category,
  * its Atom feeds are refreshed into articles,
  * and the result is published through the public output of a shared user query,
- * exported back as OPML, and served by a minimum set of the GReader API.
+ * exported back as OPML, and served by a minimum set of the GReader and Fever APIs.
  */
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -207,9 +207,27 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		foreach ($labels as $label) {
 			self::assertNull(FreshRSS_Factory::createTagDao()->searchByName($label), 'Every disabled label must be deleted');
 		}
+
+		// 8. Test a minimum set of the Fever API. Only the Fever group 0 means all articles.
+		$feverKey = md5($this->username . ':' . $apiPassword);
+		FreshRSS_Context::userConf()->feverKey = $feverKey;
+		self::assertTrue(FreshRSS_Context::userConf()->save(), 'Cannot save the user configuration');
+		mkdir($this->serverDataPath . '/fever');
+		// The key file must be in the data path of the test server, like the one managed by FreshRSS_fever_Util in production
+		file_put_contents($this->serverDataPath . '/fever/.key-' . sha1('Test salt for SyntheticData E2E') . "-{$feverKey}.txt", $this->username);
+
+		$feverUnread = fn(string $fields): mixed => ((array)json_decode($this->fetch('/api/fever.php?api', [
+			CURLOPT_POST => true,
+			CURLOPT_POSTFIELDS => "api_key={$feverKey}&{$fields}",
+		]), true, 8, JSON_THROW_ON_ERROR))['unread_item_ids'] ?? null;
+		$unread = $feverUnread('unread_item_ids');
+		self::assertNotEmpty($unread);
+		foreach (['&id=-1' => $unread, '' => $unread, '&with_ids=1,2' => $unread, '&id=0' => ''] as $id => $expected) {
+			self::assertSame($expected, $feverUnread('mark=group&as=read' . $id), $id);
+		}
 	}
 
-	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
+	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/fever.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
 	private function startServer(int $port): void {
 		$this->serverPort = $port;
 		$testPath = FRESHRSS_PATH;
@@ -234,6 +252,9 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			switch (\$apiPath) {
 				case '/api/misc.php':
 					require '{$testPath}/p/api/misc.php';
+					break;
+				case '/api/fever.php':
+					require '{$testPath}/p/api/fever.php';
 					break;
 				case '/api/query.php':
 					require '{$testPath}/p/api/query.php';

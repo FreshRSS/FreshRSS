@@ -925,6 +925,11 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				[strtotime('2007-03-01T00:00:00Z') . '000000', strtotime('2008-05-11T23:59:59Z')],
 			],
 			[
+				'pubdate:/2007-03-01 OR date:/2008-05-11',
+				'(e.date <= ?) OR (e.id <= ?)',
+				[strtotime('2007-03-01T23:59:59Z'), strtotime('2008-05-11T23:59:59Z') . '000000'],
+			],
+			[
 				'pubdate:2007-03-01/ userdate:/2008-05-11',
 				'(e.date >= ? AND (e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?))',
 				[strtotime('2007-03-01T00:00:00Z'), strtotime('2008-05-11T23:59:59Z')],
@@ -1366,7 +1371,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 
 
 	/**
-	 * @param list<array{search:string,name?:string}> $queries
+	 * @param array<int,array{search:string,name?:string}> $queries
 	 */
 	#[DataProvider('provideBooleanSearchToStringExpansion')]
 	public static function testBooleanSearchToStringExpansion(array $queries, string $input,
@@ -1386,7 +1391,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * @return array<string,array{0:list<array{search:string,name?:string}>,1:string,2:string,3:string}>
+	 * @return array<string,array{0:array<int,array{search:string,name?:string}>,1:string,2:string,3:string}>
 	 */
 	public static function provideBooleanSearchToStringExpansion(): array {
 		$overlappingQueries = array_fill(0, 11, ['search' => 'author:Unused']);
@@ -1420,6 +1425,15 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'S:0,1 ',
 				'S:0,1',
 				'author:Alice OR intitle:World',
+			],
+			'Found IDs after a deleted query' => [
+				[
+					1 => ['search' => 'author:Alice'],
+					2 => ['search' => 'intitle:World'],
+				],
+				'S:1 S:2 ',
+				'S:1 S:2',
+				'author:Alice intitle:World',
 			],
 			'Found names' => [
 				[
