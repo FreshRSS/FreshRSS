@@ -86,13 +86,13 @@ final class FeverDAO extends Minz_ModelPdo
 	 * @return FreshRSS_Entry[]
 	 */
 	public function findEntries(array $feed_ids, array $entry_ids, string $max_id, string $since_id): array {
-		$values = [];
+		$values = [':hidden' => FreshRSS_Feed::PRIORITY_HIDDEN];
 		$order = '';
 		$entryDAO = FreshRSS_Factory::createEntryDao();
 		$contentField = $entryDAO::isCompressed() ? 'UNCOMPRESS(content_bin) AS content' : 'content';
 		$sql = <<<SQL
 			SELECT id, guid, title, author, {$contentField}, link, date, is_read, is_favorite, id_feed, attributes
-			FROM `_entry` WHERE
+			FROM `_entry` WHERE id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.priority <= :hidden) AND
 			SQL;
 
 		if (!empty($entry_ids)) {
@@ -403,7 +403,7 @@ final class FeverAPI
 	}
 
 	private function getTotalItems(): int {
-		return $this->entryDAO->count();
+		return $this->entryDAO->count(FreshRSS_Feed::PRIORITY_HIDDEN);
 	}
 
 	/**
