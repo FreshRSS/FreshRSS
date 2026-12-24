@@ -174,6 +174,9 @@ final class FreshRSS_dotNotation_Util
 				}
 				$dateTime = DateTime::createFromFormat($dotNotation['itemTimeFormat'], $rssItem['timestamp']);
 				if ($dateTime != false) {
+					if (date_parse_from_format($dotNotation['itemTimeFormat'], $rssItem['timestamp'])['hour'] === false) {
+						$dateTime->setTime(0, 0);
+					}
 					$rssItem['timestamp'] = $dateTime->format(DateTime::ATOM);
 				}
 			}

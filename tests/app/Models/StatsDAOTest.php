@@ -10,7 +10,8 @@ final class StatsDAOTest extends TestCase {
 	private static function createSQLiteDao(): array {
 		$pdo = new Minz_PdoSqlite('sqlite::memory:');
 		$pdo->setPrefix('');
-		$pdo->exec('CREATE TABLE entry (id INTEGER PRIMARY KEY, date INTEGER)');
+		$pdo->exec('CREATE TABLE feed (id INTEGER PRIMARY KEY, priority INTEGER)');
+		$pdo->exec('CREATE TABLE entry (id INTEGER PRIMARY KEY, id_feed INTEGER, date INTEGER, is_read INTEGER)');
 		$dao = new FreshRSS_StatsDAOSQLite('test', $pdo);
 		return [$dao, $pdo];
 	}
@@ -77,6 +78,35 @@ final class StatsDAOTest extends TestCase {
 			self::assertSame(array_fill(0, 31, 1), $dao->calculateEntryCount());
 		} finally {
 			$pdo->exec("DROP TABLE {$prefix}entry");
+		}
+	}
+
+	public static function testGetMaxUnreadDatesRespectsMinPriorityWithSQLite(): void {
+		[$dao, $pdo] = self::createSQLiteDao();
+		$noon = mktime(12, 0, 0, 5, 26, 2026) ?: 0;
+		$priorities = [
+			FreshRSS_Feed::PRIORITY_IMPORTANT,
+			FreshRSS_Feed::PRIORITY_MAIN_STREAM,
+			FreshRSS_Feed::PRIORITY_CATEGORY,
+			FreshRSS_Feed::PRIORITY_HIDDEN,
+		];
+		foreach ($priorities as $i => $priority) {
+			$feedId = $i + 1;
+			$pdo->exec("INSERT INTO feed(id, priority) VALUES ($feedId, $priority)");
+			// Entry id is in microseconds, as in the real schema.
+			$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . ($noon * 1000000 + $feedId) . ", $feedId, $noon, 0)");
+		}
+		// A read entry must not be counted.
+		$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . ($noon * 1000000 + 99) . ", 1, $noon, 1)");
+
+		// Relaxing the minimum priority admits one more feed per level.
+		$n = 0;
+		foreach ($priorities as $minPriority) {
+			$n++;
+			$rows = $dao->getMaxUnreadDates('id', 'day', 100, $minPriority);
+			self::assertCount(1, $rows);
+			self::assertSame('2026-05-26', $rows[0]['granularity']);
+			self::assertSame($n, $rows[0]['unread_count']);
 		}
 	}
 

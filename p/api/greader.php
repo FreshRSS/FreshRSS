@@ -1023,8 +1023,17 @@ final class GReaderAPI {
 					// Not supported
 					break;
 				default:
+					$tagName = '';
 					if (str_starts_with($r, 'user/-/label/')) {
 						$tagName = substr($r, 13);
+					} else {
+						$user = Minz_User::name() ?? '';
+						$prefix = 'user/' . $user . '/label/';
+						if (str_starts_with($r, $prefix)) {
+							$tagName = substr($r, strlen($prefix));
+						}
+					}
+					if ($tagName !== '') {
 						$tagName = htmlspecialchars($tagName, ENT_COMPAT, 'UTF-8');
 						$tag = $tagDAO->searchByName($tagName);
 						if ($tag !== null) {
