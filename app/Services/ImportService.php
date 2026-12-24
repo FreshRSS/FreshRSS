@@ -258,6 +258,9 @@ class FreshRSS_Import_Service {
 			if (isset($feed_elt['frss:xPathItemTimeFormat'])) {
 				$xPathSettings['itemTimeFormat'] = $feed_elt['frss:xPathItemTimeFormat'];
 			}
+			if (isset($feed_elt['frss:xPathItemTimeLanguage'])) {
+				$xPathSettings['itemTimeLanguage'] = $feed_elt['frss:xPathItemTimeLanguage'];
+			}
 			if (isset($feed_elt['frss:xPathItemThumbnail'])) {
 				$xPathSettings['itemThumbnail'] = $feed_elt['frss:xPathItemThumbnail'];
 			}

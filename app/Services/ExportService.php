@@ -109,6 +109,7 @@ class FreshRSS_Export_Service {
 				$outline['frss:xPathItemAuthor'] = $xPathSettings['itemAuthor'] ?? null;
 				$outline['frss:xPathItemTimestamp'] = $xPathSettings['itemTimestamp'] ?? null;
 				$outline['frss:xPathItemTimeFormat'] = $xPathSettings['itemTimeFormat'] ?? null;
+				$outline['frss:xPathItemTimeLanguage'] = $xPathSettings['itemTimeLanguage'] ?? null;
 				$outline['frss:xPathItemThumbnail'] = $xPathSettings['itemThumbnail'] ?? null;
 				$outline['frss:xPathItemCategories'] = $xPathSettings['itemCategories'] ?? null;
 				$outline['frss:xPathItemUid'] = $xPathSettings['itemUid'] ?? null;

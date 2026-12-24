@@ -648,6 +648,14 @@
 				</div>
 			</div>
 			<div class="form-group">
+				<label class="group-name" for="xPathItemTimeLanguage">
+					<?= _t('sub.feed.kind.html_xpath.item_timeLanguage') ?></label>
+				<div class="group-controls">
+					<input type="text" name="xPathItemTimeLanguage" id="xPathItemTimeLanguage" value="<?= $xpath['itemTimeLanguage'] ?? '' ?>" size="10" spellcheck="false" autocomplete="off" />
+					<p class="help"><?= _i('help') ?> <?= _t('sub.feed.kind.html_xpath.item_timeLanguage.help') ?></p>
+				</div>
+			</div>
+			<div class="form-group">
 				<label class="group-name" for="xPathItemCategories"><small><?= _t('sub.feed.kind.html_xpath.relative') ?></small><br />
 					<?= _t('sub.feed.kind.html_xpath.item_categories') ?></label>
 				<div class="group-controls">
