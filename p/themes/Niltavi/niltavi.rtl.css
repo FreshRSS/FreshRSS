@@ -2740,6 +2740,23 @@ input[type="radio"] {
 	box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--nt-accent) 55%, var(--nt-border));
 }
 
+/* Bubble width follows the user's article width setting */
+#stream.normal .flux:has(> .flux_content > .content_thin) {
+	--nt-bubble-w: 650px;
+}
+
+#stream.normal .flux:has(> .flux_content > .content_medium) {
+	--nt-bubble-w: 900px;
+}
+
+#stream.normal .flux:has(> .flux_content > .content_large) {
+	--nt-bubble-w: 1100px;
+}
+
+#stream.normal .flux:has(> .flux_content > .content_no_limit) {
+	--nt-bubble-w: 100%;
+}
+
 /* Bubble head: channel name, then the post title */
 #stream.normal .flux .flux_header,
 #stream.normal .flux:hover .flux_header,
@@ -2768,13 +2785,129 @@ input[type="radio"] {
 	white-space: normal;
 }
 
-#stream.normal .flux_header > .item.manage,
-#stream.normal .flux_header > .item.link,
-#stream.normal .flux_header > .item.date,
-#stream.normal .flux_header > .item.thumbnail,
-#stream.normal .flux_header .summary,
-#stream.normal .flux_header .item-element.date {
+/* The extension's compact, card and timeline views lay out their own header */
+html:is(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal .flux_header > .item:is(.manage, .labels, .share, .link, .date, .thumbnail),
+html:is(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal .flux_header :is(.summary, .item-element.date) {
 	display: none;
+}
+
+/* Default view: the header shows every item turned on in the reading settings, the thumbnail beside them */
+html:not(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal .flux .flux_header {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-auto-columns: auto;
+	align-items: center;
+}
+
+html:not(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal .flux_header > .item.website {
+	grid-row: 1;
+	grid-column: 1;
+	min-width: 0;
+}
+
+html:not(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal .flux_header > .item:is(.manage, .labels, .share, .link) {
+	grid-row: 1;
+}
+
+html:not(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal .flux_header > .item.titleAuthorSummaryDate {
+	grid-row: 2;
+	grid-column: 1 / span 6;
+	min-width: 0;
+}
+
+html:not(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal .flux_header > .item.thumbnail {
+	margin: 0 12px 0 0;
+	grid-row: 1 / span 2;
+	grid-column: 7;
+	align-self: center;
+}
+
+#stream.normal .flux_header > .item:is(.manage, .labels, .share, .link) .item-element,
+#stream.normal .flux_header > .item:is(.manage, .labels, .share, .link) .dropdown-toggle {
+	padding: 0;
+	display: grid;
+	width: 28px;
+	height: 28px;
+	border-radius: var(--nt-r-pill);
+	place-items: center;
+	transition: background-color var(--nt-fast) var(--nt-ease);
+}
+
+#stream.normal .flux_header > .item:is(.manage, .labels, .share, .link) .item-element.dropdown {
+	display: block;
+	width: auto;
+	height: auto;
+}
+
+#stream.normal .flux_header > .item:is(.manage, .labels, .share, .link) :is(a.item-element, button.item-element, .dropdown-toggle):hover {
+	background: var(--nt-default);
+	text-decoration: none;
+}
+
+#stream.normal .flux_header > .item:is(.manage, .labels, .share, .link) img.icon {
+	width: 16px;
+	height: 16px;
+}
+
+#stream.normal .flux_header > .item.thumbnail .item-element {
+	background: var(--nt-default);
+	display: block;
+	width: 96px;
+	height: 72px;
+	border-radius: var(--nt-r-media);
+	object-fit: cover;
+}
+
+#stream.normal .flux_header > .item.thumbnail.portrait .item-element {
+	width: 72px;
+	height: 96px;
+}
+
+#stream.normal .flux_header > .item.thumbnail.square .item-element {
+	width: 80px;
+	height: 80px;
+}
+
+#stream.normal .flux_header > .item.thumbnail.landscape .item-element {
+	width: 128px;
+	height: 72px;
+}
+
+#stream.normal .flux_header > .item.thumbnail.small .item-element {
+	width: 64px;
+	height: 48px;
+}
+
+#stream.normal .flux_header > .item.thumbnail.portrait.small .item-element {
+	width: 48px;
+	height: 64px;
+}
+
+#stream.normal .flux_header > .item.thumbnail.square.small .item-element {
+	width: 56px;
+	height: 56px;
+}
+
+#stream.normal .flux_header .summary {
+	margin-top: 2px;
+	display: -webkit-box;
+	color: var(--nt-muted);
+	font-size: var(--nt-preview-size);
+	line-height: 1.6;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+#stream.normal .flux_header .item-element.date {
+	margin-top: 2px;
+	padding: 0;
+	display: block;
+	color: var(--nt-subtle);
+	font-size: .75rem;
+	position: static;
+	font-variant-numeric: tabular-nums;
 }
 
 #stream.normal .flux_header > .item.website {
@@ -2854,11 +2987,16 @@ input[type="radio"] {
 }
 
 /* Bubble body */
+/* Posts open or stay collapsed as the user set it in the reading settings */
 #stream.normal .flux .flux_content {
 	padding: 0;
 	background: transparent;
-	display: block;
 	border: 0;
+}
+
+/* The extension replaces a collapsed post's body with a cover and an excerpt; the timeline shows titles only */
+html:not(.nt-view-timeline) #stream.normal .flux:not(.active) > .flux_content:has(> .content > .nt-preview) {
+	display: block;
 }
 
 #stream.normal .flux_content .content {
@@ -2868,7 +3006,48 @@ input[type="radio"] {
 	min-height: 0;
 }
 
+/* The bubble head already shows the source and the title; the article header keeps the rest */
 #stream.normal .flux_content .content > header {
+	margin: 0 0 8px;
+	padding: 0;
+	color: var(--nt-subtle);
+	font-size: .8125rem;
+}
+
+#stream.normal .flux_content .content > header > :is(.title, .website),
+#stream.normal .flux_content .content > header .subtitle > .website {
+	display: none;
+}
+
+#stream.normal .flux_content .content > header:not(:has(> .subtitle, > .tags)) {
+	display: none;
+}
+
+#stream.normal .flux_content .content > header .subtitle {
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 12px;
+	border: 0;
+}
+
+/* The gap separates the items; the base dots would start with one, as the source is hidden */
+#stream.normal .flux_content .content > header .subtitle > div::before {
+	content: none;
+}
+
+#stream.normal .flux_content .content > header :is(.subtitle, .tags) a {
+	color: inherit;
+}
+
+#stream.normal .flux_content .content > header .tags {
+	margin: 4px 0 0;
+	padding: 0;
+	border: 0;
+}
+
+#stream.normal .flux_content .content > header .tags > .icon {
 	display: none;
 }
 
@@ -2926,13 +3105,13 @@ input[type="radio"] {
 	border-radius: 4px;
 }
 
-/* Folded post: cover and excerpt; the full article opens on click */
-#stream.normal .flux:not(.active) .flux_content .content {
+/* Folded post (articles set to collapse, or an extension view): cover and excerpt, full article on click */
+:is(#stream.normal.hide_posts, html:is(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal) .flux:not(.active) .flux_content .content {
 	cursor: pointer;
 }
 
-/* Without the extension's excerpt, a folded post shows its first four lines */
-#stream.normal .flux:not(.active) .flux_content .content > .text {
+/* A folded post without the extension's excerpt shows its first four lines */
+:is(#stream.normal.hide_posts, html:is(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal) .flux:not(.active) .flux_content .content > .text {
 	display: -webkit-box;
 	color: var(--nt-muted);
 	overflow: hidden;
@@ -2940,8 +3119,9 @@ input[type="radio"] {
 	-webkit-line-clamp: 4;
 }
 
-#stream.normal .flux:not(.active) .flux_content .content > .nt-preview ~ .text,
-#stream.normal .flux.active .flux_content .content > .nt-preview {
+:is(#stream.normal.hide_posts, html:is(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal) .flux:not(.active) .flux_content .content > .nt-preview ~ .text,
+#stream.normal .flux.active .flux_content .content > .nt-preview,
+html:not(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal:not(.hide_posts) .flux_content .content > .nt-preview {
 	display: none;
 }
 
@@ -2973,7 +3153,8 @@ input[type="radio"] {
 	line-clamp: 4;
 }
 
-#stream.normal .flux:not(.active) .flux_content .content > footer {
+:is(#stream.normal.hide_posts, html:is(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal) .flux:not(.active) .flux_content .content > header,
+:is(#stream.normal.hide_posts, html:is(.nt-view-cards, .nt-view-compact, .nt-view-timeline) #stream.normal) .flux:not(.active) .flux_content .content > footer {
 	display: none;
 }
 
