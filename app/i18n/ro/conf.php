@@ -69,6 +69,10 @@ return array(
 			'help' => 'Doar pentru teme compatibile',
 			'no' => 'Nu',
 		),
+		'date_format' => array(
+			'_' => 'Date format',	// TODO
+			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// TODO
+		),
 		'display_enclosures' => 'Afișează fișierele atașate',
 		'headline' => array(
 			'articles_header_footer' => 'Articole: antet/subsol',

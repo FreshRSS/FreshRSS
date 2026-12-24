@@ -69,6 +69,10 @@ return array(
 			'help' => '호환되는 테마에서만',
 			'no' => '끄기',
 		),
+		'date_format' => array(
+			'_' => 'Date format',	// TODO
+			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// TODO
+		),
 		'display_enclosures' => '첨부 파일 표시',
 		'headline' => array(
 			'articles_header_footer' => '기사: 머리말/꼬리말',

@@ -69,6 +69,10 @@ return array(
 			'help' => 'Только для совместимых тем',
 			'no' => 'Нет',
 		),
+		'date_format' => array(
+			'_' => 'Date format',	// TODO
+			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// TODO
+		),
 		'display_enclosures' => 'Show enclosures',	// TODO
 		'headline' => array(
 			'articles_header_footer' => 'Статьи: верхний/нижний колонтитул',

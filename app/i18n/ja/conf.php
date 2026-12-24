@@ -69,6 +69,10 @@ return array(
 			'help' => '対応テーマのみ',
 			'no' => '無効',
 		),
+		'date_format' => array(
+			'_' => 'Date format',	// TODO
+			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// TODO
+		),
 		'display_enclosures' => '添付ファイルを表示',
 		'headline' => array(
 			'articles_header_footer' => '記事：ヘッダー/フッター',

@@ -69,6 +69,10 @@ return array(
 			'help' => 'Tik suderinamoms temoms',
 			'no' => 'Ne',
 		),
+		'date_format' => array(
+			'_' => 'Date format',	// TODO
+			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// TODO
+		),
 		'display_enclosures' => 'Rodyti priedus',
 		'headline' => array(
 			'articles_header_footer' => 'Straipsniai: antraštė / poraštė',

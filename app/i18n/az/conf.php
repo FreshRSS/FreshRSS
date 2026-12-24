@@ -69,6 +69,10 @@ return array(
 			'help' => 'Yalnız uyğun temalar üçün',
 			'no' => 'Xeyr',
 		),
+		'date_format' => array(
+			'_' => 'Date format',	// TODO
+			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// TODO
+		),
 		'display_enclosures' => 'Qoşmaları göstər',
 		'headline' => array(
 			'articles_header_footer' => 'Məqalələr: başlıq/altlıq',
