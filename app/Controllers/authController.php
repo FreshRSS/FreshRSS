@@ -286,6 +286,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 
 	/**
 	 * This action removes all accesses of the current user.
+	 * With OpenID Connect, it is also the page shown afterwards when the provider has no logout endpoint.
 	 */
 	public function logoutAction(): void {
 		if (Minz_Request::isPost()) {
@@ -307,12 +308,16 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 				header('Location: ' . $end_session_url, response_code: 302);
 				exit;
 			}
+			if (FreshRSS_Context::systemConf()->auth_type === 'oidc' && !FreshRSS_Auth::allowAnonymous()) {
+				// The main page would log in again at once
+				Minz_Request::forward(['c' => 'auth', 'a' => 'logout'], true);
+			}
 			Minz_Request::good(
 				_t('feedback.auth.logout.success'),
 				[ 'c' => 'index', 'a' => 'index' ],
 				showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
 			);
-		} else {
+		} elseif (FreshRSS_Context::systemConf()->auth_type !== 'oidc' || FreshRSS_Auth::hasAccess()) {
 			Minz_Error::error(403);
 		}
 	}
