@@ -80,6 +80,22 @@
 			</div>
 
 			<div class="form-group">
+				<label class="group-name" for="ttl"><?= _t('sub.feed.ttl') ?></label>
+				<div class="group-controls">
+					<select class="w50" name="ttl" id="ttl"><?php
+						$ttl = $this->category->attributeInt('ttl') ?? FreshRSS_Feed::TTL_DEFAULT;
+						foreach ([FreshRSS_Feed::TTL_DEFAULT => _t('gen.short.by_default'), 900 => '15min', 1200 => '20min', 1500 => '25min', 1800 => '30min', 2700 => '45min',
+								3600 => '1h', 5400 => '1.5h', 7200 => '2h', 10800 => '3h', 14400 => '4h', 18000 => '5h', 21600 => '6h', 25200 => '7h', 28800 => '8h',
+								36000 => '10h', 43200 => '12h', 64800 => '18h',
+								86400 => '1d', 129600 => '1.5d', 172800 => '2d', 259200 => '3d', 345600 => '4d', 432000 => '5d', 518400 => '6d',
+								604800 => '1wk', 1209600 => '2wk', 1814400 => '3wk', 2419200 => '4wk', 2629744 => '1mo'] as $v => $t) {
+							echo '<option value="' . $v . ($ttl === $v ? '" selected="selected' : '') . '">' . $t . '</option>';
+						}
+					?></select>
+				</div>
+			</div>
+
+			<div class="form-group">
 				<label class="group-name" for="show_unread_count"><?= _t('conf.display.show_unread_count') ?></label>
 				<div class="group-controls">
 					<?php $suc = $this->category->attributeBoolean('show_unread_count'); ?>

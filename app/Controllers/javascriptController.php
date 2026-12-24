@@ -35,7 +35,9 @@ class FreshRSS_javascript_Controller extends FreshRSS_ActionController {
 		$this->view->categories = $catDAO->listCategoriesOrderUpdate(FreshRSS_Context::userConf()->dynamic_opml_ttl_default);
 
 		$feedDAO = FreshRSS_Factory::createFeedDao();
-		$this->view->feeds = $feedDAO->listFeedsOrderUpdate(FreshRSS_Context::userConf()->ttl_default);
+		$categoriesTtl = array_filter(array_map(static fn(FreshRSS_Category $category) => $category->attributeInt('ttl'),
+			$catDAO->listCategories(prePopulateFeeds: false)), static fn(?int $ttl) => $ttl !== null);
+		$this->view->feeds = $feedDAO->listFeedsOrderUpdate(FreshRSS_Context::userConf()->ttl_default, categoriesTtl: $categoriesTtl);
 
 		// When the refresh button is used from a feed or category view, limit the
 		// batch to the feeds visible in that view.

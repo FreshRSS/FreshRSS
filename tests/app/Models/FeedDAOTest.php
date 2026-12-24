@@ -30,6 +30,20 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame(0, $dao->muteFeedByCategory(2, false, 3600));
 	}
 
+	public static function test_listFeedsOrderUpdateUsesCategoryTtl(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		require APP_PATH . '/SQL/install.sql.sqlite.php';
+		self::assertIsString($GLOBALS['SQL_CREATE_TABLES']);
+		$pdo->exec($GLOBALS['SQL_CREATE_TABLES']);
+		$pdo->exec("INSERT INTO category (id, name) VALUES (2, 'Slow'), (3, 'Other')");
+		$lastUpdate = time() - 5400;
+		$pdo->exec('INSERT INTO feed (id, url, name, category, ttl, `lastUpdate`) VALUES ' .
+			"(1, 'https://example.net/1', '1', 2, 0, {$lastUpdate}), (2, 'https://example.net/2', '2', 2, 900, {$lastUpdate}), " .
+			"(3, 'https://example.net/3', '3', 3, 0, {$lastUpdate})");
+		$feeds = (new FreshRSS_FeedDAOSQLite(currentPdo: $pdo))->listFeedsOrderUpdate(3600, categoriesTtl: [2 => 7200]);
+		self::assertEqualsCanonicalizing([2, 3], array_map(static fn(FreshRSS_Feed $feed): int => $feed->id(), $feeds));
+	}
+
 	/**
 	 * @return list<int> the lengths of the URL, Web site, and description of the feed
 	 */
