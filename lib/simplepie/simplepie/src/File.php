@@ -661,8 +661,14 @@ class File implements Response
      */
     private function set_headers(array $headers): void
     {
-        $this->parsed_headers = $headers;
-        $this->headers = self::flatten_headers($headers);
+        // PSR-7 responses keep the header name case they received, but the lookups here are lowercase.
+        $normalized = [];
+        foreach ($headers as $name => $values) {
+            $name = strtolower((string) $name);
+            $normalized[$name] = array_merge($normalized[$name] ?? [], $values);
+        }
+        $this->parsed_headers = $normalized;
+        $this->headers = self::flatten_headers($normalized);
         $this->last_headers = $this->headers;
     }
 
