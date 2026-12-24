@@ -185,6 +185,7 @@ return array(
 				'relative' => 'ścieżka do (względem wiadomości):',
 			),
 			'jsonfeed' => 'Kanał JSON',
+			'plain_text' => 'Zwykły tekst (pokaż różnice)',
 			'rss' => 'RSS / Atom (domyślne)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),

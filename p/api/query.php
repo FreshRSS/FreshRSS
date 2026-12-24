@@ -67,6 +67,7 @@ if (!file_exists(DATA_PATH . '/no-cache.txt') && httpConditional($dateLastModifi
 
 Minz_Translate::init(FreshRSS_Context::userConf()->language);
 Minz_ExtensionManager::init();
+date_default_timezone_set(FreshRSS_Context::userConf()->timezone ?: FreshRSS_Context::defaultTimeZone());
 Minz_ExtensionManager::enableByList(FreshRSS_Context::userConf()->extensions_enabled, 'user');
 
 $query = null;

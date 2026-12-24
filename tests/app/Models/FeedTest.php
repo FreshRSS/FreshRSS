@@ -119,6 +119,15 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('example.org/feed.xml', $feed->name());
 	}
 
+	/** The raw getter, e.g. for SQL comparisons during keyset paging, must return the name as it is in the database */
+	public function test_name_credentialsRemovedForDisplayButKeptRaw(): void {
+		$url = 'https://alice:SYNTHSECRET@example.org/feed.xml';
+		$feed = new FreshRSS_Feed($url, validate: false);
+		$feed->_name($url);
+		self::assertSame('https://example.org/feed.xml', $feed->name());
+		self::assertSame($url, $feed->name(raw: true));
+	}
+
 	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
 	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
 		Minz_Translate::init('en');
@@ -175,13 +184,14 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		Minz_Translate::init('en');
 		$feed = new FreshRSS_Feed('https://example.net/news.xml', validate: false);
 		$feed->_kind(FreshRSS_Feed::KIND_XML_XPATH);
-		$feed->_attribute('xpath', ['item' => '//item', 'itemTitle' => './title', 'itemContent' => './description']);
+		$feed->_attribute('xpath', ['item' => '//item', 'itemTitle' => './title', 'itemContent' => './description',
+			'itemTimestamp' => './day', 'itemTimeFormat' => 'd/m/Y']);
 
 		// Feed as cached after download, with “Día” in ISO-8859-1
 		$cacheFile = $feed->cacheFilename();
 		self::assertNotFalse(file_put_contents($cacheFile, '<?xml version="1.0" encoding="ISO-8859-1"?>' .
 			'<rss version="2.0"><channel><item><title>D' . "\xED" . 'a</title>' .
-			'<description>D' . "\xED" . 'a</description></item></channel></rss>'));
+			'<description>D' . "\xED" . 'a</description><day>03/11/2026</day></item></channel></rss>'));
 		try {
 			$simplePie = $feed->loadHtmlXpath();
 		} finally {
@@ -192,5 +202,6 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertNotNull($item);
 		self::assertSame('Día', $item->get_title());
 		self::assertStringContainsString('Día', $item->get_content() ?? '');
+		self::assertSame('2026-11-03 00:00:00', $item->get_date('Y-m-d H:i:s'));
 	}
 }

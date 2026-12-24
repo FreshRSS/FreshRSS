@@ -60,7 +60,7 @@ class I18nUsageValidator implements I18nValidatorInterface {
 
 	#[\Override]
 	public function validate(): bool {
-		foreach ($this->reference as $file => $data) {
+		foreach ($this->reference as $data) {
 			foreach ($data as $key => $value) {
 				$this->totalEntries++;
 				if (!$this->isUsed($key)) {

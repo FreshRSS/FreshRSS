@@ -10,7 +10,8 @@ final class StatsDAOTest extends TestCase {
 	private static function createSQLiteDao(): array {
 		$pdo = new Minz_PdoSqlite('sqlite::memory:');
 		$pdo->setPrefix('');
-		$pdo->exec('CREATE TABLE entry (id INTEGER PRIMARY KEY, date INTEGER)');
+		$pdo->exec('CREATE TABLE feed (id INTEGER PRIMARY KEY, priority INTEGER)');
+		$pdo->exec('CREATE TABLE entry (id INTEGER PRIMARY KEY, id_feed INTEGER, date INTEGER, is_read INTEGER)');
 		$dao = new FreshRSS_StatsDAOSQLite('test', $pdo);
 		return [$dao, $pdo];
 	}
@@ -49,7 +50,7 @@ final class StatsDAOTest extends TestCase {
 		if ($dsn === false || $dsn === '') {
 			self::markTestSkipped('FRESHRSS_TEST_PGSQL_DSN is not configured.');
 		}
-		$pdo = new Minz_PdoPgsql($dsn, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+		$pdo = new Minz_PdoPgsql($dsn . ';options=-cTimeZone=Pacific/Kiritimati', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 		$prefix = 'stats_test_' . getmypid() . '_';
 		$pdo->setPrefix($prefix);
 		$pdo->exec("CREATE TABLE {$prefix}entry (id BIGSERIAL PRIMARY KEY, date BIGINT)");
@@ -57,6 +58,8 @@ final class StatsDAOTest extends TestCase {
 			$dao = new FreshRSS_StatsDAOPGSQL('test', $pdo);
 			$pdo->exec("INSERT INTO {$prefix}entry(date) VALUES (" . mktime(12, 0, 0, 1, 7, 2024) . ')');	// 2024-01-07 is a Sunday
 			$pdo->exec("INSERT INTO {$prefix}entry(date) VALUES (" . mktime(12, 0, 0, 12, 15, 2024) . ')');
+
+			self::assertSame(2, $dao->calculateEntryRepartitionPerFeedPerHour()[12]);
 
 			$dayOfWeek = $dao->calculateEntryRepartitionPerFeedPerDayOfWeek();
 			self::assertCount(7, $dayOfWeek);
@@ -75,6 +78,35 @@ final class StatsDAOTest extends TestCase {
 			self::assertSame(array_fill(0, 31, 1), $dao->calculateEntryCount());
 		} finally {
 			$pdo->exec("DROP TABLE {$prefix}entry");
+		}
+	}
+
+	public static function testGetMaxUnreadDatesRespectsMinPriorityWithSQLite(): void {
+		[$dao, $pdo] = self::createSQLiteDao();
+		$noon = mktime(12, 0, 0, 5, 26, 2026) ?: 0;
+		$priorities = [
+			FreshRSS_Feed::PRIORITY_IMPORTANT,
+			FreshRSS_Feed::PRIORITY_MAIN_STREAM,
+			FreshRSS_Feed::PRIORITY_CATEGORY,
+			FreshRSS_Feed::PRIORITY_HIDDEN,
+		];
+		foreach ($priorities as $i => $priority) {
+			$feedId = $i + 1;
+			$pdo->exec("INSERT INTO feed(id, priority) VALUES ($feedId, $priority)");
+			// Entry id is in microseconds, as in the real schema.
+			$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . ($noon * 1000000 + $feedId) . ", $feedId, $noon, 0)");
+		}
+		// A read entry must not be counted.
+		$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . ($noon * 1000000 + 99) . ", 1, $noon, 1)");
+
+		// Relaxing the minimum priority admits one more feed per level.
+		$n = 0;
+		foreach ($priorities as $minPriority) {
+			$n++;
+			$rows = $dao->getMaxUnreadDates('id', 'day', 100, $minPriority);
+			self::assertCount(1, $rows);
+			self::assertSame('2026-05-26', $rows[0]['granularity']);
+			self::assertSame($n, $rows[0]['unread_count']);
 		}
 	}
 

@@ -19,6 +19,7 @@ final class FreshRSS_http_Util {
 	 * @var list<string>
 	 */
 	private const ADDITIONAL_NON_GLOBAL_RANGES = [
+		'::/96',	// RFC 4291 (deprecated IPv4-compatible addresses)
 		'3fff::/20',	// RFC 9637 (Documentation)
 		'5f00::/16',	// RFC 9602 (SRv6 SIDs)
 		'64:ff9b:1::/48',	// RFC 8215 (Local-Use IPv4/IPv6 Translation Prefix)
@@ -146,7 +147,7 @@ final class FreshRSS_http_Util {
 			// Remove HTTP authentication headers problematic for security
 			if ($k === CURLOPT_HTTPHEADER && is_array($curl_params[$k])) {
 				$curl_params[$k] = array_filter($curl_params[$k],
-					fn($header) => is_string($header) && !preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
+					fn($header): bool => is_string($header) && !preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
 			}
 			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
 			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
@@ -209,7 +210,7 @@ final class FreshRSS_http_Util {
 		if (function_exists('idn_to_ascii')) {
 			$idn = parse_url($url, PHP_URL_HOST);
 			if (is_string($idn) && $idn != '') {
-				$puny = idn_to_ascii($idn);
+				$puny = idn_to_ascii(rawurldecode($idn));	// Percent-encoded e.g. in the links given by SimplePie
 				$pos = strpos($url, $idn);
 				if ($pos !== false && is_string($puny) && preg_match('/^[a-z0-9._-]+$/iD', $puny) === 1) {
 					$url = substr_replace($url, $puny, $pos, strlen($idn));
@@ -358,6 +359,55 @@ final class FreshRSS_http_Util {
 		return $normalizeScheme($url1) <=> $normalizeScheme($url2);
 	}
 
+	/** @return array<string> */
+	private static function internalHostAllowlist(): array {
+		$internal_host_allowlist = getenv('INTERNAL_HOST_ALLOWLIST');
+		if (is_string($internal_host_allowlist) && $internal_host_allowlist !== '') {
+			$internal_host_allowlist = preg_split('/\s+/', $internal_host_allowlist, -1, PREG_SPLIT_NO_EMPTY);
+		}
+		if (!is_array($internal_host_allowlist) || empty($internal_host_allowlist)) {
+			$internal_host_allowlist = FreshRSS_Context::systemConf()->internal_host_allowlist;
+		}
+		return $internal_host_allowlist;
+	}
+
+	/**
+	 * Whether an IP address of a host may be contacted on that port: a global address, or an entry of the internal host allowlist.
+	 * @param array<string> $internal_host_allowlist
+	 */
+	private static function isAllowedIp(string $ip, string $host, int $port, array $internal_host_allowlist): bool {
+		foreach ($internal_host_allowlist as $cidr) {
+			if (str_contains($cidr, '/') && self::checkCIDR($ip, $cidr)) {
+				return true;
+			}
+		}
+		if (in_array(str_contains($ip, ':') ? "[$ip]:$port" : "$ip:$port", $internal_host_allowlist, true) ||
+			in_array("$host:$port", $internal_host_allowlist, true)) {
+			return true;
+		}
+		// NAT64 addresses use the RFC 6052 well-known prefix:
+		if (self::checkCIDR($ip, self::NAT64_PREFIX_RFC6052)) {
+			$packed = @inet_pton($ip);
+			$embedded_ipv4 = $packed === false || strlen($packed) !== 16 ? false : @inet_ntop(substr($packed, 12, 4));
+			return $embedded_ipv4 !== false && !self::isNonGlobalIp($embedded_ipv4);
+		}
+		return !self::isNonGlobalIp($ip);
+	}
+
+	/**
+	 * Whether cURL may send a request once connected to that address, with the same rules as `getCurlResolveInfo()`.
+	 * Complements `getCurlResolveInfo()` but cannot replace it, as `getCurlResolveInfo()` refuses an address before connecting.
+	 * @param string $url The requested URL, or the URL of the proxy when one is used
+	 */
+	public static function isAllowedConnection(string $url, string $ip, int $port): bool {
+		if ($port === 0 && filter_var($ip, FILTER_VALIDATE_IP) === false) {
+			return true;	// A Unix socket, given as its path: only the cURL options of the system can set one, not those of a feed
+		}
+		$internal_host_allowlist = self::internalHostAllowlist();
+		$host = trim((string)parse_url(strtolower($url), PHP_URL_HOST), '[]');
+		return in_array('*', $internal_host_allowlist, true) || self::isAllowedIp($ip, $host, $port, $internal_host_allowlist);
+	}
+
 	/**
 	 * Returns a value for CURLOPT_RESOLVE as an array, null if no allowed IPs were found, false if the domain failed to resolve.
 	 * For proxy URLs, cURL options must be passed through `FreshRSS_http_Util::normalizeProxyOptions(...)` first.
@@ -375,20 +425,8 @@ final class FreshRSS_http_Util {
 		if ($host === null || $scheme === null) {
 			return false;
 		}
-		if (str_starts_with($host, '[') && str_ends_with($host, ']')) {
-			if (strlen($host) === 2) {
-				return false;
-			}
-			$host = substr($host, 1, strlen($host) - 2);
-		}
-
-		$internal_host_allowlist = getenv('INTERNAL_HOST_ALLOWLIST');
-		if (is_string($internal_host_allowlist) && $internal_host_allowlist !== '') {
-			$internal_host_allowlist = preg_split('/\s+/', $internal_host_allowlist, -1, PREG_SPLIT_NO_EMPTY);
-		}
-		if (!is_array($internal_host_allowlist) || empty($internal_host_allowlist)) {
-			$internal_host_allowlist = FreshRSS_Context::systemConf()->internal_host_allowlist;
-		}
+		$host = trim($host, '[]');	// IPv6 address
+		$internal_host_allowlist = self::internalHostAllowlist();
 
 		// Fill in default port for website URLs if missing.
 		// Not for proxy URLs: their default port varies by cURL version
@@ -415,17 +453,18 @@ final class FreshRSS_http_Util {
 		$resolve_str = "$host:$port:";
 		$ips_ok = [];
 		$ips = [];
-		$records = [];
 		if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
 			$ips[] = $host;
 		} elseif (isset(self::$resolve_ok[$host])) {
 			$ips = self::$resolve_ok[$host];
 		} else {
-			$records = @dns_get_record($host, DNS_A + DNS_AAAA);
-			if ($records === false) {
+			// Separate queries, because `dns_get_record()` returns false when one of them fails (e.g. a DNS server failing only for AAAA)
+			$records_a = @dns_get_record($host, DNS_A);
+			$records_aaaa = @dns_get_record($host, DNS_AAAA);
+			if ($records_a === false && $records_aaaa === false) {
 				return false;
 			}
-			foreach ($records as $record) {
+			foreach (array_merge($records_a ?: [], $records_aaaa ?: []) as $record) {
 				$ip = $record['ip'] ?? $record['ipv6'];
 				if (is_string($ip)) {
 					$ips[] = $ip;
@@ -434,57 +473,14 @@ final class FreshRSS_http_Util {
 			self::$resolve_ok[$host] = $ips;
 		}
 
-		$cidr_allowlist = array_filter($internal_host_allowlist, fn($v, $_) => str_contains($v, '/'), ARRAY_FILTER_USE_BOTH);
 		foreach ($ips as $ip) {
-			$allowlist_str = "$ip:$port";
-			$add_ip = $ip;
-			if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
-				$allowlist_str = "[$ip]:$port";
-				$add_ip = "[$ip]";
+			if (self::isAllowedIp($ip, $host, $port, $internal_host_allowlist)) {
+				$ips_ok[] = str_contains($ip, ':') ? "[$ip]" : $ip;
 			}
-			foreach ($cidr_allowlist as $cidr) {
-				if (self::checkCIDR($ip, $cidr)) {
-					$ips_ok[] = $add_ip;
-					continue 2;
-				}
-			}
-			if (in_array($allowlist_str, $internal_host_allowlist, true) ||
-				in_array("$host:$port", $internal_host_allowlist, true)) {
-				$ips_ok[] = $add_ip;
-				continue;
-			}
-
-			// NAT64 addresses use the RFC 6052 well-known prefix.
-			// Validate the embedded IPv4 address because the NAT64 IPv6 address itself
-			// is globally routable even when it maps to a private/reserved IPv4 address.
-			if (self::checkCIDR($ip, self::NAT64_PREFIX_RFC6052)) {
-				$packed = @inet_pton($ip);
-				if ($packed === false || strlen($packed) !== 16) {
-					continue;
-				}
-
-				$embedded_ipv4 = @inet_ntop(substr($packed, 12, 4));
-				if ($embedded_ipv4 === false) {
-					continue;
-				}
-
-				if (self::isNonGlobalIp($embedded_ipv4)) {
-					continue;
-				}
-
-				$ips_ok[] = $add_ip;
-				continue;
-			}
-
-			if (self::isNonGlobalIp($ip)) {
-				continue;
-			}
-
-			$ips_ok[] = $add_ip;
 		}
 
 		if (count($ips_ok) > 0) {
-			if (count($records) > 0 || isset(self::$resolve_ok[$host])) {
+			if (isset(self::$resolve_ok[$host])) {
 				$resolve_str .= implode(',', $ips_ok);
 				return [$resolve_str];
 			}
@@ -514,7 +510,7 @@ final class FreshRSS_http_Util {
 
 	/**
 	 * The `Accept` header used for a fetch type.
-	 * @param string $type {html,ico,json,opml,xml} Any other value is treated as HTML.
+	 * @param string $type {html,ico,json,opml,text,xml} Any other value is treated as HTML.
 	 */
 	public static function acceptHeader(string $type): string {
 		return match ($type) {
@@ -522,6 +518,7 @@ final class FreshRSS_http_Util {
 			'ico' => 'image/x-icon,image/vnd.microsoft.icon,image/ico,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.1',
 			'json' => 'application/json,application/feed+json,application/javascript;q=0.9,text/javascript;q=0.8,*/*;q=0.7',
 			'opml' => 'text/x-opml,text/xml;q=0.9,application/xml;q=0.9,*/*;q=0.8',
+			'text' => 'text/plain,*/*;q=0.8',
 			'xml' => 'application/xml,application/xhtml+xml,text/xml;q=0.9,*/*;q=0.8',
 			default => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
 		};
@@ -530,7 +527,7 @@ final class FreshRSS_http_Util {
 	/**
 	 * Add the `Accept` header for a fetch type to a list of custom HTTP headers, unless the list already sets one.
 	 * @param array<mixed> $headers List of custom HTTP headers
-	 * @param string $type {html,ico,json,opml,xml} Fetch type for the `Accept` header
+	 * @param string $type {html,ico,json,opml,text,xml} Fetch type for the `Accept` header
 	 * @return array<mixed> Updated list of HTTP headers with the `Accept` header added if not already present
 	 */
 	public static function headersWithAccept(array $headers, string $type): array {
@@ -546,9 +543,10 @@ final class FreshRSS_http_Util {
 	/**
 	 * @param non-empty-string $url
 	 * @param string|null $cachePath path to cache file, or `null` to disable caching
-	 * @param string $type {html,ico,json,opml,xml}
+	 * @param string $type {html,ico,json,opml,text,xml}
 	 * @param array<string,mixed> $attributes May contain user-defined cURL options in `$attributes['curl_params']`
 	 * @param array<int,mixed> $curl_options Internal overrides of cURL options
+	 * @param bool $allowInternalHosts Skip the checks of the internal host allowlist (also for the proxy)
 	 * @return array{body:string,effective_url:string,redirect_count:int,fail:bool,status:int,error:string,method:string}
 	 *   `status` is the HTTP response code (e.g. 200, 404), or a custom negative value:
 	 *   * `-200` served from local cache;
@@ -557,7 +555,8 @@ final class FreshRSS_http_Util {
 	 *
 	 *   `method` is the HTTP method used for the request producing `status` ('GET' or 'POST').
 	 */
-	public static function httpGet(string $url, ?string $cachePath = null, string $type = 'html', array $attributes = [], array $curl_options = []): array {
+	public static function httpGet(string $url, ?string $cachePath = null, string $type = 'html', array $attributes = [], array $curl_options = [],
+		bool $allowInternalHosts = false): array {
 		$options = is_array($attributes['curl_params'] ?? null) ?
 			self::sanitizeCurlParams($attributes['curl_params']) : [];	// User-defined cURL options
 		$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';
@@ -627,10 +626,10 @@ final class FreshRSS_http_Util {
 		}
 		while (true) {
 			$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';	// Can change after a redirect has changed the method
-			$url = is_string($url) ? $url : '';
-			$resolve = [];
+			$url = self::idn_to_puny($url);	// Like cURL would do, but before the host is checked
+			$checked_url = $url;
 			if ($proxy === '') {
-				$resolve = self::getCurlResolveInfo($url);
+				$resolve = $allowInternalHosts ? [] : self::getCurlResolveInfo($url);
 				if ($resolve === null) {
 					Minz_Log::warning('Fetching this URL is not allowed, because the host’s IP is not in the allowlist [' .
 						\SimplePie\Misc::url_remove_credentials($url) . ']');
@@ -658,7 +657,8 @@ final class FreshRSS_http_Util {
 					return ['body' => '', 'effective_url' => '', 'redirect_count' => 0, 'fail' => true, 'status' => -500, 'error' => '', 'method' => $c_method];
 				}
 				$proxy_url = "$proxy_scheme://$proxy"; // `$proxy` is formatted as [user[:pass]@]host:port] (cURL proxy options are normalized before).
-				$resolve = self::getCurlResolveInfo($proxy_url);
+				$checked_url = $proxy_url;
+				$resolve = $allowInternalHosts ? [] : self::getCurlResolveInfo($proxy_url);
 				if ($resolve === null) {
 					Minz_Log::warning('Failed to fetch this URL, because the proxy’s IP is not in the allowlist [' .
 						\SimplePie\Misc::url_remove_credentials($url) . '] [' .
@@ -674,6 +674,18 @@ final class FreshRSS_http_Util {
 					// since the domain is resolved outside of the proxy.
 					$curl_options[CURLOPT_RESOLVE] = $resolve;
 				}
+			}
+			if (!$allowInternalHosts && defined('CURLOPT_PREREQFUNCTION') && defined('CURL_PREREQFUNC_OK') && defined('CURL_PREREQFUNC_ABORT')
+				&& is_int(CURLOPT_PREREQFUNCTION)  && is_int(CURL_PREREQFUNC_OK) && is_int(CURL_PREREQFUNC_ABORT)) {
+				// PHP 8.4+ with cURL 7.80+: also check the address (of the host, or of the proxy) that cURL is really connected to
+				$curl_options[CURLOPT_PREREQFUNCTION] = static function (\CurlHandle $ch, string $ip, string $local_ip, int $port) use ($checked_url, $url): int {
+					if (self::isAllowedConnection($checked_url, $ip, $port)) {
+						return CURL_PREREQFUNC_OK;
+					}
+					Minz_Log::warning("Request cancelled, because the connected address is not in the allowlist [$ip:$port] [" .
+						\SimplePie\Misc::url_remove_credentials($url) . ']');
+					return CURL_PREREQFUNC_ABORT;
+				};
 			}
 			// TODO: Implement HTTP 1.1 conditional GET If-Modified-Since
 			$ch = curl_init();
@@ -696,7 +708,7 @@ final class FreshRSS_http_Util {
 			$options_set = curl_setopt_array($ch, $options) && curl_setopt_array($ch, $system_curl_options);
 
 			$responseHeaders = '';
-			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders) {
+			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders): int {
 				if (trim($header) !== '') {	// Skip e.g. separation with trailer headers
 					$responseHeaders .= $header;
 				}
@@ -755,11 +767,17 @@ final class FreshRSS_http_Util {
 
 			if (in_array($c_status, [301, 302, 303, 307, 308], true)) {
 				// Handle the redirect by making another request
-				$location = \SimplePie\Misc::absolutize_url($headers['location'] ?? $url, $url);
+				$location = isset($headers['location']) ? \SimplePie\Misc::absolutize_url($headers['location'], $url) : false;
 				if ($location === false || !\SimplePie\Misc::is_remote_uri($location)) {
-					Minz_Log::warning('Invalid redirect location: malformed URL “' . ($headers['location'] ?? $url) . '“');
+					Minz_Log::warning('Invalid redirect location: malformed URL “' . ($headers['location'] ?? '') . '“');
+					$fail = true;
+					$body = '';
 					break;
 				}
+				// Intended: like cURL, whose redirects are only replaced here to check each address before the request, and not like browsers.
+				// The cookies and the authentication are not sent to another origin, but the other custom HTTP headers are (e.g. `X-Api-Key`),
+				// while a browser would ask that origin first (CORS). The body of a POST is also sent for 307 and 308 (see below).
+				// Removing them could break feeds.
 				if (!self::compareURLOrigins($url, $location)) {
 					unset($curl_options[CURLOPT_COOKIE]);
 					unset($curl_options[CURLOPT_USERPWD]);
@@ -779,6 +797,8 @@ final class FreshRSS_http_Util {
 				}
 				if ($redirs > $max_redirs) {
 					Minz_Log::warning('Error fetching content: Too many redirects were hit [' . \SimplePie\Misc::url_remove_credentials($original_url) . ']');
+					$fail = true;
+					$body = '';
 					break;
 				}
 				if (self::isPost($options, $curl_options) &&
@@ -818,10 +838,10 @@ final class FreshRSS_http_Util {
 			} elseif (!is_string($body) || strlen($body) === 0) { // TODO: Implement HTTP 410 Gone
 				$body = '';
 			} else {
-				if (in_array($type, ['html', 'json', 'opml', 'xml'], true)) {
+				if (in_array($type, ['html', 'json', 'opml', 'text', 'xml'], true)) {
 					$body = trim($body, " \n\r\t\v");	// Do not trim \x00 to avoid breaking a BOM
 				}
-				if (in_array($type, ['html', 'xml', 'opml'], true)) {
+				if (in_array($type, ['html', 'xml', 'opml', 'text'], true)) {
 					$body = self::enforceHttpEncoding($body, $c_content_type);
 				}
 				if (in_array($type, ['html'], true)) {
@@ -840,7 +860,7 @@ final class FreshRSS_http_Util {
 			Minz_Log::warning("Error saving cache for $url");
 		}
 
-		return ['body' => is_string($body) ? $body : '', 'effective_url' => $c_effective_url, 'redirect_count' => $redirs,
+		return ['body' => $body, 'effective_url' => $c_effective_url, 'redirect_count' => $redirs,
 			'fail' => $fail, 'status' => $c_status, 'error' => $c_error, 'method' => $c_method];
 	}
 
@@ -952,7 +972,7 @@ final class FreshRSS_http_Util {
 	public static function httpAuthUser(bool $onlyTrusted = true): string {
 		$auths = array_unique(array_filter(
 			array_intersect_key($_SERVER, ['REMOTE_USER' => '', 'REDIRECT_REMOTE_USER' => '', 'HTTP_REMOTE_USER' => '', 'HTTP_X_WEBAUTH_USER' => '']),
-			fn($value) => is_string($value) && $value !== ''
+			fn($value): bool => is_string($value) && $value !== ''
 		));
 		if (count($auths) > 1) {
 			Minz_Log::warning('Multiple HTTP authentication headers!');

@@ -140,8 +140,6 @@ final class FreshRSS_UserConfiguration extends Minz_Configuration {
 			Minz_Log::warning($e->getMessage(), ADMIN_LOG);
 			return null;
 		}
-
-		$user_conf = FreshRSS_UserConfiguration::get($namespace);
-		return $user_conf;
+		return FreshRSS_UserConfiguration::get($namespace);
 	}
 }

@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'Deschide meniul',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'Articolul următor',
 			'prev' => 'Articolul anterior',
@@ -50,6 +51,7 @@ return array(
 		'see_website' => 'Vezi site-ul',
 		'submit' => 'Trimite',
 		'truncate' => 'Șterge toate articolele',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => 'Actualizează',
 	),
 	'auth' => array(
@@ -228,6 +230,7 @@ return array(
 		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE
@@ -320,6 +323,7 @@ return array(
 		'movim' => 'Movim',	// IGNORE
 		'nextcloud-bookmarks' => 'Nextcloud Bookmarks',	// IGNORE
 		'omnivore' => 'Omnivore',	// IGNORE
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => 'Pinboard',	// IGNORE
 		'pinterest' => 'Pinterest',	// IGNORE
 		'print' => 'Imprimă',
