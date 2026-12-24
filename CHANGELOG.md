@@ -26,6 +26,7 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 	* Fever API: List unread and saved items of feeds shown in their category [#9825](https://github.com/FreshRSS/FreshRSS/pull/9825)
 	* Fever API: Report the most recent refresh in `last_refreshed_on_time` [#9913](https://github.com/FreshRSS/FreshRSS/pull/9913)
 	* Fever API: Fix mark all as read [#9926](https://github.com/FreshRSS/FreshRSS/pull/9926)
+	* Fever API: leave out articles of hidden feeds [#9940](https://github.com/FreshRSS/FreshRSS/pull/9940)
 	* Fix some missing reauthentications [#9704](https://github.com/FreshRSS/FreshRSS/pull/9704)
 	* Fix time zone handling for abbreviated date interval ends [#9724](https://github.com/FreshRSS/FreshRSS/pull/9724)
 	* Fix language fallback when the stored language is unavailable [#9767](https://github.com/FreshRSS/FreshRSS/pull/9767)
@@ -46,6 +47,7 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 	* Search only on full tag names [#9777](https://github.com/FreshRSS/FreshRSS/pull/9777)
 	* Fix filter actions referencing a removed or renamed user query [#9826](https://github.com/FreshRSS/FreshRSS/pull/9826), [#9927](https://github.com/FreshRSS/FreshRSS/pull/9927)
 	* Fix drag & drop of user queries losing their description, image and label options [#9933](https://github.com/FreshRSS/FreshRSS/pull/9933)
+	* Fix “Bookmark current query” losing the read, unread and favourite filters [#9943](https://github.com/FreshRSS/FreshRSS/pull/9943)
 	* Fix search parsed inside quoted searches [#9834](https://github.com/FreshRSS/FreshRSS/pull/9834), [#9920](https://github.com/FreshRSS/FreshRSS/pull/9920)
 	* Fix label searches in filter actions [#9866](https://github.com/FreshRSS/FreshRSS/pull/9866)
 	* Fix searches for a duration before a year or a month [#9880](https://github.com/FreshRSS/FreshRSS/pull/9880)
@@ -80,8 +82,13 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 	* Fix `loading=lazy` breaking HTML [#9841](https://github.com/FreshRSS/FreshRSS/pull/9841)
 	* Fix `show_favicons` for the current feed in the sidebar [#9903](https://github.com/FreshRSS/FreshRSS/pull/9903)
 	* Fix OPML export of Accept cookies [#9884](https://github.com/FreshRSS/FreshRSS/pull/9884)
+	* Fix dynamic OPML overwriting feeds of other categories [#9944](https://github.com/FreshRSS/FreshRSS/pull/9944)
 	* Keep modification dates in database backups [#9932](https://github.com/FreshRSS/FreshRSS/pull/9932)
 	* Fix error message and import more feeds from ZIP archives [#9935](https://github.com/FreshRSS/FreshRSS/pull/9935)
+	* Keep the HTTP authentication of feeds in database backups [#9938](https://github.com/FreshRSS/FreshRSS/pull/9938)
+	* Fix re-imported articles being purged as if last seen in 1970 [#9939](https://github.com/FreshRSS/FreshRSS/pull/9939)
+	* Fix missing categories and labels with MariaDB / MySQL `ONLY_FULL_GROUP_BY` [#9941](https://github.com/FreshRSS/FreshRSS/pull/9941)
+	* Do not give scraped articles without a date a new date at each refresh [#9942](https://github.com/FreshRSS/FreshRSS/pull/9942)
 * Security
 	* Harden SSRF guard: reject remaining reserved/special-use IP ranges [#9621](https://github.com/FreshRSS/FreshRSS/pull/9621),
 		[GHSA-2983-h3r5-qv6j](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-2983-h3r5-qv6j), [GHSA-8f2g-vq96-ffxw](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-8f2g-vq96-ffxw)
@@ -94,6 +101,9 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 		[GHSA-58cx-cq4j-qvjv](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-58cx-cq4j-qvjv), [GHSA-r477-q488-vp56](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-r477-q488-vp56)
 	* Fix HTML injection via GUID in JSON import [#9708](https://github.com/FreshRSS/FreshRSS/pull/9708), [GHSA-rqgm-763c-736h](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-rqgm-763c-736h)
 	* Disallow `<select>` in articles [#9931](https://github.com/FreshRSS/FreshRSS/pull/9931), [GHSA-qwvh-8mjp-6vx6](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-qwvh-8mjp-6vx6)
+	* Restrict the search options for visitors in shared user queries [#9749](https://github.com/FreshRSS/FreshRSS/pull/9749),
+		[GHSA-h856-47gp-xv5c](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-h856-47gp-xv5c), [GHSA-7g87-qxf9-xf8g](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-7g87-qxf9-xf8g),
+		[GHSA-m8w7-fjrm-2wjq](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-m8w7-fjrm-2wjq), [GHSA-6f74-fh63-h92g](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-6f74-fh63-h92g)
 	* Apply the environment error display everywhere [#9783](https://github.com/FreshRSS/FreshRSS/pull/9783), [#9765](https://github.com/FreshRSS/FreshRSS/pull/9765),
 		[GHSA-f4rh-9776-5p8r](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-f4rh-9776-5p8r)
 	* Enforce the lengths of the URLs, web site, and description of a feed [#9755](https://github.com/FreshRSS/FreshRSS/pull/9755)
@@ -131,6 +141,7 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 		[FreshRSS/simplepie#114](https://github.com/FreshRSS/simplepie/pull/114), [simplepie#1016](https://github.com/simplepie/simplepie/pull/1016)
 	* Drop the `<mglyph>`, `<malignmark>`, and `<annotation-xml>` elements with their content [#9907](https://github.com/FreshRSS/FreshRSS/pull/9907),
 		[FreshRSS/simplepie#118](https://github.com/FreshRSS/simplepie/pull/118)
+	* Bump upstream [FreshRSS/simplepie#119](https://github.com/FreshRSS/simplepie/pull/119)
 * Performance
 	* Reduce memory consumption during JSON import [#9754](https://github.com/FreshRSS/FreshRSS/pull/9754)
 	* Reduce memory consumption during API `stream/items/ids` [#9669](https://github.com/FreshRSS/FreshRSS/pull/9669)
@@ -167,7 +178,7 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 	* Improve Japanese [#9698](https://github.com/FreshRSS/FreshRSS/pull/9698)
 	* Improve Korean [#9640](https://github.com/FreshRSS/FreshRSS/pull/9640)
 	* Improve Polish [#9801](https://github.com/FreshRSS/FreshRSS/pull/9801)
-	* Improve Portuguese [#9807](https://github.com/FreshRSS/FreshRSS/pull/9807)
+	* Improve Portuguese [#9807](https://github.com/FreshRSS/FreshRSS/pull/9807), [#9950](https://github.com/FreshRSS/FreshRSS/pull/9950)
 	* Improve Simplified Chinese [#9633](https://github.com/FreshRSS/FreshRSS/pull/9633)
 	* Improve Spanish [#9795](https://github.com/FreshRSS/FreshRSS/pull/9795)
 	* Improve Traditional Chinese [#9634](https://github.com/FreshRSS/FreshRSS/pull/9634), [#9723](https://github.com/FreshRSS/FreshRSS/pull/9723), [#9919](https://github.com/FreshRSS/FreshRSS/pull/9919)
@@ -195,7 +206,7 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 	* Add Makefile commands for building documentation [#9652](https://github.com/FreshRSS/FreshRSS/pull/9652)
 	* Dev Container: bump to Alpine 3.25 [#9739](https://github.com/FreshRSS/FreshRSS/pull/9739)
 	* Update dev dependencies [#9671](https://github.com/FreshRSS/FreshRSS/pull/9671), [#9672](https://github.com/FreshRSS/FreshRSS/pull/9672), [#9673](https://github.com/FreshRSS/FreshRSS/pull/9673),
-		[#9675](https://github.com/FreshRSS/FreshRSS/pull/9675), [#9676](https://github.com/FreshRSS/FreshRSS/pull/9676), [#9703](https://github.com/FreshRSS/FreshRSS/pull/9703)
+		[#9675](https://github.com/FreshRSS/FreshRSS/pull/9675), [#9676](https://github.com/FreshRSS/FreshRSS/pull/9676), [#9703](https://github.com/FreshRSS/FreshRSS/pull/9703), [#9949](https://github.com/FreshRSS/FreshRSS/pull/9949)
 
 
 ## 2026-11-23 FreshRSS 1.31.0
