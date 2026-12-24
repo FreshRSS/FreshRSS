@@ -253,8 +253,9 @@ class FreshRSS_Category extends Minz_Model {
 				}
 
 				foreach ($dryRunCategory->feeds() as $dryRunFeed) {
-					if (empty($existingFeeds[$dryRunFeed->url()])) {
-						// The feed does not exist in the current category, so add that feed
+					$existingFeed = $existingFeeds[$dryRunFeed->url()] ?? $feedDAO->searchByUrl($dryRunFeed->url());
+					if ($existingFeed === null) {
+						// The feed does not exist in any category, so add that feed
 						if ($maxFeeds > 0 && $nbFeeds >= $maxFeeds) {
 							// Respect the per-user maximum number of feeds
 							Minz_Log::warning(_t('feedback.sub.feed.over_max', $maxFeeds) .
@@ -270,10 +271,9 @@ class FreshRSS_Category extends Minz_Model {
 						}
 						$existingFeeds[$dryRunFeed->url()] = $dryRunFeed;
 					} else {
-						$existingFeed = $existingFeeds[$dryRunFeed->url()];
 						if ($existingFeed->mute()) {
-							// The feed already exists in the current category but was muted (disabled), so unmute (enable) again
-							$existingFeed->_mute(false);
+							// The feed already exists but was muted (disabled), so unmute (enable) again
+							$existingFeed->_ttl($existingFeed->ttl());
 							$ok &= ($feedDAO->updateFeed($existingFeed->id(), [
 								'ttl' => $existingFeed->ttl(true),
 							]) !== false);
