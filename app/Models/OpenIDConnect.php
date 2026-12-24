@@ -757,10 +757,11 @@ class FreshRSS_OpenIDConnect {
 		return filter_var(self::config('allow_insecure_http'), FILTER_VALIDATE_BOOLEAN) !== true;
 	}
 
-	/** Force certificate verification, even if the global feed `curl_options` disable it.
+	/** Force certificate verification, even if the global feed `curl_options` disable it,
+	 * and refuse redirections, which could send secrets elsewhere, or bypass `isInsecureUrl()`.
 	 * @return array<int,bool|int> */
 	private static function tlsOptions(): array {
-		return [CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2];
+		return [CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_MAXREDIRS => 0];
 	}
 
 	/** Single-line, bounded excerpt of a request/provider value for logging. */

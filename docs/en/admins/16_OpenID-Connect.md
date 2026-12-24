@@ -46,7 +46,7 @@ Since FreshRSS 1.31.1, set `auth_type` to `oidc` and configure the `oidc` array 
 ],
 ```
 
-* `provider_metadata_url`: The config URL. Usually looks like: `<issuer>/.well-known/openid-configuration`. Must use HTTPS, like the endpoints it advertises.
+* `provider_metadata_url`: The config URL. Usually looks like: `<issuer>/.well-known/openid-configuration`. Must use HTTPS, like the endpoints it advertises, and none of them may be a redirection.
 * `client_id`: The OIDC client id from your issuer.
 * `client_secret`: The OIDC client secret from your issuer. Optional for a public client using PKCE.
 * `redirect_uri`: Optional. Callback URL of FreshRSS at the identity provider, with the trailing slash. Defaults to your `base_url` plus `/i/oidc/`, or to the address used to reach FreshRSS when `base_url` is empty.
