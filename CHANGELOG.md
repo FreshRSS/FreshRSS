@@ -2,7 +2,7 @@
 
 See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 
-## 2026-12-XX FreshRSS 1.31.1-dev
+## 2026-12-24 FreshRSS 1.31.1
 
 * Features
 	* New feed kind to track plain-text file changes, diffing against previous content [#8107](https://github.com/FreshRSS/FreshRSS/pull/8107), [Extensions#609](https://github.com/FreshRSS/Extensions/pull/609)
