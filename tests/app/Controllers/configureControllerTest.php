@@ -54,5 +54,9 @@ final class configureControllerTest extends \PHPUnit\Framework\TestCase {
 
 		$saved = Minz_Configuration::load(USERS_PATH . '/' . $this->username . '/config.php')['queries'];
 		self::assertSame(array_reverse($queries, preserve_keys: true), $saved);
+
+		$code = '$_GET = ["state" => "4"];' . str_replace('queriesAction', 'bookmarkQueryAction', $code);
+		self::assertEmpty(shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code)));
+		self::assertStringContainsString("'state' => 4,", (string)file_get_contents(USERS_PATH . '/' . $this->username . '/config.php'));
 	}
 }

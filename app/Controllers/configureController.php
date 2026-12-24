@@ -669,8 +669,8 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 			// Search must be as plain text to be XML-encoded or URL-encoded depending on the situation
 			$queryParams['search'] = htmlspecialchars_decode($params['search'], ENT_QUOTES);
 		}
-		if (is_array($params['state'] ?? null)) {
-			$queryParams['state'] = (int)array_sum(array_map(intval(...), $params['state']));
+		if (!empty($params['state'])) {
+			$queryParams['state'] = (int)array_sum(array_map(intval(...), (array)$params['state']));
 		}
 		$queryParams['token'] = FreshRSS_UserQuery::generateToken($name);
 		$queryParams['url'] = Minz_Url::display(['params' => $queryParams]);
