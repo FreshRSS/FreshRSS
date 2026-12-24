@@ -41,12 +41,14 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 
 		try {
 			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('articles.json', $path, $user));
+			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('articles.json', $path, $user));
 		} finally {
 			unlink($path);
 		}
 
 		$rows = iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll());
 		self::assertCount(2, $rows);
+		self::assertGreaterThan(0, min(array_column($rows, 'lastSeen')));
 		$feedIds = array_map(static fn(array $row): int => FreshRSS_Entry::fromArray($row)->feedId(), $rows);
 		self::assertCount(2, array_unique($feedIds));
 		$entry = FreshRSS_Entry::fromArray($rows[0]);
