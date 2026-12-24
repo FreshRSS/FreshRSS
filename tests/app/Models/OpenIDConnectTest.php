@@ -206,6 +206,18 @@ final class OpenIDConnectTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('alice', FreshRSS_OpenIDConnect::sessionUser());
 	}
 
+	public function testActivityIsRecordedWithShortInactivityTimeout(): void {
+		FreshRSS_Context::systemConf()->_attribute('oidc', ['session_inactivity_timeout' => 60]);
+		Minz_Session::init('FreshRSS', volatile: true);
+		Minz_Session::_params([
+			'oidc_user' => 'alice',
+			'oidc_login_time' => time() - 50,
+			'oidc_last_seen' => time() - 50,
+		]);
+		self::assertSame('alice', FreshRSS_OpenIDConnect::sessionUser());
+		self::assertGreaterThanOrEqual(time() - 1, Minz_Session::paramInt('oidc_last_seen'));
+	}
+
 	/** @return array<string,mixed> */
 	private static function claims(): array {
 		return [

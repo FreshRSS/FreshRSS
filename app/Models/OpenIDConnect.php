@@ -61,8 +61,8 @@ class FreshRSS_OpenIDConnect {
 			return '';
 		}
 		$user = Minz_Session::paramString('oidc_user');
-		// Refresh the inactivity timer at most once a minute, to limit session writes
-		if ($user !== '' && $lastSeen < $now - 60) {
+		// Refresh the inactivity timer at most once a minute (less for a short timeout), to limit session writes
+		if ($user !== '' && $lastSeen < $now - ($inactivity > 0 ? min(60, intdiv($inactivity, 5)) : 60)) {
 			Minz_Session::_param('oidc_last_seen', $now);
 		}
 		return $user;
