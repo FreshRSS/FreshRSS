@@ -228,15 +228,25 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		// The key file must be in the data path of the test server, like the one managed by FreshRSS_fever_Util in production
 		file_put_contents($this->serverDataPath . '/fever/.key-' . sha1('Test salt for SyntheticData E2E') . "-{$feverKey}.txt", $this->username);
 
-		$feverUnread = fn(string $fields): mixed => ((array)json_decode($this->fetch('/api/fever.php?api', [
+		$fever = fn(string $fields): array => (array)json_decode($this->fetch('/api/fever.php?api', [
 			CURLOPT_POST => true,
 			CURLOPT_POSTFIELDS => "api_key={$feverKey}&{$fields}",
-		]), true, 8, JSON_THROW_ON_ERROR))['unread_item_ids'] ?? null;
+		]), true, 8, JSON_THROW_ON_ERROR);
+		$feverUnread = static fn(string $fields): mixed => $fever($fields)['unread_item_ids'] ?? null;
 		$unread = $feverUnread('unread_item_ids');
 		self::assertNotEmpty($unread);
 		foreach (['&id=-1' => $unread, '' => $unread, '&with_ids=1,2' => $unread, '&id=0' => ''] as $id => $expected) {
 			self::assertSame($expected, $feverUnread('mark=group&as=read' . $id), $id);
 		}
+
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$hiddenId = (int)array_key_first($feedDAO->listFeeds());
+		self::assertTrue($feedDAO->updateFeed($hiddenId, ['priority' => FreshRSS_Feed::PRIORITY_HIDDEN]));
+		$fetched = $fever('items&since_id=0');
+		$feedIds = array_column((array)($fetched['items'] ?? []), 'feed_id');
+		self::assertNotEmpty($feedIds);
+		self::assertNotContains($hiddenId, $feedIds, 'Hidden feeds are not listed in `feeds`, so neither must be their items');
+		self::assertSame(count($feedIds), $fetched['total_items'] ?? null);
 	}
 
 	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/fever.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
