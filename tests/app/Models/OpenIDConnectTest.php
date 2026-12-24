@@ -298,8 +298,8 @@ final class OpenIDConnectTest extends \PHPUnit\Framework\TestCase {
 				'use' => 'sig',
 				'kid' => 'ec-key',
 				'crv' => 'P-256',
-				'x' => self::b64url($ec['x']),
-				'y' => self::b64url($ec['y']),
+				'x' => self::b64url(str_pad($ec['x'], 32, "\0", STR_PAD_LEFT)),
+				'y' => self::b64url(str_pad($ec['y'], 32, "\0", STR_PAD_LEFT)),
 			],
 		];
 	}
