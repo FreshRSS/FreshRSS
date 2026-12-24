@@ -184,13 +184,14 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		Minz_Translate::init('en');
 		$feed = new FreshRSS_Feed('https://example.net/news.xml', validate: false);
 		$feed->_kind(FreshRSS_Feed::KIND_XML_XPATH);
-		$feed->_attribute('xpath', ['item' => '//item', 'itemTitle' => './title', 'itemContent' => './description']);
+		$feed->_attribute('xpath', ['item' => '//item', 'itemTitle' => './title', 'itemContent' => './description',
+			'itemTimestamp' => './day', 'itemTimeFormat' => 'd/m/Y']);
 
 		// Feed as cached after download, with “Día” in ISO-8859-1
 		$cacheFile = $feed->cacheFilename();
 		self::assertNotFalse(file_put_contents($cacheFile, '<?xml version="1.0" encoding="ISO-8859-1"?>' .
 			'<rss version="2.0"><channel><item><title>D' . "\xED" . 'a</title>' .
-			'<description>D' . "\xED" . 'a</description></item></channel></rss>'));
+			'<description>D' . "\xED" . 'a</description><day>03/11/2026</day></item></channel></rss>'));
 		try {
 			$simplePie = $feed->loadHtmlXpath();
 		} finally {
@@ -201,5 +202,6 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertNotNull($item);
 		self::assertSame('Día', $item->get_title());
 		self::assertStringContainsString('Día', $item->get_content() ?? '');
+		self::assertSame('2026-11-03 00:00:00', $item->get_date('Y-m-d H:i:s'));
 	}
 }

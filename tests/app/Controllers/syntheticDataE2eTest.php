@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * a dynamic OPML is served by FreshRSS itself, imported as a category,
  * its Atom feeds are refreshed into articles,
  * and the result is published through the public output of a shared user query,
- * exported back as OPML, and served by a minimum set of the GReader API.
+ * exported back as OPML, and served by a minimum set of the GReader and Fever APIs.
  */
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -185,6 +185,18 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			self::assertSame(400, $renamed['status'], 'A refused rename must not answer OK');
 		}
 
+		$entryId = FreshRSS_Factory::createEntryDao()->listIdsWhere()[0] ?? '';
+		foreach (['a' => 1, 'r' => 0] as $action => $expectedEntries) {
+			$this->fetch('/api/greader.php/reader/api/0/edit-tag', [
+				CURLOPT_HTTPHEADER => $headers,
+				CURLOPT_POST => true,
+				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'i' => $entryId, $action => 'user/' . $this->username . '/label/UserPrefix']),
+			]);
+			$tag = FreshRSS_Factory::createTagDao()->searchByName('UserPrefix');
+			self::assertNotNull($tag);
+			self::assertSame($expectedEntries, FreshRSS_Factory::createTagDao()->countEntries($tag->id()));
+		}
+
 		$feedUrl = $this->serverBase . '/api/misc.php?ext=SyntheticData&mode=atom&feed=3';
 		$quickadd = json_decode($this->fetch('/api/greader.php/reader/api/0/subscription/quickadd', [
 			CURLOPT_HTTPHEADER => $headers,
@@ -207,9 +219,37 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		foreach ($labels as $label) {
 			self::assertNull(FreshRSS_Factory::createTagDao()->searchByName($label), 'Every disabled label must be deleted');
 		}
+
+		// 8. Test a minimum set of the Fever API. Only the Fever group 0 means all articles.
+		$feverKey = md5($this->username . ':' . $apiPassword);
+		FreshRSS_Context::userConf()->feverKey = $feverKey;
+		self::assertTrue(FreshRSS_Context::userConf()->save(), 'Cannot save the user configuration');
+		mkdir($this->serverDataPath . '/fever');
+		// The key file must be in the data path of the test server, like the one managed by FreshRSS_fever_Util in production
+		file_put_contents($this->serverDataPath . '/fever/.key-' . sha1('Test salt for SyntheticData E2E') . "-{$feverKey}.txt", $this->username);
+
+		$fever = fn(string $fields): array => (array)json_decode($this->fetch('/api/fever.php?api', [
+			CURLOPT_POST => true,
+			CURLOPT_POSTFIELDS => "api_key={$feverKey}&{$fields}",
+		]), true, 8, JSON_THROW_ON_ERROR);
+		$feverUnread = static fn(string $fields): mixed => $fever($fields)['unread_item_ids'] ?? null;
+		$unread = $feverUnread('unread_item_ids');
+		self::assertNotEmpty($unread);
+		foreach (['&id=-1' => $unread, '' => $unread, '&with_ids=1,2' => $unread, '&id=0' => ''] as $id => $expected) {
+			self::assertSame($expected, $feverUnread('mark=group&as=read' . $id), $id);
+		}
+
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$hiddenId = (int)array_key_first($feedDAO->listFeeds());
+		self::assertTrue($feedDAO->updateFeed($hiddenId, ['priority' => FreshRSS_Feed::PRIORITY_HIDDEN]));
+		$fetched = $fever('items&since_id=0');
+		$feedIds = array_column((array)($fetched['items'] ?? []), 'feed_id');
+		self::assertNotEmpty($feedIds);
+		self::assertNotContains($hiddenId, $feedIds, 'Hidden feeds are not listed in `feeds`, so neither must be their items');
+		self::assertSame(count($feedIds), $fetched['total_items'] ?? null);
 	}
 
-	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
+	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/fever.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
 	private function startServer(int $port): void {
 		$this->serverPort = $port;
 		$testPath = FRESHRSS_PATH;
@@ -234,6 +274,9 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			switch (\$apiPath) {
 				case '/api/misc.php':
 					require '{$testPath}/p/api/misc.php';
+					break;
+				case '/api/fever.php':
+					require '{$testPath}/p/api/fever.php';
 					break;
 				case '/api/query.php':
 					require '{$testPath}/p/api/query.php';

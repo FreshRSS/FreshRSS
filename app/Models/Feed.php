@@ -1201,6 +1201,9 @@ class FreshRSS_Feed extends Minz_Model {
 					}
 					$dateTime = DateTime::createFromFormat($xPathItemTimeFormat, $item['timestamp']);
 					if ($dateTime != false) {
+						if (date_parse_from_format($xPathItemTimeFormat, $item['timestamp'])['hour'] === false) {
+							$dateTime->setTime(0, 0);
+						}
 						$item['timestamp'] = $dateTime->format(DateTime::ATOM);
 					}
 				}
