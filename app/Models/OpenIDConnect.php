@@ -533,7 +533,7 @@ class FreshRSS_OpenIDConnect {
 
 	/**
 	 * Authorisation code exchange, by POST, with client secret in the HTTP Basic header,
-	 * or in the body for the few providers only supporting `client_secret_post`.
+	 * or in the body for the few providers or clients only supporting `client_secret_post`.
 	 * A client without secret is a public client, which relies on PKCE.
 	 * @param array<string> $tokenMethods
 	 * @return array<string,mixed>|null
@@ -550,6 +550,10 @@ class FreshRSS_OpenIDConnect {
 		];
 		$clientId = self::config('client_id');
 		$clientSecret = self::config('client_secret');
+		$authMethod = self::config('token_endpoint_auth_method');
+		if ($authMethod !== '') {
+			$tokenMethods = [$authMethod];
+		}
 		if ($clientSecret === '') {
 			$body['client_id'] = $clientId;
 			$curlOptions = [];

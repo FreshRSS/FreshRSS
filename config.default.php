@@ -89,6 +89,7 @@ return [
 		'provider_metadata_url' => '',	# URL of the provider discovery document, ending with /.well-known/openid-configuration
 		'client_id' => '',
 		'client_secret' => '',	# optional for public clients, which rely on PKCE
+		'token_endpoint_auth_method' => '',	# `client_secret_basic` or `client_secret_post`. Default: chosen from the provider metadata
 		'redirect_uri' => '',	# optional, if not `base_url` + `/i/oidc/`
 		'scopes' => '',	# default: openid
 		'remote_user_claim' => '',	# default: preferred_username. Must be stable and not editable by end-users at the provider
