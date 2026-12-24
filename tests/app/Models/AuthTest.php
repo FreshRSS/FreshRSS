@@ -81,4 +81,20 @@ final class AuthTest extends \PHPUnit\Framework\TestCase {
 		]);
 		self::assertFalse(FreshRSS_Auth::init());
 	}
+
+	public function testOidcLoginRestoresAMissingConfigurationFromItsBackup(): void {
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::systemConf()->auth_type = 'oidc';
+		$config = USERS_PATH . '/phpunit-alice/config.php';
+		rename($config, $config . '.bak.php');
+		Minz_Session::init('FreshRSS', volatile: true);
+		Minz_Session::_params([
+			'oidc_user' => 'phpunit-alice',
+			'oidc_sub' => 'subject-1',
+			'oidc_login_time' => time(),
+			'oidc_last_seen' => time(),
+		]);
+		self::assertTrue(FreshRSS_Auth::init());
+		self::assertSame('hash-phpunit-alice', FreshRSS_Context::userConf()->passwordHash);
+	}
 }

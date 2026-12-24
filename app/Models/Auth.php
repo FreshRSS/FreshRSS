@@ -127,7 +127,8 @@ class FreshRSS_Auth {
 	 * so that a later user renamed to the same claim at the provider cannot take over an existing account.
 	 */
 	private static function checkUserAccess(string $current_user, ?string $email, bool $autoRegister, ?string $oidcSub = null): bool {
-		$login_ok = FreshRSS_UserDAO::exists($current_user);
+		// Restores a missing configuration from its backup, before it is saved below
+		$login_ok = FreshRSS_UserDAO::exists($current_user) && FreshRSS_user_Controller::userExists($current_user);
 		if ($login_ok && $oidcSub !== null) {
 			$userConfig = FreshRSS_UserConfiguration::getForUser($current_user);
 			$boundSub = $userConfig?->attributeString('oidc_sub') ?? '';
