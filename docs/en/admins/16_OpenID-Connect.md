@@ -36,7 +36,7 @@ The module’s 300-second `OIDCSessionInactivityTimeout` is kept as the default 
 
 ## Native configuration
 
-Since FreshRSS 1.31.1, set `auth_type` to `oidc` and configure the `oidc` array in `./FreshRSS/data/config.php`:
+Since FreshRSS 1.32.0, set `auth_type` to `oidc` and configure the `oidc` array in `./FreshRSS/data/config.php`:
 
 ```php
 'oidc' => [
