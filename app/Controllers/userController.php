@@ -64,10 +64,14 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 	/**
 	 * Return if the maximum number of registrations has been reached.
 	 * Note a max_registrations of 0 means there is no limit.
+	 * With OpenID Connect, accounts are only registered by the login itself, see `auto_register`.
 	 *
 	 * @return bool true if number of users >= max registrations, false otherwise.
 	 */
 	public static function max_registrations_reached(): bool {
+		if (FreshRSS_Context::systemConf()->auth_type === 'oidc') {
+			return true;
+		}
 		$limit_registrations = FreshRSS_Context::systemConf()->limits['max_registrations'];
 		$number_accounts = count(self::listUsers());
 		return $limit_registrations > 0 && $number_accounts >= $limit_registrations;
