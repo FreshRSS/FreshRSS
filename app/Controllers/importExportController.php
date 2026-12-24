@@ -641,6 +641,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				continue;
 			}
 
+			$entry->_lastSeen(time());
 			if (isset($existingHashForGuids['f_' . $feed_id][$entry->guid()])) {
 				$entry = Minz_ExtensionManager::callHook(Minz_HookType::EntryBeforeUpdate, $entry);
 				if (!($entry instanceof FreshRSS_Entry)) {
@@ -650,8 +651,6 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 
 				$ok = $this->entryDAO->updateEntry($entry->toArray());
 			} else {
-				$entry->_lastSeen(time());
-
 				$entry = Minz_ExtensionManager::callHook(Minz_HookType::EntryBeforeAdd, $entry);
 				if (!($entry instanceof FreshRSS_Entry)) {
 					// An extension has returned a null value, there is nothing to insert.
