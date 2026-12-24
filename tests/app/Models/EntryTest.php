@@ -139,10 +139,12 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		$entry = new FreshRSS_Entry(1, 'tag:example.net,2026:1', 'A &amp; B', 'B &amp; &quot;C&quot;', 'Hello', 'https://example.net/post-1', 1731312000);
 		$entry->_id('1731312000000000');
 		$entry->_feed($feed);
+		$entry->_attribute('enclosures', [['url' => 'https://example.net/a.mp3?x=1&amp;y=2']]);
 
 		$item = $entry->toGReader('freshrss');
 		self::assertSame('A &amp; B', $item['title']);
 		self::assertSame('B &amp; &quot;C&quot;', $item['author']);
+		self::assertSame([['href' => 'https://example.net/a.mp3?x=1&y=2', 'type' => '']], $entry->toGReader('compat')['enclosure']);
 	}
 
 	/** Above PHP_INT_MAX, an integer literal is a float on 32-bit platforms, so an entry ID is only ever a string */
@@ -196,6 +198,26 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 			unlink($cacheFile);
 		}
 		self::assertStringContainsString('<p>Привет</p>', $content);
+	}
+
+	/** A relative <base href> must be resolved against the article URL, so that relative links stay absolutable during sanitisation */
+	public function test_getContentByParsing_resolvesRelativeBaseHref(): void {
+		$url = 'https://example.net/article.html';
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_pathEntries('#content');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Summary', $url);
+		$entry->_feed($feed);
+
+		$cacheFile = $feed->cacheFilename($url . '#' . $feed->pathEntries());
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<base href="/other/path/"><title>T</title></head>' .
+			'<body><div id="content"><a href="x.html">Link</a></div></body></html>'));
+		try {
+			$content = $entry->getContentByParsing();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertStringContainsString('https://example.net/other/path/x.html', $content);
 	}
 
 	/** @return array<string,array{string,string,string|null}> Content, expected, delimiter (null for the legacy markers) */

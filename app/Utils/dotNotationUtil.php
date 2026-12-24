@@ -174,6 +174,9 @@ final class FreshRSS_dotNotation_Util
 				}
 				$dateTime = DateTime::createFromFormat($dotNotation['itemTimeFormat'], $rssItem['timestamp']);
 				if ($dateTime != false) {
+					if (date_parse_from_format($dotNotation['itemTimeFormat'], $rssItem['timestamp'])['hour'] === false) {
+						$dateTime->setTime(0, 0);
+					}
 					$rssItem['timestamp'] = $dateTime->format(DateTime::ATOM);
 				}
 			}
@@ -239,6 +242,7 @@ final class FreshRSS_dotNotation_Util
 						$rssItem[$key] = Minz_Helper::htmlspecialchars_utf8($rssItem[$key]);
 					}
 				}
+				$rssItem['content'] = str_replace(']]>', ']]&gt;', $rssItem['content']);
 				$entry = FreshRSS_Entry::fromArray($rssItem);
 				if (!empty($enclosures)) {
 					$entry->_attribute('enclosures', $enclosures);

@@ -40,11 +40,23 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 		yield 'data:text/html URL in iframe' => ['<iframe src="data:text/html,<script>alert(1)</script>"></iframe>', 'src="data:'];
 		yield 'data:text/html URL in image' => ['<img src="data:text/html,<script>alert(1)</script>">', 'src="data:'];
 		yield 'data:image URL in link' => ['<a href="data:image/png;base64,iVBORw0KGgo=">click</a>', 'href="data:'];
+		yield 'form in MathML mglyph' => ['<math><mtext><mglyph><xmp><a title="</xmp><form></form>">t</a></xmp></mglyph></mtext></math>', '<form'];
+		yield 'form in MathML annotation-xml' => ['<math><annotation-xml encoding="text/html"><xmp><b><form></form></b></xmp></annotation-xml></math>', '<form'];
+		yield 'LaTeX in annotation' => ['<math><semantics><mi>x</mi><annotation encoding="application/x-tex">\\LaTeX</annotation></semantics></math>', 'LaTeX'];
+		yield 'script in xmp in select' => ['<select><xmp><script></script></xmp></select>', '<select'];
+		yield 'form in textarea in select' => ['<select><math><textarea><a title="</textarea><form></form>">t</a></textarea></math></select>', '<select'];
 	}
 
 	public static function test_sanitizeHTML_whenSafeHtml_keepsAllowedTags(): void {
 		$result = FreshRSS_SimplePieCustom::sanitizeHTML('<p>Hello <b>world</b></p>');
 		self::assertSame('<p>Hello <b>world</b></p>', $result);
+	}
+
+	public static function test_sanitizeHTML_whenSelect_keepsOnlyItsOptions(): void {
+		self::assertSame(
+			'<optgroup label="G"><option>One</option></optgroup><option>Two &amp; three</option>',
+			FreshRSS_SimplePieCustom::sanitizeHTML('<select><optgroup label="G"><option>One</option></optgroup><option>Two &amp; three</option></select>')
+		);
 	}
 
 	public static function test_sanitizeHTML_whenUnsafeAttributeIsRemoved_keepsAllowedTag(): void {
@@ -162,7 +174,7 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 			'<!DOCTYPE html><div class="box">' . $sanitized . '<p id="fragmark">MARK</p></div>',
 			\Dom\HTML_NO_DEFAULT_NS);
 		$list = $document->querySelector($listTag);
-		self::assertNotNull($list, 'The list wrapper must be preserved');
+		self::assertInstanceOf(\Dom\Element::class, $list, 'The list wrapper must be preserved');
 		$listItems = 0;
 		foreach ($list->childNodes as $child) {
 			if ($child instanceof \Dom\Element && $child->localName === 'li') {

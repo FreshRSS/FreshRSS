@@ -48,6 +48,7 @@ return array(
 	'stats' => array(
 		'_' => 'Statisztika',
 		'all_feeds' => 'Minden hírforrás',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Kategória',
 		'date_published' => 'Publikálás dátuma',
 		'date_received' => 'Beérkezés dátuma',

@@ -89,6 +89,12 @@ if [ -n "$CRON_MIN" ]; then
 	awk -v RS='\0' '!/^(FRESHRSS_INSTALL|FRESHRSS_USER|HOME|PATH|PWD|SHLVL|TERM|_)=/ {gsub("\047", "\047\\\047\047"); print "export \047" $0 "\047"}' /proc/self/environ >/var/www/FreshRSS/Docker/env.txt
 	sed </etc/crontab.freshrss.default \
 		-r "s#^[^ ]+ #$CRON_MIN #" | crontab -
+else
+	# Restore PHP native garbage collection, because without cron daemon,
+	# the Debian cron job (/etc/cron.d/php) that purges PHP session files does not run.
+	# Alpine and Arch already do the same.
+	find /etc/php*/ -type f -name php.ini -exec sed -i -E \
+		-e 's#^;?[[:space:]]*session\.gc_probability[[:space:]]*=.*#session.gc_probability = 1#' {} \;
 fi
 
 ./cli/access-permissions.sh --only-userdirs

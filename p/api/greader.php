@@ -659,19 +659,19 @@ final class GReaderAPI {
 		$state = match ($filter_target) {
 			'user/-/state/com.google/read' => FreshRSS_Entry::STATE_READ,
 			'user/-/state/com.google/unread' => FreshRSS_Entry::STATE_NOT_READ,
-			'user/-/state/com.google/starred' => FreshRSS_Entry::STATE_FAVORITE,
+			'user/-/state/com.google/starred' => FreshRSS_Entry::STATE_ALL | FreshRSS_Entry::STATE_FAVORITE,
 			default => FreshRSS_Entry::STATE_ALL,
 		};
 
 		switch ($exclude_target) {
 			case 'user/-/state/com.google/read':
-				$state &= FreshRSS_Entry::STATE_NOT_READ;
+				$state &= ~FreshRSS_Entry::STATE_READ;
 				break;
 			case 'user/-/state/com.google/unread':
-				$state &= FreshRSS_Entry::STATE_READ;
+				$state &= ~FreshRSS_Entry::STATE_NOT_READ;
 				break;
 			case 'user/-/state/com.google/starred':
-				$state &= FreshRSS_Entry::STATE_NOT_FAVORITE;
+				$state |= FreshRSS_Entry::STATE_NOT_FAVORITE;
 				break;
 		}
 
@@ -690,7 +690,7 @@ final class GReaderAPI {
 			$search->setMaxDate($stop_time);
 			// AND
 			$search->setMaxModifiedDate($stop_time);
-			$searches->add($search);
+			$searches->prepend($search);
 		}
 
 		return [$type, $streamId, $state, $searches];
@@ -1023,8 +1023,17 @@ final class GReaderAPI {
 					// Not supported
 					break;
 				default:
+					$tagName = '';
 					if (str_starts_with($r, 'user/-/label/')) {
 						$tagName = substr($r, 13);
+					} else {
+						$user = Minz_User::name() ?? '';
+						$prefix = 'user/' . $user . '/label/';
+						if (str_starts_with($r, $prefix)) {
+							$tagName = substr($r, strlen($prefix));
+						}
+					}
+					if ($tagName !== '') {
 						$tagName = htmlspecialchars($tagName, ENT_COMPAT, 'UTF-8');
 						$tag = $tagDAO->searchByName($tagName);
 						if ($tag !== null) {
@@ -1066,7 +1075,7 @@ final class GReaderAPI {
 		self::badRequest();
 	}
 
-	private static function disableTag(string $s): never {
+	private static function disableTag(string $s): bool {
 		if (str_starts_with($s, 'user/-/label/')) {
 			$s = substr($s, 13);
 			$s = htmlspecialchars($s, ENT_COMPAT, 'UTF-8');
@@ -1078,17 +1087,17 @@ final class GReaderAPI {
 				if ($cat->id() > FreshRSS_CategoryDAO::DEFAULTCATEGORYID) {
 					$categoryDAO->deleteCategory($cat->id());
 				}
-				exit('OK');
+				return true;
 			} else {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchByName($s);
 				if ($tag != null) {
 					$tagDAO->deleteTag($tag->id());
-					exit('OK');
+					return true;
 				}
 			}
 		}
-		self::badRequest();
+		return false;
 	}
 
 	/**
@@ -1372,9 +1381,14 @@ final class GReaderAPI {
 					$token = is_string($_POST['T'] ?? null) ? trim($_POST['T']) : '';
 					self::checkToken(FreshRSS_Context::userConf(), $token);
 					$s_s = self::multiplePosts('s');
+					$ok = $s_s !== [];
 					foreach ($s_s as $s) {
-						self::disableTag($s);	//user/-/label/Folder
+						$ok = self::disableTag($s) && $ok;	//user/-/label/Folder
 					}
+					if ($ok) {
+						exit('OK');
+					}
+					self::badRequest();
 					// Always exits
 				case 'mark-all-as-read':
 					$token = is_string($_POST['T'] ?? null) ? trim($_POST['T']) : '';

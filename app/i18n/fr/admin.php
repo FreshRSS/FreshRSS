@@ -48,6 +48,7 @@ return array(
 	'stats' => array(
 		'_' => 'Statistiques',
 		'all_feeds' => 'Tous les flux',
+		'average' => 'Moyenne (%.2f)',
 		'category' => 'Catégorie',
 		'date_published' => 'Date de publication',
 		'date_received' => 'Date de réception',

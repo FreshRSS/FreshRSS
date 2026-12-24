@@ -48,6 +48,7 @@ return array(
 	'stats' => array(
 		'_' => 'Statistika',
 		'all_feeds' => 'Visas barotnes',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Kategorija',
 		'date_published' => 'Publication date',	// TODO
 		'date_received' => 'Received date',	// TODO

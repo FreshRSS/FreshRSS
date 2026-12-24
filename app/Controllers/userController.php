@@ -115,9 +115,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				$userConfig->_attribute($configName, $configValue);
 			}
 		}
-
-		$ok = $userConfig->save();
-		return $ok;
+		return $userConfig->save();
 	}
 
 	public function updateAction(): void {

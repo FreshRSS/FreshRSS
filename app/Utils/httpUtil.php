@@ -775,6 +775,10 @@ final class FreshRSS_http_Util {
 					$body = '';
 					break;
 				}
+				// Intended: like cURL, whose redirects are only replaced here to check each address before the request, and not like browsers.
+				// The cookies and the authentication are not sent to another origin, but the other custom HTTP headers are (e.g. `X-Api-Key`),
+				// while a browser would ask that origin first (CORS). The body of a POST is also sent for 307 and 308 (see below).
+				// Removing them could break feeds.
 				if (!self::compareURLOrigins($url, $location)) {
 					unset($curl_options[CURLOPT_COOKIE]);
 					unset($curl_options[CURLOPT_USERPWD]);

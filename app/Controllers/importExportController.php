@@ -14,10 +14,10 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 
 	/**
 	 * ZIP import safety limits (defence against ZIP bombs / decompression DoS).
-	 * A legitimate export is an OPML plus a handful of JSON files, so these ceilings
+	 * A legitimate export is an OPML plus one JSON file per feed, so these ceilings
 	 * sit far above any realistic export while keeping import memory bounded.
 	 */
-	private const IMPORT_ZIP_MAX_MEMBERS = 100;
+	private const IMPORT_ZIP_MAX_MEMBERS = 5000;
 	private const IMPORT_ZIP_MEMBER_MAX_SIZE = 64 * 1024 * 1024;
 	private const IMPORT_ZIP_TOTAL_MAX_SIZE = 128 * 1024 * 1024;
 	private const IMPORT_ZIP_MAX_RATIO = 100;
@@ -147,6 +147,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				}
 				if ($accepted >= self::IMPORT_ZIP_MAX_MEMBERS) {
 					Minz_Log::warning('Import: ZIP member budget reached, remaining members skipped');
+					$skipped = true;
 					break;
 				}
 				// ...then enforce the real decompressed size while streaming, since the
@@ -439,7 +440,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 		$limits = FreshRSS_Context::systemConf()->limits;
 
 		// First, we check feeds of articles are in DB (and add them if needed).
-		foreach ($items as &$item) {
+		foreach ($items as $k => &$item) {
 			if (!is_array($item)) {
 				continue;
 			}
@@ -497,7 +498,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			}
 
 			if ($feed !== null) {
-				$article_to_feed[$item['guid']] = $feed->id();
+				$article_to_feed[$k] = $feed->id();
 				$newFeedGuids['f_' . $feed->id()] ??= [];
 				$newFeedGuids['f_' . $feed->id()][] = safe_ascii($item['guid']);
 			}
@@ -525,12 +526,12 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 		$this->entryDAO->beginTransaction();
 		foreach ($items as $k => $item) {
 			unset($items[$k]);
-			if (!is_array($item) || empty($item['guid']) || !is_string($item['guid']) || empty($article_to_feed[$item['guid']])) {
+			if (!is_array($item) || empty($item['guid']) || !is_string($item['guid']) || empty($article_to_feed[$k])) {
 				// Related feed does not exist for this entry, do nothing.
 				continue;
 			}
 
-			$feed_id = $article_to_feed[$item['guid']];
+			$feed_id = $article_to_feed[$k];
 			$author = is_string($item['author'] ?? null) ? Minz_Helper::htmlspecialchars_utf8(htmlspecialchars_decode($item['author'], ENT_QUOTES)) : '';
 			$is_starred = null; // null is used to preserve the current state if that item exists and is already starred
 			$is_read = null;
@@ -612,10 +613,10 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			$entry->_id(uTimeString());
 			$entry->_tags($tags);
 
-			if (isset($newGuids[$entry->guid()])) {
-				continue;	//Skip subsequent articles with same GUID
+			if (isset($newGuids[$feed_id][$entry->guid()])) {
+				continue;	//Skip subsequent articles with same GUID in the same feed
 			}
-			$newGuids[$entry->guid()] = true;
+			$newGuids[$feed_id][$entry->guid()] = true;
 
 			$enclosures = [];
 			foreach (is_array($item['enclosure'] ?? null) ? $item['enclosure'] : [] as $media) {
@@ -640,6 +641,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				continue;
 			}
 
+			$entry->_lastSeen(time());
 			if (isset($existingHashForGuids['f_' . $feed_id][$entry->guid()])) {
 				$entry = Minz_ExtensionManager::callHook(Minz_HookType::EntryBeforeUpdate, $entry);
 				if (!($entry instanceof FreshRSS_Entry)) {
@@ -649,8 +651,6 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 
 				$ok = $this->entryDAO->updateEntry($entry->toArray());
 			} else {
-				$entry->_lastSeen(time());
-
 				$entry = Minz_ExtensionManager::callHook(Minz_HookType::EntryBeforeAdd, $entry);
 				if (!($entry instanceof FreshRSS_Entry)) {
 					// An extension has returned a null value, there is nothing to insert.

@@ -48,6 +48,7 @@ return array(
 	'stats' => array(
 		'_' => 'İstatistikler',
 		'all_feeds' => 'Tüm beslemeler',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Kategori',
 		'date_published' => 'Yayın tarihi',
 		'date_received' => 'Alınma tarihi',

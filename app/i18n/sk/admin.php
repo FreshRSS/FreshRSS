@@ -48,6 +48,7 @@ return array(
 	'stats' => array(
 		'_' => 'Štatistiky',
 		'all_feeds' => 'Všetky kanály',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Kategória',
 		'date_published' => 'Publication date',	// TODO
 		'date_received' => 'Received date',	// TODO

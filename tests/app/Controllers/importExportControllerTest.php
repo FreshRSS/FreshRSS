@@ -25,7 +25,7 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		FreshRSS_Context::initUser($user);
 		$path = tempnam(sys_get_temp_dir(), 'freshrss_test_');
 		self::assertIsString($path);
-		file_put_contents($path, json_encode(['items' => [[
+		$item = [
 			'id' => 'article-1',
 			'origin' => ['feedUrl' => 'https://example.net/feed.xml', 'title' => 'Feed &amp; me'],
 			'alternate' => [['href' => 'https://example.net/article-1']],
@@ -34,23 +34,30 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 				['href' => 'https://example.net/1.png"><img src="https://example.net/extra.png', 'type' => 'image/png'],
 				['href' => 'https://example.net/2.mp3?a=1&copy;b=2', 'type' => 'audio/mpeg; codecs="mp3"'],
 			],
-		]]]));
+		];
+		$second = $item;	// Same GUID in a second feed must yield a second article, not overwrite the first
+		$second['origin']['feedUrl'] = 'https://example.net/feed2.xml';
+		file_put_contents($path, json_encode(['items' => [$item, $second]]));
 
 		try {
+			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('articles.json', $path, $user));
 			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('articles.json', $path, $user));
 		} finally {
 			unlink($path);
 		}
 
 		$rows = iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll());
-		self::assertCount(1, $rows);
+		self::assertCount(2, $rows);
+		self::assertGreaterThan(0, min(array_column($rows, 'lastSeen')));
+		$feedIds = array_map(static fn(array $row): int => FreshRSS_Entry::fromArray($row)->feedId(), $rows);
+		self::assertCount(2, array_unique($feedIds));
 		$entry = FreshRSS_Entry::fromArray($rows[0]);
 		self::assertSame('Feed &amp; me', FreshRSS_Factory::createFeedDao($user)->searchById($entry->feedId())?->name());
 		$doc = Dom\HTMLDocument::createFromString($entry->content(), LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
 		self::assertSame(1, $doc->querySelectorAll('img')->length);
 		self::assertSame('https://example.net/1.png"><img src="https://example.net/extra.png', $doc->querySelector('img')?->getAttribute('src'));
 		$audio = $doc->querySelector('audio');
-		self::assertNotNull($audio);
+		self::assertInstanceOf(\Dom\Element::class, $audio);
 		self::assertSame('https://example.net/2.mp3?a=1&copy;b=2', $audio->getAttribute('src'));
 		self::assertSame('audio/mpeg; codecs="mp3"', $audio->getAttribute('data-type'));
 
@@ -63,5 +70,21 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		$view->description = 'Test';
 		$view->entries = [$entry];
 		self::assertTrue((new DOMDocument())->loadXML($view->renderToString(), LIBXML_NOERROR | LIBXML_NOWARNING));
+
+		$zip = new ZipArchive();
+		$path = tempnam(sys_get_temp_dir(), 'freshrss_test_');
+		self::assertIsString($path);
+		self::assertTrue($zip->open($path, ZipArchive::OVERWRITE));
+		for ($i = 0; $i < 150; $i++) {
+			$item['id'] = 'zip-' . $i;
+			$zip->addFromString('feed_' . $i . '.json', json_encode(['items' => [$item]]) ?: '');
+		}
+		$zip->close();
+		try {
+			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('export.zip', $path, $user));
+		} finally {
+			unlink($path);
+		}
+		self::assertCount(152, iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll()));
 	}
 }
