@@ -616,20 +616,14 @@ class FreshRSS_OpenIDConnect {
 	private static function redirectUris(): array {
 		$conf = FreshRSS_Context::systemConf()->oidc;
 		$redirectUri = is_array($conf) ? ($conf['redirect_uri'] ?? null) : null;
-		if (is_array($redirectUri)) {
-			$uris = [];
-			foreach ($redirectUri as $value) {
-				if (is_string($value) && $value !== '') {
-					$uris[] = $value;
-				}
-			}
-		} else {
-			$uris = [];
-			$env = getenv('OIDC_REDIRECT_URI');
-			if (is_string($env) && $env !== '') {
-				$uris = preg_split('/\s+/', $env, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-			} elseif (is_string($redirectUri) && $redirectUri !== '') {
-				$uris = [$redirectUri];
+		$env = getenv('OIDC_REDIRECT_URI');
+		if (is_string($env) && $env !== '') {
+			$redirectUri = preg_split('/\s+/', $env, -1, PREG_SPLIT_NO_EMPTY);
+		}
+		$uris = [];
+		foreach (is_array($redirectUri) ? $redirectUri : [$redirectUri] as $value) {
+			if (is_string($value) && $value !== '') {
+				$uris[] = $value;
 			}
 		}
 		return $uris !== [] ? $uris : [self::appUrl() . 'oidc/'];
