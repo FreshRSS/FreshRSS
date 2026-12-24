@@ -251,9 +251,13 @@ class FreshRSS_Category extends Minz_Model {
 						]) !== false);
 					}
 				}
+				// Also the feeds of the other categories, so that feeds moved to another category keep their settings
+				foreach ($feedDAO->listFeeds() as $otherFeed) {
+					$existingFeeds[$otherFeed->url()] ??= $otherFeed;
+				}
 
 				foreach ($dryRunCategory->feeds() as $dryRunFeed) {
-					$existingFeed = $existingFeeds[$dryRunFeed->url()] ?? $feedDAO->searchByUrl($dryRunFeed->url());
+					$existingFeed = $existingFeeds[$dryRunFeed->url()] ?? null;
 					if ($existingFeed === null) {
 						// The feed does not exist in any category, so add that feed
 						if ($maxFeeds > 0 && $nbFeeds >= $maxFeeds) {
