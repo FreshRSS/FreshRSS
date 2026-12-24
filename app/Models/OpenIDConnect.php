@@ -632,7 +632,7 @@ class FreshRSS_OpenIDConnect {
 				$uris = [$redirectUri];
 			}
 		}
-		return $uris !== [] ? $uris : [Minz_Request::getBaseUrl() . '/i/oidc/'];
+		return $uris !== [] ? $uris : [self::appUrl() . 'oidc/'];
 	}
 
 	/** Callback URL to use for an authorization request: the configured one matching the address the user is browsing, else the first one.

@@ -49,7 +49,7 @@ Since FreshRSS 1.31.1, set `auth_type` to `oidc` and configure the `oidc` array 
 * `provider_metadata_url`: The config URL. Usually looks like: `<issuer>/.well-known/openid-configuration`. Must use HTTPS, like the endpoints it advertises.
 * `client_id`: The OIDC client id from your issuer.
 * `client_secret`: The OIDC client secret from your issuer. Optional for a public client using PKCE.
-* `redirect_uri`: Optional. Callback URL of FreshRSS at the identity provider, with the trailing slash. Defaults to your `base_url` plus `/i/oidc/`.
+* `redirect_uri`: Optional. Callback URL of FreshRSS at the identity provider, with the trailing slash. Defaults to your `base_url` plus `/i/oidc/`, or to the address used to reach FreshRSS when `base_url` is empty.
 	When FreshRSS is reachable under several addresses, e.g. a public domain and a local network IP, instead provide the array of the corresponding callback URLs, which must all be registered at the identity provider.
 	Each authorization request then uses the configured callback matching the address used to reach FreshRSS, and falls back to the first one.
 	The array can also be provided via the `OIDC_REDIRECT_URI` environment variable, with the URLs separated by whitespace.
