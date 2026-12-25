@@ -37,7 +37,13 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		];
 		$second = $item;	// Same GUID in a second feed must yield a second article, not overwrite the first
 		$second['origin']['feedUrl'] = 'https://example.net/feed2.xml';
-		file_put_contents($path, json_encode(['items' => [$item, $second]]));
+		$feedbin = [
+			'id' => 'feedbin-1',
+			'origin' => ['feedUrl' => 'https://example.net/feedbin.xml'],
+			'url' => 'https://example.net/feedbin-1',
+			'content' => '<p>Feedbin</p>',
+		];
+		file_put_contents($path, json_encode(['items' => [$item, $second, $feedbin]]));
 
 		try {
 			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('articles.json', $path, $user));
@@ -47,10 +53,12 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		}
 
 		$rows = iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll());
-		self::assertCount(2, $rows);
+		self::assertCount(3, $rows);
 		self::assertGreaterThan(0, min(array_column($rows, 'lastSeen')));
 		$feedIds = array_map(static fn(array $row): int => FreshRSS_Entry::fromArray($row)->feedId(), $rows);
-		self::assertCount(2, array_unique($feedIds));
+		self::assertCount(3, array_unique($feedIds));
+		self::assertSame('https://example.net/feedbin-1', $rows[2]['link']);
+		self::assertSame('<p>Feedbin</p>', $rows[2]['content']);
 		$entry = FreshRSS_Entry::fromArray($rows[0]);
 		self::assertSame('Feed &amp; me', FreshRSS_Factory::createFeedDao($user)->searchById($entry->feedId())?->name());
 		$doc = Dom\HTMLDocument::createFromString($entry->content(), LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
@@ -85,6 +93,6 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		} finally {
 			unlink($path);
 		}
-		self::assertCount(152, iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll()));
+		self::assertCount(153, iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll()));
 	}
 }
