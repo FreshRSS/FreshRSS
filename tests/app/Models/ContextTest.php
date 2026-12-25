@@ -68,4 +68,21 @@ final class ContextTest extends \PHPUnit\Framework\TestCase {
 			recursive_unlink(USERS_PATH . '/' . $username);
 		}
 	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public static function testAdaptiveViewOfImportantFeedsIgnoresOtherUnreads(): void {
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::setUserConf(clone FreshRSS_UserConfiguration::default());
+		Minz_Translate::init('en');
+		(new ReflectionProperty(FreshRSS_Context::class, 'categories'))->setValue(null, [1 => new FreshRSS_Category()]);
+		FreshRSS_Context::$total_unread = 5;
+		FreshRSS_Context::$total_important_unread = 0;
+		Minz_Request::_params(['get' => 'i']);
+
+		FreshRSS_Context::updateUsingRequest(false);
+
+		self::assertSame(0, FreshRSS_Context::$get_unread);
+		self::assertTrue(FreshRSS_Context::isStateEnabled(FreshRSS_Entry::STATE_READ));
+	}
 }

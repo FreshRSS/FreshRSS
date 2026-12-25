@@ -190,11 +190,14 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			$this->fetch('/api/greader.php/reader/api/0/edit-tag', [
 				CURLOPT_HTTPHEADER => $headers,
 				CURLOPT_POST => true,
-				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'i' => $entryId, $action => 'user/' . $this->username . '/label/UserPrefix']),
+				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'i' => $entryId, $action => 'user/' . $this->username . '/label/User/Prefix']),
 			]);
-			$tag = FreshRSS_Factory::createTagDao()->searchByName('UserPrefix');
+			$tag = FreshRSS_Factory::createTagDao()->searchByName('User/Prefix');
 			self::assertNotNull($tag);
 			self::assertSame($expectedEntries, FreshRSS_Factory::createTagDao()->countEntries($tag->id()));
+			$labelled = $this->fetch('/api/greader.php/reader/api/0/stream/contents/user/' . $this->username . '/label/User%2FPrefix',
+				[CURLOPT_HTTPHEADER => $headers]);
+			self::assertSame($expectedEntries, substr_count($labelled, '"timestampUsec"'));
 		}
 
 		$feedUrl = $this->serverBase . '/api/misc.php?ext=SyntheticData&mode=atom&feed=3';
