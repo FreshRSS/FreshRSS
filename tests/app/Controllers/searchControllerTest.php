@@ -8,13 +8,24 @@ final class searchControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('date:PT5H pubdate:PT5H mdate:PT5H userdate:PT5H', self::submitPastPeriod(5, 'H'));
 	}
 
-	/** In another process, because the action ends with a redirection */
+	public function testSpecialCharacters(): void {
+		self::assertSame('intitle:"Don\'t stop" author:AT&T', self::submit(['title' => "Don't stop", 'authors' => 'AT&T']));
+	}
+
 	private static function submitPastPeriod(int $number, string $unit): string {
 		$params = [];
 		foreach (['date', 'pubdate', 'mdate', 'userdate'] as $field) {
 			$params[$field . '_number'] = (string)$number;
 			$params[$field . '_unit'] = $unit;
 		}
+		return self::submit($params);
+	}
+
+	/**
+	 * In another process, because the action ends with a redirection
+	 * @param array<string,string> $params
+	 */
+	private static function submit(array $params): string {
 		$code = 'require ' . var_export(dirname(__DIR__, 2) . '/bootstrap.php', true) . ';' .
 			'$_SERVER["REQUEST_METHOD"] = "POST";' .
 			'Minz_Request::_params(' . var_export($params, true) . ');' .
