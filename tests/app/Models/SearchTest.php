@@ -1008,7 +1008,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'author:/^ab$/',
-				"(REPLACE(e.author, ';', '\n') ~ ?)",
+				"(REPLACE(REPLACE(e.author, '; ', ';'), ';', '\n') ~ ?)",
 				['^ab$']
 			],
 			[

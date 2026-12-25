@@ -1249,7 +1249,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			}
 			if ($filter->getAuthorRegex() !== null) {
 				foreach ($filter->getAuthorRegex() as $author) {
-					$sub_search .= 'AND ' . static::sqlRegex("REPLACE({$alias}author, ';', '\n')", $author, $values) . ' ';
+					$sub_search .= 'AND ' . static::sqlRegex("REPLACE(REPLACE({$alias}author, '; ', ';'), ';', '\n')", $author, $values) . ' ';
 				}
 			}
 			if ($filter->getIntitle() !== null) {
@@ -1318,7 +1318,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			}
 			if ($filter->getNotAuthorRegex() !== null) {
 				foreach ($filter->getNotAuthorRegex() as $author) {
-					$sub_search .= 'AND NOT ' . static::sqlRegex("REPLACE({$alias}author, ';', '\n')", $author, $values) . ' ';
+					$sub_search .= 'AND NOT ' . static::sqlRegex("REPLACE(REPLACE({$alias}author, '; ', ';'), ';', '\n')", $author, $values) . ' ';
 				}
 			}
 			if ($filter->getNotIntitle() !== null) {
