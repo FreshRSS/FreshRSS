@@ -242,6 +242,11 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			self::assertSame($expected, $feverUnread('mark=group&as=read' . $id), $id);
 		}
 
+		$emptyId = FreshRSS_Factory::createCategoryDao()->addCategory(['name' => 'Empty']);
+		foreach (['' => true, '&group_ids=0' => true, "&group_ids={$emptyId}" => false, '&group_ids=999' => false, '&feed_ids=a' => false] as $filter => $expected) {
+			self::assertSame($expected, !empty($fever('items' . $filter)['items']), $filter);
+		}
+
 		$feedDAO = FreshRSS_Factory::createFeedDao();
 		$hiddenId = (int)array_key_first($feedDAO->listFeeds());
 		self::assertTrue($feedDAO->updateFeed($hiddenId, ['priority' => FreshRSS_Feed::PRIORITY_HIDDEN]));
