@@ -64,4 +64,12 @@ final class configureControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertEmpty(shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code)));
 		self::assertStringContainsString("'state' => 10,", (string)file_get_contents(USERS_PATH . '/' . $this->username . '/config.php'));
 	}
+
+	public function testSharedQueryCanExcludeArticleTags(): void {
+		FreshRSS_Context::systemConf()->api_enabled = true;
+		$view = new FreshRSS_View();
+		$view->_path('helpers/configure/query.phtml');
+		$view->query = new FreshRSS_UserQuery(['shareRss' => true, 'token' => 'test'], [], []);
+		self::assertStringContainsString('<input type="hidden" name="query[includeArticleTags]" value="0"', $view->renderToString());
+	}
 }
