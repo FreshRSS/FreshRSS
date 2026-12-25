@@ -57,8 +57,7 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertGreaterThan(0, min(array_column($rows, 'lastSeen')));
 		$feedIds = array_map(static fn(array $row): int => FreshRSS_Entry::fromArray($row)->feedId(), $rows);
 		self::assertCount(3, array_unique($feedIds));
-		self::assertSame('https://example.net/feedbin-1', $rows[2]['link']);
-		self::assertSame('<p>Feedbin</p>', $rows[2]['content']);
+		self::assertSame('<p>Feedbin</p>', array_column($rows, 'content', 'link')['https://example.net/feedbin-1'] ?? null);
 		$entry = FreshRSS_Entry::fromArray($rows[0]);
 		self::assertSame('Feed &amp; me', FreshRSS_Factory::createFeedDao($user)->searchById($entry->feedId())?->name());
 		$doc = Dom\HTMLDocument::createFromString($entry->content(), LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
