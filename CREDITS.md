@@ -129,6 +129,7 @@ People are sorted by name so please keep this order.
 * [Eliot Levitt](https://github.com/eslevitt): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:eslevitt)
 * [Emre](https://github.com/Emredinho61): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Emredinho61), [Web](https://emre-bayazitoglu.netlify.app/)
 * [equinoxmatt](https://github.com/equinoxmatt): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:equinoxmatt)
+* [Eren Direk](https://github.com/erendirek): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:erendirek)
 * [Ethan Stoner](https://github.com/ethanstoner): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ethanstoner), [Web](https://ethanstoner.dev/)
 * [Eve Coull](https://github.com/eveiscoull): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:eveiscoull), [Web](https://oe.tc/)
 * [Exerra](https://github.com/Exerra): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Exerra), [Web](https://exerra.xyz)
