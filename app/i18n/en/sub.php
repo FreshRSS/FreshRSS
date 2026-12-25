@@ -185,7 +185,7 @@ return array(
 				'relative' => 'dot notated path (relative to item) for:',
 			),
 			'jsonfeed' => 'JSON Feed',
-			'plain_text' => 'Plain text (show diff)',	// TODO
+			'plain_text' => 'Plain text (show diff)',
 			'rss' => 'RSS / Atom (default)',
 			'xml_xpath' => 'XML + XPath',
 		),

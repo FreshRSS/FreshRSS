@@ -263,18 +263,20 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	private PDOStatement|null|false $addEntryPrepared = null;
 
 	/** @param array{id:string,guid:string,title:string,author:string,content:string,link:string,date:int,lastSeen:int,hash:string,
-	 *		is_read:bool|int|null,is_favorite:bool|int|null,id_feed:int,tags:string,attributes?:null|string|array<string,mixed>} $valuesTmp */
+	 *		lastModified?:?int,lastUserModified?:?int,is_read:bool|int|null,is_favorite:bool|int|null,id_feed:int,tags:string,attributes?:null|string|array<string,mixed>} $valuesTmp */
 	public function addEntry(array $valuesTmp, bool $useTmpTable = true): bool {
 		if ($this->addEntryPrepared == null) {
 			$sql = static::sqlIgnoreConflict(
 				'INSERT INTO `_' . ($useTmpTable ? 'entrytmp' : 'entry') . '` (id, guid, title, author, '
 				. (static::isCompressed() ? 'content_bin' : 'content')
-				. ', link, date, `lastSeen`, hash, is_read, is_favorite, id_feed, tags, attributes) '
+				. ', link, date, `lastSeen`, hash, is_read, is_favorite, id_feed, tags, attributes'
+				. ($useTmpTable ? '' : ', `lastModified`, `lastUserModified`') . ') '
 				. 'VALUES(:id, :guid, :title, :author, '
 				. (static::isCompressed() ? 'COMPRESS(:content)' : ':content')
 				. ', :link, :date, :last_seen, '
 				. static::sqlHexDecode(':hash')
-				. ', :is_read, :is_favorite, :id_feed, :tags, :attributes)');
+				. ', :is_read, :is_favorite, :id_feed, :tags, :attributes'
+				. ($useTmpTable ? '' : ', :last_modified, :last_user_modified') . ')');
 			$this->addEntryPrepared = $this->pdo->prepare($sql);
 		}
 		if ($this->addEntryPrepared != false) {
@@ -298,6 +300,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$valuesTmp['lastSeen'] = time();
 			}
 			$this->addEntryPrepared->bindValue(':last_seen', $valuesTmp['lastSeen'], PDO::PARAM_INT);
+			if (!$useTmpTable) {
+				$this->addEntryPrepared->bindValue(':last_modified', $valuesTmp['lastModified'] ?? null, PDO::PARAM_INT);
+				$this->addEntryPrepared->bindValue(':last_user_modified', $valuesTmp['lastUserModified'] ?? null, PDO::PARAM_INT);
+			}
 			$valuesTmp['is_read'] = $valuesTmp['is_read'] ? 1 : 0;
 			$this->addEntryPrepared->bindValue(':is_read', $valuesTmp['is_read'], PDO::PARAM_INT);
 			$valuesTmp['is_favorite'] = $valuesTmp['is_favorite'] ? 1 : 0;
@@ -306,9 +312,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			$valuesTmp['tags'] = mb_strcut($valuesTmp['tags'], 0, 2048, 'UTF-8');
 			$valuesTmp['tags'] = safe_utf8($valuesTmp['tags']);
 			$this->addEntryPrepared->bindValue(':tags', $valuesTmp['tags']);
-			if (!isset($valuesTmp['attributes'])) {
-				$valuesTmp['attributes'] = [];
-			}
+			$valuesTmp['attributes'] ??= [];
 			$this->addEntryPrepared->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -328,7 +332,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			/** @var array{0:string,1:int,2:string} $info */
 			if ($this->autoUpdateDb($info)) {
 				$this->addEntryPrepared = null;
-				return $this->addEntry($valuesTmp);
+				return $this->addEntry($valuesTmp, $useTmpTable);
 			} elseif ((int)((int)$info[0] / 1000) !== 23) {	//Filter out "SQLSTATE Class code 23: Constraint Violation" because of expected duplicate entries
 				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
 					. ' while adding entry in feed ' . $valuesTmp['id_feed'] . ' with title: ' . $valuesTmp['title']);
@@ -439,9 +443,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			$valuesTmp['tags'] = mb_strcut($valuesTmp['tags'], 0, 2048, 'UTF-8');
 			$valuesTmp['tags'] = safe_utf8($valuesTmp['tags']);
 			$this->updateEntryPrepared->bindValue(':tags', $valuesTmp['tags']);
-			if (!isset($valuesTmp['attributes'])) {
-				$valuesTmp['attributes'] = [];
-			}
+			$valuesTmp['attributes'] ??= [];
 			$this->updateEntryPrepared->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -1124,7 +1126,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$values[] = $filter->getMaxPubdate();
 			}
 			if ($filter->getMinModifiedDate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastModified` >= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastModified` IS NOT NULL AND ' . $alias . '`lastModified` >= ?) ';
 				$values[] = $filter->getMinModifiedDate();
 			}
 			if ($filter->getMaxModifiedDate() !== null) {
@@ -1132,11 +1134,11 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$values[] = $filter->getMaxModifiedDate();
 			}
 			if ($filter->getMinUserdate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastUserModified` >= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastUserModified` IS NOT NULL AND ' . $alias . '`lastUserModified` >= ?) ';
 				$values[] = $filter->getMinUserdate();
 			}
 			if ($filter->getMaxUserdate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastUserModified` <= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastUserModified` IS NULL OR ' . $alias . '`lastUserModified` <= ?) ';
 				$values[] = $filter->getMaxUserdate();
 			}
 
@@ -1181,7 +1183,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 					}
 				}
 				if ($filter->getNotMaxModifiedDate() !== null) {
-					$sub_search .= $alias . '`lastModified` > ?';
+					$sub_search .= '(' . $alias . '`lastModified` IS NOT NULL AND ' . $alias . '`lastModified` > ?)';
 					$values[] = $filter->getNotMaxModifiedDate();
 				}
 				$sub_search .= ') ';
@@ -1196,7 +1198,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 					}
 				}
 				if ($filter->getNotMaxUserdate() !== null) {
-					$sub_search .= $alias . '`lastUserModified` > ?';
+					$sub_search .= '(' . $alias . '`lastUserModified` IS NOT NULL AND ' . $alias . '`lastUserModified` > ?)';
 					$values[] = $filter->getNotMaxUserdate();
 				}
 				$sub_search .= ') ';
@@ -1987,7 +1989,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				if ($this->checkFetchError($stm, __METHOD__)) {
 					return null;
 				}
-				$res = array_map('strval', $res);
+				$res = array_map(strval(...), $res);
 				/** @var list<numeric-string> $res */
 				return $res;
 			}

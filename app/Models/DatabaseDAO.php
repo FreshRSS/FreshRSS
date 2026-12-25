@@ -98,7 +98,6 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 	/**
 	 * Verify that database table has at least the given columns
 	 *
-	 * @param string $table
 	 * @param array<string> $expectedColumns
 	 */
 	public function checkTable(string $table, array $expectedColumns): bool {
@@ -401,8 +400,6 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			return self::stdError($error);
 		}
 
-		$sqlite = null;
-
 		try {
 			$sqlite = new Minz_PdoSqlite('sqlite:' . $filename);
 			$sqlite->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
@@ -420,14 +417,14 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 
 		switch ($mode) {
 			case self::SQLITE_EXPORT:
-				$userFrom = $userDAO; $userTo = $userDAOSQLite;
+				$userTo = $userDAOSQLite;
 				$catFrom = $catDAO; $catTo = $categoryDAOSQLite;
 				$feedFrom = $feedDAO; $feedTo = $feedDAOSQLite;
 				$entryFrom = $entryDAO; $entryTo = $entryDAOSQLite;
 				$tagFrom = $tagDAO; $tagTo = $tagDAOSQLite;
 				break;
 			case self::SQLITE_IMPORT:
-				$userFrom = $userDAOSQLite; $userTo = $userDAO;
+				$userTo = $userDAO;
 				$catFrom = $categoryDAOSQLite; $catTo = $catDAO;
 				$feedFrom = $feedDAOSQLite; $feedTo = $feedDAO;
 				$entryFrom = $entryDAOSQLite; $entryTo = $entryDAO;
@@ -496,7 +493,9 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 				fwrite(STDERR, "\033[0G" . $n . '/' . $nbEntries . ($brokenEntries > 0 ? " ($brokenEntries broken)" : '') . PHP_EOL);
 			}
 		}
-		$entryTo->commit();
+		if ($entryTo->inTransaction()) {
+			$entryTo->commit();
+		}
 		$feedTo->updateCachedValues();
 
 		$idMaps = [];

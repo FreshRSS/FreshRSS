@@ -56,6 +56,8 @@ function cliInitUser(string $username): string {
 		fail('FreshRSS error: invalid configuration for user: ' . $username . "\n");
 	}
 
+	date_default_timezone_set(FreshRSS_Context::userConf()->timezone ?: FreshRSS_Context::defaultTimeZone());
+
 	$ext_list = FreshRSS_Context::userConf()->extensions_enabled;
 	Minz_ExtensionManager::enableByList($ext_list, 'user');
 

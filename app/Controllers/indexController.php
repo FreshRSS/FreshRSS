@@ -159,7 +159,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 			FreshRSS_Context::$id_max = uTimeString();
 		}
 
-		$this->view->callbackBeforeFeeds = static function (FreshRSS_View $view) {
+		$this->view->callbackBeforeFeeds = static function (FreshRSS_View $view): void {
 			$view->nbUnreadTags = 0;
 			if (Minz_Request::paramBoolean('ajax')) {
 				// Disable label counts for AJAX requests: faster and not needed
@@ -172,7 +172,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 			}
 		};
 
-		$this->view->callbackBeforeEntries = static function (FreshRSS_View $view) {
+		$this->view->callbackBeforeEntries = static function (FreshRSS_View $view): void {
 			try {
 				// +1 to account for paging logic
 				$view->entries = FreshRSS_index_Controller::redirectOnRegexLimit(
@@ -187,7 +187,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 			}
 		};
 
-		$this->view->callbackBeforePagination = static function (?FreshRSS_View $view, int $nbEntries, FreshRSS_Entry $lastEntry) {
+		$this->view->callbackBeforePagination = static function (?FreshRSS_View $view, int $nbEntries, FreshRSS_Entry $lastEntry): void {
 			if ($nbEntries > FreshRSS_Context::$number) {
 				//We have enough entries: we discard the last one to use it for the next articles' page
 				ob_clean();

@@ -61,6 +61,12 @@ Some parameters can be manually added to the URL:
 * `offset`: Skip a number of articles. Used in particular by the HTML view for pagination.
 * `order`: Show the newest articles at the top with `DESC`, or the oldest articles at the top with `ASC`. By default, will use the sort order defined by the user query.
 * `search`: Filter the user query results based on search filter. See [Filtering articles](./10_filter.md) for more details.
+	* Not available there: regular expressions, and the operators on the private data of the user (`L:`, `label:`, `labels:`, `userdate:`, `S:`, `search:`).
+	* The number of terms is limited (e.g. `a intitle:b date:P1W` has 3 terms): 10 by default, see `max_shared_search_terms` in the `limits` of `data/config.php`.
+
+> ℹ️ These parameters can only narrow the results of the user query: its feeds, category or label, and its state, cannot be changed.
+> For instance, to get only the articles of one feed of a user query, add `&search=f:123`, where `123` is the ID of the feed
+> (seen in the address of the page of that feed, e.g. `get=f_123`).
 
 ## Sharing with a master token (deprecated)
 
@@ -73,3 +79,19 @@ This method **is not advised anymore** as it is not safe to use the same master 
 especially not when shared with other persons.
 
 Now, sharing RSS outputs via user queries is the recommended approach for all scenarios.
+
+The RSS output with a master token accepts the parameters `hours`, `nb`, `offset`, `order`, and `search` described above
+(it is `a=rss` or `a=opml` instead of `f`), and also selects the articles to show with:
+
+* `get`: Which articles to show:
+	* `a`: the main stream (default),
+	* `A`: all feeds except the hidden ones,
+	* `Z`: all feeds, including the hidden ones,
+	* `i`: the important feeds,
+	* `c_123`, `f_123`, `t_123`: the category, feed, or label of ID `123` (seen in the address of its page, e.g. `get=f_123`),
+	* `T`: the articles with any label,
+	* `s`: the favourites (deprecated: use `state` instead).
+* `state`: The state of the articles, by adding the values of: `1` read, `2` unread, `4` favourite, `8` not favourite.
+	For instance, `3` for all articles, `6` for the unread favourites. By default, the state of the default view of the user.
+
+When logged in, the same output is available without token, e.g. `https://freshrss.example.net/i/?a=rss&get=f_123&state=3`.

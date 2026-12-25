@@ -244,7 +244,6 @@ class FreshRSS_tag_Controller extends FreshRSS_ActionController {
 	}
 
 	public static function escapeForSearch(string $tag): string {
-		$tag = htmlspecialchars_decode($tag, ENT_QUOTES);
-		return str_replace([' ', '(', ')'], ['+', '\\(', '\\)'], $tag);
+		return FreshRSS_Search::quote(htmlspecialchars_decode($tag, ENT_QUOTES));
 	}
 }

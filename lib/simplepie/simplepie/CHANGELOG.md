@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Minimum supported PHP version is now 7.4 (by @jgalea)
 - `SimplePie\Item::get_date()` now returns `null` for a date that cannot be parsed, instead of the Unix epoch on PHP < 8.0 or the current time on PHP 8.0+ (by @arraintxo in [#964](https://github.com/simplepie/simplepie/pull/964))
 - Exclude more development files from the Composer package (by @johnbillion in [#955](https://github.com/simplepie/simplepie/pull/955))
+- `SimplePie\Item::get_date()` falls back to `<dc:created>` and `<dc:modified>` when the item has no other date or the date it finds can't be parsed, and `SimplePie\Item::get_updated_date()` falls back to `<dc:modified>` when there is no `<atom:updated>` (by @jgalea in [#1014](https://github.com/simplepie/simplepie/pull/1014))
 
 ### Fixed
 
@@ -35,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SimplePie\Content\Type\Sniffer::__construct()` expects `File` as parameter instead of `mixed` again. This reverts accidental BC break from 1.9.0. (by @jtojnar in [#938](https://github.com/simplepie/simplepie/pull/938))
 - Feeds with whitespace before the XML declaration are parsed instead of being rejected as invalid XML (by @jgalea in [#1005](https://github.com/simplepie/simplepie/pull/1005))
 - `Psr18Client` resolves relative `Location` redirect headers against the current URL (by @ziegenberg in [#1018](https://github.com/simplepie/simplepie/pull/1018))
+- `SimplePie\Misc::fix_protocol()` no longer mangles feed URLs without a scheme (such as `example.com/feed`) or with a `feed:http://` prefix, and no longer appends an empty `?#` to rewritten URLs (by @jgalea in [#1008](https://github.com/simplepie/simplepie/pull/1008))
 
 ### Deprecated
 
