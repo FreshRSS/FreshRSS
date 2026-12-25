@@ -321,6 +321,27 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame(-10, $this->cachedPriority($id));
 	}
 
+	public static function test_muteFeedByCategory(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		$pdo->exec('CREATE TABLE feed (id INTEGER PRIMARY KEY, category INTEGER, ttl INTEGER)');
+		// Category 2: default refresh interval, custom refresh interval, muted with custom refresh interval, muted with default refresh interval
+		$pdo->exec('INSERT INTO feed (id, category, ttl) VALUES (1, 2, 0), (2, 2, 7200), (3, 2, -1800), (4, 2, -3600), (5, 3, 900)');
+		$dao = new FreshRSS_FeedDAOSQLite(currentPdo: $pdo);
+		$ttls = static function () use ($pdo): array {
+			$stm = $pdo->query('SELECT id, ttl FROM feed ORDER BY id');
+			self::assertNotFalse($stm);
+			return $stm->fetchAll(PDO::FETCH_KEY_PAIR);
+		};
+
+		self::assertSame(2, $dao->muteFeedByCategory(2, true, 3600));
+		self::assertSame([1 => -3600, 2 => -7200, 3 => -1800, 4 => -3600, 5 => 900], $ttls());
+
+		self::assertSame(4, $dao->muteFeedByCategory(2, false, 3600));
+		self::assertSame([1 => 0, 2 => 7200, 3 => 1800, 4 => 0, 5 => 900], $ttls());
+
+		self::assertSame(0, $dao->muteFeedByCategory(2, false, 3600));
+	}
+
 	/**
 	 * @return list<int> the lengths of the URL, Web site, and description of the feed
 	 */
@@ -361,5 +382,20 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 		self::assertGreaterThan(65000, $lengths[2]);
 		self::assertLessThanOrEqual(65535, $lengths[2]);
 		self::assertFalse($feedDAO->updateFeed($id, ['url' => $maxUrl . 'a']));
+	}
+
+	public static function test_copiedFeedsKeepTheirHttpAuthentication(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		require APP_PATH . '/SQL/install.sql.sqlite.php';
+		self::assertIsString($GLOBALS['SQL_CREATE_TABLES']);
+		$pdo->exec($GLOBALS['SQL_CREATE_TABLES']);
+		$feedDAO = new FreshRSS_FeedDAOSQLite(currentPdo: $pdo);
+		$feedDAO->addFeed(['url' => 'https://example.net/', 'kind' => FreshRSS_Feed::KIND_RSS, 'category' => FreshRSS_CategoryDAO::DEFAULTCATEGORYID,
+			'name' => 'Feed', 'website' => '', 'description' => '', 'lastUpdate' => 0, 'httpAuth' => 'alice:secret', 'error' => 0]);
+
+		foreach (iterator_to_array($feedDAO->selectAll(), false) as $feed) {
+			$feedDAO->addFeed(['id' => 2, 'url' => 'https://example.org/'] + $feed);
+		}
+		self::assertSame('alice:secret', $feedDAO->searchById(2)?->httpAuth());
 	}
 }

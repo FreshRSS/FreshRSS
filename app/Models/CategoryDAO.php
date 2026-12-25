@@ -206,8 +206,11 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->bindValue(':name2', $valuesTmp['name'], PDO::PARAM_STR) &&
 			$stm->execute()) {
-			$affected = $stm->rowCount();
-			return $this->updateFeedsCachedPriority($id) ? $affected : false;
+			$count = $stm->rowCount();
+			if ($count === 0 && $this->fetchInt('SELECT 1 FROM `_tag` WHERE name=:name', [':name' => $valuesTmp['name']]) === 1) {
+				return false;
+			}
+			return $this->updateFeedsCachedPriority($id) ? $count : false;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			/** @var array{0:string,1:int,2:string} $info */
@@ -372,7 +375,6 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 					{$feedFields}
 				FROM `_category` c
 				LEFT OUTER JOIN `_feed` f ON f.category=c.id
-				GROUP BY f.id, c_id
 				ORDER BY c.name, f.name
 				SQL;
 			$stm = $this->pdo->prepare($sql);

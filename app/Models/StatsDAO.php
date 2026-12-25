@@ -393,9 +393,7 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 	 * @return list<string>
 	 */
 	private function convertToTranslatedJson(array $data = []): array {
-		$translated = array_map(static fn(string $a) => _t('gen.date.' . $a), $data);
-
-		return $translated;
+		return array_map(static fn(string $a) => _t('gen.date.' . $a), $data);
 	}
 
 	/**

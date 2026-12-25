@@ -41,12 +41,10 @@ class FreshRSS_javascript_Controller extends FreshRSS_ActionController {
 		// batch to the feeds visible in that view.
 		$get = Minz_Request::paramString('get');
 		if (preg_match('/^c_(\d+)$/', $get, $matches)) {
-			$category = $this->view->categories[(int)$matches[1]] ?? null;
-			if ($category !== null) {
-				$this->view->categories = [$category->id() => $category];
-				// Filter feeds to keep only those from the selected category, preserving the order
-				$this->view->feeds = array_filter($this->view->feeds, static fn(FreshRSS_Feed $feed): bool => $feed->category() === $category->id());
-			}
+			$categoryId = (int)$matches[1];
+			$this->view->categories = array_intersect_key($this->view->categories, [$categoryId => true]);
+			// Filter feeds to keep only those from the selected category, preserving the order
+			$this->view->feeds = array_filter($this->view->feeds, static fn(FreshRSS_Feed $feed): bool => $feed->categoryId() === $categoryId);
 		} elseif (preg_match('/^f_(\d+)$/', $get, $matches)) {
 			$feed = $feedDAO->searchById((int)$matches[1]);
 			$this->view->categories = [];

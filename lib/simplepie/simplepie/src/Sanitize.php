@@ -730,13 +730,14 @@ class Sanitize implements RegistryAware
             foreach ($elements as $element) {
                 foreach ($attributes as $attribute) {
                     if ($element->hasAttribute($attribute)) {
-                        $value = $this->registry->call(Misc::class, 'absolutize_url', [$element->getAttribute($attribute) ?? '', $this->base]);
-                        if ($value !== false) {
-                            // Block disallowed URI protocols (e.g. javascript:), otherwise force HTTPS where applicable
-                            $value = ($this->disallowed_uri_schemes !== [] && !$this->is_allowed_uri($tag, $attribute, $value))
-                                ? 'unsafe:' . $value
-                                : $this->https_url($value);
-                            $element->setAttribute($attribute, $value);
+                        $rawValue = $element->getAttribute($attribute) ?? '';
+                        $value = $this->registry->call(Misc::class, 'absolutize_url', [$rawValue, $this->base]);
+                        $uri = is_string($value) ? $value : $rawValue;
+                        // Block disallowed URI protocols (e.g. javascript:), otherwise force HTTPS where applicable
+                        if ($this->disallowed_uri_schemes !== [] && !$this->is_allowed_uri($tag, $attribute, $uri)) {
+                            $element->setAttribute($attribute, 'unsafe:' . $uri);
+                        } elseif (is_string($value)) {
+                            $element->setAttribute($attribute, $this->https_url($value));
                         }
                     }
                 }
@@ -781,7 +782,7 @@ class Sanitize implements RegistryAware
             $parent = $element->parentNode;
             if (!in_array($tag, ['html', 'head', 'body', 'div'], true)
                 && !isset($this->allowed_html_elements_with_attributes[$tag])) {
-                if (!in_array($tag, ['script', 'style', 'svg', 'math', 'template'], true)) {
+                if (!in_array($tag, ['script', 'style', 'svg', 'math', 'template', 'annotation', 'annotation-xml', 'malignmark', 'mglyph'], true)) {
                     // Preserve children inside the disallowed element
                     $nextSibling = $element->nextSibling;
                     while ($element->firstChild !== null) {

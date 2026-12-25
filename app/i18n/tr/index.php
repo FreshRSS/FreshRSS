@@ -88,7 +88,7 @@ return array(
 			'asc' => 'Yükselen',
 			'c' => array(
 				'name_asc' => 'Kategori, besleme başlıkları A→Z',
-				'name_desc' => 'Kategori, beslnme başlıkları Z→A',
+				'name_desc' => 'Kategori, besleme başlıkları Z→A',
 			),
 			'date_asc' => 'Yayın tarihi 1→9',
 			'date_desc' => 'Yayın tarihi 9→1',
@@ -105,7 +105,7 @@ return array(
 			'link_desc' => 'Bağlantı Z→A',
 			'primary' => array(
 				'_' => 'Sıralama kriteri',
-				'help' => '<em>received</em> tarihi tarafından sıralamak, tutarlılık ve performans açısından çoğu zaman önerilir',
+				'help' => '<em>alınma</em> tarihine göre sıralamak, tutarlılık ve performans açısından çoğu zaman önerilir',
 			),
 			'rand' => 'Rastgele sıralama',
 			'secondary' => array(

@@ -8666,9 +8666,13 @@ msgid "by URL: `inurl:keyword` or `inurl:'composed keyword'`"
 msgstr "par URL: `inurl:mot` or `inurl:'mot composé'`"
 
 #. type: Bullet: '* '
-#: en/./users/10_filter.md:93
-msgid "by tag: `#tag` or `#tag+with+whitespace`"
+#: en/./users/10_filter.md:54
+msgid ""
+"by tag: `#tag` or `#tag+with+whitespace` or `#'tag with whitespace'` (use "
+"quotes for a tag containing a plus sign: `#'A+B'`)"
 msgstr ""
+"par tag : `#tag` ou `#tag+avec+des+espaces` ou `#'tag avec des espaces'` "
+"(utilisez des guillemets pour un tag contenant un signe plus : `#'A+B'`)"
 
 #. type: Bullet: '* '
 #: en/./users/10_filter.md:93
