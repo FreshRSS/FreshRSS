@@ -93,7 +93,10 @@ class Memcache implements Base
         $data = $this->cache->get($this->name);
 
         if ($data !== false) {
-            return unserialize($data);
+            $data = unserialize($data, ['allowed_classes' => false]);
+            if (is_array($data)) {
+                return $data;
+            }
         }
         return false;
     }
