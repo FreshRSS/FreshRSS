@@ -80,12 +80,14 @@ return array(
 			'deleted' => '已删除分类',
 			'emptied' => '已清空分类',
 			'error' => '更新分类失败',
+			'muted' => 'Feeds of the category have been muted',	// TODO
 			'name_exists' => '分类名已存在',
 			'no_id' => '你必须指定分类 ID',
 			'no_name' => '分类名不能为空',
 			'not_delete_default' => '你不能删除默认分类！',
 			'not_exist' => '分类不存在！',
 			'over_max' => '你已达到分类数上限（%d）',
+			'unmuted' => 'Feeds of the category have been unmuted',	// TODO
 			'updated' => '已更新分类',
 		),
 		'feed' => array(
@@ -130,7 +132,7 @@ return array(
 	'update' => array(
 		'can_apply' => 'FreshRSS 将更新到 <strong>版本 %s</strong>。',
 		'error' => '更新出错：%s',
-		'file_is_nok' => '请检查 <em>%s</em> 目录权限。HTTP 服务器必须拥有写入权限。',
+		'file_is_nok' => '请检查 <em>%2$s</em> 目录权限。HTTP 服务器必须拥有写入权限。',
 		'finished' => '更新完成！',
 		'none' => '没有可用更新',
 		'server_not_found' => '找不到更新服务器。 [%s]',

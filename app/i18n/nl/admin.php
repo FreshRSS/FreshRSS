@@ -47,6 +47,7 @@ return array(
 	'stats' => array(
 		'_' => 'Statistieken',
 		'all_feeds' => 'Alle feeds',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Categorie',
 		'date_published' => 'Publicatiedatum',
 		'date_received' => 'Ontvangstdatum',

@@ -130,8 +130,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 			'hr' => ['align', 'noshade', 'size', 'width'],
 			'i' => [],
 			'iframe' => ['src', 'align', 'frameborder', 'longdesc', 'marginheight', 'marginwidth', 'scrolling', 'allowfullscreen'],
-			'image' => ['src', 'alt', 'width', 'height', 'align', 'border', 'hspace', 'longdesc', 'vspace'],
-			'img' => ['src', 'alt', 'width', 'height', 'align', 'border', 'hspace', 'longdesc', 'vspace'],
+			'img' => ['src', 'srcset', 'sizes', 'alt', 'width', 'height', 'align', 'border', 'hspace', 'longdesc', 'vspace'],
 			'ins' => ['cite', 'datetime'],
 			'kbd' => [],
 			'label' => [],
@@ -167,9 +166,9 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 			'samp' => [],
 			'search' => [],
 			'section' => [],
-			'select' => ['disabled', 'multiple', 'size'],
+			// 'select' => [], // Older browsers ignore most tags inside it, so text there could become markup. Its options are still displayed
 			'small' => [],
-			'source' => ['type', 'src', 'media', 'height', 'width'],
+			'source' => ['type', 'src', 'srcset', 'sizes', 'media', 'height', 'width'],
 			'span' => [],
 			'strike' => [],
 			'strong' => [],
@@ -251,7 +250,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 				'longdesc',
 				'src',
 			],
-			'image' => [
+			'image' => [	// Deprecated. Our parser rewrites to `<img>` but keep a bit more for safety
 				'longdesc',
 				'src',
 			],
@@ -277,7 +276,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 
 		// Remove whitespace and comments starting with # / ;
 		$https_domains = preg_replace('%\\s+|[\/#;].*$%', '', $https_domains) ?? $https_domains;
-		$https_domains = array_filter($https_domains, fn(string $v) => $v !== '');
+		$https_domains = array_filter($https_domains, fn(string $v): bool => $v !== '');
 
 		$this->set_https_domains($https_domains);
 	}

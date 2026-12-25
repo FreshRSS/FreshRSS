@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'Abrir menu',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'Próximo artigo',
 			'prev' => 'Artigo anterior',
@@ -50,6 +51,7 @@ return array(
 		'see_website' => 'Ver o site',
 		'submit' => 'Enviar',
 		'truncate' => 'Deletar todos os artigos',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => 'Atualizar',
 	),
 	'auth' => array(
@@ -220,6 +222,7 @@ return array(
 		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE

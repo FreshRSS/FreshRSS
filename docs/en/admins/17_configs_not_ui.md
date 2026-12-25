@@ -188,6 +188,14 @@ but only applies when `disable_update` is not set to `true` in the configuration
 
 Available for each user in `config.php` in `./data/users/username`. Edit there. Do not edit `./config-user.default.php` (it will be overwritten by the next system update and overruled by the user config file).
 
+### User: show_favicons
+
+Set to `false` to hide the icons of the feeds in the Web interface: sidebar, articles, global view, subscription management, and idle feeds.
+The option *Website* in *Configuration* → *Display* only applies to the header line of the articles.
+
+The icons returned by the APIs are not affected.
+
+`'show_favicons'` default value: `true`
 
 ### User: simplify_over_n_feeds
 

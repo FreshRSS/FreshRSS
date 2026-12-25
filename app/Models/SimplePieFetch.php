@@ -50,6 +50,15 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 		return FreshRSS_http_Util::getCurlResolveInfo($url);
 	}
 
+	/**
+	 * Called by SimplePie with `CURLOPT_PREREQFUNCTION` (PHP 8.4+ with cURL 7.80+), once cURL is connected.
+	 * Only complements `get_curl_resolve_info()`, which refuses an address before connecting (see `FreshRSS_http_Util::isAllowedConnection()`)
+	 */
+	#[\Override]
+	protected function is_curl_connection_allowed(string $url, string $ip, int $port): bool {
+		return FreshRSS_http_Util::isAllowedConnection($url, $ip, $port);
+	}
+
 	#[\Override]
 	protected function on_http_response($response, array $curl_options = []): void {
 		if (!\SimplePie\Misc::is_remote_uri($this->get_final_requested_uri())) {

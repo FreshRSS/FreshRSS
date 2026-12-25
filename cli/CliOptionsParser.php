@@ -81,14 +81,13 @@ abstract class CliOptionsParser {
 
 	private function appendTypedValidValues(): void {
 		foreach ($this->inputs as $name => $input) {
-			$values = $input['values'] ?? $input['defaultInput'] ?? null;
+			$values = $input['values'] ?? $input['defaultInput'];
 			$types = $this->options[$name]->getTypes();
 
 			if ($this->options[$name]->getValueTaken() === CliOption::VALUE_NONE) {
 				// @phpstan-ignore property.dynamicName
 				$this->$name = $values !== null;
 			} elseif (!empty($values)) {
-				$validValues = [];
 				$typedValues = [];
 
 				switch ($types['type']) {
@@ -96,12 +95,13 @@ abstract class CliOptionsParser {
 						$typedValues = $values;
 						break;
 					case 'int':
-						$validValues = array_filter($values, static fn($value) => ctype_digit($value));
-						$typedValues = array_map(static fn($value) => (int)$value, $validValues);
+						$validValues = array_filter($values, static fn($value): bool => ctype_digit($value));
+						$typedValues = array_map(static fn($value): int => (int)$value, $validValues);
 						break;
 					case 'bool':
-						$validValues = array_filter($values, static fn($value) => filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== null);
-						$typedValues = array_map(static fn($value) => (bool)filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE), $validValues);
+						$validValues = array_filter($values,
+							static fn($value): bool => filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== null);
+						$typedValues = array_map(static fn($value): bool => (bool)filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE), $validValues);
 						break;
 				}
 

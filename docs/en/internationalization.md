@@ -6,14 +6,16 @@ Thanks to our contributors, FreshRSS is translated into [more than 20 languages]
 
 It is common (and that’s an understatement) to want to show some text to the user. The problem is that FreshRSS has users of different nationalities. It is therefore necessary to be able to manage different languages in order not to remain confined to English or French.
 
-The solution is to use the `Minz_Translate` module, which allows dynamic translation of FreshRSS. Before using this module, it is necessary to know where to find the strings to be translated. Each language has its own subdirectory in a parent directory named `app/i18n/`. For example, English language files are located in [`app/i18n/en/`](https://github.com/FreshRSS/FreshRSS/tree/edge/app/i18n/en). There are seven different files:
+The solution is to use the `Minz_Translate` module, which allows dynamic translation of FreshRSS. Before using this module, it is necessary to know where to find the strings to be translated. Each language has its own subdirectory in a parent directory named `app/i18n/`. For example, English language files are located in [`app/i18n/en/`](https://github.com/FreshRSS/FreshRSS/tree/edge/app/i18n/en). The files are:
 
 * `admin.php` for anything related to FreshRSS administration
+* `api.php` for the API information page
 * `conf.php` for configuration
 * `feedback.php` contains translations of feedback messages
 * `gen.php` stores what is global to FreshRSS (`gen` stands for “general”)
 * `index.php` for the main page that lists feeds and the About page
 * `install.php` contains strings related to the installation
+* `plurals.php` defines the plural forms of the language, used by `Minz_Translate::plural()`
 * `sub.php` for subscription management (`sub` stands for “subscription”)
 * `user.php` contains some strings related to the User model
 
@@ -73,10 +75,17 @@ Entries marked `// DIRTY` need review. Formatting adds the current English text 
 
 For translations with a single plural form, the comment includes both English forms, labelled `Singular:` and `Plural:`.
 
-The strings to translate can be easily found in the translations files thanks to the tag we spoke about at the end of the previous section. Indeed, it indicates to our tools that the strings are not translated yet. This means you can find them with Git. For instance for the Greek language:
+The strings to translate can be easily found thanks to the tag we spoke about at the end of the previous section. Indeed, it indicates to our tools that the strings are not translated yet. For instance for the Greek language, this lists the untranslated keys with their English text, and the completion of the translation:
 
 ```sh
-git grep TODO app/i18n/he
+./cli/check.translation.php --language el --display-result
+./cli/check.translation.php --language el --display-report
+```
+
+The checker doesn’t list the entries marked `// DIRTY`. To find both the strings to translate and the ones to review in the files, with their line numbers, you can use Git:
+
+```sh
+git grep -n -E '// (TODO|DIRTY)' app/i18n/el
 ```
 
 ## Acknowledge a false-positive

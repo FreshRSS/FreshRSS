@@ -55,6 +55,25 @@ final class DatabaseDAOTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	public function test_copiedEntriesKeepTheirModificationDates(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		require APP_PATH . '/SQL/install.sql.sqlite.php';
+		self::assertIsString($GLOBALS['SQL_CREATE_TABLES']);
+		$pdo->exec($GLOBALS['SQL_CREATE_TABLES']);
+		$pdo->exec("INSERT INTO feed (id, url, category, name) VALUES (1, 'https://example.net/', 1, 'Feed')");
+		$dao = new FreshRSS_EntryDAOSQLite(currentPdo: $pdo);
+		$entry = ['id' => '1', 'guid' => 'a', 'title' => '', 'author' => '', 'content' => '', 'link' => '', 'date' => 1, 'lastSeen' => 1,
+			'lastModified' => 1700000001, 'lastUserModified' => 1700000002, 'hash' => md5(''), 'is_read' => true, 'is_favorite' => false,
+			'id_feed' => 1, 'tags' => ''];
+
+		self::assertTrue($dao->addEntry($entry, useTmpTable: false));
+		self::assertTrue($dao->addEntry(['id' => '2', 'guid' => 'b', 'lastModified' => null, 'lastUserModified' => null] + $entry, useTmpTable: false));
+
+		$copies = iterator_to_array($dao->selectAll(), false);
+		self::assertSame([1700000001, null], array_column($copies, 'lastModified'));
+		self::assertSame([1700000002, null], array_column($copies, 'lastUserModified'));
+	}
+
 	/** @return list<array{string,string,bool,bool}> */
 	public static function provideStrilikeCommon(): array {
 		return [
