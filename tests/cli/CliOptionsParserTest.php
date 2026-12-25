@@ -90,18 +90,12 @@ class CliOptionsParserTest extends TestCase {
 		self::assertSame(['string'], $result->arrayOfString);
 	}
 
-	public static function testOptionWithRequiredValueSetAsSeparateArgumentStartingWithDashReturnsValue(): void {
-		$result = self::runOptionalOptions('--string -1');
-		self::assertSame('-1', $result->string);
-		self::assertSame([], $result->errors);
-		$result = self::runOptionalOptions('-fs -value');
-		self::assertSame('-value', $result->string);
-		self::assertSame([], $result->errors);
-	}
-
 	public static function testOptionWithValueTypeOfStringSetMultipleTimesWithValidValueReturnsLastValueSetAsString(): void {
 		$result = self::runOptionalOptions('--string=first --string=second');
 		self::assertSame('second', $result->string);
+		$result = self::runOptionalOptions('--string -1 -fs -value');
+		self::assertSame('-value', $result->string);
+		self::assertSame([], $result->errors);
 	}
 
 	public static function testOptionWithValueTypeOfIntSetMultipleTimesWithValidValueReturnsLastValueSetAsInt(): void {
