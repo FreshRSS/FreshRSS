@@ -136,13 +136,15 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		$feed->_id(1);
 		$feed->_name('Feed &amp; me');
 
-		$entry = new FreshRSS_Entry(1, 'tag:example.net,2026:1', 'A &amp; B', 'B &amp; C', 'Hello', 'https://example.net/post-1', 1731312000);
+		$entry = new FreshRSS_Entry(1, 'tag:example.net,2026:1', 'A &amp; B', 'B &amp; &quot;C&quot;', 'Hello', 'https://example.net/post-1', 1731312000);
 		$entry->_id('1731312000000000');
 		$entry->_feed($feed);
+		$entry->_attribute('enclosures', [['url' => 'https://example.net/a.mp3?x=1&amp;y=2']]);
 
 		$item = $entry->toGReader('freshrss');
 		self::assertSame('A &amp; B', $item['title']);
-		self::assertSame('B &amp; C', $item['author']);
+		self::assertSame('B &amp; &quot;C&quot;', $item['author']);
+		self::assertSame([['href' => 'https://example.net/a.mp3?x=1&y=2', 'type' => '']], $entry->toGReader('compat')['enclosure']);
 	}
 
 	/** Above PHP_INT_MAX, an integer literal is a float on 32-bit platforms, so an entry ID is only ever a string */
@@ -196,6 +198,26 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 			unlink($cacheFile);
 		}
 		self::assertStringContainsString('<p>Привет</p>', $content);
+	}
+
+	/** A relative <base href> must be resolved against the article URL, so that relative links stay absolutable during sanitisation */
+	public function test_getContentByParsing_resolvesRelativeBaseHref(): void {
+		$url = 'https://example.net/article.html';
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_pathEntries('#content');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Summary', $url);
+		$entry->_feed($feed);
+
+		$cacheFile = $feed->cacheFilename($url . '#' . $feed->pathEntries());
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<base href="/other/path/"><title>T</title></head>' .
+			'<body><div id="content"><a href="x.html">Link</a></div></body></html>'));
+		try {
+			$content = $entry->getContentByParsing();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertStringContainsString('https://example.net/other/path/x.html', $content);
 	}
 
 	/** @return array<string,array{string,string,string|null}> Content, expected, delimiter (null for the legacy markers) */
@@ -314,11 +336,19 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 
 	#[DataProvider('provideSearches')]
 	public function test_matches(string $search, bool $expected): void {
+		$previousUserConf = FreshRSS_Context::hasUserConf() ? FreshRSS_Context::userConf() : null;
+		$userConf = FreshRSS_UserConfiguration::default();
+		$userConf->queries = [['name' => 'Hello', 'search' => 'intitle:hello']];
+		FreshRSS_Context::setUserConf($userConf);
+
 		$entry = new FreshRSS_Entry(title: 'Hello world', pubdate: strtotime('2026-01-05') ?: 0);
 		Minz_ModelPdo::$dummyConnection = true;
-		$matches = $entry->matches(new FreshRSS_BooleanSearch($search));
-		Minz_ModelPdo::$dummyConnection = false;
-		self::assertSame($expected, $matches);
+		try {
+			self::assertSame($expected, $entry->matches(new FreshRSS_BooleanSearch($search)));
+		} finally {
+			Minz_ModelPdo::$dummyConnection = false;
+			FreshRSS_Context::setUserConf($previousUserConf);
+		}
 	}
 
 	/** @return list<array{string,bool}> */
@@ -327,6 +357,13 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 			['!pubdate:2026-01-01/2026-01-10', false],
 			['!pubdate:2026-01-10/2026-01-20', true],
 			['intitle:hello OR (intitle:foo) intitle:bar', true],
+			['search:Unknown', false],
+			['!search:Unknown', true],
+			['search:Unknown intitle:hello', false],
+			['L:*', false],
+			['label:Later', false],
+			['!label:Later', true],
+			['!L:*', true],
 		];
 	}
 }

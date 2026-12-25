@@ -111,9 +111,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				$userConfig->_attribute($configName, $configValue);
 			}
 		}
-
-		$ok = $userConfig->save();
-		return $ok;
+		return $userConfig->save();
 	}
 
 	public function updateAction(): void {
@@ -396,7 +394,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				$userConfig['language'] = Minz_Translate::DEFAULT_LANGUAGE;
 			}
 
-			$ok &= !in_array(strtoupper($new_user_name), array_map('strtoupper', self::listUsers()), true);	//Not an existing user, case-insensitive
+			$ok &= !in_array(strtoupper($new_user_name), array_map(strtoupper(...), self::listUsers()), true);	//Not an existing user, case-insensitive
 
 			$configPath = join_path($homeDir, 'config.php');
 			$ok &= !file_exists($configPath);
@@ -577,7 +575,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			$ok &= recursive_unlink($user_data);
 			$filenames = glob(PSHB_PATH . '/feeds/*/' . $username . '.txt');
 			if (!empty($filenames)) {
-				array_map('unlink', $filenames);
+				array_map(unlink(...), $filenames);
 			}
 		}
 		return (bool)$ok;

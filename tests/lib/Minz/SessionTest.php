@@ -23,13 +23,13 @@ final class SessionTest extends \PHPUnit\Framework\TestCase {
 	public function testRegenerateIDOnHealthyStorage(): void {
 		$save_path = session_save_path() ?: sys_get_temp_dir();
 		Minz_Session::init('FreshRSS', volatile: false);
-		self::assertTrue(file_exists($save_path . '/sess_' . session_id()));
+		self::assertFileExists($save_path . '/sess_' . session_id());
 		$previous_id = session_id();
 		Minz_Session::_param('probe', 'ok');
 		Minz_Session::regenerateID('FreshRSS');
 		self::assertNotSame($previous_id, session_id());
-		self::assertFalse(file_exists($save_path . '/sess_' . $previous_id));
-		self::assertTrue(file_exists($save_path . '/sess_' . session_id()));
+		self::assertFileDoesNotExist($save_path . '/sess_' . $previous_id);
+		self::assertFileExists($save_path . '/sess_' . session_id());
 		self::assertSame('ok', Minz_Session::paramString('probe'));
 		session_unset();
 		session_write_close();

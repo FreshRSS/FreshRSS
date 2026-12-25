@@ -160,6 +160,7 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
      * Equivalent of native `Dom\Element` (PHP 8.4+),
      * registered as the element class of `XMLDocument` below and the base class of `HTMLElement`.
      * @property-read string $innerHTML
+     * @property-read \Dom\Element|null $firstElementChild
      */
     class Element extends \DOMElement
     {
@@ -188,10 +189,19 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
                     return '';
                 }
                 $html = '';
-                foreach ($this->childNodes as $child) {
-                    $html .= $document instanceof HTMLDocument ? $document->saveHTML($child) : $document->saveXML($child);
+                if ($document instanceof HTMLDocument) {
+                    foreach ($this->childNodes as $child) {
+                        $html .= $document->saveHTML($child);
+                    }
+                } else {
+                    foreach ($this->childNodes as $child) {
+                        $html .= $document->saveXML($child);
+                    }
                 }
                 return $html;
+            }
+            if ($name === 'firstElementChild') {
+                return $this->firstElementChildCompat();
             }
             trigger_error('Undefined property: ' . get_class($this) . '::$' . $name, E_USER_WARNING);
             return null;
@@ -199,7 +209,27 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
 
         public function __isset(string $name): bool
         {
+            if ($name === 'firstElementChild') {
+                return $this->firstElementChildCompat() !== null;
+            }
             return $name === 'innerHTML';
+        }
+
+        /**
+         * @return \DOMElement|null
+         */
+        private function firstElementChildCompat()
+        {
+            if (property_exists($this, 'firstElementChild')) {
+                return $this->firstElementChild;
+            }
+            // For PHP < 8.0
+            for ($node = $this->firstChild; $node !== null; $node = $node->nextSibling) {
+                if ($node->nodeType === XML_ELEMENT_NODE) {
+                    return $node;
+                }
+            }
+            return null;
         }
 
         public function __set(string $name, $value): void

@@ -83,7 +83,7 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 				'<video data-original="p.jpg" poster="p.jpg"></video>'],
 			'legacy track data-original untouched' => ['<track data-original="t.vtt" src="t.vtt">', '<track data-original="t.vtt" src="t.vtt">'],
 
-			'already lazy' => ['<img loading="lazy" src="a.png">', '<img loading="lazy" src="a.png">'],
+			'already lazy' => ['<img loading=lazy src="a.png">', '<img loading=lazy src="a.png">'],
 			'deliberate eager opt-out kept' => ['<img loading="eager" src="a.png">', '<img loading="eager" src="a.png">'],
 			'legacy data-original untouched' => ['<iframe data-original="x.pdf" src="alias.pdf"></iframe>',
 				'<iframe data-original="x.pdf" src="alias.pdf"></iframe>'],

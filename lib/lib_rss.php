@@ -6,7 +6,7 @@ declare(strict_types=1);
 require_once LIB_PATH . '/simplepie/simplepie/compat/dom.php';
 
 if (!function_exists('mb_strcut')) {
-	function mb_strcut(string $str, int $start, ?int $length = null, string $encoding = 'UTF-8'): string {
+	function mb_strcut(string $str, int $start, ?int $length = null, string $_encoding = 'UTF-8'): string {
 		return substr($str, $start, $length) ?: '';
 	}
 }
@@ -15,7 +15,7 @@ if (!function_exists('syslog')) {
 	if (COPY_SYSLOG_TO_STDERR && !defined('STDERR')) {
 		define('STDERR', fopen('php://stderr', 'w'));
 	}
-	function syslog(int $priority, string $message): bool {
+	function syslog(int $_priority, string $message): bool {
 		if (COPY_SYSLOG_TO_STDERR && defined('STDERR') && is_resource(STDERR)) {
 			return fwrite(STDERR, $message . "\n") != false;
 		}
@@ -309,12 +309,10 @@ function timeago(int $timestamp, ?int $baseTimestamp = null): string {
 function html_only_entity_decode(?string $text): string {
 	/** @var array<string,string>|null $htmlEntitiesOnly */
 	static $htmlEntitiesOnly = null;
-	if ($htmlEntitiesOnly === null) {
-		$htmlEntitiesOnly = array_flip(array_diff(
-			get_html_translation_table(HTML_ENTITIES, ENT_NOQUOTES, 'UTF-8'),	//Decode HTML entities
-			get_html_translation_table(HTML_SPECIALCHARS, ENT_NOQUOTES, 'UTF-8')	//Preserve XML entities
-		));
-	}
+	$htmlEntitiesOnly ??= array_flip(array_diff(
+		get_html_translation_table(HTML_ENTITIES, ENT_NOQUOTES, 'UTF-8'),	//Decode HTML entities
+		get_html_translation_table(HTML_SPECIALCHARS, ENT_NOQUOTES, 'UTF-8')	//Preserve XML entities
+	));
 	return $text == null ? '' : strtr($text, $htmlEntitiesOnly);
 }
 
