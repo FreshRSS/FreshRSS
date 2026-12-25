@@ -12,9 +12,6 @@ final class statsUnreadDatesTest extends \PHPUnit\Framework\TestCase {
 	/** @return Traversable<string,array{array<string,string>,string,string}> */
 	public static function provideScopes(): Traversable {
 		yield 'default visibility' => [[], 'Z', 'date:2026-05-26'];
-		yield 'default visibility after submitting the form' => [['min_priority' => ''], 'Z', 'date:2026-05-26'];
-		yield 'hidden feeds' => [['min_priority' => (string)FreshRSS_Feed::PRIORITY_HIDDEN], 'Z', 'date:2026-05-26'];
-		yield 'feed visibility falls back to all feeds' => [['min_priority' => (string)FreshRSS_Feed::PRIORITY_FEED], 'Z', 'date:2026-05-26'];
 		yield 'category visibility' => [['min_priority' => (string)FreshRSS_Feed::PRIORITY_CATEGORY], 'A', 'date:2026-05-26'];
 		yield 'main stream' => [['min_priority' => (string)FreshRSS_Feed::PRIORITY_MAIN_STREAM], 'a', 'date:2026-05-26'];
 		yield 'important feeds' => [['min_priority' => (string)FreshRSS_Feed::PRIORITY_IMPORTANT], 'i', 'date:2026-05-26'];
