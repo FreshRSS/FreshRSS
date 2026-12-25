@@ -21,6 +21,9 @@ return array(
 		'title' => 'Hitelesítés',
 		'token' => 'Fő hitelesítési token',
 		'token_help' => 'Lehetővé teszi a hozzáférést a felhasználó összes RSS-kimenetéhez, valamint a hírfolyamok frissítéséhez hitelesítés nélkül:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Hitelesítési módszer',
 	),
 	'extensions' => array(

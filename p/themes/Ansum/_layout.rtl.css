@@ -95,6 +95,11 @@ main.prompt {
 	border-radius: 5px;
 }
 
+main.prompt,
+.reauth-dialog {
+	font-size: 1rem;
+}
+
 /*=== New article notification */
 #new-article {
 	background: var(--main-first);

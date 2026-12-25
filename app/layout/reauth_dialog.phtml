@@ -1,0 +1,33 @@
+<?php
+	declare(strict_types=1);
+	/** @var FreshRSS_View $this */
+	// Shown by extra.js (`init_reauth_dialog()`)
+	$autofills = FreshRSS_FormAuth::getAutofilledFields();
+?>
+<dialog id="reauth-dialog" class="reauth-dialog prompt" aria-labelledby="reauth-dialog-title" aria-describedby="reauth-dialog-reason"
+	data-confirm-discard="<?= _t('gen.auth.reauth.confirm_discard') ?>" data-reauth-time="<?= FreshRSS_Context::systemConf()->reauth_time ?>">
+	<form method="post" action="<?= _url('auth', 'reauth') ?>">
+		<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
+		<input type="hidden" name="ajax" value="1" />
+		<h2 id="reauth-dialog-title"><?= _t('gen.auth.reauth.header') ?></h2>
+		<p class="reauth-reason" id="reauth-dialog-reason" hidden="hidden"></p><?php /* Set by extra.js */ ?>
+		<input type="text" class="visually-hidden" autocomplete="username" tabindex="-1" aria-hidden="true" readonly="readonly"
+			value="<?= Minz_User::name() ?? '' ?>" />
+		<div class="form-group">
+			<label for="reauth-dialog-password"><?= _t('gen.auth.password') ?></label>
+			<div class="stick">
+				<input type="password" id="reauth-dialog-password" name="passwordPlain" autocomplete="current-password" required="required"
+					<?= $autofills['password'] !== '' ? 'value="' . $autofills['password'] . '" ' : '' ?>/>
+				<button type="button" class="btn toggle-password"><?= _i('key') ?></button>
+			</div>
+		</div>
+		<?php /* Only for screen readers: shown as a notification, so that the size of the dialog does not change */ ?>
+		<p class="reauth-dialog-error visually-hidden" role="alert"
+			data-invalid="<?= _t('feedback.auth.login.invalid') ?>" data-failed="<?= _t('gen.js.feedback.request_failed') ?>"></p>
+		<p class="help"><?= _i('help') ?> <?= _t('gen.auth.reauth.tip', intval(FreshRSS_Context::systemConf()->reauth_time / 60)) ?></p>
+		<div class="form-group form-group-actions">
+			<button type="submit" class="btn btn-important"><?= _t('gen.auth.login') ?></button>
+			<button type="button" class="btn reauth-dialog-cancel"><?= _t('gen.action.cancel') ?></button>
+		</div>
+	</form>
+</dialog>

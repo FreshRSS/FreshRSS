@@ -510,8 +510,37 @@ td.numeric {
 	box-sizing: border-box;
 }
 
+.prompt .stick > input {
+	max-width: none;	/* The field and its buttons fill the width, aligned with the action buttons */
+}
+
 .prompt p {
 	margin: 20px 0;
+}
+
+.prompt .form-group.form-group-actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.prompt .form-group.form-group-actions::after {
+	display: none;	/* Not a flex item */
+}
+
+/* Same size for a link styled as a button as for a <button> */
+.prompt .form-group-actions .btn {
+	box-sizing: border-box;
+}
+
+/* Only for screen readers (`!important`: wins over the styles of the element, e.g. `.prompt input`) */
+.visually-hidden {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	overflow: hidden !important;
+	clip-path: inset(50%) !important;
+	pointer-events: none !important;
 }
 
 /*=== Forms */
@@ -567,13 +596,6 @@ input#favicon-upload {
 
 .favicon-controls {
 	display: inline;
-}
-
-input.ignore-auto-complete {
-	position: absolute;
-	right: -9999px;
-	pointer-events: none;
-	user-select: none;
 }
 
 /*=== Buttons */
@@ -1947,6 +1969,56 @@ a.website:hover .favicon {
 	height: 100%;
 }
 
+/*=== Menu entry to exit the reauthentication */
+.item.reauth-exit[hidden] {
+	display: none;	/* Otherwise the `display` of menu items wins over `[hidden]` */
+}
+
+.reauth-exit .icon {
+	margin-right: 2px;	/* Same gap as the one drawn in the logout icon */
+}
+
+.nav-list .item.reauth-exit .as-link {
+	/* Long in some languages: on two lines instead of cut in a narrow sidebar */
+	white-space: normal;
+	/* Same height as the other entries on one line (line height of 2.5 in all themes), but not twice as high on two */
+	padding-top: 0.625em;
+	padding-bottom: 0.625em;
+	line-height: 1.25;
+}
+
+.reauth-exit-end {
+	white-space: nowrap;	/* The last word and the icon */
+}
+
+/*=== Reauthentication dialog */
+.reauth-dialog {
+	padding: 1rem 2rem;
+	max-width: calc(100vw - 2rem);
+	width: 25rem;
+	color: inherit;
+	border: 1px solid var(--frss-border-color);
+	border-radius: .25rem;
+	box-shadow: -3px 3px 5px var(--frss-box-shadow-color-transparent);
+	box-sizing: border-box;
+	background-color: var(--frss-background-color);
+}
+
+.reauth-dialog::backdrop {
+	/* Fallback in `var()`, not a previous declaration: older browsers (Firefox < 120, Safari < 17.4)
+	do not inherit custom properties in `::backdrop` */
+	background-color: var(--frss-modal-background-color-transparent, #0007);
+}
+
+.reauth-dialog form {
+	margin-top: 0;
+}
+
+/* Moved into the dialog by extra.js while it is open */
+#reauth-dialog > #notification {
+	position: fixed;
+}
+
 /*=== Navigation menu (for articles) */
 #nav_entries {
 	display: flex;
@@ -2175,6 +2247,15 @@ html.slider-active {
 }
 
 .post form {
+	margin: 1rem 0;
+}
+
+/* A form without a box of its own: its only child takes its place (margins, and the area in which `.form-actions` sticks) */
+.post form.no-box {
+	display: contents;
+}
+
+.post form.no-box > .form-box {
 	margin: 1rem 0;
 }
 
