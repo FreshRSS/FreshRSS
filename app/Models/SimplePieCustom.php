@@ -168,7 +168,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 			'samp' => [],
 			'search' => [],
 			'section' => [],
-			'select' => ['disabled', 'multiple', 'size'],
+			// 'select' => [], // Older browsers ignore most tags inside it, so text there could become markup. Its options are still displayed
 			'small' => [],
 			'source' => ['type', 'src', 'srcset', 'sizes', 'media', 'height', 'width'],
 			'span' => [],
@@ -278,7 +278,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 
 		// Remove whitespace and comments starting with # / ;
 		$https_domains = preg_replace('%\\s+|[\/#;].*$%', '', $https_domains) ?? $https_domains;
-		$https_domains = array_filter($https_domains, fn(string $v) => $v !== '');
+		$https_domains = array_filter($https_domains, fn(string $v): bool => $v !== '');
 
 		$this->set_https_domains($https_domains);
 	}

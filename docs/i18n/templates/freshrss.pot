@@ -7157,15 +7157,6 @@ msgstr ""
 #: en/./users/07_Frequently_Asked_Questions.md:31
 #, markdown-text
 msgid ""
-"__Verify SimplePie validation__ with the [SimplePie on-line "
-"tool](https://simplepie.org/demo/ \"SimplePie official demo\"). If it’s not "
-"recognized, there’s nothing we can do."
-msgstr ""
-
-#. type: Bullet: '1. '
-#: en/./users/07_Frequently_Asked_Questions.md:31
-#, markdown-text
-msgid ""
 "__Verify FreshRSS integration__ with the [demo](https://demo.freshrss.org "
 "\"FreshRSS official demo\"). If it’s not working, you need to [create an "
 "issue on GitHub](https://github.com/FreshRSS/FreshRSS/issues/new \"Create an "
@@ -8158,9 +8149,11 @@ msgid "by URL: `inurl:keyword` or `inurl:'composed keyword'`"
 msgstr ""
 
 #. type: Bullet: '* '
-#: en/./users/10_filter.md:93
+#: en/./users/10_filter.md:54
 #, markdown-text
-msgid "by tag: `#tag` or `#tag+with+whitespace`"
+msgid ""
+"by tag: `#tag` or `#tag+with+whitespace` or `#'tag with whitespace'` (use "
+"quotes for a tag containing a plus sign: `#'A+B'`)"
 msgstr ""
 
 #. type: Bullet: '* '

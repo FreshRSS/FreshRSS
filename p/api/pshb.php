@@ -192,7 +192,6 @@ foreach ($users as $userFilename) {
 	}
 }
 
-$simplePie->__destruct();	// https://simplepie.org/wiki/faq/i_m_getting_memory_leaks
 unset($simplePie);
 
 if ($nb === 0) {

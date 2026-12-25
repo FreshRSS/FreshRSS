@@ -38,6 +38,8 @@ class FreshRSS_Entry extends Minz_Model {
 	private ?FreshRSS_Feed $feed;
 	/** @var array<string> */
 	private array $tags = [];
+	/** @var list<array{id:int,name:string}>|false Labels of the entry, or false while not yet fetched */
+	private array|false $labels = false;
 
 	/**
 	 * @param string|array<string> $tags
@@ -74,7 +76,7 @@ class FreshRSS_Entry extends Minz_Model {
 
 		$dao['attributes'] = empty($dao['attributes']) ? [] : json_decode($dao['attributes'], true);
 		if (is_array($dao['attributes'])) {
-			$dao['attributes'] = array_filter($dao['attributes'], 'is_string', ARRAY_FILTER_USE_KEY);
+			$dao['attributes'] = array_filter($dao['attributes'], is_string(...), ARRAY_FILTER_USE_KEY);
 		} else {
 			$dao['attributes'] = [];
 		}
@@ -151,8 +153,6 @@ class FreshRSS_Entry extends Minz_Model {
 		if ($raw) {
 			return $this->title;
 		}
-		$title = '';
-
 		if ($this->title === '') {
 			// used while fetching the article from feed and store it in the database
 			// The GUID of entries imported by older versions might not be HTML-encoded
@@ -181,8 +181,7 @@ class FreshRSS_Entry extends Minz_Model {
 		return $this->authors(true);
 	}
 	/**
-	 * @phpstan-return ($asString is true ? string : array<string>)
-	 * @return string|array<string>
+	 * @return ($asString is true ? string : array<string>)
 	 */
 	public function authors(bool $asString = false): string|array {
 		if ($asString) {
@@ -488,7 +487,7 @@ class FreshRSS_Entry extends Minz_Model {
 	}
 
 	/**
-	 * @phpstan-return ($raw is false ? string : int)
+	 * @return ($raw is false ? string : int)
 	 */
 	public function date(bool $raw = false): int|string {
 		if ($raw) {
@@ -518,7 +517,7 @@ class FreshRSS_Entry extends Minz_Model {
 	}
 
 	/**
-	 * @phpstan-return ($raw is false ? string : ($microsecond is true ? string : int))
+	 * @return ($raw is false ? string : ($microsecond is true ? string : int))
 	 */
 	public function dateAdded(bool $raw = false, bool $microsecond = false): int|string {
 		if ($raw) {
@@ -564,8 +563,7 @@ class FreshRSS_Entry extends Minz_Model {
 	}
 
 	/**
-	 * @phpstan-return ($asString is true ? string : array<string>)
-	 * @return string|array<string>
+	 * @return ($asString is true ? string : array<string>)
 	 */
 	public function tags(bool $asString = false): array|string {
 		if ($asString) {
@@ -606,6 +604,7 @@ class FreshRSS_Entry extends Minz_Model {
 			$value = (string)$value;
 		}
 		$this->id = $value;
+		$this->labels = false;
 		if ($this->date_added == 0) {
 			$this->date_added = $value;
 		}
@@ -706,6 +705,28 @@ class FreshRSS_Entry extends Minz_Model {
 			$value = preg_split('/\s*[#,]\s*/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 		}
 		$this->tags = $value;
+	}
+
+	/**
+	 * Require a database query, so not supposed to be used in main cases.
+	 * Note that incoming articles (the main case of filter actions) do not have labels yet.
+	 * @return list<array{id:int,name:string}>
+	 */
+	private function labels(): array {
+		if ($this->labels === false) {
+			$this->labels = [];
+			if ($this->id !== '0') {
+				foreach (FreshRSS_Factory::createTagDao()->getTagsForEntry($this->id) as $label) {
+					if ($label['checked']) {
+						$this->labels[] = [
+							'id' => $label['id'],
+							'name' => $label['name'],
+						];
+					}
+				}
+			}
+		}
+		return $this->labels;
 	}
 
 	public function matches(FreshRSS_BooleanSearch $booleanSearch): bool {
@@ -940,6 +961,39 @@ class FreshRSS_Entry extends Minz_Model {
 						$ok &= ($this->regexMatch($needle, $this->title, $booleanSearch) === 0 && $this->regexMatch($needle, $this->content, $booleanSearch) === 0);
 					}
 				}
+				// Labels are not supposed to be used in this function, but implemented here for flexibility, though with slow DB lookup
+				if ($ok && $filter->getLabelIds() !== null) {
+					$labelIds = array_column($this->labels(), 'id');
+					foreach ($filter->getLabelIds() as $label_ids) {
+						if ($label_ids === '*') {
+							$ok &= $labelIds !== [];
+						} else {
+							$ok &= array_intersect($labelIds, $label_ids) !== [];
+						}
+					}
+				}
+				if ($ok && $filter->getNotLabelIds() !== null) {
+					$labelIds = array_column($this->labels(), 'id');
+					foreach ($filter->getNotLabelIds() as $label_ids) {
+						if ($label_ids === '*') {
+							$ok &= $labelIds === [];
+						} else {
+							$ok &= array_intersect($labelIds, $label_ids) === [];
+						}
+					}
+				}
+				if ($ok && $filter->getLabelNames() !== null) {
+					$labelNames = array_column($this->labels(), 'name');
+					foreach ($filter->getLabelNames() as $label_names) {
+						$ok &= array_intersect($labelNames, $label_names) !== [];
+					}
+				}
+				if ($ok && $filter->getNotLabelNames() !== null) {
+					$labelNames = array_column($this->labels(), 'name');
+					foreach ($filter->getNotLabelNames() as $label_names) {
+						$ok &= array_intersect($labelNames, $label_names) === [];
+					}
+				}
 				if ($ok) {
 					return true;
 				}
@@ -1073,9 +1127,10 @@ class FreshRSS_Entry extends Minz_Model {
 			}
 			if ($base === '') {
 				$base = $url;
-			} elseif (str_starts_with($base, '//')) {
-				//Protocol-relative URLs "//www.example.net"
-				$base = (parse_url($url, PHP_URL_SCHEME) ?? 'https') . ':' . $base;
+			} else {
+				$resolvedBase = \SimplePie\Misc::absolutize_url($base, $url);
+				$baseScheme = is_string($resolvedBase) ? strtolower((string)(parse_url($resolvedBase, PHP_URL_SCHEME) ?? '')) : '';
+				$base = ($resolvedBase !== false && ($baseScheme === 'http' || $baseScheme === 'https')) ? $resolvedBase : $url;
 			}
 
 			$html = '';
@@ -1341,7 +1396,7 @@ class FreshRSS_Entry extends Minz_Model {
 			$item['categories'][] = 'user/-/label/' . htmlspecialchars_decode($category->name(), ENT_QUOTES);
 		}
 		if ($feed !== null) {
-			$item['origin']['htmlUrl'] = htmlspecialchars_decode($feed->website());
+			$item['origin']['htmlUrl'] = htmlspecialchars_decode($feed->website(includeCredentials: false));
 			$item['origin']['title'] = $feed->name();	//EasyRSS
 			if ($mode === 'compat') {
 				$item['origin']['title'] = escapeToUnicodeAlternative($feed->name(), true);
@@ -1360,7 +1415,7 @@ class FreshRSS_Entry extends Minz_Model {
 		foreach ($this->enclosures() as $enclosure) {
 			if (!empty($enclosure['url'])) {
 				$media = [
-						'href' => $enclosure['url'],
+						'href' => htmlspecialchars_decode($enclosure['url'], ENT_QUOTES),
 						'type' => $enclosure['type'] ?? $enclosure['medium'] ??
 							(self::enclosureIsImage($enclosure) ? 'image' : ''),
 					];
@@ -1371,7 +1426,7 @@ class FreshRSS_Entry extends Minz_Model {
 			}
 		}
 		$author = $this->authors(true);
-		$author = trim($author, '; ');
+		$author = ltrim($author, '; ');
 		if ($author != '') {
 			if ($mode === 'compat') {
 				$item['author'] = escapeToUnicodeAlternative($author, false);

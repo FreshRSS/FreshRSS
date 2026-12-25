@@ -10,7 +10,7 @@ Avant de commencer, assurez-vous d’avoir lu les [prérequis](02_Prerequisites.
 
 3. Attribuez le dossier FreshRSS à l’utilisateur de votre serveur web (souvent `www-data`). Donnez au groupe les droits de lecture sur tous les fichiers de `.`[^2], et les droits d’écriture sur `./data/`.
 
-4. Installez les modules PHP nécessaires. Une liste précise et à jour se trouve dans [le Dockerfile](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/Dockerfile#L11-L12).
+4. Installez les modules PHP nécessaires. Une liste précise et à jour se trouve dans [le Dockerfile](https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/Dockerfile#L15-L16).
 
 5. Créez une base de données pour FreshRSS. Notez le nom d’utilisateur et le mot de passe de cette base : ils vous seront demandés pendant l’installation !
 

@@ -147,7 +147,7 @@ final class FreshRSS_http_Util {
 			// Remove HTTP authentication headers problematic for security
 			if ($k === CURLOPT_HTTPHEADER && is_array($curl_params[$k])) {
 				$curl_params[$k] = array_filter($curl_params[$k],
-					fn($header) => is_string($header) && !preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
+					fn($header): bool => is_string($header) && !preg_match('/^(Remote[-_\s]*User|X[-_\s]*WebAuth[-_\s]*User)\\s*:/i', $header));
 			}
 			// Forbid '/', '?', '#', '\' and whitespace in CURLOPT_PROXY [user[:pass]@]host[:port] (the scheme comes from CURLOPT_PROXYTYPE),
 			// to reject e.g. decoy hosts 'http://example.net/://decoy' and Unix sockets 'localhost:9050/path/to.sock'.
@@ -627,7 +627,6 @@ final class FreshRSS_http_Util {
 		while (true) {
 			$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';	// Can change after a redirect has changed the method
 			$url = self::idn_to_puny($url);	// Like cURL would do, but before the host is checked
-			$resolve = [];
 			$checked_url = $url;
 			if ($proxy === '') {
 				$resolve = $allowInternalHosts ? [] : self::getCurlResolveInfo($url);
@@ -709,7 +708,7 @@ final class FreshRSS_http_Util {
 			$options_set = curl_setopt_array($ch, $options) && curl_setopt_array($ch, $system_curl_options);
 
 			$responseHeaders = '';
-			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders) {
+			curl_setopt($ch, CURLOPT_HEADERFUNCTION, function (\CurlHandle $ch, string $header) use (&$responseHeaders): int {
 				if (trim($header) !== '') {	// Skip e.g. separation with trailer headers
 					$responseHeaders .= $header;
 				}
@@ -775,6 +774,10 @@ final class FreshRSS_http_Util {
 					$body = '';
 					break;
 				}
+				// Intended: like cURL, whose redirects are only replaced here to check each address before the request, and not like browsers.
+				// The cookies and the authentication are not sent to another origin, but the other custom HTTP headers are (e.g. `X-Api-Key`),
+				// while a browser would ask that origin first (CORS). The body of a POST is also sent for 307 and 308 (see below).
+				// Removing them could break feeds.
 				if (!self::compareURLOrigins($url, $location)) {
 					unset($curl_options[CURLOPT_COOKIE]);
 					unset($curl_options[CURLOPT_USERPWD]);
@@ -969,7 +972,7 @@ final class FreshRSS_http_Util {
 	public static function httpAuthUser(bool $onlyTrusted = true): string {
 		$auths = array_unique(array_filter(
 			array_intersect_key($_SERVER, ['REMOTE_USER' => '', 'REDIRECT_REMOTE_USER' => '', 'HTTP_REMOTE_USER' => '', 'HTTP_X_WEBAUTH_USER' => '']),
-			fn($value) => is_string($value) && $value !== ''
+			fn($value): bool => is_string($value) && $value !== ''
 		));
 		if (count($auths) > 1) {
 			Minz_Log::warning('Multiple HTTP authentication headers!');

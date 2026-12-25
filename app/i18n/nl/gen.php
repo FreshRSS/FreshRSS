@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'Menu openen',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'Volgend artikel',
 			'prev' => 'Vorig artikel',
@@ -50,6 +51,7 @@ return array(
 		'see_website' => 'Bekijk website',
 		'submit' => 'Opslaan',
 		'truncate' => 'Verwijder alle artikelen',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => 'Updaten',
 	),
 	'auth' => array(
@@ -220,6 +222,7 @@ return array(
 		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE

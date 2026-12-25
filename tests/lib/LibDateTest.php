@@ -13,7 +13,6 @@ class LibDateTest extends \PHPUnit\Framework\TestCase {
 	/**
 	 * Test parseDateInterval function with various ISO 8601 interval formats
 	 *
-	 * @param string $interval
 	 * @param int|null|false $expectedMin
 	 * @param int|null|false $expectedMax
 	 */
@@ -84,6 +83,9 @@ class LibDateTest extends \PHPUnit\Framework\TestCase {
 
 			// Reverse periods
 			['P1M/2014-02-28', strtotime('2014-01-28 00:00:01'), strtotime('2014-02-28 00:00:00')],
+			['P1M/2014-05', strtotime('2014-04-01 00:00:01'), strtotime('2014-05-01 00:00:00')],
+			['P1Y/2014', strtotime('2013-01-01 00:00:01'), strtotime('2014-01-01 00:00:00')],
+			['P1M/2014-05Z', strtotime('2014-04-01T00:00:01Z'), strtotime('2014-05-01T00:00:00Z')],
 			['P3D/2014-01-10T23:59:59', strtotime('2014-01-08 00:00:00'), strtotime('2014-01-10 23:59:59')],
 			['PT12H/2014-06-01T12:00', strtotime('2014-06-01 00:00:01'), strtotime('2014-06-01 12:00:00')],
 		];
