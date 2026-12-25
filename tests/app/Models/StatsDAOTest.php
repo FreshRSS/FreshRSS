@@ -11,7 +11,7 @@ final class StatsDAOTest extends TestCase {
 		$pdo = new Minz_PdoSqlite('sqlite::memory:');
 		$pdo->setPrefix('');
 		$pdo->exec('CREATE TABLE feed (id INTEGER PRIMARY KEY, cache_priority INTEGER)');
-		$pdo->exec('CREATE TABLE entry (id INTEGER PRIMARY KEY, id_feed INTEGER, date INTEGER, is_read INTEGER)');
+		$pdo->exec('CREATE TABLE entry (id INTEGER PRIMARY KEY, id_feed INTEGER, date INTEGER, is_read INTEGER, is_favorite INTEGER DEFAULT 0)');
 		$dao = new FreshRSS_StatsDAOSQLite('test', $pdo);
 		return [$dao, $pdo];
 	}
@@ -108,6 +108,17 @@ final class StatsDAOTest extends TestCase {
 			self::assertSame('2026-05-26', $rows[0]['granularity']);
 			self::assertSame($n, $rows[0]['unread_count']);
 		}
+	}
+
+	public static function testMainStreamRepartitionIncludesImportantFeedsWithSQLite(): void {
+		[$dao, $pdo] = self::createSQLiteDao();
+		foreach ([FreshRSS_Feed::PRIORITY_IMPORTANT, FreshRSS_Feed::PRIORITY_MAIN_STREAM, FreshRSS_Feed::PRIORITY_CATEGORY] as $i => $priority) {
+			$pdo->exec("INSERT INTO feed(id, cache_priority) VALUES ($i, $priority)");
+			$pdo->exec("INSERT INTO entry(id_feed, is_read) VALUES ($i, 0)");
+		}
+		$repartition = $dao->calculateEntryRepartition();
+		self::assertSame(2, $repartition['main_stream']['total'] ?? null);
+		self::assertSame(3, $repartition['all_feeds']['total'] ?? null);
 	}
 
 	public static function testCalculateEntryAverageFromRepartition(): void {
