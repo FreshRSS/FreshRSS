@@ -91,6 +91,25 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertTrue($after->isRead());
 	}
 
+	public function testMaxUnreadIsAppliedByTheFinalCommitOfTheRefreshButton(): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['attributes' => ['keep_max_n_unread' => 1]]));
+
+		$simplePie = new FreshRSS_SimplePieCustom();
+		$simplePie->enable_cache(false);
+		$simplePie->set_raw_data('<rss version="2.0"><channel><title>Videos</title>' .
+			'<item><guid>a</guid><title>A</title></item><item><guid>b</guid><title>B</title></item></channel></rss>');
+		self::assertTrue($simplePie->init());
+		FreshRSS_feed_Controller::actualizeFeeds($this->feedId, simplePiePush: $simplePie);
+
+		Minz_Request::_params(['id' => '-1', 'ajax' => '1']);
+		(new FreshRSS_feed_Controller())->actualizeAction();
+
+		$feed = $feedDAO->searchById($this->feedId);
+		self::assertSame(2, $feed?->nbEntries());
+		self::assertSame(1, $feed->nbNotRead());
+	}
+
 	/**
 	 * An existing feed with articles has no last update while its articles are being reloaded,
 	 * or until the first refresh after an import. If saving its new metadata fails,

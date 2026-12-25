@@ -55,7 +55,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		{
 			"items": [
 				{"title": "First", "url": "https://example.net/1", "content": "a[b[0]]>0", "categories": ["News & Politics", "Arts & Culture"]},
-				{"title": "Second", "url": "https://example.net/2", "categories": "Science & Tech"}
+				{"title": "Second", "url": "https://example.net/2", "date": "03/11/2026", "categories": "Science & Tech"}
 			]
 		}
 		json;
@@ -66,9 +66,12 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 			'itemTitle' => 'title',
 			'itemUri' => 'url',
 			'itemContent' => 'content',
+			'itemTimestamp' => 'date',
+			'itemTimeFormat' => 'd/m/Y',
 			'itemCategories' => 'categories',
 		], 'Test');
 		self::assertIsString($rss);
+		self::assertStringContainsString('<pubDate>Tue, 03 Nov 2026 00:00:00 ', $rss);
 		self::assertStringContainsString('<category>News &amp; Politics</category>', $rss);
 		self::assertStringContainsString('<category>Arts &amp; Culture</category>', $rss);
 		self::assertStringContainsString('<category>Science &amp; Tech</category>', $rss);
@@ -87,7 +90,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		{
 			"items": [
 				{"title": "HTML", "url": "https://example.net/1", "content_html": "<p>html body</p>"},
-				{"title": "Text", "url": "https://example.net/2", "content_text": "plain text body"},
+				{"title": "Text", "content_text": "plain text body"},
 				{"title": "Markup", "url": "https://example.net/3", "content_text": "markup < & > \"text\" ]]> closing"}
 			]
 		}

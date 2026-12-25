@@ -490,7 +490,9 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 				fwrite(STDERR, "\033[0G" . $n . '/' . $nbEntries . ($brokenEntries > 0 ? " ($brokenEntries broken)" : '') . PHP_EOL);
 			}
 		}
-		$entryTo->commit();
+		if ($entryTo->inTransaction()) {
+			$entryTo->commit();
+		}
 		$feedTo->updateCachedValues();
 
 		$idMaps = [];

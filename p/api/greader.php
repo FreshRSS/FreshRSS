@@ -659,19 +659,19 @@ final class GReaderAPI {
 		$state = match ($filter_target) {
 			'user/-/state/com.google/read' => FreshRSS_Entry::STATE_READ,
 			'user/-/state/com.google/unread' => FreshRSS_Entry::STATE_NOT_READ,
-			'user/-/state/com.google/starred' => FreshRSS_Entry::STATE_FAVORITE,
+			'user/-/state/com.google/starred' => FreshRSS_Entry::STATE_ALL | FreshRSS_Entry::STATE_FAVORITE,
 			default => FreshRSS_Entry::STATE_ALL,
 		};
 
 		switch ($exclude_target) {
 			case 'user/-/state/com.google/read':
-				$state &= FreshRSS_Entry::STATE_NOT_READ;
+				$state &= ~FreshRSS_Entry::STATE_READ;
 				break;
 			case 'user/-/state/com.google/unread':
-				$state &= FreshRSS_Entry::STATE_READ;
+				$state &= ~FreshRSS_Entry::STATE_NOT_READ;
 				break;
 			case 'user/-/state/com.google/starred':
-				$state &= FreshRSS_Entry::STATE_NOT_FAVORITE;
+				$state |= FreshRSS_Entry::STATE_NOT_FAVORITE;
 				break;
 		}
 
@@ -1023,8 +1023,17 @@ final class GReaderAPI {
 					// Not supported
 					break;
 				default:
+					$tagName = '';
 					if (str_starts_with($r, 'user/-/label/')) {
 						$tagName = substr($r, 13);
+					} else {
+						$user = Minz_User::name() ?? '';
+						$prefix = 'user/' . $user . '/label/';
+						if (str_starts_with($r, $prefix)) {
+							$tagName = substr($r, strlen($prefix));
+						}
+					}
+					if ($tagName !== '') {
 						$tagName = htmlspecialchars($tagName, ENT_COMPAT, 'UTF-8');
 						$tag = $tagDAO->searchByName($tagName);
 						if ($tag !== null) {
@@ -1271,7 +1280,7 @@ final class GReaderAPI {
 									}
 								} elseif ($pathInfos[8] === 'label') {
 									$include_target = empty($_SERVER['REQUEST_URI']) || !is_string($_SERVER['REQUEST_URI']) ? '' : $_SERVER['REQUEST_URI'];
-									if (preg_match('#/reader/api/0/stream/contents/user/[^/+]/label/([A-Za-z0-9\'!*()%$_.~+-]+)#', $include_target, $matches)) {
+									if (preg_match('#/reader/api/0/stream/contents/user/[^/]+/label/([A-Za-z0-9\'!*()%$_.~+-]+)#', $include_target, $matches)) {
 										$include_target = urldecode($matches[1]);
 									} else {
 										$include_target = $pathInfos[9];

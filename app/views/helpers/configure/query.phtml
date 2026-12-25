@@ -52,6 +52,7 @@
 						</ul>
 					</div>
 					<div class="group-controls">
+						<input type="hidden" name="query[includeArticleTags]" value="0" />
 						<label class="checkbox" for="includeArticleTags">
 							<input type="checkbox" name="query[includeArticleTags]" id="includeArticleTags" value="1" <?= !$this->query->excludeArticleTags() ? 'checked="checked"' : ''?> />
 							<?= _t('conf.query.filter.include_article_tags_label') ?>
