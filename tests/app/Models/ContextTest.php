@@ -52,6 +52,9 @@ final class ContextTest extends \PHPUnit\Framework\TestCase {
 		self::assertTrue(FreshRSS_user_Controller::createUser($username, null, '', insertDefaultFeeds: false));
 		try {
 			FreshRSS_Context::initUser($username);
+			// Robot-visible configuration: anonymous access to the default user.
+			FreshRSS_Context::systemConf()->allow_anonymous = true;
+			FreshRSS_Context::systemConf()->default_user = $username;
 			$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
 			$feed->_categoryId(FreshRSS_CategoryDAO::DEFAULTCATEGORYID);
 			$feed->_description('My description');
