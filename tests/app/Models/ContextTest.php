@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 final class ContextTest extends \PHPUnit\Framework\TestCase {
 
@@ -37,5 +39,30 @@ final class ContextTest extends \PHPUnit\Framework\TestCase {
 	public static function testAutomaticStateSurvivesUrlEncoding(): void {
 		$url = Minz_Url::display(['params' => ['state' => 2, 'stateForRedirect' => 0]], 'ascii');
 		self::assertStringContainsString('state=2&stateForRedirect=0', $url);
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testFeedViewWhenAllowingRobots(): void {
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::systemConf()->db = ['type' => 'sqlite'] + FreshRSS_Context::systemConf()->db;
+		FreshRSS_Context::systemConf()->allow_robots = true;
+		Minz_Session::init('FreshRSS', volatile: true);
+		$username = 'phpunit-context-' . bin2hex(random_bytes(4));
+		self::assertTrue(FreshRSS_user_Controller::createUser($username, null, '', insertDefaultFeeds: false));
+		try {
+			FreshRSS_Context::initUser($username);
+			$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+			$feed->_categoryId(FreshRSS_CategoryDAO::DEFAULTCATEGORYID);
+			$feed->_description('My description');
+			$feedId = FreshRSS_Factory::createFeedDao()->addFeedObject($feed);
+
+			Minz_Request::_params(['get' => 'f_' . $feedId]);
+			FreshRSS_Context::updateUsingRequest(true);
+			self::assertTrue(FreshRSS_Context::isFeed());
+			self::assertSame('My description', FreshRSS_Context::$description);
+		} finally {
+			recursive_unlink(USERS_PATH . '/' . $username);
+		}
 	}
 }

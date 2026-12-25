@@ -518,7 +518,9 @@ final class FreshRSS_Context {
 				break;
 			case 'f':	// Feed
 				// We try to find the corresponding feed. When allowing robots, always retrieve the full feed including description
-				$feed = FreshRSS_Context::systemConf()->allow_robots ? null : FreshRSS_Category::findFeed(self::$categories, $id);
+				$feed = FreshRSS_Context::systemConf()->allow_robots ?
+					FreshRSS_Factory::createFeedDao()->searchById($id) :
+					FreshRSS_Category::findFeed(self::$categories, $id);
 				if ($feed === null) {
 					throw new FreshRSS_Context_Exception('Invalid feed: ' . $id);
 				}
