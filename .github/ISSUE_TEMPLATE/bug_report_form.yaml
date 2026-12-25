@@ -12,7 +12,7 @@ body:
     id: description
     attributes:
       label: Describe the bug
-      description: "A clear and concise description of what the bug is.\n\nIf applicable, add screenshots to help explain your problem."
+      description: "A clear and concise description of what the bug is.\n\nIf a user ran into it, describe what they were doing in FreshRSS when it happened.\n\nIf applicable, add screenshots to help explain your problem."
     validations:
       required: true
   - type: textarea
@@ -22,6 +22,26 @@ body:
       description: Steps to reproduce the behavior. (Screenshots could help to explain the steps.)
       placeholder: "1. Go to '…'\n2. Click on '…'\n3. Scroll down to '…'\n4. See error"
       value: "1. Go to '…'\n2. Click on '…'\n3. Scroll down to '…'\n4. See error"
+    validations:
+      required: true
+  - type: dropdown
+    id: reproduced
+    attributes:
+      label: Was the bug reproduced on a real FreshRSS instance?
+      options:
+        - Yes, on a running FreshRSS instance
+        - No, only from reading the code
+    validations:
+      required: true
+  - type: dropdown
+    id: found
+    attributes:
+      label: How was the bug found?
+      description: Choose the last option if the bug was found by looking for bugs, even if it was reproduced on a running instance afterwards. This helps us prioritize the bugs that people encounter.
+      options:
+        - By a user of FreshRSS (no AI assistance)
+        - By a user of FreshRSS (with AI assistance)
+        - Not by a user of FreshRSS (e.g. by looking for bugs with an AI agent or in the code)
     validations:
       required: true
   - type: textarea

@@ -21,6 +21,11 @@ More information can be found in [README](README.md) and in the [documentation](
 * Favour standard conventions over vendor-specific ones.
 * To reduce duplication, refer to enforceable configuration files instead of excessive free-text repetitions.
 * **Note:** Please limit AI-assisted pull requests to **10 open at a time** per contributor, and send them directly without filing an issue first, to reduce noise.
+* When reporting or fixing a bug, state in the issue or pull request (optional for security reports), to help prioritize the bugs that people encounter:
+	* How it was found: “By a user of FreshRSS (no AI assistance)”, “By a user of FreshRSS (with AI assistance)” or “Not by a user of FreshRSS (e.g. by looking for bugs with an AI agent or in the code)”.
+		Never claim “By a user” for a bug that an agent found without human involvement, even if the agent was using FreshRSS or reproduced it afterwards.
+	* Whether it was reproduced on a real FreshRSS instance: “Yes, on a running FreshRSS instance” or “No, only from reading the code”.
+		Reproduce it on an instance if at all possible, and never claim it without having done it. A unit test alone does not count.
 
 ## Pull requests
 
