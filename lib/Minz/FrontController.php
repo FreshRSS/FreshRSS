@@ -35,7 +35,7 @@ class Minz_FrontController {
 	 */
 	public function __construct() {
 		try {
-			$this->setReporting();
+			self::setReporting();
 
 			Minz_Request::init();
 
@@ -45,7 +45,7 @@ class Minz_FrontController {
 			Minz_Request::forward(Minz_Url::build(), redirect: Minz_Request::pathInfo() !== '');
 
 			// POST parameters (which may contain passwords) are added afterwards so that they never end up in a URL.
-			$post = array_filter($_POST, 'is_string', ARRAY_FILTER_USE_KEY);
+			$post = array_filter($_POST, is_string(...), ARRAY_FILTER_USE_KEY);
 			unset($post['rid']);	// Request ID is only taken from GET
 			Minz_Request::_params(array_merge(Minz_Request::params(), $post));
 		} catch (Minz_Exception $e) {
@@ -101,7 +101,7 @@ class Minz_FrontController {
 		die('### Application problem ###<br />' . "\n" . $txt);
 	}
 
-	private function setReporting(): void {
+	public static function setReporting(): void {
 		$envType = getenv('FRESHRSS_ENV');
 		if ($envType == '') {
 			$conf = Minz_Configuration::get('system');

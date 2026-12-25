@@ -6,7 +6,7 @@ declare(strict_types=1);
 /** @var string */
 const FRESHRSS_MIN_PHP_VERSION = '8.2.0';
 /** @var string */
-const FRESHRSS_VERSION = '1.31.1-dev';
+const FRESHRSS_VERSION = '1.31.2-dev';
 /** @var string */
 const FRESHRSS_WEBSITE = 'https://freshrss.org';
 /** @var string */
@@ -70,6 +70,8 @@ if (!defined('DATA_PATH')) {
 }
 
 defined('UPDATE_FILENAME') or define('UPDATE_FILENAME', DATA_PATH . '/update.php');
+// Exists once FreshRSS is installed (otherwise the Web installer is shown); its name dates from a migration system that was never used
+defined('INSTALLED_FILENAME') or define('INSTALLED_FILENAME', DATA_PATH . '/applied_migrations.txt');
 defined('USERS_PATH') or define('USERS_PATH', DATA_PATH . '/users');
 defined('LOG_FILENAME') or define('LOG_FILENAME', 'log.txt');
 defined('ADMIN_LOG') or define('ADMIN_LOG', USERS_PATH . '/_/' . LOG_FILENAME);

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/_cli.php';
 
-if (file_exists(DATA_PATH . '/applied_migrations.txt')) {
+if (file_exists(INSTALLED_FILENAME)) {
 	fail('FreshRSS seems to be already installed!' . "\n" . 'Please use `./cli/reconfigure.php` instead.', EXIT_CODE_ALREADY_EXISTS);
 }
 
@@ -143,7 +143,7 @@ if ((!empty($config['base_url'])) && is_string($config['base_url']) && Minz_Requ
 if (!is_array($config['db'])) {
 	$config['db'] = [];
 }
-$config['db'] = array_merge($config['db'], array_filter($dbValues, static fn($value) => $value !== null));
+$config['db'] = array_merge($config['db'], array_filter($dbValues, static fn($value): bool => $value !== null));
 
 if (!is_string($config['db']['type'] ?? null)) {
 	$config['db']['type'] = '';
@@ -187,8 +187,8 @@ echo 'ℹ️ Remember to create the default user: ', $config['default_user'],
 
 accessRights();
 
-if (!setupMigrations()) {
-	fail('FreshRSS access right problem while creating migrations version file!');
+if (!markInstalled()) {
+	fail('FreshRSS access right problem while creating the file ' . INSTALLED_FILENAME . '!');
 }
 
 done();

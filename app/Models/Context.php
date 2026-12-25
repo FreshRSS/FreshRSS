@@ -73,6 +73,7 @@ final class FreshRSS_Context {
 
 	/**
 	 * Initialize the context for the global system.
+	 * @throws Minz_FileNotExistException if `data/config.php` is missing or invalid
 	 */
 	public static function initSystem(bool $reload = false): void {
 		if ($reload || FreshRSS_Context::$system_conf === null) {
@@ -356,8 +357,7 @@ final class FreshRSS_Context {
 	 * Return the current get as a string or an array.
 	 *
 	 * If $array is true, the first item of the returned value is 'f' or 'c' or 't' and the second is the id.
-	 * @phpstan-return ($asArray is true ? array{'a'|'A'|'c'|'f'|'i'|'s'|'t'|'T'|'Z',bool|int} : string)
-	 * @return string|array{string,bool|int}
+	 * @return ($asArray is true ? array{'a'|'A'|'c'|'f'|'i'|'s'|'t'|'T'|'Z',bool|int} : string)
 	 */
 	public static function currentGet(bool $asArray = false): string|array {
 		if (self::$current_get['all']) {

@@ -50,7 +50,7 @@ if (($handle = @fopen($mutexFile, 'x')) === false) {
 }
 fclose($handle);
 
-register_shutdown_function(static function () use ($mutexFile) {
+register_shutdown_function(static function () use ($mutexFile): void {
 	unlink($mutexFile);
 });
 // </Mutex>
@@ -105,7 +105,7 @@ foreach ($users as $user) {
 		// NB: Extensions and hooks are reinitialised there
 		$app->init();
 
-		Minz_ExtensionManager::addHook(Minz_HookType::FeedBeforeActualize, static function (FreshRSS_Feed $feed) use ($mutexFile, &$feedStatistics) {
+		Minz_ExtensionManager::addHook(Minz_HookType::FeedBeforeActualize, static function (FreshRSS_Feed $feed) use ($mutexFile, &$feedStatistics): FreshRSS_Feed {
 			touch($mutexFile);
 			$feedStatistics[$feed->id()] = [
 				'name' => $feed->name() ?: $feed->url(false),
@@ -114,13 +114,13 @@ foreach ($users as $user) {
 			];
 			return $feed;
 		});
-		Minz_ExtensionManager::addHook(Minz_HookType::EntryBeforeAdd, static function (FreshRSS_Entry $entry) use (&$feedStatistics) {
+		Minz_ExtensionManager::addHook(Minz_HookType::EntryBeforeAdd, static function (FreshRSS_Entry $entry) use (&$feedStatistics): FreshRSS_Entry {
 			if (isset($feedStatistics[$entry->feedId()])) {
 				$feedStatistics[$entry->feedId()]['new'] = $feedStatistics[$entry->feedId()]['new'] + 1;
 			}
 			return $entry;
 		});
-		Minz_ExtensionManager::addHook(Minz_HookType::EntryBeforeUpdate, static function (FreshRSS_Entry $entry) use (&$feedStatistics) {
+		Minz_ExtensionManager::addHook(Minz_HookType::EntryBeforeUpdate, static function (FreshRSS_Entry $entry) use (&$feedStatistics): FreshRSS_Entry {
 			if (isset($feedStatistics[$entry->feedId()])) {
 				$feedStatistics[$entry->feedId()]['updated'] = $feedStatistics[$entry->feedId()]['updated'] + 1;
 			}

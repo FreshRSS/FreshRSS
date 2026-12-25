@@ -94,7 +94,7 @@ class Minz_Request {
 		if (empty(self::$params[$key]) || !is_array(self::$params[$key])) {
 			return [];
 		}
-		$result = array_filter(self::$params[$key], 'is_string');
+		$result = array_filter(self::$params[$key], is_string(...));
 		$result = array_values($result);
 		return $plaintext ? $result : Minz_Helper::htmlspecialchars_utf8($result);
 	}
@@ -106,8 +106,8 @@ class Minz_Request {
 		if (empty(self::$params[$key]) || !is_array(self::$params[$key])) {
 			return [];
 		}
-		$result = array_filter(self::$params[$key], 'is_numeric');
-		$result = array_map('intval', $result);
+		$result = array_filter(self::$params[$key], is_numeric(...));
+		$result = array_map(intval(...), $result);
 		return array_values($result);
 	}
 
@@ -263,7 +263,7 @@ class Minz_Request {
 	 * Initializes the request
 	 */
 	public static function init(): void {
-		self::_params(array_filter($_GET, 'is_string', ARRAY_FILTER_USE_KEY));
+		self::_params(array_filter($_GET, is_string(...), ARRAY_FILTER_USE_KEY));
 		self::initJSON();
 	}
 
@@ -455,7 +455,7 @@ class Minz_Request {
 
 		$is_public = (str_contains($host, '.') || str_contains($host, ':'))	// TLD
 			&& !preg_match('/(^|\\.)(ipv6-)?(internal|intranet|lan|local|localdomain|localhost)6?$/', $host)	// DNS
-			&& !preg_match('/^(10|127|172[.](1[6-9]|2[0-9]|3[01])|192[.]168)[.]/', $host)	// IPv4
+			&& !preg_match('/^(0|10|127|169[.]254|172[.](1[6-9]|2[0-9]|3[01])|192[.]168)[.]/', $host)	// IPv4
 			&& !preg_match('/^(\\[)?(::1|f[c-d][0-9a-f]{2}:|fe80:)(\\])?/i', $host);	// IPv6
 
 		// If $host looks public and is not an IP address, try to resolve it
@@ -509,7 +509,7 @@ class Minz_Request {
 		$requests = Minz_Session::paramArray('requests');
 		if (!empty($requests)) {
 			//Delete abandoned notifications
-			$requests = array_filter($requests, static function (array $r) { return $r['time'] > time() - 3600; });
+			$requests = array_filter($requests, static function (array $r): bool { return $r['time'] > time() - 3600; });
 
 			$requestId = self::requestId();
 			if (!empty($requests[$requestId]['notification'])) {
@@ -622,9 +622,7 @@ class Minz_Request {
 		}
 
 		foreach ($json as $k => $v) {
-			if (!isset($_POST[$k])) {
-				$_POST[$k] = $v;
-			}
+			$_POST[$k] ??= $v;
 		}
 	}
 
@@ -654,7 +652,7 @@ class Minz_Request {
 	}
 
 	/**
-	 * @return list<string>
+	 * @return list<non-empty-string>
 	 */
 	public static function getPreferredLanguages(): array {
 		$acceptLanguage = is_string($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? null) ? $_SERVER['HTTP_ACCEPT_LANGUAGE'] : '';
