@@ -93,6 +93,9 @@ class CliOptionsParserTest extends TestCase {
 	public static function testOptionWithValueTypeOfStringSetMultipleTimesWithValidValueReturnsLastValueSetAsString(): void {
 		$result = self::runOptionalOptions('--string=first --string=second');
 		self::assertSame('second', $result->string);
+		$result = self::runOptionalOptions('--string -1 -fs -value');
+		self::assertSame('-value', $result->string);
+		self::assertSame([], $result->errors);
 	}
 
 	public static function testOptionWithValueTypeOfIntSetMultipleTimesWithValidValueReturnsLastValueSetAsInt(): void {
@@ -152,6 +155,13 @@ class CliOptionsParserTest extends TestCase {
 		self::assertTrue($result->optionalValueWithDefault);
 	}
 
+	public static function testOptionWithOptionalValueDefaultSetMultipleTimesWithoutValueReturnsOptionalValueDefault(): void {
+		$result = self::runOptionalOptions('--optional-value-with-default=false --optional-value-with-default');
+		self::assertTrue($result->optionalValueWithDefault);
+		$result = self::runOptionalOptions('-e -e');
+		self::assertSame('optional', $result->defaultInputAndOptionalValueWithDefault);
+	}
+
 	public static function testNotSetOptionWithOptionalValueDefaultAndDefaultInputReturnsDefaultInput(): void {
 		$result = self::runOptionalOptions('');
 		self::assertSame('default', $result->defaultInputAndOptionalValueWithDefault);
@@ -196,7 +206,7 @@ class CliOptionsParserTest extends TestCase {
 	}
 
 	private static function runOptionalOptions(string $cliOptions = ''): CliOptionsOptionalTest {
-		$command = __DIR__ . '/cli-parser-test.php';
+		$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/cli-parser-test.php');
 		$className = CliOptionsOptionalTest::class;
 
 		$result = shell_exec("CLI_PARSER_TEST_OPTIONS_CLASS='$className' $command $cliOptions 2>/dev/null");
@@ -207,7 +217,7 @@ class CliOptionsParserTest extends TestCase {
 	}
 
 	private static function runOptionalAndRequiredOptions(string $cliOptions = ''): CliOptionsOptionalAndRequiredTest {
-		$command = __DIR__ . '/cli-parser-test.php';
+		$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/cli-parser-test.php');
 		$className = CliOptionsOptionalAndRequiredTest::class;
 
 		$result = shell_exec("CLI_PARSER_TEST_OPTIONS_CLASS='$className' $command $cliOptions 2>/dev/null");
@@ -218,7 +228,7 @@ class CliOptionsParserTest extends TestCase {
 	}
 
 	private static function runCommandReadingStandardError(string $cliOptions = ''): string {
-		$command = __DIR__ . '/cli-parser-test.php';
+		$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/cli-parser-test.php');
 		$className = CliOptionsOptionalTest::class;
 
 		$result = shell_exec("CLI_PARSER_TEST_OPTIONS_CLASS='$className' $command $cliOptions 2>&1");

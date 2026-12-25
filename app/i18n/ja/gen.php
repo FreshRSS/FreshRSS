@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'メニューを開く',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => '次の記事',
 			'prev' => '前の記事',
@@ -43,13 +44,14 @@ return array(
 		'open_url' => 'URLを開く',
 		'promote' => '昇格',
 		'purge' => '不要なデータの削除',
-		'read_in_freshrss' => 'Read in FreshRSS',	// TODO
+		'read_in_freshrss' => 'FreshRSSで読む',
 		'refresh_opml' => 'OPMLを更新する',
 		'remove' => '消去',
 		'rename' => '名前を変更する',
 		'see_website' => 'Webサイトを開く',
 		'submit' => '保存',
 		'truncate' => 'すべての記事を消去する',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => '更新',
 	),
 	'auth' => array(
@@ -209,8 +211,10 @@ return array(
 		'pl' => 'Polski',	// IGNORE
 		'pt-BR' => 'Português (Brasil)',	// IGNORE
 		'pt-PT' => 'Português (Portugal)',	// IGNORE
+		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE
@@ -301,8 +305,9 @@ return array(
 		'linkedin' => 'LinkedIn',	// IGNORE
 		'mastodon' => 'Mastodon',	// IGNORE
 		'movim' => 'Movim',	// IGNORE
-		'nextcloud-bookmarks' => 'Nextcloud ブックマーク',	// DIRTY - Nextcloud Bookmarks
+		'nextcloud-bookmarks' => 'Nextcloud ブックマーク',
 		'omnivore' => 'Omnivore',	// IGNORE
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => 'Pinboard',	// IGNORE
 		'pinterest' => 'Pinterest',	// IGNORE
 		'print' => '印刷',

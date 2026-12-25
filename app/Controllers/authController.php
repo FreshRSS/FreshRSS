@@ -145,9 +145,13 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			$username = Minz_Request::paramString('username');
 			$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
 			$ip_address = Minz_Request::connectionRemoteAddress();
+			// The client address last, e.g. for fail2ban: behind a reverse proxy, the connection is the one of the proxy
+			$client_ip_address = Minz_Request::clientRemoteAddress();
+			// Log only a valid user name, which cannot forge other parts of the line (e.g. `ip_address=` for fail2ban)
+			$log_username = FreshRSS_user_Controller::checkUsername($username) ? $username : '(invalid)';
 
 			if (!Minz_Session::paramBoolean('sessionOk')) {
-				Minz_Log::warning("Invalid session during login for user={$username}, ip_address={$ip_address}");
+				Minz_Log::warning("Invalid session during login for user={$log_username}, ip_address={$ip_address}, client_ip_address={$client_ip_address}");
 				self::loginFailed(403, _t('install.session.nok'));
 				return;
 			}
@@ -158,6 +162,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			$userConf = FreshRSS_user_Controller::checkUsername($username) && FreshRSS_user_Controller::userExists($username) ?
 				FreshRSS_UserConfiguration::getForUser($username) : null;
 			if ($userConf === null) {
+				Minz_Log::warning("Invalid user name for user={$log_username}, ip_address={$ip_address}, client_ip_address={$client_ip_address}");
 				self::loginFailed(403, _t('feedback.auth.login.invalid'));
 				return;
 			}
@@ -209,7 +214,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 					showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
 				);
 			} else {
-				Minz_Log::warning("Password mismatch for user={$username}, ip_address={$ip_address}");
+				Minz_Log::warning("Password mismatch for user={$username}, ip_address={$ip_address}, client_ip_address={$client_ip_address}");
 				self::loginFailed(403, _t('feedback.auth.login.invalid'));
 				return;
 			}
@@ -241,12 +246,18 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			} else {
 				try {
 					Minz_Session::regenerateID('FreshRSS');
-					Minz_Session::_param('lastReauth', time());
+					Minz_Session::_params([
+						'lastReauth' => time(),
+						'lastReauthUser' => $username,
+					]);
 					Minz_Request::forward($redirect, redirect: true);
 					return;
 				} catch (RuntimeException $e) {
 					Minz_Log::error("Session could not be regenerated during reauthentication! {$e->getMessage()}");
-					Minz_Session::_param('lastReauth', 0);
+					Minz_Session::_params([
+						'lastReauth' => 0,
+						'lastReauthUser' => false,
+					]);
 					self::loginFailed(500, _t('install.session.nok'));
 					return;
 				}
@@ -297,8 +308,17 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 
 		$this->view->show_tos_checkbox = file_exists(TOS_FILENAME);
 		$this->view->show_email_field = FreshRSS_Context::systemConf()->force_email_validation;
-		$this->view->preferred_language = Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
 		$this->view->auth_autofills = FreshRSS_FormAuth::getAutofilledFields();
+		// The other fields can also be filled in by extensions, e.g. when one shows the form again
+		$language = FreshRSS_FormAuth::getAutofilledField('language');
+		$this->view->preferred_language = in_array($language, Minz_Translate::availableLanguages(), true) ? $language :
+			Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
+		$timezone = FreshRSS_FormAuth::getAutofilledField('timezone');
+		$this->view->register_autofills = [
+			'email' => FreshRSS_FormAuth::getAutofilledField('email'),
+			'timezone' => in_array($timezone, DateTimeZone::listIdentifiers(), true) ? $timezone : '',
+			'accept_tos' => FreshRSS_FormAuth::getAutofilledField('accept_tos') !== '',
+		];
 		FreshRSS_View::prependTitle(_t('gen.auth.registration.title') . ' · ');
 	}
 

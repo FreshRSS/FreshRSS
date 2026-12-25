@@ -46,7 +46,8 @@ if (PHP_INT_SIZE < 8) {	//32-bit
 		if (!ctype_xdigit($hex)) {
 			return '0';
 		}
-		return '' . hexdec($hex);
+		$dec = '' . hexdec($hex);
+		return is_numeric($dec) ? $dec : '0';
 	}
 }
 
@@ -441,7 +442,6 @@ final class GReaderAPI {
 			$streamUrl = $streamNames[$i];	//feed/http://example.net/sample.xml	;	feed/338
 			if (str_starts_with($streamUrl, 'feed/')) {
 				$streamUrl = '' . preg_replace('%^(feed/)+%', '', $streamUrl);
-				$feedId = 0;
 				if (is_numeric($streamUrl)) {
 					if ($action === 'subscribe') {
 						continue;
@@ -510,9 +510,9 @@ final class GReaderAPI {
 			$feed = FreshRSS_feed_Controller::addFeed($url, kind: self::detectFeedKind($url));
 			exit(json_encode([
 					'numResults' => 1,
-					'query' => $feed->url(),
+					'query' => htmlspecialchars_decode($feed->url(), ENT_QUOTES),
 					'streamId' => 'feed/' . $feed->id(),
-					'streamName' => $feed->name(),
+					'streamName' => escapeToUnicodeAlternative($feed->name(), extended: true),
 				], JSON_OPTIONS));
 		} catch (Exception $e) {
 			Minz_Log::error('quickadd error: ' . $e->getMessage(), API_LOG);
@@ -659,19 +659,19 @@ final class GReaderAPI {
 		$state = match ($filter_target) {
 			'user/-/state/com.google/read' => FreshRSS_Entry::STATE_READ,
 			'user/-/state/com.google/unread' => FreshRSS_Entry::STATE_NOT_READ,
-			'user/-/state/com.google/starred' => FreshRSS_Entry::STATE_FAVORITE,
+			'user/-/state/com.google/starred' => FreshRSS_Entry::STATE_ALL | FreshRSS_Entry::STATE_FAVORITE,
 			default => FreshRSS_Entry::STATE_ALL,
 		};
 
 		switch ($exclude_target) {
 			case 'user/-/state/com.google/read':
-				$state &= FreshRSS_Entry::STATE_NOT_READ;
+				$state &= ~FreshRSS_Entry::STATE_READ;
 				break;
 			case 'user/-/state/com.google/unread':
-				$state &= FreshRSS_Entry::STATE_READ;
+				$state &= ~FreshRSS_Entry::STATE_NOT_READ;
 				break;
 			case 'user/-/state/com.google/starred':
-				$state &= FreshRSS_Entry::STATE_NOT_FAVORITE;
+				$state |= FreshRSS_Entry::STATE_NOT_FAVORITE;
 				break;
 		}
 
@@ -690,10 +690,33 @@ final class GReaderAPI {
 			$search->setMaxDate($stop_time);
 			// AND
 			$search->setMaxModifiedDate($stop_time);
-			$searches->add($search);
+			$searches->prepend($search);
 		}
 
 		return [$type, $streamId, $state, $searches];
+	}
+
+	/**
+	 * Discard the first item if it was already sent in the previous response, and return at most `$count` items.
+	 * It is not there when it no longer matches the filters, e.g. it was marked as read since.
+	 * @param iterable<array<string,mixed>> $items
+	 * @param numeric-string $continuation
+	 * @return Generator<int,array<string,mixed>>
+	 */
+	private static function skipContinuationEntry(iterable $items, string $continuation, int $count): Generator {
+		$first = true;
+		foreach ($items as $item) {
+			if ($first) {
+				$first = false;
+				if (($item['frss:id'] ?? null) === $continuation) {
+					continue;
+				}
+			}
+			if ($count-- <= 0) {
+				break;
+			}
+			yield $item;
+		}
 	}
 
 	/**
@@ -731,9 +754,8 @@ final class GReaderAPI {
 		$items = self::entriesToArray($entries);
 
 		if ($continuation !== '0') {
-			//Discard first element that was already sent in the previous response
-			$items = new LimitIterator($items, offset: 1);
 			$count--;
+			$items = self::skipContinuationEntry($items, $continuation, $count);
 		}
 
 		$time = time();
@@ -742,12 +764,12 @@ final class GReaderAPI {
 
 		// Note: This section must be streamed to avoid memory issues with large responses
 		echo <<<TXT
-{
-	"id": "user/-/state/com.google/reading-list",
-	"updated": $time,
-	"items": [
+			{
+				"id": "user/-/state/com.google/reading-list",
+				"updated": $time,
+				"items": [
 
-TXT;
+			TXT;
 		foreach ($items as $item) {
 			if (!is_array($item) || empty($item)) {
 				continue;
@@ -762,19 +784,19 @@ TXT;
 		}
 		echo <<<'TXT'
 
-	]
-TXT;
+				]
+			TXT;
 		if ($nbItems >= $count && $lastEntryId > 0) {
 			echo <<<TXT
-,
-	"continuation": "$lastEntryId"
-TXT;
+				,
+					"continuation": "$lastEntryId"
+				TXT;
 		}
 		echo <<<'TXT'
 
-}
+			}
 
-TXT;
+			TXT;
 		exit();
 	}
 
@@ -786,7 +808,8 @@ TXT;
 		// https://github.com/mihaip/google-reader-api/blob/master/wiki/ApiStreamItemsIds.wiki
 		// https://code.google.com/archive/p/pyrfeed/wikis/GoogleReaderAPI.wiki
 		// https://web.archive.org/web/20210126115837/https://blog.martindoms.com/2009/10/16/using-the-google-reader-api-part-2#feed
-		$type = 'A';
+		header('Content-Type: application/json; charset=UTF-8');
+
 		if ($streamId === 'user/-/state/com.google/reading-list') {
 			$type = 'A';
 			$streamId = '';
@@ -813,6 +836,8 @@ TXT;
 		} elseif (str_starts_with($streamId, 'user/-/label/')) {
 			$type = 'c';
 			$streamId = substr($streamId, 13);
+		} else {
+			$type = 'A';
 		}
 
 		[$type, $id, $state, $searches] = self::streamContentsFilters($type, $streamId, $filter_target, $exclude_target, $start_time, $stop_time);
@@ -831,31 +856,50 @@ TXT;
 		}
 
 		if ($continuation !== '0') {
-			array_shift($ids);	//Discard first element that was already sent in the previous response
+			// Discard the first element if it was already sent in the previous response
+			if (($ids[0] ?? '') === $continuation) {
+				array_shift($ids);
+			}
 			$count--;
+			$ids = array_slice($ids, 0, $count);
 		}
 
 		if (empty($ids) && isset($_GET['client']) && $_GET['client'] === 'newsplus') {
 			$ids = [ 0 ];	//For News+ bug https://github.com/noinnion/newsplus/issues/84#issuecomment-57834632
 		}
-		$itemRefs = [];
-		foreach ($ids as $entryId) {
-			$itemRefs[] = [
-				'id' => '' . $entryId,	//64-bit decimal
-			];
-		}
+		$nbItems = 0;
 
-		$response = [
-			'itemRefs' => $itemRefs,
-		];
+		// Note: This section must be streamed to avoid memory issues with large responses
+		echo <<<'TXT'
+			{
+				"itemRefs": [
+
+			TXT;
+		foreach ($ids as $entryId) {
+			if ($nbItems > 0) {
+				echo ",\n";
+			}
+			echo json_encode(['id' => '' . $entryId], JSON_OPTIONS);	//64-bit decimal
+			$nbItems++;
+		}
+		echo <<<'TXT'
+
+				]
+			TXT;
 		if (count($ids) >= $count) {
 			$entryId = end($ids);
 			if ($entryId != false) {
-				$response['continuation'] = '' . $entryId;
+				echo <<<TXT
+					,
+						"continuation": "$entryId"
+					TXT;
 			}
 		}
+		echo <<<'TXT'
 
-		echo json_encode($response, JSON_OPTIONS), "\n";
+			}
+
+			TXT;
 		exit();
 	}
 
@@ -882,12 +926,12 @@ TXT;
 
 		// Note: This section must be streamed to avoid memory issues with large responses
 		echo <<<TXT
-{
-	"id": "user/-/state/com.google/reading-list",
-	"updated": $time,
-	"items": [
+			{
+				"id": "user/-/state/com.google/reading-list",
+				"updated": $time,
+				"items": [
 
-TXT;
+			TXT;
 		foreach ($items as $item) {
 			if (!is_array($item) || empty($item)) {
 				continue;
@@ -901,10 +945,10 @@ TXT;
 		}
 		echo <<<'TXT'
 
-	]
-}
+				]
+			}
 
-TXT;
+			TXT;
 		exit();
 	}
 
@@ -979,8 +1023,17 @@ TXT;
 					// Not supported
 					break;
 				default:
+					$tagName = '';
 					if (str_starts_with($r, 'user/-/label/')) {
 						$tagName = substr($r, 13);
+					} else {
+						$user = Minz_User::name() ?? '';
+						$prefix = 'user/' . $user . '/label/';
+						if (str_starts_with($r, $prefix)) {
+							$tagName = substr($r, strlen($prefix));
+						}
+					}
+					if ($tagName !== '') {
 						$tagName = htmlspecialchars($tagName, ENT_COMPAT, 'UTF-8');
 						$tag = $tagDAO->searchByName($tagName);
 						if ($tag !== null) {
@@ -1006,15 +1059,15 @@ TXT;
 			$categoryDAO = FreshRSS_Factory::createCategoryDao();
 			$cat = $categoryDAO->searchByName($s);
 			if ($cat != null) {
-				$categoryDAO->updateCategory($cat->id(), [
+				if ($s === $dest || $categoryDAO->updateCategory($cat->id(), [
 					'name' => $dest, 'kind' => $cat->kind(), 'attributes' => $cat->attributes()
-				]);
-				exit('OK');
+				]) > 0) {
+					exit('OK');
+				}
 			} else {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchByName($s);
-				if ($tag != null) {
-					$tagDAO->updateTagName($tag->id(), $dest);
+				if ($tag != null && $tagDAO->updateTagName($tag->id(), $dest) !== false) {
 					exit('OK');
 				}
 			}
@@ -1022,7 +1075,7 @@ TXT;
 		self::badRequest();
 	}
 
-	private static function disableTag(string $s): never {
+	private static function disableTag(string $s): bool {
 		if (str_starts_with($s, 'user/-/label/')) {
 			$s = substr($s, 13);
 			$s = htmlspecialchars($s, ENT_COMPAT, 'UTF-8');
@@ -1034,17 +1087,17 @@ TXT;
 				if ($cat->id() > FreshRSS_CategoryDAO::DEFAULTCATEGORYID) {
 					$categoryDAO->deleteCategory($cat->id());
 				}
-				exit('OK');
+				return true;
 			} else {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchByName($s);
 				if ($tag != null) {
 					$tagDAO->deleteTag($tag->id());
-					exit('OK');
+					return true;
 				}
 			}
 		}
-		self::badRequest();
+		return false;
 	}
 
 	/**
@@ -1164,8 +1217,6 @@ TXT;
 			if (Minz_User::name() === null) {
 				self::unauthorized();
 			}
-			// ck=[unix timestamp]: Use the current Unix time here, helps Google with caching
-			$timestamp = is_numeric($_GET['ck'] ?? null) ? (int)$_GET['ck'] : 0;
 			switch ($pathInfos[4]) {
 				case 'stream':
 					/**
@@ -1229,7 +1280,7 @@ TXT;
 									}
 								} elseif ($pathInfos[8] === 'label') {
 									$include_target = empty($_SERVER['REQUEST_URI']) || !is_string($_SERVER['REQUEST_URI']) ? '' : $_SERVER['REQUEST_URI'];
-									if (preg_match('#/reader/api/0/stream/contents/user/[^/+]/label/([A-Za-z0-9\'!*()%$_.~+-]+)#', $include_target, $matches)) {
+									if (preg_match('#/reader/api/0/stream/contents/user/[^/]+/label/([A-Za-z0-9\'!*()%$_.~+-]+)#', $include_target, $matches)) {
 										$include_target = urldecode($matches[1]);
 									} else {
 										$include_target = $pathInfos[9];
@@ -1330,9 +1381,14 @@ TXT;
 					$token = is_string($_POST['T'] ?? null) ? trim($_POST['T']) : '';
 					self::checkToken(FreshRSS_Context::userConf(), $token);
 					$s_s = self::multiplePosts('s');
+					$ok = $s_s !== [];
 					foreach ($s_s as $s) {
-						self::disableTag($s);	//user/-/label/Folder
+						$ok = self::disableTag($s) && $ok;	//user/-/label/Folder
 					}
+					if ($ok) {
+						exit('OK');
+					}
+					self::badRequest();
 					// Always exits
 				case 'mark-all-as-read':
 					$token = is_string($_POST['T'] ?? null) ? trim($_POST['T']) : '';

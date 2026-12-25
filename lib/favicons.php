@@ -17,12 +17,37 @@ function isImgMime(string $content): bool {
 		return true;
 	}
 	$content = finfo_buffer($fInfo, $content);
-	$isImage = str_contains($content ?: '', 'image');
-	return $isImage;
+	return str_contains($content ?: '', 'image');
 }
 
 function faviconCachePath(string $url): string {
 	return CACHE_PATH . '/' . sha1($url) . '.ico';
+}
+
+/**
+ * The Referer header a browser would send with its default referrer policy (`strict-origin-when-cross-origin`):
+ * the address without credentials nor fragment for the same origin, only the origin for another origin,
+ * and none from HTTPS to HTTP.
+ * @return array<int,string> cURL options
+ */
+function faviconRefererOptions(string $from, string $to): array {
+	$from = \SimplePie\Misc::url_remove_credentials($from);
+	$fromParts = parse_url($from);
+	$fromScheme = strtolower($fromParts['scheme'] ?? '');
+	if (!is_array($fromParts) || empty($fromParts['host']) || !in_array($fromScheme, ['http', 'https'], true)) {
+		return [];
+	}
+	if (FreshRSS_http_Util::compareURLOrigins($from, $to)) {
+		return [CURLOPT_REFERER => explode('#', $from, 2)[0]];
+	}
+	// None from HTTPS to HTTP
+	$toScheme = strtolower(parse_url($to)['scheme'] ?? '');
+	if ($fromScheme === 'https' && $toScheme !== 'https') {
+		return [];
+	}
+	// Another origin: send only the origin
+	return [CURLOPT_REFERER => $fromScheme . '://' . strtolower($fromParts['host']) .
+		(isset($fromParts['port']) ? ':' . $fromParts['port'] : '') . '/'];
 }
 
 function searchFavicon(string $url): string {
@@ -67,9 +92,7 @@ function searchFavicon(string $url): string {
 		if (!is_string($iri) || $iri === '') {
 			continue;
 		}
-		$favicon = FreshRSS_http_Util::httpGet($iri, faviconCachePath($iri), 'ico', curl_options: [
-			CURLOPT_REFERER => $effective_url,
-		])['body'];
+		$favicon = FreshRSS_http_Util::httpGet($iri, faviconCachePath($iri), 'ico', curl_options: faviconRefererOptions($effective_url, $iri))['body'];
 		if (isImgMime($favicon)) {
 			return $favicon;
 		}
@@ -107,9 +130,8 @@ function download_favicon(string $url, string $dest): bool {
 		}
 		if ($favicon == '') {
 			$link = FreshRSS_http_Util::checkUrl($rootUrl . 'favicon.ico', fixScheme: false) ?: '';
-			$favicon = $link === '' ? '' : FreshRSS_http_Util::httpGet($link, faviconCachePath($link), 'ico', curl_options: [
-				CURLOPT_REFERER => $url,
-			])['body'];
+			$favicon = $link === '' ? '' : FreshRSS_http_Util::httpGet($link, faviconCachePath($link), 'ico',
+				curl_options: faviconRefererOptions($url, $link))['body'];
 			if (!isImgMime($favicon)) {
 				$favicon = '';
 			}

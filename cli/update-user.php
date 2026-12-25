@@ -6,7 +6,9 @@ require __DIR__ . '/_cli.php';
 $cliOptions = new class extends CliOptionsParser {
 	public string $user;
 	public string $password;
+	public string $passwordFile;
 	public string $apiPassword;
+	public string $apiPasswordFile;
 	public string $language;
 	public string $email;
 	public string $token;
@@ -19,7 +21,9 @@ $cliOptions = new class extends CliOptionsParser {
 	public function __construct() {
 		$this->addRequiredOption('user', (new CliOption('user')));
 		$this->addOption('password', (new CliOption('password')));
+		$this->addOption('passwordFile', (new CliOption('password-file')));
 		$this->addOption('apiPassword', (new CliOption('api-password'))->deprecatedAs('api_password'));
+		$this->addOption('apiPasswordFile', (new CliOption('api-password-file')));
 		$this->addOption('language', (new CliOption('language')));
 		$this->addOption('email', (new CliOption('email')));
 		$this->addOption('token', (new CliOption('token')));
@@ -49,6 +53,18 @@ $cliOptions = new class extends CliOptionsParser {
 
 if (!empty($cliOptions->errors)) {
 	fail('FreshRSS error: ' . array_shift($cliOptions->errors) . "\n" . $cliOptions->usage);
+}
+
+if (($cliOptions->password ?? '') !== '' && ($cliOptions->passwordFile ?? '') !== '') {
+	fail('FreshRSS error: --password and --password-file are mutually exclusive!');
+} elseif (($cliOptions->passwordFile ?? '') !== '') {
+	$cliOptions->password = cliReadSecretFile($cliOptions->passwordFile);
+}
+
+if (($cliOptions->apiPassword ?? '') !== '' && ($cliOptions->apiPasswordFile ?? '') !== '') {
+	fail('FreshRSS error: --api-password and --api-password-file are mutually exclusive!');
+} elseif (($cliOptions->apiPasswordFile ?? '') !== '') {
+	$cliOptions->apiPassword = cliReadSecretFile($cliOptions->apiPasswordFile);
 }
 
 $username = cliInitUser($cliOptions->user);

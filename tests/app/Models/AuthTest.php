@@ -40,4 +40,36 @@ final class AuthTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('phpunit-alice', Minz_User::name());
 		self::assertSame('hash-phpunit-alice', FreshRSS_Context::userConf()->passwordHash);
 	}
+
+	public function testFormAuthRefusesSessionWhenPasswordHashIsEmpty(): void {
+		file_put_contents(USERS_PATH . '/phpunit-alice/config.php',
+			'<?php return ' . var_export(['passwordHash' => ''], true) . ';');
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::systemConf()->auth_type = 'form';
+		Minz_Session::init('FreshRSS', volatile: true);
+		Minz_Session::_params([
+			Minz_User::CURRENT_USER => 'phpunit-alice',
+			'loginOk' => true,
+			'passwordHash' => '',
+		]);
+
+		self::assertFalse(FreshRSS_Auth::init());
+	}
+
+	public function testReauthenticationIsBoundToTheUserWhoPerformedIt(): void {
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::systemConf()->auth_type = 'form';
+		Minz_Session::init('FreshRSS', volatile: true);
+		Minz_Session::_params([
+			Minz_User::CURRENT_USER => 'phpunit-alice',
+			'lastReauth' => time(),
+			'lastReauthUser' => 'phpunit-mallory',
+		]);
+
+		// A reauthentication previously performed by another user of the same session does not count
+		self::assertTrue(FreshRSS_Auth::needsReauth());
+
+		Minz_Session::_param('lastReauthUser', 'phpunit-alice');
+		self::assertFalse(FreshRSS_Auth::needsReauth());
+	}
 }

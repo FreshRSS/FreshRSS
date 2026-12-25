@@ -136,13 +136,15 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		$feed->_id(1);
 		$feed->_name('Feed &amp; me');
 
-		$entry = new FreshRSS_Entry(1, 'tag:example.net,2026:1', 'A &amp; B', 'B &amp; C', 'Hello', 'https://example.net/post-1', 1731312000);
+		$entry = new FreshRSS_Entry(1, 'tag:example.net,2026:1', 'A &amp; B', 'B &amp; &quot;C&quot;', 'Hello', 'https://example.net/post-1', 1731312000);
 		$entry->_id('1731312000000000');
 		$entry->_feed($feed);
+		$entry->_attribute('enclosures', [['url' => 'https://example.net/a.mp3?x=1&amp;y=2']]);
 
 		$item = $entry->toGReader('freshrss');
 		self::assertSame('A &amp; B', $item['title']);
-		self::assertSame('B &amp; C', $item['author']);
+		self::assertSame('B &amp; &quot;C&quot;', $item['author']);
+		self::assertSame([['href' => 'https://example.net/a.mp3?x=1&y=2', 'type' => '']], $entry->toGReader('compat')['enclosure']);
 	}
 
 	/** Above PHP_INT_MAX, an integer literal is a float on 32-bit platforms, so an entry ID is only ever a string */
@@ -151,6 +153,71 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		$this->expectException(\TypeError::class);
 		// @phpstan-ignore argument.type
 		$entry->_id(1700000000000001.0);
+	}
+
+	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
+	public function test_getContentByParsing_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
+		$url = 'https://example.net/article.html';
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_pathEntries('#content');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Summary', $url);
+		$entry->_feed($feed);
+
+		// Page as cached after download, with “日本語” in Shift_JIS
+		$cacheFile = $feed->cacheFilename($url . '#' . $feed->pathEntries());
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html; charset=shift_jis"><title>T</title></head>' .
+			'<body><div id="content"><p>' . "\x93\xFA\x96\x7B\x8C\xEA" . '</p></div></body></html>'));
+		try {
+			$content = $entry->getContentByParsing();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertStringContainsString('<p>日本語</p>', $content);
+	}
+
+	/**
+	 * The page declares a charset in its HTML that is not converted to UTF-8 before parsing.
+	 * The native parser (PHP 8.4+) decodes `windows-1251`; the polyfill path pre-converts via `mbstring`/`iconv`.
+	 */
+	public function test_getContentByParsing_returnsUtf8ForUnconvertedCharsetDeclaredInHtml(): void {
+		$url = 'https://example.net/article.html';
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_pathEntries('#content');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Summary', $url);
+		$entry->_feed($feed);
+
+		// Page as cached after download, with “Привет” in windows-1251
+		$cacheFile = $feed->cacheFilename($url . '#' . $feed->pathEntries());
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<meta http-equiv="Content-Type" content="text/html; charset=windows-1251"><title>T</title></head>' .
+			'<body><div id="content"><p>' . "\xCF\xF0\xE8\xE2\xE5\xF2" . '</p></div></body></html>'));
+		try {
+			$content = $entry->getContentByParsing();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertStringContainsString('<p>Привет</p>', $content);
+	}
+
+	/** A relative <base href> must be resolved against the article URL, so that relative links stay absolutable during sanitisation */
+	public function test_getContentByParsing_resolvesRelativeBaseHref(): void {
+		$url = 'https://example.net/article.html';
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_pathEntries('#content');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Summary', $url);
+		$entry->_feed($feed);
+
+		$cacheFile = $feed->cacheFilename($url . '#' . $feed->pathEntries());
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head>' .
+			'<base href="/other/path/"><title>T</title></head>' .
+			'<body><div id="content"><a href="x.html">Link</a></div></body></html>'));
+		try {
+			$content = $entry->getContentByParsing();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertStringContainsString('https://example.net/other/path/x.html', $content);
 	}
 
 	/** @return array<string,array{string,string,string|null}> Content, expected, delimiter (null for the legacy markers) */
@@ -245,5 +312,58 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		self::assertTrue($doc->loadHTML('<meta charset="UTF-8">' . $forged, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING));
 		self::assertCount(0, $doc->getElementsByTagName('form'));
 		self::assertSame('p', $doc->getElementsByTagName('p')->item(0)?->nodeName);
+	}
+
+	/**
+	 * Entries from a JSON or TT-RSS import of an older FreshRSS version can have a GUID that is not HTML-encoded,
+	 * unlike those coming from feeds. The GUID is the fallback for empty titles and links in the views.
+	 */
+	public function test_guidIsHtmlEncodedWhenUsedAsLinkOrTitle(): void {
+		$encoded = 'http://example.net/?a=1&amp;b=2&quot;&gt;&lt;base/href=&quot;//example.org/&quot;&gt;';
+		foreach ([$encoded, htmlspecialchars_decode($encoded, ENT_COMPAT)] as $guid) {
+			// Legacy entries stored with their title column equal to the GUID
+			$entry = FreshRSS_Entry::fromArray(['guid' => $guid, 'title' => $guid]);
+			self::assertSame($encoded, $entry->link());
+			self::assertSame($encoded, $entry->title());
+			self::assertSame('', $entry->link(raw: true));
+			self::assertSame($guid, $entry->guid());
+
+			// Legacy entries stored with an empty title column
+			$entry = FreshRSS_Entry::fromArray(['guid' => $guid, 'title' => '']);
+			self::assertSame($encoded, $entry->title());
+		}
+	}
+
+	#[DataProvider('provideSearches')]
+	public function test_matches(string $search, bool $expected): void {
+		$previousUserConf = FreshRSS_Context::hasUserConf() ? FreshRSS_Context::userConf() : null;
+		$userConf = FreshRSS_UserConfiguration::default();
+		$userConf->queries = [['name' => 'Hello', 'search' => 'intitle:hello']];
+		FreshRSS_Context::setUserConf($userConf);
+
+		$entry = new FreshRSS_Entry(title: 'Hello world', pubdate: strtotime('2026-01-05') ?: 0);
+		Minz_ModelPdo::$dummyConnection = true;
+		try {
+			self::assertSame($expected, $entry->matches(new FreshRSS_BooleanSearch($search)));
+		} finally {
+			Minz_ModelPdo::$dummyConnection = false;
+			FreshRSS_Context::setUserConf($previousUserConf);
+		}
+	}
+
+	/** @return list<array{string,bool}> */
+	public static function provideSearches(): array {
+		return [
+			['!pubdate:2026-01-01/2026-01-10', false],
+			['!pubdate:2026-01-10/2026-01-20', true],
+			['intitle:hello OR (intitle:foo) intitle:bar', true],
+			['search:Unknown', false],
+			['!search:Unknown', true],
+			['search:Unknown intitle:hello', false],
+			['L:*', false],
+			['label:Later', false],
+			['!label:Later', true],
+			['!L:*', true],
+		];
 	}
 }

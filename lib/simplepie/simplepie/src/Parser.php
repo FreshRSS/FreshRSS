@@ -69,7 +69,7 @@ class Parser implements RegistryAware
      */
     public function parse(string &$data, string $encoding, string $url = '')
     {
-        if (class_exists(\Dom\XPath::class) && function_exists('Mf2\parse')) {
+        if (class_exists(\Dom\XPath::class, false) && function_exists('Mf2\parse')) {
             // NB: Unlike with the legacy DOM API, parsing never fails (no recovery needed),
             // and errors are swallowed by `LIBXML_NOERROR`.
             $doc = \Dom\HTMLDocument::createFromString($data, LIBXML_NOERROR);

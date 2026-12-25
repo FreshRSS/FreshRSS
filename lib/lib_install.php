@@ -117,9 +117,7 @@ function checkRequirements(string $dbType = '', bool $checkPhp = true, bool $che
 		$result['all'] = $php && $curl && $json && $pdo && $pcre && $ctype && $dom && $xml && $gmp !== 'ko' &&
 			$data && $cache && $tmp && $users && $favicons && $tokens ? 'ok' : 'ko';
 	}
-
-	$result = array_filter($result, static fn($v) => $v !== null);
-	return $result;
+	return array_filter($result, static fn($v): bool => $v !== null);
 }
 
 function generateSalt(): string {
@@ -169,11 +167,7 @@ function initDb(): string {
 	return $databaseDAO->testConnection();
 }
 
-function setupMigrations(): bool {
-	$migrations_path = APP_PATH . '/migrations';
-	$migrations_version_path = DATA_PATH . '/applied_migrations.txt';
-
-	$migrator = new Minz_Migrator($migrations_path);
-	$versions = implode("\n", $migrator->versions());
-	return @file_put_contents($migrations_version_path, $versions) !== false;
+/** Marks the installation as done, see `INSTALLED_FILENAME` */
+function markInstalled(): bool {
+	return @file_put_contents(INSTALLED_FILENAME, '') !== false;
 }

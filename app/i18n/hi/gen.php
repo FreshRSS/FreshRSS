@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'मेन्यू खोलें',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'अगला लेख',
 			'prev' => 'पिछला लेख',
@@ -50,6 +51,7 @@ return array(
 		'see_website' => 'वेबसाइट देखें',
 		'submit' => 'सबमिट करें',
 		'truncate' => 'सभी लेख हटाएं',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => 'अपडेट करें',
 	),
 	'auth' => array(
@@ -217,8 +219,10 @@ return array(
 		'pl' => 'Polski',	// IGNORE
 		'pt-BR' => 'Português (Brasil)',	// IGNORE
 		'pt-PT' => 'Português (Portugal)',	// IGNORE
+		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE
@@ -311,6 +315,7 @@ return array(
 		'movim' => 'Movim',	// IGNORE
 		'nextcloud-bookmarks' => 'Nextcloud Bookmarks',	// IGNORE
 		'omnivore' => 'Omnivore',	// IGNORE
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => 'Pinboard',	// IGNORE
 		'pinterest' => 'Pinterest',	// IGNORE
 		'print' => 'प्रिंट करें',

@@ -188,18 +188,20 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 	private PDOStatement|null|false $addEntryPrepared = null;
 
 	/** @param array{id:string,guid:string,title:string,author:string,content:string,link:string,date:int,lastSeen:int,hash:string,
-	 *		is_read:bool|int|null,is_favorite:bool|int|null,id_feed:int,tags:string,attributes?:null|string|array<string,mixed>} $valuesTmp */
+	 *		lastModified?:?int,lastUserModified?:?int,is_read:bool|int|null,is_favorite:bool|int|null,id_feed:int,tags:string,attributes?:null|string|array<string,mixed>} $valuesTmp */
 	public function addEntry(array $valuesTmp, bool $useTmpTable = true): bool {
 		if ($this->addEntryPrepared == null) {
 			$sql = static::sqlIgnoreConflict(
 				'INSERT INTO `_' . ($useTmpTable ? 'entrytmp' : 'entry') . '` (id, guid, title, author, '
 				. (static::isCompressed() ? 'content_bin' : 'content')
-				. ', link, date, `lastSeen`, hash, is_read, is_favorite, id_feed, tags, attributes) '
+				. ', link, date, `lastSeen`, hash, is_read, is_favorite, id_feed, tags, attributes'
+				. ($useTmpTable ? '' : ', `lastModified`, `lastUserModified`') . ') '
 				. 'VALUES(:id, :guid, :title, :author, '
 				. (static::isCompressed() ? 'COMPRESS(:content)' : ':content')
 				. ', :link, :date, :last_seen, '
 				. static::sqlHexDecode(':hash')
-				. ', :is_read, :is_favorite, :id_feed, :tags, :attributes)');
+				. ', :is_read, :is_favorite, :id_feed, :tags, :attributes'
+				. ($useTmpTable ? '' : ', :last_modified, :last_user_modified') . ')');
 			$this->addEntryPrepared = $this->pdo->prepare($sql);
 		}
 		if ($this->addEntryPrepared != false) {
@@ -223,6 +225,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$valuesTmp['lastSeen'] = time();
 			}
 			$this->addEntryPrepared->bindValue(':last_seen', $valuesTmp['lastSeen'], PDO::PARAM_INT);
+			if (!$useTmpTable) {
+				$this->addEntryPrepared->bindValue(':last_modified', $valuesTmp['lastModified'] ?? null, PDO::PARAM_INT);
+				$this->addEntryPrepared->bindValue(':last_user_modified', $valuesTmp['lastUserModified'] ?? null, PDO::PARAM_INT);
+			}
 			$valuesTmp['is_read'] = $valuesTmp['is_read'] ? 1 : 0;
 			$this->addEntryPrepared->bindValue(':is_read', $valuesTmp['is_read'], PDO::PARAM_INT);
 			$valuesTmp['is_favorite'] = $valuesTmp['is_favorite'] ? 1 : 0;
@@ -231,9 +237,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			$valuesTmp['tags'] = mb_strcut($valuesTmp['tags'], 0, 2048, 'UTF-8');
 			$valuesTmp['tags'] = safe_utf8($valuesTmp['tags']);
 			$this->addEntryPrepared->bindValue(':tags', $valuesTmp['tags']);
-			if (!isset($valuesTmp['attributes'])) {
-				$valuesTmp['attributes'] = [];
-			}
+			$valuesTmp['attributes'] ??= [];
 			$this->addEntryPrepared->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -253,7 +257,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			/** @var array{0:string,1:int,2:string} $info */
 			if ($this->autoUpdateDb($info)) {
 				$this->addEntryPrepared = null;
-				return $this->addEntry($valuesTmp);
+				return $this->addEntry($valuesTmp, $useTmpTable);
 			} elseif ((int)((int)$info[0] / 1000) !== 23) {	//Filter out "SQLSTATE Class code 23: Constraint Violation" because of expected duplicate entries
 				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info)
 					. ' while adding entry in feed ' . $valuesTmp['id_feed'] . ' with title: ' . $valuesTmp['title']);
@@ -364,9 +368,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			$valuesTmp['tags'] = mb_strcut($valuesTmp['tags'], 0, 2048, 'UTF-8');
 			$valuesTmp['tags'] = safe_utf8($valuesTmp['tags']);
 			$this->updateEntryPrepared->bindValue(':tags', $valuesTmp['tags']);
-			if (!isset($valuesTmp['attributes'])) {
-				$valuesTmp['attributes'] = [];
-			}
+			$valuesTmp['attributes'] ??= [];
 			$this->updateEntryPrepared->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -630,11 +632,18 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
 
 		$stm = $this->pdo->prepare($sql . $search);
-		if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		try {
+			if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
+				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+				return false;
+			}
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
+			Minz_Log::warning($e->getMessage());
+			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return false;
 		}
+
 		$affected = $stm->rowCount();
 		if (($affected > 0) && (!$this->updateCacheUnreads(null, null))) {
 			return false;
@@ -673,9 +682,15 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
 
 		$stm = $this->pdo->prepare($sql . $search);
-		if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		try {
+			if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
+				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+				return false;
+			}
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
+			Minz_Log::warning($e->getMessage());
+			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return false;
 		}
 		$affected = $stm->rowCount();
@@ -717,18 +732,26 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: '', state: $state, filters: $filters);
 
 		$stm = $this->pdo->prepare($sql . $search);
-		if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info) . ' with SQL: ' . $sql . $search);
+		try {
+			if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
+				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info) . ' with SQL: ' . $sql . $search);
+				$this->pdo->rollBack();
+				return false;
+			}
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
 			$this->pdo->rollBack();
+			Minz_Log::warning($e->getMessage());
+			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return false;
 		}
 		$affected = $stm->rowCount();
 
 		if ($affected > 0) {
+			$delta = ($is_read ? '-' : '+') . $affected;
 			$sql = <<<SQL
 				UPDATE `_feed`
-				SET `cache_nbUnreads`=`cache_nbUnreads`-{$affected}
+				SET `cache_nbUnreads`=`cache_nbUnreads` {$delta}
 				WHERE id=:id
 				SQL;
 			$stm = $this->pdo->prepare($sql);
@@ -778,9 +801,15 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		[$searchValues, $search] = $this->sqlListEntriesWhere(alias: 'e.', state: $state, filters: $filters);
 
 		$stm = $this->pdo->prepare($sql . $search);
-		if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+		try {
+			if ($stm === false || !$stm->execute(array_merge($values, $searchValues))) {
+				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+				Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
+				return false;
+			}
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
+			Minz_Log::warning($e->getMessage());
+			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return false;
 		}
 		$affected = $stm->rowCount();
@@ -927,6 +956,26 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		return isset($res[0]) ? FreshRSS_Entry::fromArray($res[0]) : null;
 	}
 
+	public function latestExceptGuid(int $id_feed, string $guid): ?FreshRSS_Entry {
+		$content = static::isCompressed() ? 'UNCOMPRESS(content_bin) AS content' : 'content';
+		$contentLength = 'LENGTH(' . (static::isCompressed() ? 'content_bin' : 'content') . ') AS content_length';
+		$hash = static::sqlHexEncode('hash');
+		$sql = <<<SQL
+			SELECT id, guid, title, author, {$content}, link, date, `lastSeen`, `lastModified`, `lastUserModified`,
+				{$hash} AS hash, is_read, is_favorite, id_feed, tags, attributes,
+				{$contentLength}
+			FROM `_entry` WHERE id_feed=:id_feed AND guid!=:guid
+			ORDER BY id DESC
+			LIMIT 1
+			SQL;
+		$res = $this->fetchAssoc($sql, [':id_feed' => $id_feed, ':guid' => $guid]);
+		/** @var list<array{id:string,guid:string,title:string,author:string,content:string,link:string,date:int,
+		 *		lastSeen:int,lastModified:int,lastUserModified:int,hash:string,is_read:int,is_favorite:int,id_feed:int,
+		 *		tags:string,attributes:?string,
+		 *		content_length:int}> $res */
+		return isset($res[0]) ? FreshRSS_Entry::fromArray($res[0]) : null;
+	}
+
 	public function searchById(string $id): ?FreshRSS_Entry {
 		$content = static::isCompressed() ? 'UNCOMPRESS(content_bin) AS content' : 'content';
 		$contentLength = 'LENGTH(' . (static::isCompressed() ? 'content_bin' : 'content') . ') AS content_length';
@@ -1018,19 +1067,19 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$values[] = $filter->getMaxPubdate();
 			}
 			if ($filter->getMinModifiedDate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastModified` >= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastModified` IS NOT NULL AND ' . $alias . '`lastModified` >= ?) ';
 				$values[] = $filter->getMinModifiedDate();
 			}
 			if ($filter->getMaxModifiedDate() !== null) {
-				$sub_search .= 'AND COALESCE(' . $alias . '`lastModified`, 0) <= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastModified` IS NULL OR ' . $alias . '`lastModified` <= ?) ';
 				$values[] = $filter->getMaxModifiedDate();
 			}
 			if ($filter->getMinUserdate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastUserModified` >= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastUserModified` IS NOT NULL AND ' . $alias . '`lastUserModified` >= ?) ';
 				$values[] = $filter->getMinUserdate();
 			}
 			if ($filter->getMaxUserdate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastUserModified` <= ? ';
+				$sub_search .= 'AND (' . $alias . '`lastUserModified` IS NULL OR ' . $alias . '`lastUserModified` <= ?) ';
 				$values[] = $filter->getMaxUserdate();
 			}
 
@@ -1068,14 +1117,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getNotMinModifiedDate() !== null || $filter->getNotMaxModifiedDate() !== null) {
 				$sub_search .= 'AND (';
 				if ($filter->getNotMinModifiedDate() !== null) {
-					$sub_search .= 'COALESCE(' . $alias . '`lastModified`, 0) < ?';
+					$sub_search .= $alias . '`lastModified` IS NULL OR ' . $alias . '`lastModified` < ?';
 					$values[] = $filter->getNotMinModifiedDate();
 					if ($filter->getNotMaxModifiedDate()) {
 						$sub_search .= ' OR ';
 					}
 				}
 				if ($filter->getNotMaxModifiedDate() !== null) {
-					$sub_search .= $alias . '`lastModified` > ?';
+					$sub_search .= '(' . $alias . '`lastModified` IS NOT NULL AND ' . $alias . '`lastModified` > ?)';
 					$values[] = $filter->getNotMaxModifiedDate();
 				}
 				$sub_search .= ') ';
@@ -1083,14 +1132,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getNotMinUserdate() !== null || $filter->getNotMaxUserdate() !== null) {
 				$sub_search .= 'AND (';
 				if ($filter->getNotMinUserdate() !== null) {
-					$sub_search .= 'COALESCE(' . $alias . '`lastUserModified`, 0) < ?';
+					$sub_search .= $alias . '`lastUserModified` IS NULL OR ' . $alias . '`lastUserModified` < ?';
 					$values[] = $filter->getNotMinUserdate();
 					if ($filter->getNotMaxUserdate()) {
 						$sub_search .= ' OR ';
 					}
 				}
 				if ($filter->getNotMaxUserdate() !== null) {
-					$sub_search .= $alias . '`lastUserModified` > ?';
+					$sub_search .= '(' . $alias . '`lastUserModified` IS NOT NULL AND ' . $alias . '`lastUserModified` > ?)';
 					$values[] = $filter->getNotMaxUserdate();
 				}
 				$sub_search .= ') ';
@@ -1237,7 +1286,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getTags() !== null) {
 				foreach ($filter->getTags() as $tag) {
 					$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' LIKE ? ';
-					$values[] = "%{$tag} #%";
+					$values[] = "%#{$tag} #%";
 				}
 			}
 			if ($filter->getTagsRegex() !== null) {
@@ -1306,7 +1355,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getNotTags() !== null) {
 				foreach ($filter->getNotTags() as $tag) {
 					$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' NOT LIKE ? ';
-					$values[] = "%{$tag} #%";
+					$values[] = "%#{$tag} #%";
 				}
 			}
 			if ($filter->getNotTagsRegex() !== null) {
@@ -1739,20 +1788,26 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$stm->bindValue($index + 1, $value, $paramType);
 			}
 		}
-		if ($stm !== false && $stm->execute()) {
-			// TODO: Consider adding an option for SQL debugging
-			// Minz_Log::debug('SQL params ' . __METHOD__ . ' ' . json_encode($values));
-			// Minz_Log::debug('SQL query ' . __METHOD__ . ' ' . json_encode($sql));
-			return $stm;
-		} else {
-			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
-			/** @var array{0:string,1:int,2:string} $info */
-			if ($this->autoUpdateDb($info)) {
-				return $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
-					continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset);
+		try {
+			if ($stm !== false && $stm->execute()) {
+				// TODO: Consider adding an option for SQL debugging
+				// Minz_Log::debug('SQL params ' . __METHOD__ . ' ' . json_encode($values));
+				// Minz_Log::debug('SQL query ' . __METHOD__ . ' ' . json_encode($sql));
+				return $stm;
+			} else {
+				$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
+				/** @var array{0:string,1:int,2:string} $info */
+				if ($this->autoUpdateDb($info)) {
+					return $this->listWhereRaw($type, $id, $state, $filters, id_min: $id_min, id_max: $id_max, sort: $sort, order: $order,
+						continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset);
+				}
+				Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
+				Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($sql));
+				return false;
 			}
-			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
-			Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($sql));
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
+			Minz_Log::warning($e->getMessage());
+			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
 			return false;
 		}
 	}
@@ -1854,12 +1909,18 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			continuation_id: $continuation_id, continuation_values: $continuation_values, limit: $limit, offset: $offset,
 			secondary_sort: $secondary_sort, secondary_sort_order: $secondary_sort_order);
 		$stm = $this->pdo->prepare($sql);
-		if ($stm !== false && $stm->execute($values)) {
-			/** @var list<int|numeric-string> $res */
-			$res = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
-			$res = array_map('strval', $res);
-			/** @var list<numeric-string> $res */
-			return $res;
+		try {
+			if ($stm !== false && $stm->execute($values)) {
+				/** @var list<int|numeric-string> $res */
+				$res = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
+				$res = array_map(strval(...), $res);
+				/** @var list<numeric-string> $res */
+				return $res;
+			}
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
+			Minz_Log::warning($e->getMessage());
+			// Minz_Error::error(500, $e->getMessage(), true); // Doesn't work because entries are listed from the view, and the output already started
+			return null;
 		}
 		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 		Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
@@ -1878,14 +1939,19 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			GROUP BY e.id_feed
 			SQL;
 		$stm = $this->pdo->prepare($sql);
-		if ($stm !== false && $stm->execute($values)) {
-			/** @var list<array{id_feed:int|string,count:int}> $res */
-			$res = $stm->fetchAll(PDO::FETCH_ASSOC);
-			$result = [];
-			foreach ($res as $row) {
-				$result[(int)$row['id_feed']] = (int)$row['count'];
+		try {
+			if ($stm !== false && $stm->execute($values)) {
+				/** @var list<array{id_feed:int|string,count:int}> $res */
+				$res = $stm->fetchAll(PDO::FETCH_ASSOC);
+				$result = [];
+				foreach ($res as $row) {
+					$result[(int)$row['id_feed']] = (int)$row['count'];
+				}
+				return $result;
 			}
-			return $result;
+		} catch (FreshRSS_RegexLimit_Exception $e) { // @phpstan-ignore catch.neverThrown (Only for SQLite)
+			Minz_Log::warning($e->getMessage());
+			return [];
 		}
 		$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 		Minz_Log::error('SQL error ' . __METHOD__ . ' ' . json_encode($info));
@@ -1894,9 +1960,17 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 
 	/**
 	 * @param array<string> $guids
-	 * @return array<string,string> guid => hash
+	 * @return array<string,string> Hash info for selected entries.
 	 */
 	public function listHashForFeedGuids(int $id_feed, array $guids): array {
+		return array_map(static fn(array $entryInfo): string => $entryInfo['hash'], $this->listHashAndDateForFeedGuids($id_feed, $guids));
+	}
+
+	/**
+	 * @param array<string> $guids
+	 * @return array<string,array{hash:string,date:int}> Hash and date info for selected entries.
+	 */
+	public function listHashAndDateForFeedGuids(int $id_feed, array $guids): array {
 		$result = [];
 		if (count($guids) < 1) {
 			return $result;
@@ -1904,7 +1978,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			// Split a query with too many variables parameters
 			$guidsChunks = array_chunk($guids, FreshRSS_DatabaseDAO::MAX_VARIABLE_NUMBER);
 			foreach ($guidsChunks as $guidsChunk) {
-				$result += $this->listHashForFeedGuids($id_feed, $guidsChunk);
+				$result += $this->listHashAndDateForFeedGuids($id_feed, $guidsChunk);
 			}
 			return $result;
 		}
@@ -1912,7 +1986,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		$hexHashExpr = static::sqlHexEncode('hash');
 		$guidPlaceholders = str_repeat('?,', count($guids) - 1) . '?';
 		$sql = <<<SQL
-			SELECT guid, {$hexHashExpr} AS hex_hash
+			SELECT guid, {$hexHashExpr} AS hex_hash, date
 			FROM `_entry`
 			WHERE id_feed=? AND guid IN ({$guidPlaceholders})
 			SQL;
@@ -1922,8 +1996,8 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		if ($stm !== false && $stm->execute($values)) {
 			$rows = $stm->fetchAll(PDO::FETCH_ASSOC);
 			foreach ($rows as $row) {
-				/** @var array{guid:string,hex_hash:string} $row */
-				$result[$row['guid']] = $row['hex_hash'];
+				/** @var array{guid:string,hex_hash:string,date:int|numeric-string} $row */
+				$result[$row['guid']] = ['hash' => $row['hex_hash'], 'date' => (int)$row['date']];
 			}
 			return $result;
 		} else {

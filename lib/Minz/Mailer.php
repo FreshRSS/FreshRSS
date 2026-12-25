@@ -35,8 +35,7 @@ class Minz_Mailer {
 	private int $debug_level;
 
 	/**
-	 * @phpstan-param class-string|'' $viewType
-	 * @param string $viewType Name of the class (inheriting from Minz_View) to use for the view model
+	 * @param class-string|'' $viewType Name of the class (inheriting from Minz_View) to use for the view model
 	 * @throws Minz_ConfigurationException
 	 */
 	public function __construct(string $viewType = '') {

@@ -48,17 +48,16 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 
 	public static function userExists(string $username): bool {
 		$config_path = USERS_PATH . '/' . $username . '/config.php';
-		if (@file_exists($config_path)) {
+		if (@filesize($config_path) > 0) {
 			return true;
-		} elseif (@file_exists($config_path . '.bak.php')) {
-			Minz_Log::warning('Config for user “' . $username . '” not found. Attempting to restore from backup.', ADMIN_LOG);
+		} elseif (@filesize($config_path . '.bak.php') > 0) {
+			Minz_Log::warning('Config for user “' . $username . '” not found or empty. Attempting to restore from backup.', ADMIN_LOG);
 			if (!copy($config_path . '.bak.php', $config_path)) {
 				@unlink($config_path);
 				return false;
 			}
-			return @file_exists($config_path);
 		}
-		return false;
+		return @file_exists($config_path);
 	}
 
 	/**
@@ -111,9 +110,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				$userConfig->_attribute($configName, $configValue);
 			}
 		}
-
-		$ok = $userConfig->save();
-		return $ok;
+		return $userConfig->save();
 	}
 
 	public function updateAction(): void {
@@ -235,12 +232,18 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				);
 			}
 
+			$token = Minz_Request::paramString('token');
+			if ($token !== FreshRSS_Context::userConf()->token && $newPasswordPlain === '' &&
+				FreshRSS_Auth::requestReauth(['c' => 'user', 'a' => 'profile'])) {
+				return;
+			}
+
 			$ok = self::updateUser(
 				Minz_User::name(),
 				$email,
 				$newPasswordPlain,	// Empty if passwordPlain didn’t match against the current password.
 				[
-					'token' => Minz_Request::paramString('token'),
+					'token' => $token,
 				]
 			);
 
@@ -390,7 +393,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				$userConfig['language'] = Minz_Translate::DEFAULT_LANGUAGE;
 			}
 
-			$ok &= !in_array(strtoupper($new_user_name), array_map('strtoupper', self::listUsers()), true);	//Not an existing user, case-insensitive
+			$ok &= !in_array(strtoupper($new_user_name), array_map(strtoupper(...), self::listUsers()), true);	//Not an existing user, case-insensitive
 
 			$configPath = join_path($homeDir, 'config.php');
 			$ok &= !file_exists($configPath);
@@ -571,7 +574,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			$ok &= recursive_unlink($user_data);
 			$filenames = glob(PSHB_PATH . '/feeds/*/' . $username . '.txt');
 			if (!empty($filenames)) {
-				array_map('unlink', $filenames);
+				array_map(unlink(...), $filenames);
 			}
 		}
 		return (bool)$ok;
