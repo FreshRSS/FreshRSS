@@ -222,6 +222,7 @@ People are sorted by name so please keep this order.
 * [Kartik Pandey](https://github.com/kartikbhai23): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:kartikbhai23), [Web](https://kartikpandey.me/)
 * [Kasimir Cash](https://github.com/KasimirCash): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:KasimirCash)
 * [Kevin Papst](https://github.com/kevinpapst): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:kevinpapst), [Web](https://www.kevinpapst.de/)
+* [khoipn21](https://github.com/khoipn21): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:khoipn21)
 * [Kiblyn11](https://github.com/Kiblyn11): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Kiblyn11)
 * [Kidd Lee](https://github.com/LeeXiaolan): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:LeeXiaolan)
 * [killerog](https://github.com/killerog): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:killerog)
