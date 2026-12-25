@@ -406,6 +406,13 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	public function test_enforceHtmlBase_resolvesRelativeBase(): void {
+		$enforceHtmlBase = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHtmlBase');
+		$result = $enforceHtmlBase->invoke(null, '<base href="../posts/"><p>T</p>', 'https://example.net/news/index.html');
+		self::assertIsString($result);
+		self::assertStringContainsString('<base href="https://example.net/posts/">', $result);
+	}
+
 	/** @return Traversable<string,array{string}> */
 	public static function provideUtf8Html(): Traversable {
 		$head = '<html><head><title>T</title></head>';

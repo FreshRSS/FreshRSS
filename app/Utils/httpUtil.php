@@ -306,7 +306,7 @@ final class FreshRSS_http_Util {
 	}
 
 	/**
-	 * Set an HTML base URL to the HTML content if there is none.
+	 * Set an HTML base URL to the HTML content if there is none, or make the existing one absolute.
 	 * @param string $html the raw downloaded HTML content
 	 * @param string $href the HTML base URL
 	 * @return string an HTML string
@@ -317,7 +317,8 @@ final class FreshRSS_http_Util {
 		if ($documentElement === null) {
 			return '';
 		}
-		if ($doc->querySelector('base') === null) {
+		$base = $doc->querySelector('base[href]');
+		if ($base === null) {
 			$base = $doc->createElement('base');
 			$base->setAttribute('href', $href);
 			$head = $doc->querySelector('head');
@@ -326,6 +327,8 @@ final class FreshRSS_http_Util {
 			} else {
 				$documentElement->insertBefore($base, $documentElement->firstChild);
 			}
+		} else {
+			$base->setAttribute('href', \SimplePie\Misc::absolutize_url(trim($base->getAttribute('href') ?? ''), $href) ?: $href);
 		}
 
 		$saved = $doc->saveHTML();
