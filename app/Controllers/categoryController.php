@@ -379,7 +379,7 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 
 			invalidateHttpCache();
 
-			$ok = $category->refreshDynamicOpml();
+			$ok = $category->refreshDynamicOpml(noCache: !Minz_Request::paramBoolean('ajax'));
 
 			if (Minz_Request::paramBoolean('ajax')) {
 				Minz_Request::setGoodNotification(_t('feedback.sub.category.updated'));

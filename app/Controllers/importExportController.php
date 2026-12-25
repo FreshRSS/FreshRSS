@@ -564,7 +564,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			}
 			$is_read ??= $mark_as_read;
 
-			if (is_array($item['alternate']) && is_array($item['alternate'][0] ?? null) && is_string($item['alternate'][0]['href'] ?? null)) {
+			if (is_array($item['alternate'] ?? null) && is_array($item['alternate'][0] ?? null) && is_string($item['alternate'][0]['href'] ?? null)) {
 				$url = $item['alternate'][0]['href'];
 			} elseif (is_string($item['url'] ?? null)) {
 				$url = $item['url'];	//FeedBin
@@ -578,7 +578,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 
 			if (is_array($item['content'] ?? null) && is_string($item['content']['content'] ?? null)) {
 				$content = $item['content']['content'];
-			} elseif (is_array($item['summary']) && is_string($item['summary']['content'] ?? null)) {
+			} elseif (is_array($item['summary'] ?? null) && is_string($item['summary']['content'] ?? null)) {
 				$content = $item['summary']['content'];
 			} elseif (is_string($item['content'] ?? null)) {
 				$content = $item['content'];	//FeedBin
