@@ -50,6 +50,7 @@ return array(
 	'stats' => array(
 		'_' => 'Statistika',
 		'all_feeds' => 'Visi kanalai',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Kategorija',
 		'date_published' => 'Paskelbimo data',
 		'date_received' => 'Gavimo data',

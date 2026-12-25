@@ -50,6 +50,7 @@ return array(
 	'stats' => array(
 		'_' => 'Статыстыка',
 		'all_feeds' => 'Усе стужкі',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Катэгорыя',
 		'date_published' => 'Дата публікацыі',
 		'date_received' => 'Дата атрымання',

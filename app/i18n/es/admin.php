@@ -50,6 +50,7 @@ return array(
 	'stats' => array(
 		'_' => 'Estadísticas',
 		'all_feeds' => 'Todas las fuentes',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Categoría',
 		'date_published' => 'Fecha de publicación',
 		'date_received' => 'Fecha de recepción',

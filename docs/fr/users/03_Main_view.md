@@ -209,7 +209,7 @@ Il est possible d’utiliser le champ de recherche pour raffiner les résultats 
 * par titre : `intitle:mot` ou `intitle:'mot composé'`
 * par texte (contenu) : `intext:mot` ou `intext:'mot composé'`
 * par URL : `inurl:mot` ou `inurl:'mot composé'`
-* par tag : `#tag` ou `#'tag avec espace'`
+* par tag : `#tag` ou `#'tag avec espace'` (utilisez des guillemets pour un tag contenant un plus : `#'A+B'`)
 * par texte libre : `mot` ou `'mot composé'`
 * par date d’ajout, en utilisant le [format ISO 8601 d’intervalle entre deux dates](https://fr.wikipedia.org/wiki/ISO_8601#Intervalle_entre_deux_dates) : `date:<intervalle-de-dates>`
 	* D’un jour spécifique, ou mois, ou année :
@@ -234,6 +234,7 @@ Il est possible d’utiliser le champ de recherche pour raffiner les résultats 
 		* `date:2014-03/P1W`
 	* Pour une certaine durée avant une date donnée :
 		* `date:P1W/2014-05-25T23:59:59`
+		* `date:P1M/2014-05` (le mois avant mai 2014)
 	* Pour une certaine durée avant maintenant (la barre oblique finale est facultative) :
 		* `date:P1Y/` ou `date:P1Y` (depuis un an)
 		* `date:P2M/` (depuis deux mois)

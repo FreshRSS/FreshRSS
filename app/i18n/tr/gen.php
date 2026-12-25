@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'Menüyü aç',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'Sonraki makale',
 			'prev' => 'Önceki makale',
@@ -43,13 +44,14 @@ return array(
 		'open_url' => 'URL’yi aç',
 		'promote' => 'Yükselt',
 		'purge' => 'Temizle',
-		'read_in_freshrss' => 'Read in FreshRSS',	// TODO
+		'read_in_freshrss' => 'FreshRSS’de oku',
 		'refresh_opml' => 'OPML’yi yenile',
 		'remove' => 'Kaldır',
 		'rename' => 'Yeniden adlandır',
 		'see_website' => 'Web sitesini gör',
 		'submit' => 'Gönder',
 		'truncate' => 'Tüm makaleleri sil',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => 'Güncelle',
 	),
 	'auth' => array(
@@ -147,29 +149,29 @@ return array(
 	),
 	'interval' => array(
 		'day' => array(
-			0 => '%d gün once',
-			1 => '%d gün once',
+			0 => '%d gün önce',
+			1 => '%d gün önce',
 		),
 		'hour' => array(
-			0 => '%d saat once',
-			1 => '%d saat once',
+			0 => '%d saat önce',
+			1 => '%d saat önce',
 		),
-		'justnow' => 'az once',
+		'justnow' => 'az önce',
 		'minute' => array(
-			0 => '%d dakika once',
-			1 => '%d dakika once',
+			0 => '%d dakika önce',
+			1 => '%d dakika önce',
 		),
 		'month' => array(
-			0 => '%d ay once',
-			1 => '%d ay once',
+			0 => '%d ay önce',
+			1 => '%d ay önce',
 		),
 		'second' => array(
-			0 => '%d saniye once',
-			1 => '%d saniye once',
+			0 => '%d saniye önce',
+			1 => '%d saniye önce',
 		),
 		'year' => array(
-			0 => '%d yıl once',
-			1 => '%d yıl once',
+			0 => '%d yıl önce',
+			1 => '%d yıl önce',
 		),
 	),
 	'js' => array(
@@ -179,12 +181,12 @@ return array(
 		'confirm_exit_slider' => 'Kaydedilmemiş ayarları atmak istediğinizden emin misiniz?',
 		'feedback' => array(
 			'body_new_articles' => array(
-				0 => 'FreshRSS’de okunacak %d yeni makale var.',	// DIRTY - There is %d new article to read on FreshRSS.
-				1 => 'FreshRSS’de okunacak %d yeni makale var.',	// DIRTY - There are %d new articles to read on FreshRSS.
+				0 => 'FreshRSS’de okunacak %d yeni makale var.',
+				1 => 'FreshRSS’de okunacak %d yeni makale var.',
 			),
 			'body_unread_articles' => array(
-				0 => '(okunmamış: %d)',	// DIRTY - (unread: %d)
-				1 => '(okunmamış: %d)',	// DIRTY - (unread: %d)
+				0 => '(okunmamış: %d)',
+				1 => '(okunmamış: %d)',
 			),
 			'request_failed' => 'Bir istek başarısız oldu, bu internet bağlantı sorunlarından kaynaklanmış olabilir.',
 			'title_new_articles' => 'FreshRSS: yeni makaleler!',
@@ -285,7 +287,7 @@ return array(
 		'free_text_help' => 'Hem başlıkta hem de içerikte ara',
 		'full_documentation' => '<a href="https://freshrss.github.io/FreshRSS/en/users/10_filter.html#with-the-search-field" target="_blank">Arama belgelerinin tamamını</a> görüntüleyin',
 		'labels' => 'Etiketlerim',
-		'multiple_help' => 'Birden fazla seç (<kbd>Ctrl</kbd> veya <kbd>Cmd</kbd>) bas',
+		'multiple_help' => 'Bir veya daha fazlasını seçin (<kbd>Ctrl</kbd> veya <kbd>Cmd</kbd> tuşunu basılı tutun)',
 		'sources' => 'Kaynaklar',
 		'tags' => 'Makale etiketleri',
 		'text' => 'Metin arama',
@@ -315,7 +317,7 @@ return array(
 		'linkedin' => 'LinkedIn',	// IGNORE
 		'mastodon' => 'Mastodon',	// IGNORE
 		'movim' => 'Movim',	// IGNORE
-		'nextcloud-bookmarks' => 'Nextcloud Yer imleri',	// DIRTY - Nextcloud Bookmarks
+		'nextcloud-bookmarks' => 'Nextcloud Yer İmleri',
 		'omnivore' => 'Omnivore',	// IGNORE
 		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => 'Pinboard',	// IGNORE

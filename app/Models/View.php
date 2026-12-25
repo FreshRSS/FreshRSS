@@ -87,7 +87,6 @@ class FreshRSS_View extends Minz_View {
 	// User queries
 	/** @var array<int,FreshRSS_UserQuery> where the key is the query ID */
 	public array $queries = [];
-	/**  @var FreshRSS_UserQuery|null */
 	public ?FreshRSS_UserQuery $query = null;
 
 	// Export / Import

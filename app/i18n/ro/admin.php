@@ -50,6 +50,7 @@ return array(
 	'stats' => array(
 		'_' => 'Statistici',
 		'all_feeds' => 'Toate fluxurile',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Categorie',
 		'date_published' => 'Data publicării',
 		'date_received' => 'Data primirii',
