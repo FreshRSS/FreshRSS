@@ -506,7 +506,7 @@ final class FreshRSS_Context {
 				self::$current_get['important'] = true;
 				self::$name = _t('index.menu.important');
 				self::$description = FreshRSS_Context::systemConf()->meta_description;
-				self::$get_unread = self::$total_unread;
+				self::$get_unread = self::$total_important_unread;
 				break;
 			case 's':	// Starred. Deprecated: use $state instead
 				self::$current_get['starred'] = true;

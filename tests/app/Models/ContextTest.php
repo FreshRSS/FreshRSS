@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 final class ContextTest extends \PHPUnit\Framework\TestCase {
 
@@ -37,5 +39,22 @@ final class ContextTest extends \PHPUnit\Framework\TestCase {
 	public static function testAutomaticStateSurvivesUrlEncoding(): void {
 		$url = Minz_Url::display(['params' => ['state' => 2, 'stateForRedirect' => 0]], 'ascii');
 		self::assertStringContainsString('state=2&stateForRedirect=0', $url);
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public static function testAdaptiveViewOfImportantFeedsIgnoresOtherUnreads(): void {
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::setUserConf(clone FreshRSS_UserConfiguration::default());
+		Minz_Translate::init('en');
+		(new ReflectionProperty(FreshRSS_Context::class, 'categories'))->setValue(null, [1 => new FreshRSS_Category()]);
+		FreshRSS_Context::$total_unread = 5;
+		FreshRSS_Context::$total_important_unread = 0;
+		Minz_Request::_params(['get' => 'i']);
+
+		FreshRSS_Context::updateUsingRequest(false);
+
+		self::assertSame(0, FreshRSS_Context::$get_unread);
+		self::assertTrue(FreshRSS_Context::isStateEnabled(FreshRSS_Entry::STATE_READ));
 	}
 }
