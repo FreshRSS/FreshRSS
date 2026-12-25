@@ -93,9 +93,7 @@ class FreshRSS_UserQuery {
 		} else {
 			$this->url = $query['url'];
 		}
-		if (!isset($query['search'])) {
-			$query['search'] = '';
-		}
+		$query['search'] ??= '';
 		if (!empty($query['token'])) {
 			$this->token = $query['token'];
 		}
@@ -377,7 +375,14 @@ class FreshRSS_UserQuery {
 	 * OPML is only safe for some query types, otherwise it risks leaking unwanted feed information.
 	 */
 	public function safeForOpml(): bool {
-		return in_array($this->get_type, ['all', 'category', 'feed'], true);
+		if (!in_array($this->get_type, ['all', 'category', 'feed'], true) || $this->hasSearch()) {
+			return false;
+		}
+		// The state must not narrow the query to (or out of) favourites
+		$state = $this->getState();
+		return ($state & FreshRSS_Entry::STATE_FAVORITE) !== 0 &&
+			($state & FreshRSS_Entry::STATE_NOT_FAVORITE) !== 0 &&
+			($state & FreshRSS_Entry::STATE_OR_FAVORITE) === 0;
 	}
 
 	public function sharedUrlOpml(bool $xmlEscaped = true): string {

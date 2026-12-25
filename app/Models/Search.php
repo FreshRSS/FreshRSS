@@ -124,6 +124,7 @@ class FreshRSS_Search implements \Stringable {
 		$input = self::unescape($input);
 		$input = FreshRSS_BooleanSearch::unescapeLiterals($input);
 		$this->raw_input = $input;
+		$input = FreshRSS_BooleanSearch::escapeLiterals($input);
 
 		$input = $this->parseNotEntryIds($input);
 		$input = $this->parseNotFeedIds($input);
@@ -168,13 +169,14 @@ class FreshRSS_Search implements \Stringable {
 		$this->parseSearch($input);
 	}
 
-	private static function quote(string $s): string {
+	public static function quote(string $s): string {
 		if (str_starts_with($s, 'S:') || str_starts_with($s, 'search:')) {
 			// Discard user queries
 			return $s;
 		}
-		if (strpbrk($s, ' "\'\\/:()') !== false || $s === '' || preg_match('/\bOR\b/i', $s) === 1) {
-			return '"' . addcslashes($s, '"') . '"';
+		if (strpbrk($s, ' +#"\'\\/:()') !== false || $s === '' || preg_match('/^[!-]|\bOR\b/i', $s) === 1) {
+			$delimiter = str_contains($s, '"') ? "'" : '"';
+			return $delimiter . $s . $delimiter;
 		}
 		return $s;
 	}
@@ -544,6 +546,43 @@ class FreshRSS_Search implements \Stringable {
 		return null;
 	}
 
+	/**
+	 * Properties of the operators that a visitor of a shared user query may use to filter its results:
+	 * plain-text searches, IDs, and the dates of the articles.
+	 * Not regular expressions, nor the private state of the owner (user labels, date of user modification, user queries).
+	 */
+	private const SHARED_QUERY_PROPERTIES = [
+		'raw_input',
+		'entry_ids', 'not_entry_ids', 'feed_ids', 'not_feed_ids', 'category_ids', 'not_category_ids',
+		'intitle', 'not_intitle', 'intext', 'not_intext', 'inurl', 'not_inurl', 'author', 'not_author', 'tags', 'not_tags', 'search', 'not_search',
+		'input_date', 'min_date', 'max_date', 'input_not_date', 'not_min_date', 'not_max_date',
+		'input_pubdate', 'min_pubdate', 'max_pubdate', 'input_not_pubdate', 'not_min_pubdate', 'not_max_pubdate',
+		'input_modified_date', 'min_modified_date', 'max_modified_date', 'input_not_modified_date', 'not_min_modified_date', 'not_max_modified_date',
+	];
+
+	/** Whether this search only uses operators that a visitor of a shared user query may use, see SHARED_QUERY_PROPERTIES */
+	public function isAllowedInSharedQuery(): bool {
+		foreach (get_object_vars($this) as $property => $value) {
+			if ($value !== null && !in_array($property, self::SHARED_QUERY_PROPERTIES, true)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Number of terms of this search, e.g. 3 for `a intitle:b date:P1W` and 2 for `f:1,2` */
+	public function countTerms(): int {
+		$count = 0;
+		foreach (get_object_vars($this) as $property => $value) {
+			if (is_array($value)) {
+				$count += count($value);
+			} elseif ($value !== null && is_string($property) && str_starts_with($property, 'input_')) {	// Dates
+				$count++;
+			}
+		}
+		return $count;
+	}
+
 	/** @return list<list<int>|'*'>|null */
 	public function getLabelIds(): array|null {
 		return $this->label_ids;
@@ -743,7 +782,7 @@ class FreshRSS_Search implements \Stringable {
 	 * @return list<string>
 	 */
 	private static function removeEmptyValues(?array $anArray): array {
-		return empty($anArray) ? [] : array_values(array_filter($anArray, static fn(string $value) => $value !== ''));
+		return empty($anArray) ? [] : array_values(array_filter($anArray, static fn(string $value): bool => $value !== ''));
 	}
 
 	/**
@@ -756,7 +795,7 @@ class FreshRSS_Search implements \Stringable {
 				$val = self::decodeSpaces($val);
 			}
 		} else {
-			$value = trim(str_replace('+', ' ', $value));
+			$value = preg_replace('/(?<=[^+])\+(?=[^+])/', ' ', $value) ?? '';
 		}
 		return $value;
 	}
@@ -805,7 +844,7 @@ class FreshRSS_Search implements \Stringable {
 				$feed_ids = explode(',', $ids_list);
 				$feed_ids = self::removeEmptyValues($feed_ids);
 				/** @var list<int> $feed_ids */
-				$feed_ids = array_map('intval', $feed_ids);
+				$feed_ids = array_map(intval(...), $feed_ids);
 				if (!empty($feed_ids)) {
 					$this->feed_ids = array_merge($this->feed_ids, $feed_ids);
 				}
@@ -823,7 +862,7 @@ class FreshRSS_Search implements \Stringable {
 				$feed_ids = explode(',', $ids_list);
 				$feed_ids = self::removeEmptyValues($feed_ids);
 				/** @var list<int> $feed_ids */
-				$feed_ids = array_map('intval', $feed_ids);
+				$feed_ids = array_map(intval(...), $feed_ids);
 				if (!empty($feed_ids)) {
 					$this->not_feed_ids = array_merge($this->not_feed_ids, $feed_ids);
 				}
@@ -841,7 +880,7 @@ class FreshRSS_Search implements \Stringable {
 				$category_ids = explode(',', $ids_list);
 				$category_ids = self::removeEmptyValues($category_ids);
 				/** @var list<int> $category_ids */
-				$category_ids = array_map('intval', $category_ids);
+				$category_ids = array_map(intval(...), $category_ids);
 				if (!empty($category_ids)) {
 					$this->category_ids = array_merge($this->category_ids, $category_ids);
 				}
@@ -859,7 +898,7 @@ class FreshRSS_Search implements \Stringable {
 				$category_ids = explode(',', $ids_list);
 				$category_ids = self::removeEmptyValues($category_ids);
 				/** @var list<int> $category_ids */
-				$category_ids = array_map('intval', $category_ids);
+				$category_ids = array_map(intval(...), $category_ids);
 				if (!empty($category_ids)) {
 					$this->not_category_ids = array_merge($this->not_category_ids, $category_ids);
 				}
@@ -884,7 +923,7 @@ class FreshRSS_Search implements \Stringable {
 				$user_query_ids = explode(',', $ids_list);
 				$user_query_ids = self::removeEmptyValues($user_query_ids);
 				/** @var list<int> $user_query_ids */
-				$user_query_ids = array_map('intval', $user_query_ids);
+				$user_query_ids = array_map(intval(...), $user_query_ids);
 				if (!empty($user_query_ids)) {
 					$this->user_query_ids[] = $user_query_ids;
 				}
@@ -906,7 +945,7 @@ class FreshRSS_Search implements \Stringable {
 				$user_query_ids = explode(',', $ids_list);
 				$user_query_ids = self::removeEmptyValues($user_query_ids);
 				/** @var list<int> $user_query_ids */
-				$user_query_ids = array_map('intval', $user_query_ids);
+				$user_query_ids = array_map(intval(...), $user_query_ids);
 				if (!empty($user_query_ids)) {
 					$this->not_user_query_ids[] = $user_query_ids;
 				}
@@ -921,7 +960,7 @@ class FreshRSS_Search implements \Stringable {
 	private function parseUserQueryNames(string $input): string {
 		$names_lists = [];
 		if (preg_match_all('/\\bsearch?:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$names_lists = $matches['search'];
+			$names_lists = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\bsearch?:(?P<search>[^\s"]*)/', $input, $matches)) {
@@ -947,7 +986,7 @@ class FreshRSS_Search implements \Stringable {
 	private function parseNotUserQueryNames(string $input): string {
 		$names_lists = [];
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]search?:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$names_lists = $matches['search'];
+			$names_lists = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]search?:(?P<search>[^\\s"]*)/', $input, $matches)) {
@@ -983,7 +1022,7 @@ class FreshRSS_Search implements \Stringable {
 				$label_ids = explode(',', $ids_list);
 				$label_ids = self::removeEmptyValues($label_ids);
 				/** @var list<int> $label_ids */
-				$label_ids = array_map('intval', $label_ids);
+				$label_ids = array_map(intval(...), $label_ids);
 				if (!empty($label_ids)) {
 					$this->label_ids[] = $label_ids;
 				}
@@ -1005,7 +1044,7 @@ class FreshRSS_Search implements \Stringable {
 				$label_ids = explode(',', $ids_list);
 				$label_ids = self::removeEmptyValues($label_ids);
 				/** @var list<int> $label_ids */
-				$label_ids = array_map('intval', $label_ids);
+				$label_ids = array_map(intval(...), $label_ids);
 				if (!empty($label_ids)) {
 					$this->not_label_ids[] = $label_ids;
 				}
@@ -1020,7 +1059,7 @@ class FreshRSS_Search implements \Stringable {
 	private function parseLabelNames(string $input): string {
 		$names_lists = [];
 		if (preg_match_all('/\\blabels?:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$names_lists = $matches['search'];
+			$names_lists = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\blabels?:(?P<search>[^\s"]*)/', $input, $matches)) {
@@ -1046,7 +1085,7 @@ class FreshRSS_Search implements \Stringable {
 	private function parseNotLabelNames(string $input): string {
 		$names_lists = [];
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]labels?:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$names_lists = $matches['search'];
+			$names_lists = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]labels?:(?P<search>[^\\s"]*)/', $input, $matches)) {
@@ -1071,15 +1110,15 @@ class FreshRSS_Search implements \Stringable {
 	 */
 	private function parseIntitleSearch(string $input): string {
 		if (preg_match_all('#\\bintitle:(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
-			$this->intitle_regex = $matches['search'];
+			$this->intitle_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\bintitle:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->intitle = $matches['search'];
+			$this->intitle = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\bintitle:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->intitle = array_merge($this->intitle ?? [], $matches['search']);
+			$this->intitle = array_merge($this->intitle ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->intitle = self::removeEmptyValues($this->intitle);
@@ -1091,15 +1130,15 @@ class FreshRSS_Search implements \Stringable {
 
 	private function parseNotIntitleSearch(string $input): string {
 		if (preg_match_all('#(?<=[\\s(]|^)[!-]intitle:(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
-			$this->not_intitle_regex = $matches['search'];
+			$this->not_intitle_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]intitle:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->not_intitle = $matches['search'];
+			$this->not_intitle = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]intitle:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->not_intitle = array_merge($this->not_intitle ?? [], $matches['search']);
+			$this->not_intitle = array_merge($this->not_intitle ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_intitle = self::removeEmptyValues($this->not_intitle);
@@ -1114,15 +1153,15 @@ class FreshRSS_Search implements \Stringable {
 	 */
 	private function parseIntextSearch(string $input): string {
 		if (preg_match_all('#\\bintext:(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
-			$this->intext_regex = $matches['search'];
+			$this->intext_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\bintext:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->intext = $matches['search'];
+			$this->intext = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\bintext:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->intext = array_merge($this->intext ?? [], $matches['search']);
+			$this->intext = array_merge($this->intext ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->intext = self::removeEmptyValues($this->intext);
@@ -1134,15 +1173,15 @@ class FreshRSS_Search implements \Stringable {
 
 	private function parseNotIntextSearch(string $input): string {
 		if (preg_match_all('#(?<=[\\s(]|^)[!-]intext:(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
-			$this->not_intext_regex = $matches['search'];
+			$this->not_intext_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]intext:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->not_intext = $matches['search'];
+			$this->not_intext = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]intext:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->not_intext = array_merge($this->not_intext ?? [], $matches['search']);
+			$this->not_intext = array_merge($this->not_intext ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_intext = self::removeEmptyValues($this->not_intext);
@@ -1159,15 +1198,15 @@ class FreshRSS_Search implements \Stringable {
 	 */
 	private function parseAuthorSearch(string $input): string {
 		if (preg_match_all('#\\bauthor:(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
-			$this->author_regex = $matches['search'];
+			$this->author_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\bauthor:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->author = $matches['search'];
+			$this->author = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\bauthor:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->author = array_merge($this->author ?? [], $matches['search']);
+			$this->author = array_merge($this->author ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->author = self::removeEmptyValues($this->author);
@@ -1179,15 +1218,15 @@ class FreshRSS_Search implements \Stringable {
 
 	private function parseNotAuthorSearch(string $input): string {
 		if (preg_match_all('#(?<=[\\s(]|^)[!-]author:(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
-			$this->not_author_regex = $matches['search'];
+			$this->not_author_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]author:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->not_author = $matches['search'];
+			$this->not_author = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]author:(?P<search>[^\s"]*)/', $input, $matches)) {
-			$this->not_author = array_merge($this->not_author ?? [], $matches['search']);
+			$this->not_author = array_merge($this->not_author ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_author = self::removeEmptyValues($this->not_author);
@@ -1203,15 +1242,15 @@ class FreshRSS_Search implements \Stringable {
 	 */
 	private function parseInurlSearch(string $input): string {
 		if (preg_match_all('#\\binurl:(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
-			$this->inurl_regex = $matches['search'];
+			$this->inurl_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\binurl:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->inurl = $matches['search'];
+			$this->inurl = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/\\binurl:(?P<search>[^\\s"]*)/', $input, $matches)) {
-			$this->inurl = array_merge($this->inurl ?? [], $matches['search']);
+			$this->inurl = array_merge($this->inurl ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->inurl = self::removeEmptyValues($this->inurl);
@@ -1223,15 +1262,15 @@ class FreshRSS_Search implements \Stringable {
 
 	private function parseNotInurlSearch(string $input): string {
 		if (preg_match_all('#(?<=[\\s(]|^)[!-]inurl:(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
-			$this->not_inurl_regex = $matches['search'];
+			$this->not_inurl_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]inurl:(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->not_inurl = $matches['search'];
+			$this->not_inurl = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]inurl:(?P<search>[^\\s"]*)/', $input, $matches)) {
-			$this->not_inurl = array_merge($this->not_inurl ?? [], $matches['search']);
+			$this->not_inurl = array_merge($this->not_inurl ?? [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_inurl = self::removeEmptyValues($this->not_inurl);
@@ -1373,44 +1412,40 @@ class FreshRSS_Search implements \Stringable {
 	 */
 	private function parseTagsSearch(string $input): string {
 		if (preg_match_all('%#(?P<search>/.*?(?<!\\\\)/[im]*)%', $input, $matches)) {
-			$this->tags_regex = $matches['search'];
+			$this->tags_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/#(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->tags = $matches['search'];
+			$this->tags = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/#(?P<search>[^\\s"]+)/', $input, $matches)) {
-			$this->tags = array_merge($this->tags ?? [], $matches['search']);
+			$this->tags = array_merge($this->tags ?? [], self::decodeSpaces($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->tags = self::removeEmptyValues($this->tags);
 		if (empty($this->tags)) {
 			$this->tags = null;
-		} else {
-			$this->tags = self::decodeSpaces($this->tags);
 		}
 		return $input;
 	}
 
 	private function parseNotTagsSearch(string $input): string {
 		if (preg_match_all('%(?<=[\\s(]|^)[!-]#(?P<search>/.*?(?<!\\\\)/[im]*)%', $input, $matches)) {
-			$this->not_tags_regex = $matches['search'];
+			$this->not_tags_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]#(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->not_tags = $matches['search'];
+			$this->not_tags = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-]#(?P<search>[^\\s"]+)/', $input, $matches)) {
-			$this->not_tags = array_merge($this->not_tags ?? [], $matches['search']);
+			$this->not_tags = array_merge($this->not_tags ?? [], self::decodeSpaces($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_tags = self::removeEmptyValues($this->not_tags);
 		if (empty($this->not_tags)) {
 			$this->not_tags = null;
-		} else {
-			$this->not_tags = self::decodeSpaces($this->not_tags);
 		}
 		return $input;
 	}
@@ -1426,11 +1461,11 @@ class FreshRSS_Search implements \Stringable {
 			return '';
 		}
 		if (preg_match_all('#(?<=[\\s(]|^)(?<![!-\\\\])(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
-			$this->search_regex = $matches['search'];
+			$this->search_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)(?<![!-\\\\])(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->search = $matches['search'];
+			$this->search = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		return $input;
@@ -1446,9 +1481,9 @@ class FreshRSS_Search implements \Stringable {
 			return '';
 		}
 		if (is_array($this->search)) {
-			$this->search = array_merge($this->search, explode(' ', $input));
+			$this->search = array_merge($this->search, FreshRSS_BooleanSearch::unescapeLiterals(explode(' ', $input)));
 		} else {
-			$this->search = explode(' ', $input);
+			$this->search = FreshRSS_BooleanSearch::unescapeLiterals(explode(' ', $input));
 		}
 		return $input;
 	}
@@ -1459,11 +1494,11 @@ class FreshRSS_Search implements \Stringable {
 			return '';
 		}
 		if (preg_match_all('#(?<=[\\s(]|^)[!-](?P<search>(?<!\\\\)/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
-			$this->not_search_regex = $matches['search'];
+			$this->not_search_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-](?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
-			$this->not_search = $matches['search'];
+			$this->not_search = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$input = self::cleanSearch($input);
@@ -1471,7 +1506,7 @@ class FreshRSS_Search implements \Stringable {
 			return '';
 		}
 		if (preg_match_all('/(?<=[\\s(]|^)[!-](?P<search>[^\\s]+)/', $input, $matches)) {
-			$this->not_search = array_merge(is_array($this->not_search) ? $this->not_search : [], $matches['search']);
+			$this->not_search = array_merge(is_array($this->not_search) ? $this->not_search : [], FreshRSS_BooleanSearch::unescapeLiterals($matches['search']));
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
 		$this->not_search = self::removeEmptyValues($this->not_search);

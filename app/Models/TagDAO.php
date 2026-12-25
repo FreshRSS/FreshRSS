@@ -33,9 +33,7 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 		$stm = $this->pdo->prepare($sql);
 
 		$valuesTmp['name'] = mb_strcut(trim($valuesTmp['name']), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
-		if (!isset($valuesTmp['attributes'])) {
-			$valuesTmp['attributes'] = [];
-		}
+		$valuesTmp['attributes'] ??= [];
 
 		if ($stm !== false &&
 			(empty($valuesTmp['id']) || $stm->bindValue(':id', $valuesTmp['id'], PDO::PARAM_INT)) &&
@@ -43,7 +41,10 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 			$stm->bindValue(':name2', $valuesTmp['name'], PDO::PARAM_STR) &&
 			$stm->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), PDO::PARAM_STR) &&
-			$stm->execute() && $stm->rowCount() > 0) {
+			$stm->execute()) {
+			if ($stm->rowCount() === 0) {
+				return false;
+			}
 			if (empty($valuesTmp['id'])) {
 				// Auto-generated ID
 				$tagId = $this->pdo->lastInsertId('`_tag_id_seq`');
@@ -71,13 +72,18 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 	}
 
 	public function updateTagName(int $id, string $name): int|false {
+		$name = mb_strcut(trim($name), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
+
+		if ($this->fetchInt('SELECT 1 FROM `_category` WHERE name=:name', [':name' => $name]) === 1) {
+			return false;
+		}
+
 		// No category of the same name
 		$sql = <<<'SQL'
 			UPDATE `_tag` SET name = :name1 WHERE id = :id
 			AND NOT EXISTS (SELECT 1 FROM `_category` WHERE name = :name2)
 			SQL;
 
-		$name = mb_strcut(trim($name), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
 		$stm = $this->pdo->prepare($sql);
 		if ($stm !== false &&
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
@@ -221,7 +227,7 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 				FROM `_tag` t
 				LEFT OUTER JOIN `_entrytag` et ON et.id_tag = t.id
 				LEFT OUTER JOIN `_entry` e ON et.id_entry = e.id AND e.is_read = 0
-				GROUP BY t.id
+				GROUP BY t.id, t.name
 				ORDER BY t.name
 				SQL;
 		} else {
@@ -234,7 +240,7 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 		if ($res !== null) {
 			/** @var list<array{id:int,name:string,unreads:int}> $res */
 			$tags = self::daoToTags($res);
-			uasort($tags, static fn(FreshRSS_Tag $a, FreshRSS_Tag $b) => FreshRSS_Context::localeCompare($a->name(), $b->name()));
+			uasort($tags, static fn(FreshRSS_Tag $a, FreshRSS_Tag $b): int => FreshRSS_Context::localeCompare($a->name(), $b->name()));
 			return $tags;
 		} else {
 			$info = $this->pdo->errorInfo();
@@ -389,6 +395,9 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 	 * @return list<array{id_entry:int|numeric-string,id_tag:int,name:string}>|null
 	 */
 	public function getTagsForEntries(array $entries): array|null {
+		if ($entries === []) {
+			return [];
+		}
 		$sql = <<<'SQL'
 		SELECT et.id_entry, et.id_tag, t.name
 		FROM `_tag` t

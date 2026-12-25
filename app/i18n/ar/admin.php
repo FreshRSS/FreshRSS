@@ -15,7 +15,7 @@ return array(
 		'allow_anonymous' => 'السماح بالقراءة المجهولة لمقالات المستخدم الافتراضي (%s)',
 		'allow_anonymous_refresh' => 'السماح بالتحديث المجهول للمقالات',
 		'api_enabled' => 'السماح بالوصول إلى <abbr>API</abbr> <small>(مطلوب لتطبيقات الجوال ومشاركة استعلامات المستخدم)</small>',
-		'form' => 'نموذج الويب (تقليدي، يتطلب JavaScript)',	// DIRTY - Web form (traditional)
+		'form' => 'نموذج الويب (تقليدي)',
 		'http' => 'HTTP (متقدم: يديره خادم الويب، OIDC، SSO…)',
 		'none' => 'لا شيء (خطير)',
 		'title' => 'المصادقة',
@@ -47,6 +47,7 @@ return array(
 	'stats' => array(
 		'_' => 'الإحصاءات',
 		'all_feeds' => 'جميع الخلاصات',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'الفئة',
 		'date_published' => 'تاريخ النشر',
 		'date_received' => 'تاريخ الاستلام',

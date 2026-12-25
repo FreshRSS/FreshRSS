@@ -73,7 +73,7 @@ You may also need additional files or subdirectories depending on your needs:
 * `configure.phtml` is the file containing the form to parameterize your extension
 * A `static/` directory containing CSS and JavaScript files that you will need for your extension (note that if you need to write a lot of CSS it may be more interesting to write a complete theme)
 * A `Controllers` directory containing additional controllers
-* An `i18n` directory containing additional translations
+* An `i18n` directory containing additional translations (see [Translations](#translations))
 * `layout` and `views` directories to define new views or to overwrite the current views
 
 In addition, it is good to have a `LICENSE` file indicating the license under which your extension is distributed and a `README` file giving a detailed description of it.
@@ -110,7 +110,7 @@ It must define some key elements to be loaded by the extension system:
 The `Minz_Extension` abstract class defines a set of methods that can be overridden to fit your needs:
 * the `install` method is called when the user enables the extension in the configuration page. It must return `true` when successful and a string containing an error message when not. Its purpose is to prepare FreshRSS for the extension (adding a table to the database, creating a folder tree, …).
 * the `uninstall` method is called when the user disables the extension in the configuration page. It must return `true` when successful and a string containing an error message when not. Its purpose is to clean FreshRSS (removing a table from the database, deleting a folder tree, …). Usually it reverts changes introduced by the `install` method.
-* the `handleConfigureAction` method is called when a user loads the extension configuration panel. It contains the logic to validate and store the submitted values defined in the `configure.phtml` file.
+* the `handleConfigureAction` method is called when a user loads the extension configuration panel, and when its form is submitted. It contains the logic to validate and store the submitted values defined in the `configure.phtml` file (see the section *Writing your own configure.phtml* below).
 
 > If your extension code is scattered in different classes, you need to load their source before using them. Of course you could include the files manually, but it’s more efficient to load them automatically. To do so, you just need to define the `autoload` method which will include them when needed. This method will be registered automatically when the extension is enabled.
 
@@ -171,13 +171,22 @@ The following events are available:
 	By returning `true`, you allow the original action to proceed further; `false` stops further execution of the action.
 	This hook can be used for adding extra functionality to an existing action. See also: `Minz_Request::is()`, `Minz_Request::controllerName()`, `Minz_Request::actionName()`.
 * `Minz_HookType::ApiMisc` (`function(): void`): to allow extensions to have their own API endpoint
-* `Minz_HookType::AutofillField` (`function(string $field_name): string | null`): For autofilling a field in a form, to be used for example in the authentication views.
+* `Minz_HookType::AutofillField` (`function(string $field_name): string | bool | null`): For autofilling a field in a form, to be used for example in the authentication views,
+	or to keep what was entered when an extension shows a form again in the response to its POST (e.g. after a wrong captcha).
 	If it gets called with a `username` value, you may return `demo` to autofill the username field.
+	Return plain text (FreshRSS escapes it), and `null` for the fields you don't fill in:
+	the first value other than `null` is used (by order of hook priority, then of the extensions), even an empty string.
 	Currently supported fields:
 	* `username` - in `register/formLogin/reauth`
 	* `password` - in `register/formLogin/reauth`
+	* `email` - in `register`
+	* `language` - in `register`: a language code of FreshRSS, such as `en` or `pt-BR` (ignored if not available)
+	* `timezone` - in `register`: a time zone identifier, such as `Europe/Paris` (ignored if not valid), or an empty string for the default one
+	* `accept_tos` - in `register`: `true` (or any non-empty value) ticks the box accepting the terms of service, `false` leaves it unticked
 * `Minz_HookType::BeforeLoginBtn` (`function(): string`): Allows to insert HTML before the login button. Applies to the create button on the register page as well. Example use case is inserting a captcha widget.
-* `Minz_HookType::CheckUrlBeforeAdd` (`function($url) -> Url | null`): will be executed every time a URL is added. The URL itself will be passed as parameter. This way a website known to have feeds which doesn’t advertise it in the header can still be automatically supported.
+* `Minz_HookType::BeforeLoginFields` (`function(): string`): Allows to insert HTML inside the login form, before the username field.
+	Applies to the register page as well (after the language and time zone fields). Example use case is offering to fill in the username and password.
+* `Minz_HookType::CheckUrlBeforeAdd` (`function(string $url) -> string | null`): will be executed every time a URL is added. The URL itself will be passed as parameter. This way a website known to have feeds which doesn’t advertise it in the header can still be automatically supported.
 * `Minz_HookType::CustomFaviconBtnUrl` (`function(FreshRSS_Feed $feed): string | null`): Allows extensions to implement a button for setting a custom favicon for individual feeds by providing an URL. The URL will be sent a POST request with the `extAction` field set to either `query_icon_info` or `update_icon`, along with an `id` field which describes the feed's ID.
 Example response for a `query_icon_info` request:
 ```json
@@ -190,12 +199,12 @@ Example response for a `query_icon_info` request:
 	will be executed when some entries are marked or unmarked as read
 * `Minz_HookType::EntryAutoRead` (`function(FreshRSS_Entry $entry, string $why): void`): Triggered when an entry is automatically marked as read. The *why* parameter supports the rules {`filter`, `upon_reception`, `same_title_in_feed`, `same_guid_in_category`}.
 * `Minz_HookType::EntryAutoUnread` (`function(FreshRSS_Entry $entry, string $why): void`): Triggered when an entry is automatically marked as unread. The *why* parameter supports the rules {`updated_article`}.
-* `Minz_HookType::EntryBeforeDisplay` (`function($entry) -> Entry | null`): will be executed every time an entry is rendered. The entry itself (instance of FreshRSS\_Entry) will be passed as parameter.
-* `Minz_HookType::EntryBeforeInsert` (`function($entry) -> Entry | null`): will be executed when a feed is refreshed and new entries will be imported into the database. The new entry (instance of FreshRSS\_Entry) will be passed as parameter.
-* `Minz_HookType::EntryBeforeAdd` (`function($entry) -> Entry | null`): will be executed when a feed is refreshed and just before an entry is added to the database. Useful for reading the final state of the entry after filter actions have been applied. The new entry (instance of FreshRSS\_Entry) will be passed as parameter.
-* `Minz_HookType::EntryBeforeUpdate` (`function($entry) -> Entry | null`): will be executed when a feed is refreshed and just before an entry is updated in the database. Useful for reading the final state of the entry after filter actions have been applied. The updated entry (instance of FreshRSS\_Entry) will be passed as parameter.
-* `Minz_HookType::FeedBeforeActualize` (`function($feed) -> Feed | null`): will be executed when a feed is updated. The feed (instance of FreshRSS\_Feed) will be passed as parameter.
-* `Minz_HookType::FeedBeforeInsert` (`function($feed) -> Feed | null`): will be executed when a new feed is imported into the database. The new feed (instance of FreshRSS\_Feed) will be passed as parameter.
+* `Minz_HookType::EntryBeforeDisplay` (`function(FreshRSS_Entry $entry) -> FreshRSS_Entry | null`): will be executed every time an entry is rendered. The entry itself (instance of FreshRSS\_Entry) will be passed as parameter.
+* `Minz_HookType::EntryBeforeInsert` (`function(FreshRSS_Entry $entry) -> FreshRSS_Entry | null`): will be executed when a feed is refreshed and new entries will be imported into the database. The new entry (instance of FreshRSS\_Entry) will be passed as parameter.
+* `Minz_HookType::EntryBeforeAdd` (`function(FreshRSS_Entry $entry) -> FreshRSS_Entry | null`): will be executed when a feed is refreshed and just before an entry is added to the database. Useful for reading the final state of the entry after filter actions have been applied. The new entry (instance of FreshRSS\_Entry) will be passed as parameter.
+* `Minz_HookType::EntryBeforeUpdate` (`function(FreshRSS_Entry $entry) -> FreshRSS_Entry | null`): will be executed when a feed is refreshed and just before an entry is updated in the database. Useful for reading the final state of the entry after filter actions have been applied. The updated entry (instance of FreshRSS\_Entry) will be passed as parameter.
+* `Minz_HookType::FeedBeforeActualize` (`function(FreshRSS_Feed $feed) -> FreshRSS_Feed | null`): will be executed when a feed is updated. The feed (instance of FreshRSS\_Feed) will be passed as parameter.
+* `Minz_HookType::FeedBeforeInsert` (`function(FreshRSS_Feed $feed) -> FreshRSS_Feed | null`): will be executed when a new feed is imported into the database. The new feed (instance of FreshRSS\_Feed) will be passed as parameter.
 * `Minz_HookType::FeedsAfterActualize` (`function(array $feeds, int $nbNewArticles): void`):
 	will be executed at the end of a refresh (cron, web interface, API, CLI, WebSub), once the new articles are committed
 	and therefore visible to queries and the API. `$feeds` lists the refreshed feeds whose articles changed,
@@ -210,8 +219,29 @@ Example response for a `query_icon_info` request:
 * `Minz_HookType::MenuOtherEntry` (`function() -> string`): add an entry at the end of the header dropdown menu (i.e. after the "About" entry), the returned string must be valid HTML (e.g. `<li class="item active"><a href="url">New entry</a></li>`).
 * `Minz_HookType::NavEntries` (`function() -> string`): will add DOM elements before the navigation buttons.
 * `Minz_HookType::NavMenu` (`function() -> string`): will be executed if the navigation was built.
-* `Minz_HookType::NavReadingModes` (`function($reading_modes) -> array | null`): **TODO** add documentation.
-* `Minz_HookType::PostUpdate` (`function(none) -> none`): **TODO** add documentation.
+* `Minz_HookType::NavReadingModes` (`function(array<FreshRSS_ReadingMode> $readingModes) -> array | null`): will be executed when the navigation menu of the normal, reader and global views is rendered,
+	to change the buttons switching between these reading modes. The buttons (instances of `FreshRSS_ReadingMode`, by default those of the three views) will be passed as parameter:
+	return them (or a list with buttons added, removed, reordered or modified). Returning `null` shows the default buttons.
+	A `FreshRSS_ReadingMode` is created with an ID (the CSS class of the button, and the name of its default icon), a title (the tooltip),
+	the URL parameters of its link (`['c' => …, 'a' => …, 'params' => […]]`), and whether it is shown as active; `setName()` replaces the content of the button.
+	The name and the title are inserted as HTML, so escape text taken from elsewhere (e.g. with `htmlspecialchars()`).
+	```php
+	$this->registerHook(Minz_HookType::NavReadingModes, static function (array $readingModes): array {
+		$readingModes[] = (new FreshRSS_ReadingMode(
+			'view-gallery',
+			'Gallery',
+			['c' => 'gallery', 'a' => 'index', 'params' => []],
+			Minz_Request::controllerName() === 'gallery'
+		))->setName('🖼️');
+		return $readingModes;
+	});
+	```
+* `Minz_HookType::PlainTextDiff` (`function(list<string> $previousLines, list<string> $lines): string | null`): called when a diff of the lines of a plain text feed (feed kind “Plain text (show diff)”) is computed during actualization. The hook must return null when it declines to handle the case, in which case the next extension or a basic list of inserted (➕) and deleted (➖) lines is used; otherwise it returns a string of already HTML-escaped inner HTML, which FreshRSS core wraps in `<pre class="text-plain">` (an empty string means a handled case with no changes).
+* `Minz_HookType::PostUpdate` (`function() -> none`): will be executed at the end of an update of FreshRSS through the web interface (*Administration → Update*),
+	in the request following the installation of the new version, so with the code of the new version: after the `do_post_update()` function of the update script
+	(or, for a Git installation, after checking that no update is left), whether this step succeeded or not.
+	The extensions that are called are the system ones and the user extensions of the administrator running the update.
+	Useful for instance to clear a cache or to migrate the data of an extension. It is not executed when FreshRSS is updated otherwise (e.g. with `git pull` or a new Docker image).
 * `Minz_HookType::SimplepieAfterInit` (`function(FreshRSS_SimplePieCustom $simplePie, FreshRSS_Feed $feed, bool $result): void`): Triggered after fetching an RSS/Atom feed with SimplePie. Useful for instance to get the HTTP response headers (e.g. `$simplePie->data['headers']`).
 * `Minz_HookType::SimplepieBeforeInit` (`function(FreshRSS_SimplePieCustom $simplePie, FreshRSS_Feed $feed): void`): Triggered before fetching an RSS/Atom feed with SimplePie.
 * `Minz_HookType::ViewModes` (`function(array<FreshRSS_ViewMode> $viewModes): array|null`): Allow extensions to register additional view modes than *normal*, *reader*, *global*.
@@ -250,8 +280,157 @@ protected array $csp_policies = [
 ```
 This will only amend the extension CSP to FreshRSS CSP.
 
+### Translations
+
+An extension provides its translations in its `i18n` directory, with a directory per language, named like the ones of FreshRSS (e.g. `en`, `pl`, `pt-BR`).
+They are loaded with `$this->registerTranslates()`, usually in the `init` method.
+
+Each file of a language directory is a top-level key, returning a PHP array: the keys of `i18n/en/ext.php` are used with `_t('ext.…')`.
+Put the keys of your extension under a key of its own in `ext.php`, e.g. `i18n/en/ext.php`:
+
+```php
+<?php
+return [
+	'hello_world' => [
+		'greeting' => 'Greeting',
+		'greeting_empty' => 'The greeting must not be empty',
+		'saved' => 'Greeting saved for %s',
+	],
+];
+```
+
+and the same keys in `i18n/pl/ext.php`:
+
+```php
+<?php
+return [
+	'hello_world' => [
+		'greeting' => 'Powitanie',
+		'greeting_empty' => 'Powitanie nie może być puste',
+		'saved' => 'Zapisano powitanie dla %s',
+	],
+];
+```
+
+`_t('ext.hello_world.greeting')` then returns the text in the language of the user, and `_t('ext.hello_world.saved', $username)` replaces `%s` (like `sprintf()`).
+
+A key must be in **every** language directory of your extension:
+
+* A key missing in the language of the user is shown as the key itself (e.g. `ext.hello_world.greeting_empty`): there is no fallback to English for a single key.
+* English is only used when your extension has no directory for the language of the user, so always provide `en`.
+
+The `make i18n-*` commands of FreshRSS do that with the `i18n-path` variable, e.g. to add a key (with the English text in every language, marked with `// TODO`):
+
+```sh
+make i18n-add-key key=ext.hello_world.greeting value='Greeting' i18n-path=extensions/xExtension-HelloWorld/i18n
+```
+
+See [Translations of an extension](../../internationalization.md#translations-of-an-extension) for the other commands (adding a language, checking the translations, …).
+
+Keep the keys of your extension in its own files.
+A file named like one of FreshRSS (e.g. `gen.php`) is merged with it, so an extension could also add keys there or change the texts of FreshRSS.
+Avoid it: a changed text applies to all of FreshRSS, and the English one also replaces the translation of FreshRSS in the languages that your extension does not provide.
+
 ### Writing your own configure.phtml
 
 When you want to support user configurations for your extension or simply display some information, you have to create the `configure.phtml` file.
 
-> **TODO**
+FreshRSS shows it in the configuration panel of your extension: in the slider of the extensions page, or on a page of its own (e.g. when following a link to it).
+Inside the file, `$this` is your extension object.
+
+A form in `configure.phtml` must be sent with `POST` to the `extension/configure` action, with the CSRF token:
+
+```php
+<?php
+	declare(strict_types=1);
+	/** @var HelloWorldExtension $this */
+?>
+<form action="<?= _url('extension', 'configure', 'e', urlencode($this->getName())) ?>" method="post" data-auto-leave-validation="1">
+	<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
+	<div class="form-group">
+		<label class="group-name" for="greeting"><?= _t('ext.hello_world.greeting') ?></label>
+		<div class="group-controls">
+			<input type="text" name="greeting" id="greeting"
+				value="<?= htmlspecialchars($this->getUserConfigurationString('greeting') ?? '', ENT_COMPAT, 'UTF-8') ?>" />
+		</div>
+	</div>
+
+	<div class="form-group form-actions">
+		<div class="group-controls">
+			<button type="submit" class="btn btn-important"><?= _t('gen.action.submit') ?></button>
+			<button type="reset" class="btn"><?= _t('gen.action.cancel') ?></button>
+		</div>
+	</div>
+</form>
+```
+
+In the slider, the `reset` button also closes the slider.
+
+Keep the `data-auto-leave-validation="1"` attribute of the form:
+it remembers the values of its fields, so that FreshRSS asks for confirmation before closing the slider or leaving the page with unsaved changes.
+Without it, they are lost without a warning.
+A field can be left out with a `data-no-leave-validation` attribute.
+
+The `extension/configure` action calls the `handleConfigureAction` method of your extension, both to show the form and when it is submitted.
+This is where the submitted values are validated and saved:
+
+```php
+#[\Override]
+public function handleConfigureAction(): void {
+	$this->registerTranslates();
+
+	if (Minz_Request::isPost()) {
+		$greeting = trim(Minz_Request::paramString('greeting', plaintext: true));
+		if ($greeting === '') {
+			Minz_Request::setBadNotification(_t('ext.hello_world.greeting_empty'));
+			return;
+		}
+		$this->setUserConfigurationValue('greeting', $greeting);
+		Minz_Request::setGoodNotification(_t('feedback.conf.updated'));
+	}
+}
+```
+
+* The `init` method is only called for an enabled extension, but the configuration panel of a disabled extension can be opened too:
+	register what the panel needs (e.g. the translations) in `handleConfigureAction` as well.
+* A *system* extension can only be configured by an administrator.
+* For sensitive settings, start `handleConfigureAction` with `if (FreshRSS_Auth::requestReauth()) { return; }`,
+	so that the user is asked for their password again when the administrator requires it.
+
+To save and read the values, use the methods of `Minz_Extension`:
+
+* `setUserConfigurationValue($key, $value)` saves a value for the current user, and `setSystemConfigurationValue($key, $value)` for all users (e.g. by a *system* extension).
+	The configuration is saved right away, and a `null` value removes the key.
+* `getUserConfigurationString($key)`, `getUserConfigurationInt($key)`, `getUserConfigurationBool($key)` and `getUserConfigurationArray($key)`
+	(and the same `getSystemConfiguration*()` methods) return a saved value, or `null` when it is not set or does not fit the type.
+* `removeUserConfiguration()` and `removeSystemConfiguration()` remove all the values of the extension.
+
+These values are kept under the name of the extension in the `extensions` entry of the configuration, so they cannot collide with the settings of FreshRSS or of other extensions.
+Writing attributes of the configuration directly also works
+(`FreshRSS_Context::userConf()->_attribute($key, $value)` or `FreshRSS_Context::systemConf()->_attribute($key, $value)`, followed by `->save()`),
+and many existing extensions do so, but the methods of `Minz_Extension` above are recommended.
+
+After `handleConfigureAction`, FreshRSS shows the response itself, in the same request:
+the extensions page with the form in the slider when the form was submitted from the slider (forms loaded in the slider get a hidden `slider` field),
+and the configuration page of the extension otherwise.
+So there is no need for a redirect after saving, and the notification set with `Minz_Request::setGoodNotification()` or `Minz_Request::setBadNotification()` is shown on that response.
+
+Two things can still show old values after saving:
+
+* The response is built in the same request as the save, after `init`.
+	If `init` copies settings into properties of your extension, update them when saving, or read the settings when showing the form,
+	otherwise the form shows the old values.
+	`getUserConfiguration*()` and `getSystemConfiguration*()` already return the values saved with `setUserConfigurationValue()` and `setSystemConfigurationValue()`.
+* If you save settings outside of the configuration (e.g. a file saved with `saveFile()`), call `FreshRSS_UserDAO::touch()` after saving.
+	The pages of FreshRSS are cached by the browser until the configuration of the user changes, so other pages would keep showing the old settings.
+
+If you do need a redirect (e.g. so that the next page is built after the save, like the *User CSS* extension, to load the updated stylesheet),
+keep the `slider` parameter, otherwise a form submitted from the slider leads to the configuration page of the extension:
+
+```php
+$params = ['e' => $this->getName()];
+if (Minz_Request::paramBoolean('slider')) {
+	$params += ['slider' => '1', '#' => 'slider'];
+}
+Minz_Request::good(_t('feedback.conf.updated'), ['c' => 'extension', 'a' => 'configure', 'params' => $params]);
+```

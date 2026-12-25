@@ -37,6 +37,7 @@ exclude_path = [
 
   # Files (PHPUnit tests)
   '(^|/)tests/app/Utils/httpUtilTest\.php$',
+  '(^|/)tests/app/Views/exportOpmlTest\.php$',
 
   # Directories
   '(^|/)data/(cache|users|favicons)($|/)',

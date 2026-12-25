@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'فتح القائمة',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'المقال التالي',
 			'prev' => 'المقال السابق',
@@ -43,13 +44,14 @@ return array(
 		'open_url' => 'فتح URL',
 		'promote' => 'ترقية',
 		'purge' => 'تطهير',
-		'read_in_freshrss' => 'Read in FreshRSS',	// TODO
+		'read_in_freshrss' => 'قراءة في FreshRSS',
 		'refresh_opml' => 'تحديث OPML',
 		'remove' => 'إزالة',
 		'rename' => 'إعادة تسمية',
 		'see_website' => 'زيارة الموقع',
 		'submit' => 'إرسال',
 		'truncate' => 'حذف كل المقالات',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => 'تحديث',
 	),
 	'auth' => array(
@@ -236,6 +238,7 @@ return array(
 		'fi' => 'Suomi',	// IGNORE
 		'fr' => 'Français',	// IGNORE
 		'he' => 'עברית',	// IGNORE
+		'hi' => 'हिन्दी',	// IGNORE
 		'hu' => 'Magyar',	// IGNORE
 		'id' => 'Bahasa Indonesia',	// IGNORE
 		'it' => 'Italiano',	// IGNORE
@@ -248,8 +251,10 @@ return array(
 		'pl' => 'Polski',	// IGNORE
 		'pt-BR' => 'Português (Brasil)',	// IGNORE
 		'pt-PT' => 'Português (Portugal)',	// IGNORE
+		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE
@@ -342,6 +347,7 @@ return array(
 		'movim' => 'Movim',	// IGNORE
 		'nextcloud-bookmarks' => 'الإشارات المرجعية في Nextcloud',
 		'omnivore' => 'Omnivore',	// IGNORE
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => 'Pinboard',	// IGNORE
 		'pinterest' => 'Pinterest',	// IGNORE
 		'print' => 'طباعة',

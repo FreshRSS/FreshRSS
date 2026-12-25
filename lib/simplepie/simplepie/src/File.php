@@ -93,10 +93,16 @@ class File implements Response
     public function __construct(string $url, int $timeout = 10, int $redirects = 5, ?array $headers = null, ?string $useragent = null, bool $force_fsockopen = false, array $curl_options = [])
     {
         if (function_exists('idn_to_ascii')) {
-            $parsed = \SimplePie\Misc::parse_url($url);
-            if ($parsed['authority'] !== '' && !ctype_print($parsed['authority'])) {
-                $authority = (string) \idn_to_ascii($parsed['authority'], \IDNA_NONTRANSITIONAL_TO_ASCII, \INTL_IDNA_VARIANT_UTS46);
-                $url = \SimplePie\Misc::compress_parse_url($parsed['scheme'], $authority, $parsed['path'], $parsed['query'], null);
+            // NB: Do not use `Misc::parse_url()`, which gives a percent-encoded authority and converting the whole authority would alter the credentials
+            $iri = new \SimplePie\IRI($url);
+            $host = (string) $iri->host;
+            if ($host !== '' && !ctype_print($host)) {
+                $host = \idn_to_ascii($host, \IDNA_NONTRANSITIONAL_TO_ASCII, \INTL_IDNA_VARIANT_UTS46);
+                if (is_string($host) && $host !== '') {
+                    $iri->host = $host;
+                    $iri->fragment = null;
+                    $url = $iri->get_uri() ?? $url;
+                }
             }
         }
         $this->url = $url;
@@ -114,6 +120,7 @@ class File implements Response
             }
             if (!$force_fsockopen && function_exists('curl_exec')) {
                 $resolve = false; // FreshRSS
+                $connection_url = $url; // FreshRSS
                 $proxy = is_string($curl_options[CURLOPT_PROXY] ?? null) ? $curl_options[CURLOPT_PROXY] : null; // FreshRSS
                 $proxy_type = $curl_options[CURLOPT_PROXYTYPE] ?? CURLPROXY_HTTP; // FreshRSS
                 if ($proxy == null) { // FreshRSS
@@ -158,10 +165,26 @@ class File implements Response
                         $this->success = false;
                         return;
                     }
-                    // CURLOPT_PROXY ($proxy) is expected to already be scheme-less: the scheme comes from
-                    // CURLOPT_PROXYTYPE, and the caller (e.g. FreshRSS_http_Util::sanitizeCurlParams()) rejects
-                    // any scheme-containing value before it's ever stored or used.
-                    $proxy_url = "$proxy_scheme://$proxy"; // formatted as user:pass@hostname:port, with the part before @ being optional
+                    // Fail closed if the value of `CURLOPT_PROXY` is ambiguous and could be parsed
+                    // differently by the SSRF checks below and by cURL: the scheme (e.g. 'http://proxy:8080')
+                    // belongs to `CURLOPT_PROXYTYPE` instead, and credentials must be percent-encoded.
+                    if (preg_match('/[\/?\\\\#\s]/', $proxy) === 1) {
+                        $this->error = 'Ambiguous proxy URL: ' . \SimplePie\Misc::url_remove_credentials($proxy);
+                        $this->success = false;
+                        return;
+                    }
+                    // Add the port explicitly, using the documented defaults of cURL, as libcurl
+                    // 8.21.0-8.23.x does not use them: https://github.com/curl/curl/issues/23681
+                    if (preg_match('/:\d+$/D', $proxy) !== 1) {
+                        $port = is_int($curl_options[CURLOPT_PROXYPORT] ?? null) ? $curl_options[CURLOPT_PROXYPORT] : 0;
+                        $proxy .= ':' . ($port > 0 && $port < 65536 ? $port : ($proxy_scheme === 'https' ? 443 : 1080));
+                    }
+                    unset($curl_options[CURLOPT_PROXYPORT]); // Now part of `CURLOPT_PROXY`, and to keep the same port among cURL versions
+                    // Use the normalized value as the actual option as well, in case the caller did not
+                    // already do the same, so that the SSRF checks and the connection agree.
+                    $curl_options[CURLOPT_PROXY] = $proxy;
+                    $proxy_url = "$proxy_scheme://$proxy"; // `$proxy` is now guaranteed to be scheme-less and to end with an explicit port
+                    $connection_url = $proxy_url;
                     $resolve = $this->get_curl_resolve_info($proxy_url);
                     if ($resolve === null) {
                         $this->error = 'Failed to fetch this URL, because the proxy’s IP is not in the allowlist [' .
@@ -181,8 +204,25 @@ class File implements Response
                         $curl_options[CURLOPT_RESOLVE] = $resolve;
                     }
                 }
+                $refused_address = null; // FreshRSS
+                if (\defined('CURLOPT_PREREQFUNCTION') && \defined('CURL_PREREQFUNC_OK') && \defined('CURL_PREREQFUNC_ABORT')) { // FreshRSS: PHP 8.4+ with cURL 7.80+
+                    // Called by cURL once connected (to the host, or to the proxy), before it sends the request
+                    // (see what it does not cover in `is_curl_connection_allowed()`)
+                    $curl_options[CURLOPT_PREREQFUNCTION] = function ($ch, string $ip, string $local_ip, int $port) use ($connection_url, &$refused_address): int {
+                        if ($this->is_curl_connection_allowed($connection_url, $ip, $port)) {
+                            return CURL_PREREQFUNC_OK;
+                        }
+                        $refused_address = (strpos($ip, ':') === false ? $ip : "[$ip]") . ':' . $port;
+                        return CURL_PREREQFUNC_ABORT;
+                    };
+                }
                 $this->method = \SimplePie\SimplePie::FILE_SOURCE_REMOTE | \SimplePie\SimplePie::FILE_SOURCE_CURL;
                 $fp = self::curlInit($url, $timeout, $headers, $useragent, $curl_options);
+                if ($fp === null) { // FreshRSS
+                    $this->error = 'cURL refused an option';
+                    $this->success = false;
+                    return;
+                }
                 $responseHeaders = '';
                 curl_setopt($fp, CURLOPT_HEADERFUNCTION, function ($ch, string $header) use (&$responseHeaders) {
                     $responseHeaders .= $header;
@@ -198,6 +238,11 @@ class File implements Response
                         curl_close($fp);
                     }
                     $fp = self::curlInit($url, $timeout, $headers, $useragent, $curl_options, false);
+                    if ($fp === null) { // FreshRSS
+                        $this->error = 'cURL refused an option';
+                        $this->success = false;
+                        return;
+                    }
                     $responseHeaders = '';
                     curl_setopt($fp, CURLOPT_HEADERFUNCTION, function ($ch, string $header) use (&$responseHeaders) {
                         $responseHeaders .= $header;
@@ -209,6 +254,9 @@ class File implements Response
                 $this->status_code = curl_getinfo($fp, CURLINFO_HTTP_CODE);
                 if (curl_errno($fp) !== CURLE_OK) {
                     $this->error = 'cURL error ' . curl_errno($fp) . ': ' . curl_error($fp);
+                    if ($refused_address !== null) { // FreshRSS
+                        $this->error = 'Connection to this address is not allowed: ' . $refused_address . ' [' . \SimplePie\Misc::url_remove_credentials($url) . ']';
+                    }
                     $this->success = false;
                     $this->on_http_response($responseBody === false ? false : $responseHeaders . $responseBody, $curl_options);
                 } else {
@@ -259,6 +307,8 @@ class File implements Response
                                     }
                                 }
                                 // FreshRSS: cross-origin authentication headers removal
+                                // Intended: like cURL, and not like browsers. The other custom HTTP headers are still sent (e.g. `X-Api-Key`), while a browser
+                                // would ask the other origin first (CORS). The body of a POST is also sent for 307 and 308. Removing them could break feeds.
                                 if (($url_parts_from = parse_url(strtolower($url))) === false) {
                                     throw new \InvalidArgumentException('Malformed URL: ' . $url);
                                 }
@@ -501,6 +551,22 @@ class File implements Response
         return [];
     }
 
+    /**
+     * Event to allow inheriting classes to control the address that cURL is connected to, just before it sends a request.
+     * Only called with `CURLOPT_PREREQFUNCTION` (PHP 8.4+ and cURL 7.80+).
+     * Complements `get_curl_resolve_info()` with the address really used by cURL, including for redirects followed by cURL itself,
+     * but cannot replace it, as `get_curl_resolve_info()` can refuse an address before connecting.
+     * FreshRSS.
+     * @param string $url The requested URL, or the URL of the proxy. For a redirect followed by cURL itself, the URL is still the first one.
+     * @param string $ip The IPv4 or IPv6 address that cURL is connected to
+     * @param int $port
+     * @return bool True to allow the request, false to cancel it
+     */
+    protected function is_curl_connection_allowed(string $url, string $ip, int $port): bool
+    {
+        return true;
+    }
+
     public function get_permanent_uri(): string
     {
         return (string) $this->permanent_url;
@@ -595,8 +661,14 @@ class File implements Response
      */
     private function set_headers(array $headers): void
     {
-        $this->parsed_headers = $headers;
-        $this->headers = self::flatten_headers($headers);
+        // PSR-7 responses keep the header name case they received, but the lookups here are lowercase.
+        $normalized = [];
+        foreach ($headers as $name => $values) {
+            $name = strtolower((string) $name);
+            $normalized[$name] = array_merge($normalized[$name] ?? [], $values);
+        }
+        $this->parsed_headers = $normalized;
+        $this->headers = self::flatten_headers($normalized);
         $this->last_headers = $this->headers;
     }
 
@@ -645,7 +717,7 @@ class File implements Response
     /**
      * @param array<string, string> $headers
      * @param array<int, mixed> $curl_options
-     * @return resource
+     * @return resource|null null if cURL refused an option (FreshRSS)
      */
     private static function curlInit(
         string $url,
@@ -695,7 +767,10 @@ class File implements Response
         }
         curl_setopt($fp, CURLOPT_HTTPHEADER, $headers2);
         foreach ($curl_options as $curl_param => $curl_value) {
-            curl_setopt($fp, $curl_param, $curl_value);
+            if (!curl_setopt($fp, $curl_param, $curl_value)) {
+                // Cancel the request rather than sending it without all options
+                return null; // FreshRSS
+            }
         }
 
         return $fp;

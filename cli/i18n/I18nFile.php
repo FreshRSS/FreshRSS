@@ -6,6 +6,35 @@ require_once __DIR__ . '/I18nValue.php';
 class I18nFile {
 
 	/**
+	 * @param string $i18nPath The directory containing one subdirectory per language, e.g. `app/i18n` or the `i18n` directory of an extension
+	 */
+	public function __construct(private readonly string $i18nPath = I18N_PATH) {
+	}
+
+	/**
+	 * Whether the directory is another one than the translations of FreshRSS itself (`app/i18n`),
+	 * e.g. the `i18n` directory of an extension.
+	 */
+	public function isExtension(): bool {
+		return realpath($this->i18nPath) !== realpath(I18N_PATH);
+	}
+
+	/**
+	 * Return the languages of the directory, i.e. the names of its subdirectories
+	 * @return list<string>
+	 */
+	public function getLanguages(): array {
+		$languages = [];
+		foreach (new DirectoryIterator($this->i18nPath) as $dir) {
+			if ($dir->isDir() && !$dir->isDot()) {
+				$languages[] = $dir->getFilename();
+			}
+		}
+		sort($languages);
+		return $languages;
+	}
+
+	/**
 	 * @param array<mixed,mixed> $array
 	 * @phpstan-assert-if-true array<int|string,string|array<mixed>> $array
 	 */
@@ -23,12 +52,8 @@ class I18nFile {
 	 */
 	public function load(): array {
 		$i18n = [];
-		$dirs = new DirectoryIterator(I18N_PATH);
-		foreach ($dirs as $dir) {
-			if ($dir->isDot()) {
-				continue;
-			}
-			$files = new DirectoryIterator($dir->getPathname());
+		foreach ($this->getLanguages() as $language) {
+			$files = new DirectoryIterator($this->i18nPath . DIRECTORY_SEPARATOR . $language);
 			foreach ($files as $file) {
 				if (!$file->isFile()) {
 					continue;
@@ -37,7 +62,7 @@ class I18nFile {
 					continue;
 				}
 
-				$i18n[$dir->getFilename()][$file->getFilename()] = $this->flatten($this->process($file->getPathname()), $file->getBasename('.php'));
+				$i18n[$language][$file->getFilename()] = $this->flatten($this->process($file->getPathname()), $file->getBasename('.php'));
 			}
 		}
 
@@ -49,7 +74,7 @@ class I18nFile {
 	 */
 	public function dump(array $i18n): void {
 		foreach ($i18n as $language => $file) {
-			$dir = I18N_PATH . DIRECTORY_SEPARATOR . $language;
+			$dir = $this->i18nPath . DIRECTORY_SEPARATOR . $language;
 			if (!file_exists($dir)) {
 				mkdir($dir, 0770, true);
 			}

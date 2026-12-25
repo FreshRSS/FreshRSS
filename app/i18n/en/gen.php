@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'Open menu',
 		),
+		'mute_all_feeds' => 'Mute all feeds',
 		'nav_buttons' => array(
 			'next' => 'Next article',
 			'prev' => 'Previous article',
@@ -50,6 +51,7 @@ return array(
 		'see_website' => 'See website',
 		'submit' => 'Submit',
 		'truncate' => 'Delete all articles',
+		'unmute_all_feeds' => 'Unmute all feeds',
 		'update' => 'Update',
 	),
 	'auth' => array(
@@ -204,6 +206,7 @@ return array(
 		'fi' => 'Suomi',
 		'fr' => 'Français',
 		'he' => 'עברית',
+		'hi' => 'हिन्दी',
 		'hu' => 'Magyar',
 		'id' => 'Bahasa Indonesia',
 		'it' => 'Italiano',
@@ -216,8 +219,10 @@ return array(
 		'pl' => 'Polski',
 		'pt-BR' => 'Português (Brasil)',
 		'pt-PT' => 'Português (Portugal)',
+		'ro' => 'Română',
 		'ru' => 'Русский',
 		'sk' => 'Slovenčina',
+		'sv' => 'Svenska',
 		'tr' => 'Türkçe',
 		'uk' => 'Українська',
 		'zh-CN' => '简体中文',
@@ -310,6 +315,7 @@ return array(
 		'movim' => 'Movim',
 		'nextcloud-bookmarks' => 'Nextcloud Bookmarks',
 		'omnivore' => 'Omnivore',
+		'piefed' => 'PieFed',
 		'pinboard' => 'Pinboard',
 		'pinterest' => 'Pinterest',
 		'print' => 'Print',

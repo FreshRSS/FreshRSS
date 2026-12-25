@@ -99,7 +99,7 @@ class UserConfigOptionsParserTest extends TestCase {
 	}
 
 	private static function runOptions(string $cliOptions = ''): UserConfigCliOptionsTest {
-		$command = __DIR__ . '/cli-parser-test.php';
+		$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/cli-parser-test.php');
 		$className = UserConfigCliOptionsTest::class;
 
 		$result = shell_exec("CLI_PARSER_TEST_OPTIONS_CLASS='$className' $command $cliOptions 2>/dev/null");

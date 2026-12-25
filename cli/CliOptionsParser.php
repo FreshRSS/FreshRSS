@@ -24,7 +24,6 @@ abstract class CliOptionsParser {
 
 	private function parseInput(): void {
 		$getoptInputs = $this->getGetoptInputs();
-		// @phpstan-ignore argument.type
 		$this->getoptOutputTransformer(getopt($getoptInputs['short'], $getoptInputs['long']));
 		$this->checkForDeprecatedAliasUse();
 	}
@@ -82,14 +81,13 @@ abstract class CliOptionsParser {
 
 	private function appendTypedValidValues(): void {
 		foreach ($this->inputs as $name => $input) {
-			$values = $input['values'] ?? $input['defaultInput'] ?? null;
+			$values = $input['values'] ?? $input['defaultInput'];
 			$types = $this->options[$name]->getTypes();
 
 			if ($this->options[$name]->getValueTaken() === CliOption::VALUE_NONE) {
 				// @phpstan-ignore property.dynamicName
 				$this->$name = $values !== null;
 			} elseif (!empty($values)) {
-				$validValues = [];
 				$typedValues = [];
 
 				switch ($types['type']) {
@@ -97,12 +95,13 @@ abstract class CliOptionsParser {
 						$typedValues = $values;
 						break;
 					case 'int':
-						$validValues = array_filter($values, static fn($value) => ctype_digit($value));
-						$typedValues = array_map(static fn($value) => (int)$value, $validValues);
+						$validValues = array_filter($values, static fn($value): bool => ctype_digit($value));
+						$typedValues = array_map(static fn($value): int => (int)$value, $validValues);
 						break;
 					case 'bool':
-						$validValues = array_filter($values, static fn($value) => filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== null);
-						$typedValues = array_map(static fn($value) => (bool)filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE), $validValues);
+						$validValues = array_filter($values,
+							static fn($value): bool => filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== null);
+						$typedValues = array_map(static fn($value): bool => (bool)filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE), $validValues);
 						break;
 				}
 
@@ -114,20 +113,21 @@ abstract class CliOptionsParser {
 		}
 	}
 
-	/** @param array<string,string|false>|false $getoptOutput */
+	/** @param array<string,string|false|list<mixed>>|false $getoptOutput */
 	private function getoptOutputTransformer($getoptOutput): void {
 		$getoptOutput = is_array($getoptOutput) ? $getoptOutput : [];
 
 		foreach ($getoptOutput as $alias => $value) {
 			foreach ($this->options as $name => $data) {
 				if (in_array($alias, $data->getAliases(), true)) {
-					$this->inputs[$name]['aliasUsed'] = $alias;
-					// @phpstan-ignore assign.propertyType (PHPStan error?)
-					$this->inputs[$name]['values'] = $value === false
-						? [$data->getOptionalValueDefault()]
-						: (is_array($value)
-							? $value
-							: [$value]);
+					$this->inputs[$name] = [
+						...$this->inputs[$name],
+						'aliasUsed' => $alias,
+						'values' => array_map(
+							static fn(mixed $v): string => is_string($v) ? $v : $data->getOptionalValueDefault(),
+							is_array($value) ? $value : [$value]
+						),
+					];
 				}
 			}
 		}
