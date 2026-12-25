@@ -10,7 +10,7 @@ final class StatsDAOTest extends TestCase {
 	private static function createSQLiteDao(): array {
 		$pdo = new Minz_PdoSqlite('sqlite::memory:');
 		$pdo->setPrefix('');
-		$pdo->exec('CREATE TABLE feed (id INTEGER PRIMARY KEY, priority INTEGER)');
+		$pdo->exec('CREATE TABLE feed (id INTEGER PRIMARY KEY, cache_priority INTEGER)');
 		$pdo->exec('CREATE TABLE entry (id INTEGER PRIMARY KEY, id_feed INTEGER, date INTEGER, is_read INTEGER)');
 		$dao = new FreshRSS_StatsDAOSQLite('test', $pdo);
 		return [$dao, $pdo];
@@ -92,7 +92,7 @@ final class StatsDAOTest extends TestCase {
 		];
 		foreach ($priorities as $i => $priority) {
 			$feedId = $i + 1;
-			$pdo->exec("INSERT INTO feed(id, priority) VALUES ($feedId, $priority)");
+			$pdo->exec("INSERT INTO feed(id, cache_priority) VALUES ($feedId, $priority)");
 			// Entry id is in microseconds, as in the real schema.
 			$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . ($noon * 1000000 + $feedId) . ", $feedId, $noon, 0)");
 		}
