@@ -247,6 +247,7 @@ People are sorted by name so please keep this order.
 * [Luis Carlos Simitana](https://github.com/simitana): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:simitana)
 * [Lukas David Vacula](https://github.com/ldv8434): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ldv8434), [Web](https://lvacula.com/)
 * [Machou](https://github.com/Machou): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Machou)
+* [Mahabub Alom Apon](https://github.com/aponalom-dev): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:aponalom-dev)
 * [Manu](https://github.com/m3nu): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:m3nu)
 * [Marc Ole Bulling](https://github.com/Forceu): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Forceu)
 * [Marco Hinniger](https://github.com/rom-1): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:rom-1)
