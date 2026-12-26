@@ -15,6 +15,8 @@ final class FreshRSS_Context {
 	public static string $description = '';
 	public static int $total_unread = 0;
 	public static int $total_important_unread = 0;
+	public static int $total_unread_A = 0;
+	public static int $total_unread_Z = 0;
 
 	/** @var array{all:int,read:int,unread:int} */
 	public static array $total_starred = [
@@ -247,6 +249,8 @@ final class FreshRSS_Context {
 			self::$total_starred = $entryDAO->countUnreadReadFavorites();
 			self::$total_unread = FreshRSS_Category::countUnread(self::categories(), FreshRSS_Feed::PRIORITY_MAIN_STREAM);
 			self::$total_important_unread = FreshRSS_Category::countUnread(self::categories(), FreshRSS_Feed::PRIORITY_IMPORTANT);
+			self::$total_unread_A = FreshRSS_Category::countUnread(self::categories(), FreshRSS_Feed::PRIORITY_CATEGORY);
+			self::$total_unread_Z = FreshRSS_Category::countUnread(self::categories(), FreshRSS_Feed::PRIORITY_HIDDEN);
 		}
 
 		self::_get(Minz_Request::paramString('get', plaintext: true) ?: 'a');
@@ -494,13 +498,13 @@ final class FreshRSS_Context {
 			case 'A':	// All except PRIORITY_HIDDEN
 				self::$current_get['A'] = true;
 				self::$description = FreshRSS_Context::systemConf()->meta_description;
-				self::$get_unread = self::$total_unread;
+				self::$get_unread = self::$total_unread_A;
 				break;
 			case 'Z':	// All including PRIORITY_HIDDEN
 				self::$current_get['Z'] = true;
 				self::$name = _t('index.feed.title');
 				self::$description = FreshRSS_Context::systemConf()->meta_description;
-				self::$get_unread = self::$total_unread;
+				self::$get_unread = self::$total_unread_Z;
 				break;
 			case 'i':	// Priority important feeds
 				self::$current_get['important'] = true;
