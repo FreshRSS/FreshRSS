@@ -267,8 +267,8 @@ final class FreshRSS_http_Util {
 			return $html;
 		}
 		// Skip quoted values of other parameters, which can contain semicolons.
-		$httpCharset = preg_match('/"(?:[^"\\\\]++|\\\\.)*+"(*SKIP)(*F)|(?:^|;)\s*charset\s*=\s*("?)([0-9a-z_-]{2,12})\1\s*(?:;|$)/i', $contentType, $matches) === 1
-			? $matches[2] : '';
+		$httpCharset = preg_match('/"(?:[^"\\\\]++|\\\\.)*+"(*SKIP)(*F)|(?:^|[;,\s])\s*charset\s*=\s*("?)([0-9a-z_-]{2,12})\1\s*(?:;|$)/i',
+			$contentType, $matches) === 1 ? $matches[2] : '';
 		if ($httpCharset == '') {
 			// No charset defined by HTTP
 			if (preg_match('/<meta\s[^>]*charset\s*=[\s\'"]*([0-9a-z_-]{2,12})/i', substr($html, 0, 2048), $matches) === 1) {

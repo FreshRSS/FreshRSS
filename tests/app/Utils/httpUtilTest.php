@@ -541,12 +541,16 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		$html = '<!DOCTYPE html><html><head><title>T</title></head><body><p>M' . "\xC3\xBC" . 'ller</p></body></html>';
 		// Without any declared charset, in HTTP or HTML, the body is left untouched for the HTML parser to handle it
 		self::assertSame($html, $enforceHttpEncoding->invoke(null, $html, 'text/html'));
+		self::assertSame($html, $enforceHttpEncoding->invoke(null, $html, 'text/html; x-charset=utf-8'));
+		self::assertSame($html, $enforceHttpEncoding->invoke(null, $html, 'text/html; note=charset=utf-8'));
 	}
 
 	public function test_enforceHttpEncoding_utf8HttpCharsetPrefixesByteOrderMark(): void {
 		$enforceHttpEncoding = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHttpEncoding');
 		$html = '<meta charset="iso-8859-1"><p>M' . "\xC3\xBC" . 'ller</p>';
 		self::assertSame("\xEF\xBB\xBF" . $html, $enforceHttpEncoding->invoke(null, $html, 'text/html; charset=utf-8'));
+		self::assertSame("\xEF\xBB\xBF" . $html, $enforceHttpEncoding->invoke(null, $html, 'text/html charset=utf-8'));
+		self::assertSame("\xEF\xBB\xBF" . $html, $enforceHttpEncoding->invoke(null, $html, 'text/html, charset=utf-8'));
 		self::assertSame("\xEF\xBB\xBF" . $html, $enforceHttpEncoding->invoke(null, $html, 'text/html; charset="utf-8"; version=1'));
 		self::assertSame("\xEF\xBB\xBF" . $html, $enforceHttpEncoding->invoke(null, $html, 'text/html; note="a; charset=iso-8859-1; b"; charset=utf-8'));
 	}
