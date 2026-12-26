@@ -231,13 +231,16 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 			'data-no-leave-validation',
 			'data-original',
 		]);
+		// Native lazy loading is stored with the articles, and JavaScript switches it to eager loading when the user does not want it
 		$this->add_attributes([
 			'audio' => ['controls' => 'controls', 'preload' => 'none'],
 			'iframe' => [
 				'allow' => 'accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
 				'sandbox' => 'allow-scripts allow-same-origin',
 				'allowfullscreen' => 'allowfullscreen',
+				'loading' => 'lazy',
 			],
+			'img' => ['loading' => 'lazy'],
 			'video' => ['controls' => 'controls', 'preload' => 'none'],
 		]);
 		$this->set_url_replacements([

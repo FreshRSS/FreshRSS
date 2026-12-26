@@ -357,36 +357,6 @@ function cleanCache(int $hours = 720): void {
 	}
 }
 
-/**
- * Add native lazy loading by inserting a `loading=lazy` attribute right after
- * the tag name of img/image/iframe elements that do not have one,
- * and use `data-original` attribute for video/track elements and their poster/src attributes.
- * @param string $content is the text we want to parse
- */
-function lazyimg(string $content): string {
-	$content = preg_replace(
-		'/<((?:img|image|iframe)\b)(?![^>]{0,1000}\b(?:loading|data-original)=)([^>]{0,1000}+)>/i',
-		'<$1 loading=lazy$2>',	// Do not use quotes around "lazy" to reduce risks of breaking HTML
-		$content
-	) ?? $content;
-
-	$placeholder = Minz_Url::display('/themes/icons/grey.gif');
-	return preg_replace(
-		[
-			'/<((?:video)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])poster="([^"]+)"([^>]*)>/i',
-			'/<((?:video)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])poster=\'([^\']+)\'([^>]*)>/i',
-			'/<((?:track)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])src="([^"]+)"([^>]*)>/i',
-			'/<((?:track)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])src=\'([^\']+)\'([^>]*)>/i',
-		], [
-			'<$1poster="' . $placeholder . '" data-original="$2"$3>',
-			'<$1poster=\'' . $placeholder . '\' data-original=\'$2\'$3>',
-			'<$1src="' . $placeholder . '" data-original="$2"$3>',
-			'<$1src=\'' . $placeholder . '\' data-original=\'$2\'$3>',
-		],
-		$content
-	) ?? $content;
-}
-
 /** @return numeric-string */
 function uTimeString(): string {
 	$t = gettimeofday();

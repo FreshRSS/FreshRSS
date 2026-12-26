@@ -124,7 +124,8 @@ The status of articles to display when loading FreshRSS. "Adjust showing" will d
 
 ### Use “lazy load” mode to load images
 
-This will set images to load as they are viewed. This can save data, but will can cause images to load in later.
+This will set images and embedded frames (e.g. videos) to load as they are viewed. This can save data, but can cause images to load in later.
+It applies to all views, also when articles are unfolded by default.
 
 ### Open articles on their original website
 
