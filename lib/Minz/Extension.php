@@ -136,7 +136,6 @@ abstract class Minz_Extension {
 	}
 
 	/**
-	 * Handle the configure action.
 	 * @return void
 	 * @throws Minz_Exception
 	 */

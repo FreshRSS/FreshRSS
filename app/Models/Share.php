@@ -247,7 +247,6 @@ class FreshRSS_Share {
 	}
 
 	/**
-	 * Return the id.
 	 * @param bool $raw true if we should get the id without transformations.
 	 */
 	public function id(bool $raw = false): ?string {
@@ -262,7 +261,6 @@ class FreshRSS_Share {
 	}
 
 	/**
-	 * Return the title.
 	 * @param bool $raw true if we should get the title without transformations.
 	 */
 	public function title(bool $raw = false): string {
@@ -277,7 +275,6 @@ class FreshRSS_Share {
 	}
 
 	/**
-	 * Return the link.
 	 * @param bool $raw true if we should get the link without transformations.
 	 */
 	public function link(bool $raw = false): string {

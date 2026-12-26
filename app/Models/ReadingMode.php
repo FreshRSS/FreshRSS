@@ -9,7 +9,6 @@ class FreshRSS_ReadingMode {
 	protected string $name;
 
 	/**
-	 * ReadingMode constructor.
 	 * @param array{c:string,a:string,params:array<string,mixed>} $urlParams
 	 */
 	public function __construct(protected string $id, protected string $title, protected array $urlParams, protected bool $isActive) {

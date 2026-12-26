@@ -10,9 +10,6 @@ declare(strict_types=1);
  * The Minz_ModelArray class is the model to interact with text files containing a PHP array
  */
 class Minz_ModelArray {
-	/**
-	 * File name
-	 */
 	protected string $filename;
 
 	/**

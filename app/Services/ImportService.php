@@ -381,8 +381,6 @@ class FreshRSS_Import_Service {
 	}
 
 	/**
-	 * Create and return a category.
-	 *
 	 * @param array<string,string> $category_element An OPML element (must be a category element).
 	 * @param bool $dry_run true to not create the category in database.
 	 * @param bool $trusted_source false to ignore security-relevant attributes (dynamic OPML); see {@see FreshRSS_Import_Service::importOpml()}.
