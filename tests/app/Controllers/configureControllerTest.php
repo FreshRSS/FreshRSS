@@ -65,6 +65,25 @@ final class configureControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString("'state' => 10,", (string)file_get_contents(USERS_PATH . '/' . $this->username . '/config.php'));
 	}
 
+	public function testDeletingALabelRemovesItsUserQueries(): void {
+		FreshRSS_Context::systemConf()->auth_type = 'none';
+		self::assertTrue(FreshRSS_Auth::giveAccess());
+		$tagId = FreshRSS_Factory::createTagDao()->addTag(['name' => 'My label']);
+		self::assertIsInt($tagId);
+		FreshRSS_Context::userConf()->queries = [
+			1 => ['get' => 't_' . $tagId],
+			3 => ['get' => 'a'],
+		];
+
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		Minz_Request::_params(['id_tag' => (string)$tagId, 'ajax' => '1']);
+		$controller = new FreshRSS_tag_Controller();
+		$controller->firstAction();
+		$controller->deleteAction();
+
+		self::assertSame([3 => ['get' => 'a']], FreshRSS_Context::userConf()->queries);
+	}
+
 	public function testSharedQueryCanExcludeArticleTags(): void {
 		FreshRSS_Context::systemConf()->api_enabled = true;
 		$view = new FreshRSS_View();
