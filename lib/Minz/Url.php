@@ -32,8 +32,9 @@ class Minz_Url {
 			$url_string = Minz_Request::getBaseUrl();
 			if (strlen($url_string) < strlen('http://a.bc')) {
 				$url_string = Minz_Request::guessBaseUrl();
-				if (PUBLIC_RELATIVE === '..' && preg_match('%' . PUBLIC_TO_INDEX_PATH . '(/|$)%', $url_string)) {
-					//TODO: Implement proper resolver of relative parts such as /test/./../
+				$url_string = _resolveRelativeParts($url_string);
+					if (PUBLIC_RELATIVE === '..' && preg_match('%' . PUBLIC_TO_INDEX_PATH . '(/|$)%', $url_string)) {
+
 					$url_string = dirname($url_string);
 				}
 			}
@@ -166,6 +167,7 @@ class Minz_Url {
 
 		return $url;
 	}
+
 }
 
 function _url(string $controller, string $action, int|string ...$args): string {
@@ -183,3 +185,33 @@ function _url(string $controller, string $action, int|string ...$args): string {
 
 	return Minz_Url::display(['c' => $controller, 'a' => $action, 'params' => $params]);
 }
+	/** Resolve `.` and `..` segments in the path of a URL, e.g. `http://example.com/test/./../` becomes `http://example.com/` */
+	function _resolveRelativeParts(string $url): string {
+		$parts = parse_url($url);
+		if ($parts === false || !isset($parts['path']) || !str_contains($parts['path'], '.')) {
+			return $url;
+		}
+		$segments = [];
+		foreach (explode('/', $parts['path']) as $segment) {
+			if ($segment === '..') {
+				array_pop($segments);
+			} elseif ($segment !== '.' && $segment !== '') {
+				$segments[] = $segment;
+			}
+		}
+		$path = '/' . implode('/', $segments);
+		if (str_ends_with($parts['path'], '/') && !str_ends_with($path, '/')) {
+			$path .= '/';
+		}
+		$result = isset($parts['scheme']) ? $parts['scheme'] . '://' : '';
+		if (isset($parts['user'])) {
+			$result .= $parts['user'] . (isset($parts['pass']) ? ':' . $parts['pass'] : '') . '@';
+		}
+		$result .= ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . $parts['port'] : '') . $path;
+		$result .= isset($parts['query']) ? '?' . $parts['query'] : '';
+		$result .= isset($parts['fragment']) ? '#' . $parts['fragment'] : '';
+		
+	return $result;
+	}
+
+
