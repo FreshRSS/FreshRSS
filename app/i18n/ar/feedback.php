@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => 'كلمتا المرور غير متطابقتين',
 		'updated' => 'تم تعديل ملفك الشخصي بنجاح',
 	),
+	'search' => array(
+		'regex_limit' => 'The search was stopped: its regular expression needs too much processing. Simplify it, or search without a regular expression.',	// TODO
+	),
 	'sub' => array(
 		'actualize' => 'جارٍ التحديث',
 		'articles' => array(

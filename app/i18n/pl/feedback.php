@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => 'Hasła się nie zgadzają',
 		'updated' => 'Profil został zmodyfikowany',
 	),
+	'search' => array(
+		'regex_limit' => 'Wyszukiwanie zostało przerwane: jego wyrażenie regularne wymaga zbyt wielu obliczeń. Uprość je lub wyszukaj bez wyrażenia regularnego.',
+	),
 	'sub' => array(
 		'actualize' => 'Aktualizacja',
 		'articles' => array(

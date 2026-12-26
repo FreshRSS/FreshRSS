@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => 'Паролі не збігаються',
 		'updated' => 'Профіль оновлено',
 	),
+	'search' => array(
+		'regex_limit' => 'The search was stopped: its regular expression needs too much processing. Simplify it, or search without a regular expression.',	// TODO
+	),
 	'sub' => array(
 		'actualize' => 'Оновлення',
 		'articles' => array(

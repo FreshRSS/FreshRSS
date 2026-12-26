@@ -69,6 +69,9 @@ return array(
 		'passwords_dont_match' => '密码不匹配',
 		'updated' => '你的帐户已修改',
 	),
+	'search' => array(
+		'regex_limit' => 'The search was stopped: its regular expression needs too much processing. Simplify it, or search without a regular expression.',	// TODO
+	),
 	'sub' => array(
 		'actualize' => '获取',
 		'articles' => array(
