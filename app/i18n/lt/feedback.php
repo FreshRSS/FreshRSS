@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'Esate atsijungę',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => 'Įrašant konfigūraciją įvyko klaida',
