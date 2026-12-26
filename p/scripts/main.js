@@ -1573,7 +1573,7 @@ function init_stream(stream) {
 		if (el && navigator.share) {	// https://developer.mozilla.org/docs/Web/API/Navigator/share
 			const shareData = {
 				url: decodeURIComponent(el.dataset.url),
-				title: decodeURI(el.dataset.title),
+				title: decodeURIComponent(el.dataset.title),
 			};
 			navigator.share(shareData);
 			return false;
