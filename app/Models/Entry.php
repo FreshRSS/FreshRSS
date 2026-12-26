@@ -344,6 +344,34 @@ class FreshRSS_Entry extends Minz_Model {
 		return $content;
 	}
 
+	/**
+	 * For the API clients, which do not have the JavaScript of the Web UI: gives their `id` back to the elements that the article
+	 * links to with its own URL and a fragment (e.g. from a table of contents or to a footnote), so that a client can scroll to them.
+	 * The links are not changed, and the other elements keep their `data-sanitized-id`.
+	 * @param string $html Sanitized HTML content of this entry, e.g. from {@see FreshRSS_Entry::content()}
+	 */
+	public function restoreLinkedIds(string $html): string {
+		$link = htmlspecialchars_decode($this->link(), ENT_QUOTES);
+		if ($link === '' || !str_contains($html, ' data-sanitized-id="') ||
+			preg_match_all('/<a(?=\s)[^<>]*?\shref="([^"<>]*#[^"<>]+)"/i', $html, $matches) < 1) {
+			return $html;
+		}
+		$ids = [];
+		foreach ($matches[1] as $href) {
+			$href = html_entity_decode($href, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+			if (str_starts_with($href, $link . '#')) {
+				// The fragment may be percent-encoded, unlike the ID
+				$ids[rawurldecode(substr($href, strlen($link) + 1))] = true;
+			}
+		}
+		if ($ids === []) {
+			return $html;
+		}
+		return preg_replace_callback('/(<[a-z][^<>]*?\s)data-sanitized-id="([^"<>]*)"/i',
+			static fn(array $m): string => isset($ids[html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5, 'UTF-8')]) ? $m[1] . 'id="' . $m[2] . '"' : $m[0],
+			$html) ?? $html;
+	}
+
 	/** @return Traversable<array{'url':string,'type'?:string,'medium'?:string,'length'?:int,'title'?:string,'description'?:string,'credit'?:string|array<string>,'height'?:int,'width'?:int,'thumbnails'?:array<string>}> */
 	public function enclosures(bool $searchBodyImages = false): Traversable {
 		$attributeEnclosures = $this->attributeArray('enclosures');
@@ -1352,8 +1380,8 @@ class FreshRSS_Entry extends Minz_Model {
 			$item['title'] = escapeToUnicodeAlternative($this->title(), false);
 			unset($item['alternate'][0]['type']);
 			$item['summary'] = [
-				'content' => mb_strcut($this->attributeString('diff')
-					?? $this->content($feed?->attributeBoolean('display_enclosures') ?? true), 0, self::API_MAX_COMPAT_CONTENT_LENGTH, 'UTF-8'),
+				'content' => mb_strcut($this->restoreLinkedIds($this->attributeString('diff')
+					?? $this->content($feed?->attributeBoolean('display_enclosures') ?? true)), 0, self::API_MAX_COMPAT_CONTENT_LENGTH, 'UTF-8'),
 			];
 		} else {
 			$item['content'] = [
