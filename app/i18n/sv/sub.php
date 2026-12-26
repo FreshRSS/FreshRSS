@@ -216,14 +216,6 @@ return array(
 		'number_entries' => 'Artiklar: %d',
 		'open_feed' => 'Öppna flödet %s',
 		'path_entries_conditions' => 'Villkor för innehållshämtning',
-		'priority' => array(
-			'_' => 'Synlighet',
-			'category' => 'Visa i sin kategori',
-			'feed' => 'Visa i sitt flöde',
-			'hidden' => 'Visa inte',
-			'important' => 'Visa i viktiga flöden',
-			'main_stream' => 'Visa i huvudflödet',
-		),
 		'proxy' => 'Ange en proxy för att hämta det här flödet',
 		'proxy_help' => 'Välj ett protokoll (t.ex. SOCKS5) och ange proxyadressen (t.ex. <kbd>127.0.0.1:1080</kbd> eller <kbd>användarnamn:lösenord@127.0.0.1:1080</kbd>)',
 		'reset_favicon' => 'Återställ till standard',
@@ -296,6 +288,18 @@ return array(
 		),
 		'subscription_management' => 'Prenumerationshantering',
 		'subscription_tools' => 'Prenumerationsverktyg',
+	),
+	'priority' => array(
+		'_' => 'Visibility',	// TODO
+		'category' => 'Show in its category',	// TODO
+		'feed' => 'Show in its feed',	// TODO
+		'hidden' => 'Do not show',	// TODO
+		'important' => 'Show in important feeds',	// TODO
+		'main_stream' => 'Show in main stream',	// TODO
+		'use_category_setting' => array(
+			'_' => 'Use category setting',	// TODO
+			'help' => 'Category setting: %s',	// TODO
+		),
 	),
 	'tag' => array(
 		'auto_label' => 'Lägg till den här etiketten på nya artiklar',

@@ -28,7 +28,7 @@ final class CategoryDAOTest extends \PHPUnit\Framework\TestCase {
 
 	public function test_addCategory_failsWhenTheNameIsAlreadyUsedByALabel(): void {
 		$pdo = new Minz_PdoSqlite('sqlite::memory:');
-		$pdo->exec('CREATE TABLE category (id INTEGER PRIMARY KEY, name TEXT, kind INTEGER DEFAULT 0, attributes TEXT)');
+		$pdo->exec('CREATE TABLE category (id INTEGER PRIMARY KEY, name TEXT, kind INTEGER DEFAULT 0, priority SMALLINT NOT NULL DEFAULT 10, attributes TEXT)');
 		$pdo->exec('CREATE TABLE tag (id INTEGER PRIMARY KEY, name TEXT)');
 		$pdo->exec("INSERT INTO tag (id, name) VALUES (1, 'Saved')");
 		$dao = new FreshRSS_CategoryDAOSQLite(currentPdo: $pdo);
@@ -39,8 +39,9 @@ final class CategoryDAOTest extends \PHPUnit\Framework\TestCase {
 
 	public function test_updateCategory_failsWhenTheNameIsAlreadyUsedByALabel(): void {
 		$pdo = new Minz_PdoSqlite('sqlite::memory:');
-		$pdo->exec('CREATE TABLE category (id INTEGER PRIMARY KEY, name TEXT, kind INTEGER DEFAULT 0, attributes TEXT)');
+		$pdo->exec('CREATE TABLE category (id INTEGER PRIMARY KEY, name TEXT, kind INTEGER DEFAULT 0, priority SMALLINT NOT NULL DEFAULT 10, attributes TEXT)');
 		$pdo->exec('CREATE TABLE tag (id INTEGER PRIMARY KEY, name TEXT)');
+		$pdo->exec('CREATE TABLE feed (id INTEGER PRIMARY KEY, category INTEGER, priority INTEGER, cache_priority INTEGER)');
 		$pdo->exec("INSERT INTO category (id, name) VALUES (2, 'Personal')");
 		$pdo->exec("INSERT INTO tag (id, name) VALUES (1, 'Saved')");
 		$dao = new FreshRSS_CategoryDAOSQLite(currentPdo: $pdo);
@@ -61,9 +62,11 @@ final class CategoryDAOTest extends \PHPUnit\Framework\TestCase {
 			self::markTestSkipped('FRESHRSS_TEST_PGSQL_DSN is not configured.');
 		}
 		$pdo = new Minz_PdoPgsql($dsn, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-		$pdo->exec('CREATE TEMPORARY TABLE category (id INT, name TEXT, kind INT DEFAULT 0, "lastUpdate" BIGINT DEFAULT 0, error INT DEFAULT 0, attributes TEXT)');
-		$pdo->exec('CREATE TEMPORARY TABLE feed (id INT, url TEXT, kind INT DEFAULT 0, category INT, name TEXT, website TEXT, priority INT DEFAULT 10, ' .
-			'error INT DEFAULT 0, ttl INT DEFAULT 0, attributes TEXT, "cache_nbEntries" INT DEFAULT 0, "cache_nbUnreads" INT DEFAULT 0)');
+		$pdo->exec('CREATE TEMPORARY TABLE category (id INT, name TEXT, kind INT DEFAULT 0, "lastUpdate" BIGINT DEFAULT 0, ' .
+			'error INT DEFAULT 0, priority INT DEFAULT 10, attributes TEXT)');
+		$pdo->exec('CREATE TEMPORARY TABLE feed (id INT, url TEXT, kind INT DEFAULT 0, category INT, name TEXT, website TEXT, ' .
+			'priority INT DEFAULT 10, cache_priority INT DEFAULT 10, error INT DEFAULT 0, ' .
+			'ttl INT DEFAULT 0, attributes TEXT, "cache_nbEntries" INT DEFAULT 0, "cache_nbUnreads" INT DEFAULT 0)');
 		$pdo->exec("INSERT INTO category (id, name) VALUES (2, 'News'), (3, 'Empty')");
 		$pdo->exec("INSERT INTO feed (id, url, category, name) VALUES (1, 'https://example.org/1', 2, 'A'), (2, 'https://example.org/2', 2, 'B')");
 

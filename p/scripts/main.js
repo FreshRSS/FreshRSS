@@ -2006,6 +2006,12 @@ function refreshDynamicOpmls(json, next) {
 	}
 }
 
+// `&get=…` for the current view, if any, so that a request can be limited to what this view shows
+function currentGetParam() {
+	const currentGet = new URLSearchParams(window.location.search).get('get');
+	return currentGet ? '&get=' + encodeURIComponent(currentGet) : '';
+}
+
 function init_actualize() {
 	let auto = false;
 	let nbCategoriesFirstRound = 0;
@@ -2023,8 +2029,6 @@ function init_actualize() {
 		context.ajax_loading = true;
 
 		const req = new XMLHttpRequest();
-		const currentGet = new URLSearchParams(window.location.search).get('get');
-		const scope = currentGet ? '&get=' + encodeURIComponent(currentGet) : '';
 		const refreshFailed = () => {
 			// Start over on the next click, like a fresh manual refresh
 			context.ajax_loading = false;
@@ -2035,7 +2039,7 @@ function init_actualize() {
 			document.getElementById('actualizeProgress')?.remove();
 			badAjax(false);
 		};
-		req.open('POST', './?c=javascript&a=actualize' + scope, true);
+		req.open('POST', './?c=javascript&a=actualize' + currentGetParam(), true);
 		req.responseType = 'json';
 		req.onloadend = function (e) {
 			if (this.status != 200) {
@@ -2218,7 +2222,8 @@ function refreshUnreads() {
 	const title = document.querySelector('.category.all .title');
 	const nb_unreads_before = title ? str2int(title.getAttribute('data-unread')) : 0;
 	const req = new XMLHttpRequest();
-	req.open('GET', './?c=javascript&a=nbUnreadsPerFeed&previous_unread=' + encodeURIComponent(nb_unreads_before), true);
+	// With the open category, if any, so the counts of the feeds shown in the sidebar for that category are refreshed too
+	req.open('GET', './?c=javascript&a=nbUnreadsPerFeed&previous_unread=' + encodeURIComponent(nb_unreads_before) + currentGetParam(), true);
 	req.responseType = 'json';
 	req.onload = function (e) {
 		const json = xmlHttpRequestJson(this);

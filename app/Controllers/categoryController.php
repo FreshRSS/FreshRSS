@@ -173,9 +173,21 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 
 			$category->_attribute('show_unread_count', Minz_Request::paramTernary('show_unread_count'));
 
+			$priority = Minz_Request::paramIntNull('priority');
+			if (!in_array($priority, [
+				FreshRSS_Category::PRIORITY_IMPORTANT,
+				FreshRSS_Category::PRIORITY_MAIN_STREAM,
+				FreshRSS_Category::PRIORITY_CATEGORY,
+				FreshRSS_Category::PRIORITY_FEED,
+				FreshRSS_Category::PRIORITY_HIDDEN,
+			], true)) {
+				$priority = FreshRSS_Category::PRIORITY_MAIN_STREAM;
+			}
+
 			$values = [
 				'kind' => $category->kind(),
 				'name' => Minz_Request::paramString('name'),
+				'priority' => $priority,
 				'attributes' => $category->attributes(),
 			];
 

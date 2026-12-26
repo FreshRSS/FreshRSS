@@ -92,7 +92,7 @@ class FreshRSS_entry_Controller extends FreshRSS_ActionController {
 					case 'c':	// Category
 						$entryDAO->markReadCat($get, $id_max,
 							priorityMin: min(FreshRSS_Feed::PRIORITY_CATEGORY, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT),
-							filters: FreshRSS_Context::$search, state: FreshRSS_Context::$state, is_read: $is_read);
+							filters: FreshRSS_Context::$search, state: FreshRSS_Context::$state, is_read: $is_read, withHiddenCategory: true);
 						break;
 					case 'f':	// Feed
 						$entryDAO->markReadFeed($get, $id_max, FreshRSS_Context::$search, FreshRSS_Context::$state, $is_read);
