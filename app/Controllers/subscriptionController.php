@@ -213,12 +213,12 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 			}
 
 			$headers = array_filter($headers, fn(string $header): bool => trim($header) !== '');
-			if (!empty($headers)) {
+			if ($headers !== []) {
 				$opts[CURLOPT_HTTPHEADER] = array_merge($headers, $opts[CURLOPT_HTTPHEADER] ?? []);
 				$opts[CURLOPT_HTTPHEADER] = array_unique($opts[CURLOPT_HTTPHEADER]);
 			}
 
-			$feed->_attribute('curl_params', empty($opts) ? null : FreshRSS_http_Util::sanitizeCurlParams($opts));
+			$feed->_attribute('curl_params', $opts === [] ? null : FreshRSS_http_Util::sanitizeCurlParams($opts));
 
 			$feed->_attribute('content_action', Minz_Request::paramString('content_action', true) ?: 'replace');
 
@@ -277,7 +277,7 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 					$xPathSettings['itemCategories'] = Minz_Request::paramString('xPathItemCategories', true);
 				if (Minz_Request::paramString('xPathItemUid') != '')
 					$xPathSettings['itemUid'] = Minz_Request::paramString('xPathItemUid', true);
-				if (!empty($xPathSettings))
+				if ($xPathSettings !== [])
 					$feed->_attribute('xpath', $xPathSettings);
 			} elseif ($feed->kind() === FreshRSS_Feed::KIND_JSON_DOTNOTATION || $feed->kind() === FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION) {
 				$jsonSettings = [];
@@ -314,7 +314,7 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 				if (Minz_Request::paramString('jsonItemUid') !== '') {
 					$jsonSettings['itemUid'] = Minz_Request::paramString('jsonItemUid', true);
 				}
-				if (!empty($jsonSettings)) {
+				if ($jsonSettings !== []) {
 					$feed->_attribute('json_dotnotation', $jsonSettings);
 				}
 				if (Minz_Request::paramString('xPathToJson', plaintext: true) !== '') {
@@ -324,7 +324,7 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 
 			$conditions = Minz_Request::paramTextToArray('path_entries_conditions', plaintext: true);
 			$conditions = array_filter($conditions, fn(string $condition): bool => trim($condition) !== '');
-			$feed->_attribute('path_entries_conditions', empty($conditions) ? null : $conditions);
+			$feed->_attribute('path_entries_conditions', $conditions === [] ? null : $conditions);
 			$feed->_attribute('path_entries_filter', Minz_Request::paramString('path_entries_filter', true));
 
 			$newFavicon = $_FILES['newFavicon'] ?? null;

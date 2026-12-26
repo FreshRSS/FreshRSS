@@ -95,7 +95,7 @@ final class FeverDAO extends Minz_ModelPdo
 			FROM `_entry` WHERE id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.priority <= :hidden) AND
 			SQL;
 
-		if (!empty($entry_ids)) {
+		if ($entry_ids !== []) {
 			$bindEntryIds = $this->bindParamArray('id', $entry_ids, $values);
 			$sql .= "\n" . <<<SQL
 				id IN($bindEntryIds)
@@ -118,7 +118,7 @@ final class FeverDAO extends Minz_ModelPdo
 				SQL;
 		}
 
-		if (!empty($feed_ids)) {
+		if ($feed_ids !== []) {
 			$bindFeedIds = $this->bindParamArray('feed', $feed_ids, $values);
 			$sql .= "\n" . <<<SQL
 				AND id_feed IN($bindFeedIds)
@@ -495,7 +495,7 @@ final class FeverAPI
 			$feed_ids = array_filter(explode(',', $_REQUEST['feed_ids']), ctype_digit(...));
 		} elseif (is_string($_REQUEST['group_ids'] ?? null)) {
 			$group_ids = array_filter(explode(',', $_REQUEST['group_ids']), is_numeric(...));
-			if (!empty($group_ids)) {
+			if ($group_ids !== []) {
 				$categoryDAO = FreshRSS_Factory::createCategoryDao();
 				$categories = $categoryDAO->listCategories(prePopulateFeeds: true);
 				$feeds = [];

@@ -267,7 +267,7 @@ class FreshRSS_Import_Service {
 			if (isset($feed_elt['frss:xPathItemUid'])) {
 				$xPathSettings['itemUid'] = $feed_elt['frss:xPathItemUid'];
 			}
-			if (!empty($xPathSettings)) {
+			if ($xPathSettings !== []) {
 				$feed->_attribute('xpath', $xPathSettings);
 			}
 
@@ -302,7 +302,7 @@ class FreshRSS_Import_Service {
 			if (isset($feed_elt['frss:jsonItemUid'])) {
 				$jsonSettings['itemUid'] = $feed_elt['frss:jsonItemUid'];
 			}
-			if (!empty($jsonSettings)) {
+			if ($jsonSettings !== []) {
 				$feed->_attribute('json_dotnotation', $jsonSettings);
 			}
 			$feed->_attribute('xPathToJson', $feed_elt['frss:xPathToJson'] ?? null);
@@ -344,7 +344,7 @@ class FreshRSS_Import_Service {
 			}
 			// Feed cURL parameters are only honored for OPML content explicitly provided by the user;
 			// a remote (dynamic) OPML must not be able to configure the cURL behavior of the instance.
-			if ($trusted_source && !empty($curl_params)) {
+			if ($trusted_source && $curl_params !== []) {
 				$feed->_attribute('curl_params', FreshRSS_http_Util::sanitizeCurlParams($curl_params));
 			}
 

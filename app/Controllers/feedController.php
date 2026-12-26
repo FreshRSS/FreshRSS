@@ -226,13 +226,13 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			}
 
 			$headers = array_filter($headers, fn(string $header): bool => trim($header) !== '');
-			if (!empty($headers)) {
+			if ($headers !== []) {
 				$opts[CURLOPT_HTTPHEADER] = array_merge($headers, $opts[CURLOPT_HTTPHEADER] ?? []);
 				$opts[CURLOPT_HTTPHEADER] = array_unique($opts[CURLOPT_HTTPHEADER]);
 			}
 
 			$attributes = [
-				'curl_params' => empty($opts) ? null : FreshRSS_http_Util::sanitizeCurlParams($opts),
+				'curl_params' => $opts === [] ? null : FreshRSS_http_Util::sanitizeCurlParams($opts),
 			];
 			$attributes['ssl_verify'] = Minz_Request::paramTernary('ssl_verify');
 			$timeout = Minz_Request::paramInt('timeout');
@@ -274,7 +274,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				if (Minz_Request::paramString('xPathItemUid') !== '') {
 					$xPathSettings['itemUid'] = Minz_Request::paramString('xPathItemUid', true);
 				}
-				if (!empty($xPathSettings)) {
+				if ($xPathSettings !== []) {
 					$attributes['xpath'] = $xPathSettings;
 				}
 			} elseif ($feed_kind === FreshRSS_Feed::KIND_JSON_DOTNOTATION || $feed_kind === FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION) {
@@ -312,7 +312,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				if (Minz_Request::paramString('jsonItemUid') !== '') {
 					$jsonSettings['itemUid'] = Minz_Request::paramString('jsonItemUid', true);
 				}
-				if (!empty($jsonSettings)) {
+				if ($jsonSettings !== []) {
 					$attributes['json_dotnotation'] = $jsonSettings;
 				}
 				if (Minz_Request::paramString('xPathToJson', plaintext: true) !== '') {
@@ -608,7 +608,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				} else {
 					$newGuids = $feed->loadGuids($simplePie);
 					$entries = $feed->loadEntries($simplePie);
-					$feedIsEmpty = $simplePiePush === null && empty($newGuids);
+					$feedIsEmpty = $simplePiePush === null && $newGuids === [];
 					$feedIsUnchanged = false;
 				}
 				$mtime = $feed->cacheModifiedTime() ?: time();
@@ -858,7 +858,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					}
 				}
 			}
-			if (!empty($feedProperties) || $feedIsNew) {
+			if ($feedProperties !== [] || $feedIsNew) {
 				$feedProperties['attributes'] = $feed->attributes();
 				// In case of error, a database error is logged, and neither deletes the feed nor stops the refresh of the other feeds
 				$feedDAO->updateFeed($feed->id(), $feedProperties);
@@ -891,7 +891,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 	private static function keepMaxUnreads(FreshRSS_Feed ...$feeds): int {
 		$affected = 0;
 
-		if (empty($feeds)) {
+		if ($feeds === []) {
 			$feedDAO = FreshRSS_Factory::createFeedDao();
 			$feeds = $feedDAO->listFeedsOrderUpdate(-1);
 		}

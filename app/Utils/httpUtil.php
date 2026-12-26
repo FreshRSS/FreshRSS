@@ -365,7 +365,7 @@ final class FreshRSS_http_Util {
 		if (is_string($internal_host_allowlist) && $internal_host_allowlist !== '') {
 			$internal_host_allowlist = preg_split('/\s+/', $internal_host_allowlist, -1, PREG_SPLIT_NO_EMPTY);
 		}
-		if (!is_array($internal_host_allowlist) || empty($internal_host_allowlist)) {
+		if (!is_array($internal_host_allowlist) || $internal_host_allowlist === []) {
 			$internal_host_allowlist = FreshRSS_Context::systemConf()->internal_host_allowlist;
 		}
 		return $internal_host_allowlist;
@@ -958,7 +958,7 @@ final class FreshRSS_http_Util {
 		if ($trusted != 0 && is_string($trusted)) {
 			$trusted = preg_split('/\s+/', $trusted, -1, PREG_SPLIT_NO_EMPTY);
 		}
-		if (!is_array($trusted) || empty($trusted)) {
+		if (!is_array($trusted) || $trusted === []) {
 			$trusted = FreshRSS_Context::systemConf()->trusted_sources;
 		}
 		foreach ($trusted as $cidr) {

@@ -362,7 +362,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		} else {
 			$res = $this->fetchAssoc('SELECT * FROM `_category` ORDER BY name') ?? [];
 			/** @var list<array{name:string,id:int,kind:int,lastUpdate?:int,error?:int,attributes?:string}> $res */
-			return empty($res) ? [] : self::daoToCategories($res);
+			return $res === [] ? [] : self::daoToCategories($res);
 		}
 	}
 

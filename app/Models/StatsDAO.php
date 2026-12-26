@@ -226,7 +226,7 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 	 * @param array<int,int> $repartition
 	 */
 	public static function calculateEntryAverageFromRepartition(array $repartition): float {
-		return empty($repartition) ? 0.0 : array_sum($repartition) / count($repartition);
+		return $repartition === [] ? 0.0 : array_sum($repartition) / count($repartition);
 	}
 
 	/**

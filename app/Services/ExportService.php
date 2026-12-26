@@ -160,7 +160,7 @@ class FreshRSS_Export_Service {
 
 			$curl_params = FreshRSS_http_Util::sanitizeCurlParams($feed->attributeArray('curl_params') ?? []);
 			// NB: Only include sensitive cURL parameters for private exports, not for public shares
-			if ($includeSensitiveCurlParams && !empty($curl_params)) {
+			if ($includeSensitiveCurlParams && $curl_params !== []) {
 				$outline['frss:CURLOPT_COOKIE'] = $curl_params[CURLOPT_COOKIE] ?? null;
 				$outline['frss:CURLOPT_COOKIEFILE'] = isset($curl_params[CURLOPT_COOKIEFILE]) ? '1' : null;
 				$outline['frss:CURLOPT_FOLLOWLOCATION'] = $curl_params[CURLOPT_FOLLOWLOCATION] ?? null;

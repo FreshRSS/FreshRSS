@@ -298,7 +298,7 @@ class FreshRSS_Share {
 	 * @return string the transformed data.
 	 */
 	private static function transform(string $data, array $transform): string {
-		if (empty($transform)) {
+		if ($transform === []) {
 			return $data;
 		}
 
