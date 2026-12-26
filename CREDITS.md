@@ -152,6 +152,7 @@ People are sorted by name so please keep this order.
 * [georatas](https://github.com/georatas): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:georatas)
 * [Gerard Alvear](https://github.com/Elgeryy1): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Elgeryy1)
 * [Gianni Scolaro](https://github.com/giannidsp): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:giannidsp)
+* [GIGAS](https://github.com/bonjin-app): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:bonjin-app)
 * [Glyn Normington](https://github.com/glyn): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:glyn), [Web](https://underlap.org/)
 * [Gonzalo Moreno Villalobos](https://github.com/matedor159): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:matedor159)
 * [greenship24](https://github.com/greenship24): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:greenship24)
