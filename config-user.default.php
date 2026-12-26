@@ -9,6 +9,8 @@ return array (
 	'language' => 'en',
 	// A timezone identifier such as 'Europe/Paris' https://www.php.net/timezones or blank for server default
 	'timezone' => '',
+	// A PHP date format such as 'Y-m-d H:i' https://www.php.net/datetime.format or blank for the default of the language
+	'date_format' => '',
 	'archiving' => [
 		'keep_period' => 'P3M',
 		'keep_max' => 200,

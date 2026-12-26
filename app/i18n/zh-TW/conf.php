@@ -69,6 +69,10 @@ return array(
 			'help' => '僅適用於相容主題',
 			'no' => '否',
 		),
+		'date_format' => array(
+			'_' => 'Date format',	// TODO
+			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// TODO
+		),
 		'display_enclosures' => '顯示附件',
 		'headline' => array(
 			'articles_header_footer' => '文章: 頁首/頁尾',

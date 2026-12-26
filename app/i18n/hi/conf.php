@@ -69,6 +69,10 @@ return array(
 			'help' => 'सिर्फ़ संगत थीम के लिए',
 			'no' => 'नहीं',
 		),
+		'date_format' => array(
+			'_' => 'Date format',	// TODO
+			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// TODO
+		),
 		'display_enclosures' => 'अटैचमेंट (enclosures) दिखाएं',
 		'headline' => array(
 			'articles_header_footer' => 'लेख: हेडर/फ़ुटर',

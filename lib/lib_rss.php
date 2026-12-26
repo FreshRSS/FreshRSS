@@ -259,6 +259,9 @@ function format_bytes(int $bytes, int $precision = 2, string $system = 'IEC'): s
 }
 
 function timestamptodate(int $t, bool $hour = true): string {
+	if ($hour && FreshRSS_Context::hasUserConf() && FreshRSS_Context::userConf()->date_format !== '') {
+		return htmlspecialchars(date(FreshRSS_Context::userConf()->date_format, $t), ENT_COMPAT, 'UTF-8');
+	}
 	$month = _t('gen.date.' . date('M', $t));
 	if ($hour) {
 		$date = _t('gen.date.format_date_hour', $month);

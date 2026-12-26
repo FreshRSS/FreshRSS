@@ -102,4 +102,16 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('a’b＂c＾d？e＼f／g，h；i', escapeToUnicodeAlternative('a\'b"c^d?e\\f/g,h;i', true));
 		self::assertSame('＆＜＞’＂＾？＼／，；', escapeToUnicodeAlternative('&<>\'"^?\\/,;', true));
 	}
+
+	public function test_timestamptodateUsesDateFormatOfUser(): void {
+		$previousUserConf = FreshRSS_Context::hasUserConf() ? FreshRSS_Context::userConf() : null;
+		$userConf = clone FreshRSS_UserConfiguration::default();
+		$userConf->date_format = 'Y-m-d \\<';
+		FreshRSS_Context::setUserConf($userConf);
+		try {
+			self::assertSame(date('Y-m-d', 86400) . ' &lt;', timestamptodate(86400));
+		} finally {
+			FreshRSS_Context::setUserConf($previousUserConf);
+		}
+	}
 }

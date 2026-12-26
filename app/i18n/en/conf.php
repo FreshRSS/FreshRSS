@@ -69,6 +69,10 @@ return array(
 			'help' => 'For compatible themes only',
 			'no' => 'No',
 		),
+		'date_format' => array(
+			'_' => 'Date format',
+			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',
+		),
 		'display_enclosures' => 'Show enclosures',
 		'headline' => array(
 			'articles_header_footer' => 'Articles: header/footer',
