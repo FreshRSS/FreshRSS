@@ -379,6 +379,7 @@ People are sorted by name so please keep this order.
 * [Rosemary Le Faive](https://github.com/rosiel): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:rosiel)
 * [Rufubi](https://github.com/Rufubi): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Rufubi)
 * [Rui Melo](https://github.com/ViPeR5000): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ViPeR5000)
+* [ruiyan15](https://github.com/ruiyan15): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ruiyan15)
 * [Rune Klein](https://github.com/rnkln): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:rnkln)
 * [rupak](https://github.com/rupakbajgain): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:rupakbajgain)
 * [ryoku-cha](https://github.com/ryoku-cha): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ryoku-cha)
