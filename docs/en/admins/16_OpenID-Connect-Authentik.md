@@ -2,107 +2,64 @@
 
 **[authentik](https://goauthentik.io/)** is an open-source Identity Provider compatible with OpenID Connect (OIDC) (see [FreshRSS’ OpenID Connect documentation](16_OpenID-Connect.md)).
 
-You can find more information in [authentik integrations documentation](https://integrations.goauthentik.io/services/freshrss/).
+These steps were checked with authentik 2026.11.
+The [authentik integrations documentation](https://integrations.goauthentik.io/media/freshrss/) also has a page, but for older versions of FreshRSS, using an Apache module.
 
-## 1. Create OAuth2/OpenID Provider
+## Step 1. Create the application in Authentik
 
-In authentik Web interface:
+In the admin interface of Authentik, open *Applications > Applications* and click *New Application*:
 
-![authentik-new-provider-type](../img/admins/authentik-01.png)
+1. *Application*: give it a name and a slug, such as `freshrss`. The slug is part of the URL needed in step 2.
+2. *Choose a Provider*: select *OAuth2/OpenID Provider*.
+3. *Configure Provider*:
+	* *Authorization Flow*: `default-provider-authorization-implicit-consent`, or the *explicit* one to ask users for their consent.
+	* *Client Type*: *Confidential*. Copy the *Client ID* and the *Client Secret* for step 2.
+	* *Redirect URIs/Origins*: click *Add entry* and enter your `base_url` followed by `/i/oidc/`, e.g. `https://freshrss.example.net/i/oidc/`.
+		The trailing slash is required, and the port number only if it is in your `base_url`.
+	* *Signing Key*: select one (RSA or ECDSA), such as `authentik Self-signed Certificate`.
+		Without it, or with an *Encryption Key*, FreshRSS refuses the login with “invalid ID token”.
 
-Select OAuth2/OpenID Provider. Click Next.
+	![authentik-configure-provider](../img/admins/authentik-01.png)
 
-Give it a name, and select your desired auth flows (default flows for this example).
-Select *Confidential* Client Type.
+4. *Configure Bindings*: bind the groups or users allowed to access FreshRSS. Without any binding, all the users of Authentik have access.
 
-![authentik-new-provider-create](../img/admins/authentik-02.png)
+	![authentik-configure-bindings](../img/admins/authentik-02.png)
 
-Copy the ID / secret for later (you can also come back and get it later).
+5. *Review and Submit Application*: click *Create Application*, then *View Provider*, and copy the *OpenID Configuration URL* for step 2.
 
-Set the redirect URIs for FreshRSS: If FreshRSS’ root is `https://freshrss.example.net/`, the proper redirect URI would be `https://freshrss.example.net:443/i/oidc/`.
-Note the port number is required even if you are using standard ports (443 for HTTPS).
-Without the port number, Authentik will give a `redirect_url` error.
+> ⚠️ When migrating from the Apache module, which needed the port number (`https://freshrss.example.net:443/i/oidc/`),
+> add the redirect URI without it, otherwise Authentik shows a “Redirect URI Error”.
 
-You will need to choose a signing key.
-If you don’t have one, generate one under *System > Certificates*.
-The default `authentik Self-Signed Certificate` will also work.
-If using a self-signed certificate issued by your own CA, you will need to mount the following file to the FreshRSS container: `/etc/ssl/certs/ca-certificates.crt:ro`. *Note: The `ca-certificates.crt` need to be mounted as read-only `:ro` to avoid any unwanted modification.*
+### Logout
 
-Under *Advanced Protocol Settings > Scopes* you will see that email, openid and profile are selected by default.
-These are the scopes you will set later in the docker config file.
+By default, logging out of FreshRSS does not log out of Authentik. To log out of both, edit the provider:
 
-![authentik-new-provider-secrets](../img/admins/authentik-03.png)
+* *Advanced flow settings > Invalidation Flow*: select `default-invalidation-flow`.
+* *Redirect URIs/Origins*: optionally, to come back to FreshRSS afterwards, add an entry of type *Post Logout*, e.g. `https://freshrss.example.net/i/`.
+	With the default invalidation flow, it would log users in again immediately.
 
-After you have created the provider, you will need to create an application for it.
+## Step 2. Configure FreshRSS
 
-![authentik-create-application](../img/admins/authentik-04.png)
+Follow the [native OpenID Connect configuration](16_OpenID-Connect.md#native-configuration), with the values from the previous step:
 
-Once created, go to *Applications* in Authentik, then select the FreshRSS application you just made.
-Select the *Policy > Group > User Bindings* tab at the top.
-This is where you define which of your Authentik users are allowed to access this application (FreshRSS).
-Select `Bind existing policy` then select either the group or the user tab to add a group of users or a specific user.
-
-> ℹ️ *Suggestion*: make a group such as `app-users` and `app-admin-users` so that you can simply add entire groups to applications. Then when new users are made, they are just added to the group and all your applications will allow them to authenticate.
-
-![authentik-create-application](../img/admins/authentik-05.png)
-
-Finally, go to *Providers*, and click on the OIDC provider you created for FreshRSS.
-
-You will want to copy the `OpenID Configuration URL` value listed.
-You will need this in the next step.
-
-## Step 2. Configure FreshRSS’ environment variables
-
-### Kubernetes
-
-Note: this is using a Kubernetes ConfigMap.
-However, these are just environment variables mapped into the container.
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: freshrss-config
-  namespace: freshrss
-data:
-  PGID: "100"
-  PUID: "65534"
-  CRON_MIN: "*/15"
-  OIDC_ENABLED: "1"
-  # Put your "OpenID Configuration URL" here, from the previous step:
-  OIDC_PROVIDER_METADATA_URL: https://authentik.example.net/application/o/freshrss/.well-known/openid-configuration
-  OIDC_REMOTE_USER_CLAIM: preferred_username
-  # Put your ID here, from the previous step:
-  OIDC_CLIENT_ID: t48O5c6z2Ia1XXXXXXX
-  # Put your secret here, from the previous step:
-  OIDC_CLIENT_SECRET: tDUhtfgxY5mCIZ1M1ItauXXXXX
-  # TODO: I have no idea what goes here, but a random string seems to work just fine:
-  OIDC_CLIENT_CRYPTO_KEY: WnoO3kRzXynag2XXXXXXXXXX
-  OIDC_SCOPES: "openid profile"
-  # These headers work for Traefik.
-  # May need to be adjusted depending on your proxy configuration:
-  OIDC_X_FORWARDED_HEADERS: X-Forwarded-Host X-Forwarded-Port X-Forwarded-Proto
+```php
+'oidc' => [
+	'provider_metadata_url' => 'https://authentik.example.net/application/o/freshrss/.well-known/openid-configuration',
+	'client_id' => 't48O5c6z2Ia1XXXXXXX',
+	'client_secret' => 'tDUhtfgxY5mCIZ1M1ItauXXXXX',
+	'scopes' => 'openid profile',
+],
 ```
+
+* The `profile` scope provides `preferred_username`, i.e. the Authentik username, which users cannot change by default.
+* If Authentik is on a local network (including a Docker network), add it to `internal_host_allowlist`, e.g. `authentik.example.net:443`.
+* If the HTTPS certificate of Authentik is issued by your own certificate authority, FreshRSS must trust it (see `ca-certificates.crt` below).
 
 ### Docker Compose
 
-Secrets can advantageously be put in an `.env` instead of the docker-compose file:
-
-```env
-# Taken from authentik oAuth Provider Settings page
-OIDC_PROVIDER_METADATA_URL=???
-# Taken from authentik oAuth Provider Settings page
-OIDC_CLIENT_ID=???
-# Taken from authentik oAuth Provider Settings page
-OIDC_CLIENT_SECRET=???
-# Randomly generated password
-OIDC_CLIENT_CRYPTO_KEY=???
-```
-
-This is a full example docker-compose file. It uses Traefik reverse proxy, Authentik for OAuth.
+This is a full example with the Traefik reverse proxy, using environment variables instead of the `oidc` array, with the client ID and secret in an `.env` file.
 
 ```yaml
-# you will need to define these volumes base on your setup
 volumes:
   freshrss-data:
   freshrss-extensions:
@@ -126,33 +83,33 @@ services:
     volumes:
       - freshrss-data:/var/www/FreshRSS/data
       - freshrss-extensions:/var/www/FreshRSS/extensions
-	  - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro # If using self-signed authentik signing-key issued by your own CA
-    # # Portainer defines the env file as show below, but not needed if using the default `.env`
-    # env_file:
-    #   - ../stack.env
+      # Only if the HTTPS certificate of Authentik is issued by your own certificate authority, trusted by the host:
+      # - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
     environment:
       TZ: America/Chicago
       CRON_MIN: '1,31'
       TRUSTED_PROXY: 172.18.0.30 # internal Docker traefik IP address, could use 172.18.0.1/24 instead to allow the entire internal Docker network to proxy
-      OIDC_ENABLED: 1
-      OIDC_X_FORWARDED_HEADERS: X-Forwarded-Host X-Forwarded-Port X-Forwarded-Proto
-      OIDC_SCOPES: openid email profile
-      OIDC_REMOTE_USER_CLAIM: preferred_username
+      OIDC_PROVIDER_METADATA_URL: https://authentik.example.net/application/o/freshrss/.well-known/openid-configuration
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      OIDC_SCOPES: openid profile
+      # Only if Authentik is on a local network:
+      # INTERNAL_HOST_ALLOWLIST: authentik.example.net:443
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_proxy"
-      - "traefik.http.routers.fressrss.rule=Host(`rss.example.net`)"
-      - "traefik.http.routers.fressrss.entrypoints=https"
-      - "traefik.http.routers.fressrss.tls.certresolver=myresolver"
-      - "traefik.http.routers.fressrss.service=fressrss"
-      - "traefik.http.services.fressrss.loadbalancer.server.port=80"
+      - "traefik.http.routers.freshrss.rule=Host(`freshrss.example.net`)"
+      - "traefik.http.routers.freshrss.entrypoints=https"
+      - "traefik.http.routers.freshrss.tls.certresolver=myresolver"
+      - "traefik.http.routers.freshrss.service=freshrss"
+      - "traefik.http.services.freshrss.loadbalancer.server.port=80"
 ```
-
-> ℹ️ Not sure where `preferred_username` is defined in authentik but using that does work. This does not need to be changed to something else. Note that the authentik documentation states: `By default, every user that has access to an application can request any of the configured scopes.`
-
 
 ## Step 3. Enable OIDC
 
-During FreshRSS initial setup, or inside of the authentication settings for FreshRSS, set the authentication method to HTTP.
+* New installation: provide the configuration above beforehand, by environment variables or in `./data/config.custom.php` (see [the configuration documentation](17_configs_not_ui.md)),
+	then select *OpenID Connect* during the setup, with your Authentik username as default user.
+* Existing installation: select *OpenID Connect* in the authentication settings, or run `./cli/reconfigure.php --auth-type oidc`.
+	Your FreshRSS username must be the same as in Authentik.
 
 See [FreshRSS’ OpenID Connect documentation](16_OpenID-Connect.md) for more information.

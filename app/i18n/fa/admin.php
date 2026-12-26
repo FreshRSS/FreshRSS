@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => ' اجازه بازخوانی ناشناس مقالات را بدهید',
 		'api_enabled' => 'اجازه دسترسی به <abbr>API</abbr> <small>(برای برنامه‌های موبایل و اشتراک‌گذاری پرس‌وجوهای کاربر لازم است)</small>',
 		'form' => 'فرم وب (سنتی، نیازمند JavaScript)',	// DIRTY - Web form (traditional)
-		'http' => 'HTTP (پیشرفته: مدیریت‌شده توسط وب‌سرور، OIDC، SSO و...)',
+		'http' => 'HTTP (پیشرفته: مدیریت‌شده توسط وب‌سرور، SSO و...)',
 		'none' => ' هیچ (خطرناک)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => ' احراز هویت',
 		'token' => 'توکن اصلی احراز هویت',
 		'token_help' => 'اجازه دسترسی به همه خروجی‌های RSS کاربر و به‌روزرسانی فیدها را بدون احراز هویت می‌دهد:',

@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'लेखों को बिना लॉगिन रीफ़्रेश करने दें',
 		'api_enabled' => '<abbr>API</abbr> एक्सेस की अनुमति दें <small>(मोबाइल ऐप और यूज़र क्वेरी शेयर करने के लिए ज़रूरी)</small>',
 		'form' => 'वेब फ़ॉर्म (पारंपरिक)',
-		'http' => 'HTTP (एडवांस्ड: वेब सर्वर, OIDC, SSO… से नियंत्रित)',
+		'http' => 'HTTP (एडवांस्ड: वेब सर्वर, SSO… से नियंत्रित)',
 		'none' => 'कोई नहीं (खतरनाक)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'प्रमाणीकरण',
 		'token' => 'मास्टर प्रमाणीकरण टोकन',
 		'token_help' => 'यूज़र के सभी RSS आउटपुट तक पहुंच देता है और बिना प्रमाणीकरण के फ़ीड रीफ़्रेश करने देता है:',

@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Read a variable from a file (Docker/Kubernetes secret), only for Apache/mod_auth_openidc
+# Read a variable from a file (Docker/Kubernetes secret).
 file_env() {
 	# shellcheck disable=SC3043 # 'local' is supported by dash, ash, and bash, which are the shells used to run this script
 	local var file_var var_value file_value
@@ -28,9 +28,19 @@ file_env() {
 	fi
 }
 
-for secret_var in OIDC_CLIENT_SECRET OIDC_CLIENT_ID OIDC_CLIENT_CRYPTO_KEY; do
+for secret_var in OIDC_CLIENT_SECRET OIDC_CLIENT_ID; do
 	file_env "$secret_var"
 done
+
+case "$(printf '%s' "$OIDC_ENABLED" | tr '[:upper:]' '[:lower:]')" in
+'' | 0 | false | no | off) OIDC_ENABLED= ;;
+*)
+	echo 'ℹ️ OIDC_ENABLED is no longer used. OpenID Connect is now native to FreshRSS and is enabled by setting auth_type to oidc.'
+	echo "   Configure the \`oidc\` array of ./data/config.php (or the OIDC_* environment variables), then remove OIDC_ENABLED."
+	echo '   If the provider is on a local network, also add its host and port to INTERNAL_HOST_ALLOWLIST, e.g. id.example.net:443'
+	echo '   See https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html'
+	;;
+esac
 
 ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime
 echo "$TZ" >/etc/timezone
@@ -72,41 +82,6 @@ if [ -n "$TRUSTED_PROXY" ]; then
 	else
 		# Custom list for RemoteIPInternalProxy
 		sed -r -i "\\#^\s*RemoteIPInternalProxy#s#^.*#\tRemoteIPInternalProxy $TRUSTED_PROXY#" "$APACHE_CONFIG"
-	fi
-fi
-
-# Normalise to 0 or 1, also for the CMD of the Docker images.
-# Refuse to start with an unknown value, instead of possibly running without the expected access control.
-case "$(printf '%s' "$OIDC_ENABLED" | tr '[:upper:]' '[:lower:]')" in
-'' | false | no | off) OIDC_ENABLED=0 ;;
-true | yes | on) OIDC_ENABLED=1 ;;
-*[!0-9]*)
-	echo '❌ Invalid value of OIDC_ENABLED! Use 1 (or true, yes, on) to enable OpenID Connect, or 0 (or false, no, off) to disable it.'
-	exit 13
-	;;
-*[!0]*) OIDC_ENABLED=1 ;; # Number other than zero
-*) OIDC_ENABLED=0 ;;
-esac
-export OIDC_ENABLED
-
-if [ "$OIDC_ENABLED" = 1 ]; then
-	# Default values
-	export OIDC_SESSION_INACTIVITY_TIMEOUT="${OIDC_SESSION_INACTIVITY_TIMEOUT:-300}"
-	export OIDC_SESSION_MAX_DURATION="${OIDC_SESSION_MAX_DURATION:-27200}"
-	export OIDC_SESSION_TYPE="${OIDC_SESSION_TYPE:-server-cache}"
-	export OIDC_DEFAULT_URL="${OIDC_DEFAULT_URL:-/i/}"
-
-	# Debian
-	(which a2enmod >/dev/null && a2enmod -q auth_openidc) ||
-		# Alpine
-		(mv /etc/apache2/conf.d/mod-auth-openidc.conf.bak /etc/apache2/conf.d/mod-auth-openidc.conf && echo 'Enabling module auth_openidc.') ||
-		# Misc.
-		(echo '❌ Failed to enable auth_openidc module!' && exit 12)
-
-	if [ -n "$OIDC_SCOPES" ]; then
-		# Compatibility with : as separator instead of space
-		OIDC_SCOPES=$(echo "$OIDC_SCOPES" | tr ':' ' ')
-		export OIDC_SCOPES
 	fi
 fi
 
@@ -157,6 +132,20 @@ if [ -n "$FRESHRSS_USER" ]; then
 		echo '❌ FreshRSS error during the creation of a user!'
 		exit $EXITCODE
 	fi
+fi
+
+# Without mod_auth_openidc, http_auth would trust the Remote-User header of any TRUSTED_PROXY, and none would be open to everyone
+if [ -n "$OIDC_ENABLED" ]; then
+	auth_type=$(php -r 'require "./constants.php"; echo (@include DATA_PATH . "/config.php")["auth_type"] ?? "";')
+	case "$auth_type" in
+	http_auth | none)
+		echo "⚠️ OIDC_ENABLED is set: switching auth_type from $auth_type to oidc."
+		php -f ./cli/reconfigure.php -- --auth-type oidc || {
+			echo '❌ Could not save auth_type: set it to oidc in ./data/config.php'
+			exit 16
+		}
+		;;
+	esac
 fi
 
 # Fix permissions of data added by prepare.php as well as a potential

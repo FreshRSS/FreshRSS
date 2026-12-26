@@ -21,7 +21,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 	 * @param string $email The address to validate
 	 * @return bool true if email is valid, else false
 	 */
-	private static function validateEmailAddress(string $email): bool {
+	public static function validateEmailAddress(string $email): bool {
 		$mailer = new PHPMailer\PHPMailer\PHPMailer();
 		$mailer->CharSet = 'utf-8';
 		$punyemail = $mailer->punyencodeAddress($email);
@@ -63,10 +63,14 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 	/**
 	 * Return if the maximum number of registrations has been reached.
 	 * Note a max_registrations of 0 means there is no limit.
+	 * With OpenID Connect, accounts are only registered by the login itself, see `auto_register`.
 	 *
 	 * @return bool true if number of users >= max registrations, false otherwise.
 	 */
 	public static function max_registrations_reached(): bool {
+		if (FreshRSS_Context::systemConf()->auth_type === 'oidc') {
+			return true;
+		}
 		$limit_registrations = FreshRSS_Context::systemConf()->limits['max_registrations'];
 		$number_accounts = count(self::listUsers());
 		return $limit_registrations > 0 && $number_accounts >= $limit_registrations;
@@ -722,7 +726,11 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 
 		if (Minz_Request::isPost()) {
 			$ok = true;
-			if ($self_deletion) {
+			if ($self_deletion && FreshRSS_Context::systemConf()->auth_type === 'oidc') {
+				if (FreshRSS_Auth::requestReauth(['c' => 'user', 'a' => 'profile'])) {
+					return;
+				}
+			} elseif ($self_deletion) {
 				// We check the password if it’s a self-destruction
 				$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
 
@@ -741,6 +749,11 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 
 			if ($ok && $self_deletion) {
 				FreshRSS_Auth::removeAccess();
+				if (FreshRSS_Context::systemConf()->auth_type === 'oidc') {
+					// Also log out at the provider, otherwise the account would be registered again at once
+					Minz_Request::forward(['c' => 'auth', 'a' => 'logout']);
+					return;
+				}
 				Minz_Session::_param('csrf', false);
 				$redirect_url = ['c' => 'index', 'a' => 'index'];
 			}

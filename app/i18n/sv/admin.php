@@ -18,6 +18,7 @@ return array(
 		'form' => 'Webbformulär (traditionellt)',
 		'http' => 'HTTP (avancerat: hanteras av webbserver, OIDC, SSO…)',
 		'none' => 'Ingen (osäkert)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Autentisering',
 		'token' => 'Huvudtoken för autentisering',
 		'token_help' => 'Ger åtkomst till alla RSS-utdata för användaren samt uppdatering av flöden utan autentisering:',

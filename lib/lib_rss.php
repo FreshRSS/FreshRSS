@@ -107,6 +107,11 @@ function classAutoloader(string $class): void {
 		$base_dir = LIB_PATH . '/marienfressinaud/lib_opml/src/LibOpml/';
 		$relative_class_name = substr($class, strlen($prefix));
 		$include = $base_dir . str_replace('\\', '/', $relative_class_name) . '.php';
+	} elseif (str_starts_with($class, 'Firebase\\JWT\\')) {
+		$prefix = 'Firebase\\JWT\\';
+		$base_dir = LIB_PATH . '/firebase/php-jwt/src/';
+		$relative_class_name = substr($class, strlen($prefix));
+		$include = $base_dir . str_replace('\\', '/', $relative_class_name) . '.php';
 	} elseif (str_starts_with($class, 'PHPMailer\\PHPMailer\\')) {
 		$prefix = 'PHPMailer\\PHPMailer\\';
 		$base_dir = LIB_PATH . '/phpmailer/phpmailer/src/';

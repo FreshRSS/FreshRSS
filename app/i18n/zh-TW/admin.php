@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => '允許匿名刷新文章',
 		'api_enabled' => '允許 <abbr>API</abbr> 存取 <small>(行動應用程式與分享使用者查詢需要)</small>',
 		'form' => 'Web 表單 (傳統)',
-		'http' => 'HTTP (進階: 由 Web 伺服器、OIDC、SSO 等管理)',
+		'http' => 'HTTP (進階: 由 Web 伺服器、SSO 等管理)',
 		'none' => '無 (危險)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => '身份驗證',
 		'token' => '主要身分驗證權杖',
 		'token_help' => '允許使用者存取所有 RSS 輸出並且無需身份驗證就能刷新訂閱源:',
