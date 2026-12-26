@@ -201,7 +201,7 @@ class FreshRSS_Import_Service {
 			});
 
 			if (isset($feed_elt['frss:unicityCriteria']) && $feed_elt['frss:unicityCriteria'] !== 'id'
-				&& preg_match('/^[a-z:_-]{2,64}$/', $feed_elt['frss:unicityCriteria'])) {
+				&& preg_match('/^[a-z0-9:_-]{2,64}$/', $feed_elt['frss:unicityCriteria'])) {
 				$feed->_attribute('unicityCriteria', $feed_elt['frss:unicityCriteria']);
 			}
 
@@ -381,8 +381,6 @@ class FreshRSS_Import_Service {
 	}
 
 	/**
-	 * Create and return a category.
-	 *
 	 * @param array<string,string> $category_element An OPML element (must be a category element).
 	 * @param bool $dry_run true to not create the category in database.
 	 * @param bool $trusted_source false to ignore security-relevant attributes (dynamic OPML); see {@see FreshRSS_Import_Service::importOpml()}.

@@ -5,8 +5,8 @@ readonly class Minz_Hook {
 	public const DEFAULT_PRIORITY = 0;
 
 	public function __construct(
-		private readonly \Closure $function,
-		private readonly int $priority,
+		private \Closure $function,
+		private int $priority,
 	) {
 	}
 

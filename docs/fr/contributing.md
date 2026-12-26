@@ -28,6 +28,7 @@ Nous avons aussi besoin de quelques informations :
 * Votre configuration de serveur : type d’hébergement, version PHP
 * Quelle base de données : SQLite, PostgreSQL, MariaDB, MySQL ? Quelle version ?
 * Si possible, les logs associés (logs PHP et logs FreshRSS sous `data/users/your_user/log.txt`)
+* [Comment le bogue a été trouvé](#comment-un-bogue-a-été-trouvé), et s’il a été reproduit sur une véritable instance de FreshRSS
 
 ## Corriger un bogue
 
@@ -74,3 +75,22 @@ mais n’hésitez pas à nous suggérer des idées !
 Il ne vous aura pas échappé que la documentation est encore un peu vide… il
 y a énormément de choses à faire ! Si vous souhaitez aider à écrire quelques
 pages, rendez-vous dans les principaux dépôts [fichier docs](https://github.com/FreshRSS/FreshRSS/tree/edge/docs) !
+
+## Comment un bogue a été trouvé
+
+Lorsque vous signalez ou corrigez un bogue, veuillez indiquer dans le ticket ou
+la pull request comment il a été trouvé :
+
+* Par un utilisateur de FreshRSS (sans l’aide de l’IA)
+* Par un utilisateur de FreshRSS (avec l’aide de l’IA)
+* Pas par un utilisateur de FreshRSS (p. ex. en cherchant des bogues avec un agent IA ou dans le code)
+
+Choisissez la dernière option si le bogue a été trouvé en cherchant des bogues, même si un agent IA utilisait FreshRSS pour cela, ou si le bogue a ensuite été reproduit sur une instance en fonctionnement.
+Cela nous aide à donner la priorité aux bogues que les utilisateurs rencontrent.
+
+Veuillez également indiquer s’il a été reproduit sur une véritable instance de FreshRSS :
+
+* Oui, sur une instance de FreshRSS en fonctionnement
+* Non, uniquement en lisant le code
+
+Ces indications sont aussi les bienvenues dans les [signalements de sécurité](https://github.com/FreshRSS/FreshRSS/blob/edge/SECURITY.md), mais n’y sont pas obligatoires.

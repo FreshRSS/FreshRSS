@@ -222,8 +222,6 @@ final class Minz_ExtensionManager {
 	}
 
 	/**
-	 * Return a list of extensions.
-	 *
 	 * @param bool $only_enabled if true returns only the enabled extensions (false by default).
 	 * @return Minz_Extension[] an array of extensions.
 	 */

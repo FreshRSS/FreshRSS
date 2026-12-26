@@ -62,4 +62,13 @@ final class ImportServiceOutlinesTest extends PHPUnit\Framework\TestCase {
 		self::assertSame('https://example.net/42.xml', $categories_to_feeds[42][0]['xmlUrl']);
 		self::assertSame('https://example.net/gh.xml', $categories_to_feeds['Github'][0]['xmlUrl']);
 	}
+
+	public function test_unicityCriteria_is_imported(): void {
+		$importService = new FreshRSS_Import_Service();
+		$method = new ReflectionMethod($importService, 'createFeed');
+		$outline = ['text' => 'Feed', 'xmlUrl' => 'https://example.net/', 'frss:unicityCriteria' => 'sha1:link_published'];
+		$feed = $method->invoke($importService, $outline, new FreshRSS_Category('Category'), true);
+		self::assertInstanceOf(FreshRSS_Feed::class, $feed);
+		self::assertSame('sha1:link_published', $feed->attributeString('unicityCriteria'));
+	}
 }
