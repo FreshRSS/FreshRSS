@@ -266,6 +266,12 @@ The following events are available:
 
 * `freshrss:globalContextLoaded`: will be dispatched after load the global `context` variable, useful for referencing variables injected with the `Minz_HookType::JsVars` hook.
 * `freshrss:entryStateChange`: will be dispatched on `document` after an entry has finished being marked as read or unread (i.e. once the underlying AJAX request has completed). The `detail` property of the event contains `id` (the entry ID) and `isRead` (the new read state). Useful for extensions that display their own read/unread indicator outside of the main article list, e.g. in a custom reading pane.
+* `freshrss:load-more`: will be dispatched on `document.body` when articles have been added to the page (also once after the page has loaded).
+* `freshrss:openArticle`: will be dispatched on the article (`.flux`) when it is opened.
+
+When the articles are not shown unfolded by default, the content of a collapsed article in the normal and global views is in a `<template class="text_template">` inside its `.flux_content .text`,
+as HTML escaped as text: it is not part of the page until the article is opened, before `freshrss:openArticle`.
+An extension that shows collapsed articles can call `show_article_content(flux)`, and `article_content_fragment(template)` returns the parsed content of such a template.
 
 ### Injecting CDN content
 

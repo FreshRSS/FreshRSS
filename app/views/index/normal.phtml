@@ -128,8 +128,15 @@ $today = @strtotime('today');
 					</div>
 					<?php } ?>
 				</header>
-				<div class="text"><?=
-					FreshRSS_Context::userConf()->lazyload && !FreshRSS_Context::userConf()->display_posts ? lazyimg($content) : $content
+				<div class="text"><?php
+					if (FreshRSS_Context::userConf()->lazyload && !FreshRSS_Context::userConf()->display_posts) {
+						// Inert until the article is opened: see `show_article_content()` in `main.js`.
+						// Escaped as text (where only `&` and `<` matter), as Firefox fetches some elements inside a template:
+						// https://bugzilla.mozilla.org/show_bug.cgi?id=1814845
+						echo '<template class="text_template">', str_replace(['&', '<'], ['&amp;', '&lt;'], lazyimg($content)), '</template>';
+					} else {
+						echo $content;
+					}
 				?></div>
 				<?php
 				$display_authors_date = FreshRSS_Context::userConf()->show_author_date === 'f' || FreshRSS_Context::userConf()->show_author_date === 'b';
