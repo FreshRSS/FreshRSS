@@ -617,7 +617,6 @@ final class FreshRSS_http_Util {
 		}
 
 		$accept = self::acceptHeader($type);
-		$original_url = $url;
 		$fail = false;
 		$redirs = 0;
 		$max_redirs = $curl_options[CURLOPT_MAXREDIRS] ?? $options[CURLOPT_MAXREDIRS] ?? $system_curl_options[CURLOPT_MAXREDIRS] ?? null;
@@ -796,7 +795,7 @@ final class FreshRSS_http_Util {
 					$redirs++;
 				}
 				if ($redirs > $max_redirs) {
-					Minz_Log::warning('Error fetching content: Too many redirects were hit [' . \SimplePie\Misc::url_remove_credentials($original_url) . ']');
+					Minz_Log::warning('Error fetching content: Too many redirects were hit [' . \SimplePie\Misc::url_remove_credentials($url) . ']');
 					$fail = true;
 					$body = '';
 					break;
@@ -817,6 +816,11 @@ final class FreshRSS_http_Util {
 					}
 				}
 				$url = $location;
+				// Do not follow a redirect into a host still in its Retry-After period
+				if (self::getRetryAfter($url, $proxy) > 0) {
+					return ['body' => '', 'effective_url' => $url, 'redirect_count' => $redirs, 'fail' => true, 'status' => -429,
+						'error' => 'Too Many Requests (Retry-After)', 'method' => $c_method];
+				}
 				continue;
 			}
 

@@ -365,6 +365,20 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		yield 'fullwidth userinfo in host' => ['https://example.net＠example.org/', false];
 	}
 
+	public function test_httpGetRefusesHostInRetryAfterPeriod(): void {
+		$url = 'https://victim.example.test/feed';
+		$getRetryAfterFile = new ReflectionMethod(FreshRSS_http_Util::class, 'getRetryAfterFile');
+		$file = $getRetryAfterFile->invoke(null, $url, '');
+		self::assertIsString($file);
+		FreshRSS_http_Util::setRetryAfter($url, '', '600');
+		try {
+			$response = FreshRSS_http_Util::httpGet($url);
+			self::assertSame(-429, $response['status']);
+		} finally {
+			@unlink($file);
+		}
+	}
+
 	#[\Override]
 	protected function tearDown(): void {
 		FreshRSS_Context::initSystem(reload: true);	// Restore the default internal host allowlist

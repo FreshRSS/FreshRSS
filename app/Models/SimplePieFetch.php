@@ -3,8 +3,21 @@ declare(strict_types=1);
 
 final class FreshRSS_SimplePieFetch extends \SimplePie\File
 {
+	private bool $is_redirect = false;
+
 	public function __construct(string $url, int $timeout = 10, int $redirects = 5,
 		?array $headers = null, ?string $useragent = null, bool $force_fsockopen = false, array $curl_options = []) {
+		// Redirects re-enter this constructor: do not follow a redirect into a host
+		// that is still in its Retry-After period
+		$proxy = is_string($curl_options[CURLOPT_PROXY] ?? null) ? $curl_options[CURLOPT_PROXY] : '';
+		if ($this->is_redirect && FreshRSS_http_Util::getRetryAfter($url, $proxy) > time()) {
+			$this->success = false;
+			$this->error = 'Too Many Requests (Retry-After)';
+			$this->set_status_code(429);
+			$this->set_body_content('');
+			return;
+		}
+		$this->is_redirect = true;
 
 		// Remove case-insensitively default HTTP headers passed by $headers if they are overridden by $curl_options[CURLOPT_HTTPHEADER]
 		if (is_array($curl_options[CURLOPT_HTTPHEADER] ?? null) && is_array($headers)) {
@@ -81,11 +94,12 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 			}
 
 			$proxy = is_string($curl_options[CURLOPT_PROXY] ?? null) ? $curl_options[CURLOPT_PROXY] : '';
-			$retryAfter = FreshRSS_http_Util::setRetryAfter($this->get_final_requested_uri(), $proxy, $headers['retry-after'] ?? '');
+			$requestedUrl = $this->get_final_requested_uri(); // Host that actually answered
+			$retryAfter = FreshRSS_http_Util::setRetryAfter($requestedUrl, $proxy, $headers['retry-after'] ?? '');
 			if ($retryAfter > 0) {
-				$domain = parse_url($this->get_final_requested_uri(), PHP_URL_HOST);
+				$domain = parse_url($requestedUrl, PHP_URL_HOST);
 				if (is_string($domain) && $domain !== '') {
-					if (is_int($port = parse_url($this->get_final_requested_uri(), PHP_URL_PORT))) {
+					if (is_int($port = parse_url($requestedUrl, PHP_URL_PORT))) {
 						$domain .= ':' . $port;
 					}
 					$errorMessage = 'Will retry after ' . date('c', $retryAfter) . ' for domain `' . $domain . '`';
