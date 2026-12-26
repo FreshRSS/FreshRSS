@@ -211,3 +211,7 @@ function _url(string $controller, string $action, int|string ...$args): string {
 		$result .= isset($parts['query']) ? '?' . $parts['query'] : '';
 		$result .= isset($parts['fragment']) ? '#' . $parts['fragment'] : '';
 		
+	return $result;
+	}
+
+
