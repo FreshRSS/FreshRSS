@@ -311,6 +311,66 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	#[DataProvider('provideCurlSslVersions')]
+	public function test_supportsSslSecurityLevel(string $sslVersion, bool $expected): void {
+		FreshRSS_http_Util::resetSslSecurityLevelSupport();
+		self::assertSame($expected, FreshRSS_http_Util::supportsSslSecurityLevel($sslVersion));
+	}
+
+	/** @return array<string,array{string,bool}> */
+	public static function provideCurlSslVersions(): array {
+		return [
+			'OpenSSL 1.0 has no security levels' => ['OpenSSL/1.0.2u', false],
+			'OpenSSL 1.1.0 has security levels' => ['OpenSSL/1.1.0', true],
+			'OpenSSL 1.1.1 has security levels' => ['OpenSSL/1.1.1w', true],
+			'OpenSSL 3 has security levels' => ['OpenSSL/3.0.13', true],
+			'quictls has security levels' => ['quictls/3.1.4', true],
+			'MultiSSL with OpenSSL selected' => ['(GnuTLS/3.8.9) OpenSSL/3.5.7', true],
+			'MultiSSL with OpenSSL selected first' => ['OpenSSL/3.3.1 (Schannel)', true],
+			'MultiSSL with Schannel selected' => ['(OpenSSL/3.3.1) Schannel', false],
+			'LibreSSL is skipped' => ['LibreSSL/3.8.2', false],
+			'GnuTLS rejects the suffix' => ['GnuTLS/3.8.9', false],
+			'BoringSSL has no security levels' => ['BoringSSL', false],
+			'Schannel has no security levels' => ['Schannel', false],
+			'unknown backend has no security levels' => ['', false],
+		];
+	}
+
+	#[DataProvider('provideCurlCipherErrors')]
+	public function test_shouldRetryWithoutSslSecurityLevel(bool $suffix_applied, int $curl_errno, bool $expected): void {
+		self::assertSame($expected, FreshRSS_http_Util::shouldRetryWithoutSslSecurityLevel($suffix_applied, $curl_errno));
+	}
+
+	/** @return array<string,array{bool,int,bool}> */
+	public static function provideCurlCipherErrors(): array {
+		return [
+			'rejected cipher list is retried without the suffix' => [true, CURLE_SSL_CIPHER, true],
+			'without the suffix nothing is retried' => [false, CURLE_SSL_CIPHER, false],
+			'another transfer error keeps the suffix' => [true, CURLE_COULDNT_CONNECT, false],
+			'a successful transfer keeps the suffix' => [true, 0, false],
+		];
+	}
+
+	/** A backend that rejects the suffix must not make every later transfer fail the same way. */
+	public function test_sslSecurityLevelSupportIsSticky(): void {
+		FreshRSS_http_Util::resetSslSecurityLevelSupport();
+		self::assertTrue(FreshRSS_http_Util::sslSecurityLevelSupported());
+		FreshRSS_http_Util::markSslSecurityLevelUnsupported();
+		self::assertFalse(FreshRSS_http_Util::sslSecurityLevelSupported());
+		self::assertFalse(FreshRSS_http_Util::sslSecurityLevelSupported());
+		FreshRSS_http_Util::resetSslSecurityLevelSupport();
+		self::assertTrue(FreshRSS_http_Util::sslSecurityLevelSupported());
+	}
+
+	/** A transfer that rejected the suffix wins over a version that claims support. */
+	public function test_rejectedTransferOverridesVersionCheck(): void {
+		FreshRSS_http_Util::resetSslSecurityLevelSupport();
+		self::assertTrue(FreshRSS_http_Util::supportsSslSecurityLevel('OpenSSL/3.0.13'));
+		FreshRSS_http_Util::markSslSecurityLevelUnsupported();
+		self::assertFalse(FreshRSS_http_Util::supportsSslSecurityLevel('OpenSSL/3.0.13'));
+		FreshRSS_http_Util::resetSslSecurityLevelSupport();
+	}
+
 	/** An ambiguous feed proxy must be rejected by sanitization, before the port check of `getCurlResolveInfo()`. */
 	#[DataProvider('provideAmbiguousFeedProxies')]
 	public function test_feedProxyIsNotAmbiguousForAllowlistCheck(string $proxy): void {
