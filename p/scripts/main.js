@@ -355,9 +355,11 @@ function mark_read(div, only_not_read, asBatch) {
 	}
 }
 
-function mark_previous_read(div) {
+function mark_previous_read(div, skipSaved = false) {
 	while (div) {
-		mark_read(div, true, true);
+		if (!skipSaved || !div.matches('.favorite, .keep_unread')) {
+			mark_read(div, true, true);
+		}
 		div = div.previousElementSibling;
 	}
 }
@@ -1428,7 +1430,12 @@ function init_stream(stream) {
 	stream.onclick = function (ev) {
 		let el = ev.target.closest('.flux a.read');
 		if (el) {
-			mark_read(el.closest('.flux'), false, false);
+			const entry = el.closest('.flux');
+			if (ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+				mark_previous_read(entry.previousElementSibling, true);
+			} else {
+				mark_read(entry, false, false);
+			}
 			return false;
 		}
 
