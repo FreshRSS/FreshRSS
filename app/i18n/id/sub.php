@@ -127,6 +127,10 @@ return array(
 					'_' => 'Format tanggal dan waktu kustom',
 					'help' => 'Opsional. Format yang didukung oleh <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a> seperti <code>d-m-Y H:i:s</code>',
 				),
+				'item_timeLanguage' => array(
+					'_' => 'Date language',	// TODO
+					'help' => 'Optional. Language code such as <code>de</code>, to parse dates such as <code>12. März 2026</code> (requires <code>php-intl</code>, and <code>icu-data-full</code> on Alpine Linux). The custom date/time format must then be an <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> with day, month and year such as <code>d. MMMM y</code>, or be left empty to use the long date format of the language.',	// TODO
+				),
 				'item_timestamp' => array(
 					'_' => 'tanggal',
 					'help' => 'Hasil akan diproses oleh <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a>',

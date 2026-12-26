@@ -271,6 +271,8 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 					$xPathSettings['itemTimestamp'] = Minz_Request::paramString('xPathItemTimestamp', true);
 				if (Minz_Request::paramString('xPathItemTimeFormat') != '')
 					$xPathSettings['itemTimeFormat'] = Minz_Request::paramString('xPathItemTimeFormat', true);
+				if (Minz_Request::paramString('xPathItemTimeLanguage') != '')
+					$xPathSettings['itemTimeLanguage'] = Minz_Request::paramString('xPathItemTimeLanguage', true);
 				if (Minz_Request::paramString('xPathItemThumbnail') != '')
 					$xPathSettings['itemThumbnail'] = Minz_Request::paramString('xPathItemThumbnail', true);
 				if (Minz_Request::paramString('xPathItemCategories') != '')
