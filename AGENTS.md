@@ -36,6 +36,8 @@ Maintainers review every changed line, so the best pull request is the smallest 
 	Excessive tests bury reviewers and make the code harder to change.
 * Before submitting, review the full diff (`git diff edge...HEAD`) once more, to simplify it: a first working version can usually be made considerably smaller.
 	Revert every hunk that is not strictly needed.
+* When maintaining a pull request, merge `edge` when there are conflicts to resolve, and avoid force-push or rewrite.
+	See [Working with pull requests](docs/en/developers/04_Pull_requests.md#how-to-sync-your-pr-with-the-edge-branch).
 * Read [`_general.instructions.md`](.github/instructions/_general.instructions.md), and the instructions in the same folder matching the types of the files changed.
 
 ## Code structure
