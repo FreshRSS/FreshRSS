@@ -20,9 +20,6 @@ class Minz_Paginator {
 	 */
 	private int $itemsPerPage = 10;
 
-	/**
-	 * Current page
-	 */
 	private int $currentPage = 1;
 
 	/**
@@ -30,13 +27,9 @@ class Minz_Paginator {
 	 */
 	private int $pageCount = 1;
 
-	/**
-	 * Number of items
-	 */
 	private int $itemCount = 0;
 
 	/**
-	 * Constructor
 	 * @param list<Minz_Model> $items the items to manage
 	 */
 	public function __construct(array $items) {

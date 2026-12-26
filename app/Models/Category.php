@@ -4,9 +4,6 @@ declare(strict_types=1);
 class FreshRSS_Category extends Minz_Model {
 	use FreshRSS_AttributesTrait, FreshRSS_FilterActionsTrait;
 
-	/**
-	 * Normal
-	 */
 	public const KIND_NORMAL = 0;
 
 	/**

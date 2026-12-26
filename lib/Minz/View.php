@@ -100,9 +100,6 @@ class Minz_View {
 		return false;
 	}
 
-	/**
-	 * Builds the layout
-	 */
 	public function buildLayout(): void {
 		header('Content-Type: text/html; charset=UTF-8');
 		if (!$this->includeFile($this->layout_filename)) {
