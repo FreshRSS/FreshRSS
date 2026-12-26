@@ -211,6 +211,10 @@ final class FreshRSS_http_Util {
 			$idn = parse_url($url, PHP_URL_HOST);
 			if (is_string($idn) && $idn != '') {
 				$puny = idn_to_ascii(rawurldecode($idn));	// Percent-encoded e.g. in the links given by SimplePie
+				if ($puny === false && preg_match('~^https?://(?:[^@/?#]*@)?([^:@/?#]*[^\x00-\x7F][^:@/?#]*)(?::\d+)?(?:[/?#]|$)~i', $url, $matches) === 1) {
+					$idn = $matches[1];
+					$puny = idn_to_ascii(rawurldecode($idn));
+				}
 				$pos = strpos($url, $idn);
 				if ($pos !== false && is_string($puny) && preg_match('/^[a-z0-9._-]+$/iD', $puny) === 1) {
 					$url = substr_replace($url, $puny, $pos, strlen($idn));
