@@ -506,7 +506,7 @@ final class FreshRSS_Context {
 				self::$current_get['important'] = true;
 				self::$name = _t('index.menu.important');
 				self::$description = self::systemConf()->meta_description;
-				self::$get_unread = self::$total_unread;
+				self::$get_unread = self::$total_important_unread;
 				break;
 			case 's':	// Starred. Deprecated: use $state instead
 				self::$current_get['starred'] = true;
@@ -517,8 +517,12 @@ final class FreshRSS_Context {
 				self::$state = self::$state | FreshRSS_Entry::STATE_FAVORITE;
 				break;
 			case 'f':	// Feed
-				// We try to find the corresponding feed. When allowing robots, always retrieve the full feed including description
-				$feed = self::systemConf()->allow_robots ? null : FreshRSS_Category::findFeed(self::$categories, $id);
+				// We try to find the corresponding feed.
+				$feed = FreshRSS_Category::findFeed(self::$categories, $id);
+				if ($feed === null || ($feed->description() === '' && FreshRSS_Auth::allowRobots())) {
+					// When robots are allowed, retrieve the full feed including its description when missing from the cache.
+					$feed = FreshRSS_Factory::createFeedDao()->searchById($id);
+				}
 				if ($feed === null) {
 					throw new FreshRSS_Context_Exception('Invalid feed: ' . $id);
 				}

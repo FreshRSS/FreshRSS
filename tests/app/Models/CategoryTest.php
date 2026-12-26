@@ -105,16 +105,17 @@ final class CategoryTest extends \PHPUnit\Framework\TestCase {
 		$feedDAO->addFeedObject($feed);
 
 		$category = new FreshRSS_Category('Dynamic', 2);
-		$category->_attribute('opml_url', 'https://example.net/opml.xml');
-		$cache = $category->cacheFilename('https://example.net/opml.xml');	// To avoid an HTTP request
+		$category->_attribute('opml_url', 'https://127.0.0.1/opml.xml');
+		$cache = $category->cacheFilename('https://127.0.0.1/opml.xml');	// To avoid an HTTP request
 		file_put_contents($cache, '<opml version="2.0"><body><outline text="Publisher" type="rss" xmlUrl="https://example.net/feed.xml" /></body></opml>');
 		try {
 			self::assertTrue($category->refreshDynamicOpml());
 			$feed = $feedDAO->searchByUrl('https://example.net/feed.xml');
 			self::assertSame('My name', $feed?->name());
 			self::assertSame(FreshRSS_Feed::TTL_DEFAULT, $feed->ttl(raw: true));
+			self::assertFalse($category->refreshDynamicOpml(noCache: true), 'The cached copy must not be used');
 		} finally {
-			unlink($cache);
+			@unlink($cache);
 			recursive_unlink(USERS_PATH . '/' . $username);
 		}
 	}

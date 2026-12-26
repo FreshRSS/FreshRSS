@@ -20,7 +20,7 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 	private string $serverLog = '';
 	private string $serverDataPath = '';
 	/** @var resource|null */
-	private $serverProcess = null;
+	private $serverProcess;
 
 	#[\Override]
 	protected function setUp(): void {
@@ -240,6 +240,11 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		self::assertNotEmpty($unread);
 		foreach (['&id=-1' => $unread, '' => $unread, '&with_ids=1,2' => $unread, '&id=0' => ''] as $id => $expected) {
 			self::assertSame($expected, $feverUnread('mark=group&as=read' . $id), $id);
+		}
+
+		$emptyId = FreshRSS_Factory::createCategoryDao()->addCategory(['name' => 'Empty']);
+		foreach (['' => true, '&group_ids=0' => true, "&group_ids={$emptyId}" => false, '&group_ids=999' => false, '&feed_ids=a' => false] as $filter => $expected) {
+			self::assertSame($expected, !empty($fever('items' . $filter)['items']), $filter);
 		}
 
 		$feedDAO = FreshRSS_Factory::createFeedDao();

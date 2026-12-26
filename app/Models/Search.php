@@ -24,11 +24,11 @@ class FreshRSS_Search implements \Stringable {
 	/** @var list<int>|null */
 	private ?array $category_ids = null;
 	/** @var list<list<int>|'*'>|null */
-	private $label_ids = null;
+	private $label_ids;
 	/** @var list<list<string>>|null */
 	private ?array $label_names = null;
 	/** @var list<list<int>|'*'>|null */
-	private $user_query_ids = null;
+	private $user_query_ids;
 	/** @var list<list<string>>|null */
 	private ?array $user_query_names = null;
 	/** @var list<string>|null */
@@ -75,11 +75,11 @@ class FreshRSS_Search implements \Stringable {
 	/** @var list<int>|null */
 	private ?array $not_category_ids = null;
 	/** @var list<list<int>|'*'>|null */
-	private $not_label_ids = null;
+	private $not_label_ids;
 	/** @var list<list<string>>|null */
 	private ?array $not_label_names = null;
 	/** @var list<list<int>|'*'>|null */
-	private $not_user_query_ids = null;
+	private $not_user_query_ids;
 	/** @var list<list<string>>|null */
 	private ?array $not_user_query_names = null;
 	/** @var list<string>|null */

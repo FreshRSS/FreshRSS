@@ -139,15 +139,28 @@ abstract class CliOptionsParser {
 	 */
 	private function getAliasesUsed(array $userInputs, string $regex): array {
 		$foundAliases = [];
+		$valueRequiredAliases = [];
+		foreach ($this->options as $option) {
+			if ($option->getValueTaken() === CliOption::VALUE_REQUIRED) {
+				$valueRequiredAliases = array_merge($valueRequiredAliases, $option->getAliases());
+			}
+		}
+		$isValue = false;
 
 		foreach ($userInputs as $input) {
+			if ($isValue) {
+				$isValue = false;
+				continue;
+			}
 			preg_match($regex, $input, $matches);
 
 			if (!empty($matches['short'])) {
 				$foundAliases = array_merge($foundAliases, str_split($matches['short']));
+				$isValue = $input === '-' . $matches['short'] && in_array(substr($matches['short'], -1), $valueRequiredAliases, true);
 			}
 			if (!empty($matches['long'])) {
 				$foundAliases[] = $matches['long'];
+				$isValue = $input === '--' . $matches['long'] && in_array($matches['long'], $valueRequiredAliases, true);
 			}
 		}
 
