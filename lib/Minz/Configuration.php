@@ -94,6 +94,12 @@ class Minz_Configuration {
 	private array $data = [];
 
 	/**
+	 * The values hidden by those of {@see _temporaryAttribute()}, which {@see save()} writes instead.
+	 * @var array<string,mixed>
+	 */
+	private array $hidden = [];
+
+	/**
 	 * An object which help to set good values in configuration.
 	 */
 	private ?Minz_ConfigurationSetterInterface $configuration_setter = null;
@@ -195,6 +201,7 @@ class Minz_Configuration {
 	 */
 	#[Deprecated('Use `_attribute()` instead.')]
 	public function _param(string $key, mixed $value = null): void {
+		unset($this->hidden[$key]);
 		if ($this->configuration_setter !== null && $this->configuration_setter->support($key)) {
 			$this->configuration_setter->handle($this->data, $key, $value);
 		} elseif (isset($this->data[$key]) && $value === null) {
@@ -210,11 +217,23 @@ class Minz_Configuration {
 	 * @param mixed $value the value to set. If null, the key is removed.
 	 */
 	public function __set(string $key, mixed $value): void {
+		unset($this->hidden[$key]);
 		if ($value === null) {
 			unset($this->data[$key]);
 		} else {
 			$this->data[$key] = $value;
 		}
+	}
+
+	/**
+	 * Set a value for the current request only: it is never saved, even when something else (e.g. an extension) saves the configuration.
+	 * Setting the value again with another method ends this.
+	 * @param non-empty-string $key
+	 * @param array<mixed>|bool|int|float|string $value
+	 */
+	public function _temporaryAttribute(string $key, array|bool|int|float|string $value): void {
+		$this->hidden += [$key => $this->data[$key] ?? null];
+		$this->data[$key] = $value;
 	}
 
 	/**
@@ -229,7 +248,8 @@ class Minz_Configuration {
 		if ($tmp_file === false) {
 			return false;
 		}
-		$content = "<?php\nreturn " . var_export($this->data, true) . ';';
+		// Save the original values instead of the temporary ones
+		$content = "<?php\nreturn " . var_export(array_replace($this->data, $this->hidden), true) . ';';
 		$saved = fwrite($tmp_file, $content) === strlen($content) && fflush($tmp_file) && fsync($tmp_file);
 		fclose($tmp_file);
 
@@ -282,6 +302,7 @@ class Minz_Configuration {
 	 * @param array<string,mixed>|mixed|null $value Value, not HTML-encoded
 	 */
 	public function _attribute(string $key, $value = null): void {
+		unset($this->hidden[$key]);
 		if (isset($this->data[$key]) && $value === null) {
 			unset($this->data[$key]);
 		} elseif ($value !== null) {

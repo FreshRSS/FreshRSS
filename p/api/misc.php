@@ -58,7 +58,7 @@ if (empty(FreshRSS_Context::systemConf()->extensions_enabled[$extensionName])) {
 }
 
 // Only enable the extension that is being called
-FreshRSS_Context::systemConf()->extensions_enabled = [$extensionName => true];
+FreshRSS_Context::systemConf()->_temporaryAttribute('extensions_enabled', [$extensionName => true]);
 Minz_ExtensionManager::init();
 
 Minz_Translate::init();

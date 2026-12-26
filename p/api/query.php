@@ -209,7 +209,7 @@ if ($view->includeUserLabels && in_array($format, ['rss', 'atom'], true)) {
 if ($query->getName() != '') {
 	FreshRSS_View::_title($query->getName());
 }
-FreshRSS_Context::systemConf()->allow_anonymous = true;
+FreshRSS_Context::systemConf()->_temporaryAttribute('allow_anonymous', true);
 
 header('Access-Control-Allow-Methods: GET');
 header('Access-Control-Allow-Origin: *');
