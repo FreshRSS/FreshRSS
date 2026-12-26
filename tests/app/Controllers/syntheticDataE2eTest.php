@@ -20,7 +20,7 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 	private string $serverLog = '';
 	private string $serverDataPath = '';
 	/** @var resource|null */
-	private $serverProcess = null;
+	private $serverProcess;
 
 	#[\Override]
 	protected function setUp(): void {
