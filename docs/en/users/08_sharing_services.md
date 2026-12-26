@@ -17,6 +17,7 @@ FreshRSS has the option to share links with a bunch of services.
 | Buffer         | Buffer.com is a social media management platform for scheduling, publishing, and analyzing content. | [Website](https://buffer.com) ||
 | Diaspora*         | The online social world where you are in control     | [Website](https://diasporafoundation.org/), [Wikipedia](https://en.wikipedia.org/wiki/Diaspora_(social_network)) |  |
 | Facebook          | Worldwide social network (by Meta Platforms)         | [Website](https://www.facebook.com/), [Wikipedia](https://en.wikipedia.org/wiki/Facebook) | |
+| Fireside Folio    | Send the article to a Kindle, reMarkable or PocketBook e-reader, now or in the next Daily reads edition | [Website](https://firesidefolio.com/) | Free account needed |
 | GNU social        | Social communication software for both public and private communications | [Website](https://gnusocial.rocks/) | |
 | Journal du hacker | Le Journal du hacker s'inspire directement du site anglophone Hacker News | [Website](https://www.journalduhacker.net/) | |
 | Known based sites | Its robust open source framework can be used to build fully-fledged community sites, or a blog for a single user. | [Website](https://withknown.com/) | |

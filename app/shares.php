@@ -95,6 +95,13 @@ return [
 		'form' => 'simple',
 		'method' => 'GET',
 	],
+	'firesidefolio' => [
+		'url' => 'https://firesidefolio.com/save?url=~LINK~&amp;title=~TITLE~',
+		'transform' => ['rawurlencode'],
+		'help' => 'https://firesidefolio.com/guides/send-web-pages-and-pdfs-to-kindle',
+		'form' => 'simple',
+		'method' => 'GET',
+	],
 	'gnusocial' => [
 		'url' => '~URL~/notice/new?content=~TITLE~%20~LINK~',
 		'transform' => ['urlencode'],

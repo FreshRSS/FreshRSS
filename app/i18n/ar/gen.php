@@ -337,6 +337,7 @@ return array(
 		'email' => 'البريد الإلكتروني',
 		'email-webmail-firefox-fix' => 'البريد الإلكتروني (بريد الويب - إصلاح لـ Firefox)',
 		'facebook' => 'Facebook',	// IGNORE
+		'firesidefolio' => 'Fireside Folio',	// IGNORE
 		'gnusocial' => 'GNU social',	// IGNORE
 		'jdh' => 'Journal du hacker',	// IGNORE
 		'lemmy' => 'Lemmy',	// IGNORE

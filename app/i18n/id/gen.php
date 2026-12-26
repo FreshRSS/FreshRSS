@@ -297,6 +297,7 @@ return array(
 		'email' => 'Surel',
 		'email-webmail-firefox-fix' => 'Surel (klien web - perbaikan untuk Firefox)',
 		'facebook' => 'Facebook',	// IGNORE
+		'firesidefolio' => 'Fireside Folio',	// IGNORE
 		'gnusocial' => 'GNU social',	// IGNORE
 		'jdh' => 'Journal du hacker',	// IGNORE
 		'lemmy' => 'Lemmy',	// IGNORE
