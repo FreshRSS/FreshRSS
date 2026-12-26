@@ -514,6 +514,10 @@ final class FeverAPI
 				$feed_ids = array_unique($feeds);
 			}
 		}
+		// Group 0 means all items
+		if (empty($feed_ids) && !in_array($_REQUEST['feed_ids'] ?? $_REQUEST['group_ids'] ?? '', ['', '0'], true)) {
+			return [];
+		}
 
 		if (is_string($_REQUEST['max_id'] ?? null)) {
 			// use the max_id argument to request the previous $item_limit items

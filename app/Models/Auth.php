@@ -353,6 +353,13 @@ class FreshRSS_Auth {
 			($requestedUser === '' || $requestedUser === $defaultUser);
 	}
 
+	/** Whether the current page may be indexed by robots, i.e. public view of the default user. */
+	public static function allowRobots(): bool {
+		$systemConf = FreshRSS_Context::systemConf();
+		return $systemConf->allow_robots &&
+			($systemConf->auth_type === 'none' || self::allowAnonymous());
+	}
+
 	public static function allowAnonymousRefresh(): bool {
 		return FreshRSS_Context::systemConf()->allow_anonymous_refresh;
 	}

@@ -190,11 +190,14 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			$this->fetch('/api/greader.php/reader/api/0/edit-tag', [
 				CURLOPT_HTTPHEADER => $headers,
 				CURLOPT_POST => true,
-				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'i' => $entryId, $action => 'user/' . $this->username . '/label/UserPrefix']),
+				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'i' => $entryId, $action => 'user/' . $this->username . '/label/User/Prefix']),
 			]);
-			$tag = FreshRSS_Factory::createTagDao()->searchByName('UserPrefix');
+			$tag = FreshRSS_Factory::createTagDao()->searchByName('User/Prefix');
 			self::assertNotNull($tag);
 			self::assertSame($expectedEntries, FreshRSS_Factory::createTagDao()->countEntries($tag->id()));
+			$labelled = $this->fetch('/api/greader.php/reader/api/0/stream/contents/user/' . $this->username . '/label/User%2FPrefix',
+				[CURLOPT_HTTPHEADER => $headers]);
+			self::assertSame($expectedEntries, substr_count($labelled, '"timestampUsec"'));
 		}
 
 		$feedUrl = $this->serverBase . '/api/misc.php?ext=SyntheticData&mode=atom&feed=3';
@@ -237,6 +240,11 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		self::assertNotEmpty($unread);
 		foreach (['&id=-1' => $unread, '' => $unread, '&with_ids=1,2' => $unread, '&id=0' => ''] as $id => $expected) {
 			self::assertSame($expected, $feverUnread('mark=group&as=read' . $id), $id);
+		}
+
+		$emptyId = FreshRSS_Factory::createCategoryDao()->addCategory(['name' => 'Empty']);
+		foreach (['' => true, '&group_ids=0' => true, "&group_ids={$emptyId}" => false, '&group_ids=999' => false, '&feed_ids=a' => false] as $filter => $expected) {
+			self::assertSame($expected, !empty($fever('items' . $filter)['items']), $filter);
 		}
 
 		$feedDAO = FreshRSS_Factory::createFeedDao();

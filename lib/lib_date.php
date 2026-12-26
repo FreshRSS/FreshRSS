@@ -126,43 +126,31 @@ function parseDateInterval(string $dateInterval): array {
 	$d1 = _noDelimit($x[0]);
 	$d2 = _dateRelative($d1, count($x) > 1 ? $x[1] : null);
 	if ($d1 !== null && $d1[0] !== 'P') {
-		$min = @strtotime(_dateFloor($d1));
+		$dt1 = @date_create(_dateFloor($d1));
+		$min = $dt1 === false ? false : $dt1->getTimestamp();
 	}
 	if ($d2 !== null) {
 		if ($d2[0] === 'P') {
 			try {
 				$di2 = new DateInterval($d2);
-				$dt1 = @date_create();	//new DateTime() would create an Exception if the default time zone is not defined
-				if ($dt1 === false) {
-					$max = false;
-				} else {
-					if ($min !== null && $min !== false) {
-						$dt1->setTimestamp($min);
-					}
-					$max = $dt1->add($di2)->getTimestamp() - 1;
-				}
+				$dt1 = ($dt1 ?? false) ?: @date_create();	//new DateTime() would create an Exception if the default time zone is not defined
+				$max = $dt1 === false ? false : $dt1->add($di2)->getTimestamp() - 1;
 			} catch (Exception $e) {
 				$max = false;
 			}
 		} elseif ($d1 === null || $d1[0] !== 'P') {
 			$max = @strtotime(_dateCeiling($d2));
 		} else {
-			// strtotime() reads a year or a month alone as a time, such as 201405 as 20:14:05
-			$max = @strtotime(preg_match('/^(\d{4}(?:\d{2})?)(Z|[+-]\d{4})?$/', $d2, $m) ? _dateFloor($m[1]) . ($m[2] ?? '') : $d2);
+			// A year or a month alone is read as a time, such as 201405 as 20:14:05
+			$dt2 = @date_create(preg_match('/^(\d{4}(?:\d{2})?)(Z|[+-]\d{4})?$/', $d2, $m) ? _dateFloor($m[1]) . ($m[2] ?? '') : $d2);
+			$max = $dt2 === false ? false : $dt2->getTimestamp();
 		}
 	}
 	if ($d1 !== null && $d1[0] === 'P') {
 		try {
 			$di1 = new DateInterval($d1);
-			$dt2 = @date_create();
-			if ($dt2 === false) {
-				$min = false;
-			} else {
-				if ($max !== null && $max !== false) {
-					$dt2->setTimestamp($max);
-				}
-				$min = $dt2->sub($di1)->getTimestamp() + 1;
-			}
+			$dt2 = ($dt2 ?? false) ?: @date_create();
+			$min = $dt2 === false ? false : $dt2->sub($di1)->getTimestamp() + 1;
 		} catch (Exception $e) {
 			$min = false;
 		}
