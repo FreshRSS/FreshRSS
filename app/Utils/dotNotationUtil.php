@@ -169,7 +169,7 @@ final class FreshRSS_dotNotation_Util
 					// Compatibility with Unix timestamp in milliseconds
 					$rssItem['timestamp'] = substr($rssItem['timestamp'], 0, -3);
 				}
-				$dateTime = DateTime::createFromFormat($dotNotation['itemTimeFormat'], $rssItem['timestamp']);
+				$dateTime = str_contains($rssItem['timestamp'], "\0") ? false : DateTime::createFromFormat($dotNotation['itemTimeFormat'], $rssItem['timestamp']);
 				if ($dateTime != false) {
 					if (date_parse_from_format($dotNotation['itemTimeFormat'], $rssItem['timestamp'])['hour'] === false) {
 						$dateTime->setTime(0, 0);
