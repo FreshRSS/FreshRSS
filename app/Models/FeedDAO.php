@@ -476,9 +476,10 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 
 	/**
 	 * @param int $defaultCacheDuration Use -1 to return all feeds, without filtering them by TTL.
+	 * @param array<int,int> $categoriesTtl TTL of categories overriding the default, where the key is the category ID
 	 * @return array<int,FreshRSS_Feed> where the key is the feed ID
 	 */
-	public function listFeedsOrderUpdate(int $defaultCacheDuration = 3600, int $limit = 0): array {
+	public function listFeedsOrderUpdate(int $defaultCacheDuration = 3600, int $limit = 0, array $categoriesTtl = []): array {
 		$ttlDefault = FreshRSS_Feed::TTL_DEFAULT;
 		$refreshThreshold = time() + 60;
 		$lastAttemptExpression = '(CASE WHEN error > `lastUpdate` THEN error ELSE `lastUpdate` END)';
@@ -487,9 +488,13 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			SELECT * FROM `_feed`
 			SQL;
 		if ($defaultCacheDuration >= 0) {
+			$categoriesCases = '';
+			foreach ($categoriesTtl as $categoryId => $categoryTtl) {
+				$categoriesCases .= " WHEN category={$categoryId} THEN {$categoryTtl}";
+			}
 			$sql .= "\n" . <<<SQL
 				WHERE ttl >= {$ttlDefault}
-				AND {$lastAttemptExpression} < ({$refreshThreshold}-(CASE WHEN ttl={$ttlDefault} THEN {$defaultCacheDuration} ELSE ttl END))
+				AND {$lastAttemptExpression} < ({$refreshThreshold}-(CASE WHEN ttl!={$ttlDefault} THEN ttl{$categoriesCases} ELSE {$defaultCacheDuration} END))
 				SQL;
 		}
 		$sql .= "\n" . <<<SQL
@@ -510,7 +515,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			$info = $this->pdo->errorInfo();
 			/** @var array{0:string,1:int,2:string} $info */
 			if ($this->autoUpdateDb($info)) {
-				return $this->listFeedsOrderUpdate($defaultCacheDuration, $limit);
+				return $this->listFeedsOrderUpdate($defaultCacheDuration, $limit, $categoriesTtl);
 			}
 			Minz_Log::error('SQL error ' . __METHOD__ . json_encode($info));
 			return [];

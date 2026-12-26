@@ -171,6 +171,7 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 				$category->_attribute('defaultSort');
 			}
 
+			$category->_attribute('ttl', max(0, Minz_Request::paramInt('ttl')) ?: null);
 			$category->_attribute('show_unread_count', Minz_Request::paramTernary('show_unread_count'));
 
 			$values = [
