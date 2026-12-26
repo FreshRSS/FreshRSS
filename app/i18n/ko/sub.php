@@ -185,7 +185,7 @@ return array(
 				'relative' => 'JSON 상대 경로(기사 기준):',
 			),
 			'jsonfeed' => 'JSON 피드',
-			'plain_text' => 'Plain text (show diff)',	// TODO
+			'plain_text' => '일반 텍스트 (차이 보기)',
 			'rss' => 'RSS / Atom (기본값)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
