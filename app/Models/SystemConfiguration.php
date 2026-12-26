@@ -36,7 +36,7 @@ declare(strict_types=1);
 final class FreshRSS_SystemConfiguration extends Minz_Configuration {
 
 	/** @throws Minz_FileNotExistException */
-	public static function init(string $config_filename, ?string $default_filename = null): FreshRSS_SystemConfiguration {
+	public static function init(string $config_filename, ?string $default_filename = null): self {
 		parent::register('system', $config_filename, $default_filename);
 		try {
 			$conf = parent::get('system');

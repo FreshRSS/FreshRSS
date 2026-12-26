@@ -76,9 +76,9 @@ final class FreshRSS_Context {
 	 * @throws Minz_FileNotExistException if `data/config.php` is missing or invalid
 	 */
 	public static function initSystem(bool $reload = false): void {
-		if ($reload || FreshRSS_Context::$system_conf === null) {
+		if ($reload || self::$system_conf === null) {
 			//TODO: Keep in session what we need instead of always reloading from disk
-			FreshRSS_Context::$system_conf = FreshRSS_SystemConfiguration::init(DATA_PATH . '/config.php', FRESHRSS_PATH . '/config.default.php');
+			self::$system_conf = FreshRSS_SystemConfiguration::init(DATA_PATH . '/config.php', FRESHRSS_PATH . '/config.default.php');
 		}
 	}
 
@@ -86,21 +86,21 @@ final class FreshRSS_Context {
 	 * @throws FreshRSS_Context_Exception
 	 */
 	public static function &systemConf(): FreshRSS_SystemConfiguration {
-		if (FreshRSS_Context::$system_conf === null) {
+		if (self::$system_conf === null) {
 			throw new FreshRSS_Context_Exception('System configuration not initialised!');
 		}
-		return FreshRSS_Context::$system_conf;
+		return self::$system_conf;
 	}
 
 	public static function hasSystemConf(): bool {
-		return FreshRSS_Context::$system_conf !== null;
+		return self::$system_conf !== null;
 	}
 
 	/**
 	 * Initialize the context for the current user.
 	 */
 	public static function initUser(string $username = '', bool $userMustExist = true): void {
-		FreshRSS_Context::$user_conf = null;
+		self::$user_conf = null;
 		// Per-user caches must not survive a change of user:
 		self::$categories = [];
 		self::$tags = [];
@@ -117,7 +117,7 @@ final class FreshRSS_Context {
 			(!$userMustExist || FreshRSS_user_Controller::userExists($username))) {
 			try {
 				//TODO: Keep in session what we need instead of always reloading from disk
-				FreshRSS_Context::$user_conf = FreshRSS_UserConfiguration::init(
+				self::$user_conf = FreshRSS_UserConfiguration::init(
 					USERS_PATH . '/' . $username . '/config.php',
 					FRESHRSS_PATH . '/config-user.default.php');
 
@@ -126,23 +126,23 @@ final class FreshRSS_Context {
 				Minz_Log::warning($ex->getMessage(), USERS_PATH . '/_/' . LOG_FILENAME);
 			}
 		}
-		if (FreshRSS_Context::$user_conf == null) {
+		if (self::$user_conf == null) {
 			Minz_Session::_param('loginOk', false);
 			Minz_User::change();
 		}
 		Minz_Session::unlock();
 
-		if (FreshRSS_Context::$user_conf == null) {
+		if (self::$user_conf == null) {
 			return;
 		}
 
-		FreshRSS_Context::$search = new FreshRSS_BooleanSearch('');
+		self::$search = new FreshRSS_BooleanSearch('');
 
 		//Legacy
-		$oldEntries = FreshRSS_Context::$user_conf->attributeInt('old_entries') ?? 0;
-		$keepMin = FreshRSS_Context::$user_conf->attributeInt('keep_history_default') ?? -5;
+		$oldEntries = self::$user_conf->attributeInt('old_entries') ?? 0;
+		$keepMin = self::$user_conf->attributeInt('keep_history_default') ?? -5;
 		if ($oldEntries > 0 || $keepMin > -5) {	//Freshrss < 1.15
-			$archiving = FreshRSS_Context::$user_conf->archiving;
+			$archiving = self::$user_conf->archiving;
 			$archiving['keep_max'] = false;
 			if ($oldEntries > 0) {
 				$archiving['keep_period'] = 'P' . $oldEntries . 'M';
@@ -153,27 +153,27 @@ final class FreshRSS_Context {
 				$archiving['keep_period'] = false;
 				$archiving['keep_min'] = false;
 			}
-			FreshRSS_Context::$user_conf->archiving = $archiving;
+			self::$user_conf->archiving = $archiving;
 		}
 
 		//Legacy < 1.16.1
-		if (!in_array(FreshRSS_Context::$user_conf->display_categories, [ 'active', 'remember', 'all', 'none' ], true)) {
-			FreshRSS_Context::$user_conf->display_categories = FreshRSS_Context::$user_conf->display_categories === true ? 'all' : 'active';
+		if (!in_array(self::$user_conf->display_categories, [ 'active', 'remember', 'all', 'none' ], true)) {
+			self::$user_conf->display_categories = self::$user_conf->display_categories === true ? 'all' : 'active';
 		}
 
 		// FreshRSS 1.27.1+
-		if (isset(FreshRSS_Context::$user_conf->shortcuts['close_dropdown'])) {
-			$shortcuts = FreshRSS_Context::$user_conf->shortcuts;
+		if (isset(self::$user_conf->shortcuts['close_dropdown'])) {
+			$shortcuts = self::$user_conf->shortcuts;
 			$shortcuts['close_menus'] = $shortcuts['close_dropdown'];
 			unset($shortcuts['close_dropdown']);
-			FreshRSS_Context::$user_conf->shortcuts = $shortcuts;
-			FreshRSS_Context::$user_conf->save();
+			self::$user_conf->shortcuts = $shortcuts;
+			self::$user_conf->save();
 		}
 
-		FreshRSS_Context::$user_conf->language = preg_replace_callback(
+		self::$user_conf->language = preg_replace_callback(
 			'/-(\\w{2})$/',
 			static fn (array $matches): string => strtoupper($matches[0]),
-			FreshRSS_Context::$user_conf->language ?? Minz_Translate::DEFAULT_LANGUAGE
+			self::$user_conf->language ?? Minz_Translate::DEFAULT_LANGUAGE
 		) ?? Minz_Translate::DEFAULT_LANGUAGE;
 	}
 
@@ -181,25 +181,25 @@ final class FreshRSS_Context {
 	 * @throws FreshRSS_Context_Exception
 	 */
 	public static function &userConf(): FreshRSS_UserConfiguration {
-		if (FreshRSS_Context::$user_conf === null) {
+		if (self::$user_conf === null) {
 			throw new FreshRSS_Context_Exception('User configuration not initialised!');
 		}
-		return FreshRSS_Context::$user_conf;
+		return self::$user_conf;
 	}
 
 	public static function hasUserConf(): bool {
-		return FreshRSS_Context::$user_conf !== null;
+		return self::$user_conf !== null;
 	}
 
 	public static function clearUserConf(): void {
-		FreshRSS_Context::$user_conf = null;
+		self::$user_conf = null;
 	}
 
 	/**
 	 * @internal
 	 */
 	public static function setUserConf(?FreshRSS_UserConfiguration $user_conf): void {
-		FreshRSS_Context::$user_conf = $user_conf;
+		self::$user_conf = $user_conf;
 	}
 
 	/** @return array<int,FreshRSS_Category> where the key is the category ID */
@@ -251,16 +251,16 @@ final class FreshRSS_Context {
 
 		self::_get(Minz_Request::paramString('get', plaintext: true) ?: 'a');
 
-		self::$state = Minz_Request::paramInt('state') ?: FreshRSS_Context::userConf()->default_state;
+		self::$state = Minz_Request::paramInt('state') ?: self::userConf()->default_state;
 		$state_forced_by_user = Minz_Request::paramString('state', plaintext: true) !== '';
 		if (!$state_forced_by_user) {
-			if (FreshRSS_Context::userConf()->show_fav_unread && (self::isCurrentGet('s') || self::isCurrentGet('T') || self::isTag())) {
+			if (self::userConf()->show_fav_unread && (self::isCurrentGet('s') || self::isCurrentGet('T') || self::isTag())) {
 				self::$state = FreshRSS_Entry::STATE_NOT_READ | FreshRSS_Entry::STATE_READ;
-			} elseif (FreshRSS_Context::userConf()->default_view === 'all') {
+			} elseif (self::userConf()->default_view === 'all') {
 				self::$state = FreshRSS_Entry::STATE_NOT_READ | FreshRSS_Entry::STATE_READ;
-			} elseif (FreshRSS_Context::userConf()->default_view === 'unread_or_favorite') {
+			} elseif (self::userConf()->default_view === 'unread_or_favorite') {
 				self::$state = FreshRSS_Entry::STATE_OR_NOT_READ | FreshRSS_Entry::STATE_OR_FAVORITE;
-			} elseif (FreshRSS_Context::userConf()->default_view === 'adaptive' && self::$get_unread <= 0) {
+			} elseif (self::userConf()->default_view === 'adaptive' && self::$get_unread <= 0) {
 				self::$state = FreshRSS_Entry::STATE_NOT_READ | FreshRSS_Entry::STATE_READ;
 			}
 		}
@@ -273,7 +273,7 @@ final class FreshRSS_Context {
 			if (!empty(self::$current_get['feed'])) {
 				$id = self::$current_get['feed'];
 				// We most likely already have the feed object in cache
-				$feed = FreshRSS_Category::findFeed(FreshRSS_Context::categories(), $id);
+				$feed = FreshRSS_Category::findFeed(self::categories(), $id);
 				if ($feed === null) {
 					$feedDAO = FreshRSS_Factory::createFeedDao();
 					$feed = $feedDAO->searchById($id);
@@ -283,7 +283,7 @@ final class FreshRSS_Context {
 			} elseif (!empty(self::$current_get['category'])) {
 				$id = self::$current_get['category'];
 				// We most likely already have the category object in cache
-				$category = FreshRSS_Context::categories()[$id] ?? null;
+				$category = self::categories()[$id] ?? null;
 				if ($category === null) {
 					$categoryDAO = FreshRSS_Factory::createCategoryDao();
 					$category = $categoryDAO->searchById($id);
@@ -292,25 +292,25 @@ final class FreshRSS_Context {
 				$default_sort = $category?->defaultSort();
 			}
 		}
-		$order = Minz_Request::paramString('order', plaintext: true) ?: $default_order ?: FreshRSS_Context::userConf()->sort_order;
+		$order = Minz_Request::paramString('order', plaintext: true) ?: $default_order ?: self::userConf()->sort_order;
 		self::$order = in_array($order, ['ASC', 'DESC'], true) ? $order : 'DESC';
-		$sort = Minz_Request::paramString('sort', plaintext: true) ?: $default_sort ?: FreshRSS_Context::userConf()->sort;
+		$sort = Minz_Request::paramString('sort', plaintext: true) ?: $default_sort ?: self::userConf()->sort;
 		self::$sort = in_array($sort, ['id', 'c.name', 'date', 'f.name', 'lastUserModified', 'length', 'link', 'title', 'rand'], true) ? $sort : 'id';
 
 		if (in_array(self::$sort, ['c.name', 'f.name'], true)) {
-			self::$secondary_sort = FreshRSS_Context::userConf()->secondary_sort;
-			self::$secondary_sort_order = FreshRSS_Context::userConf()->secondary_sort_order;
-			if ($order !== ($default_order ?: FreshRSS_Context::userConf()->sort_order)) {
+			self::$secondary_sort = self::userConf()->secondary_sort;
+			self::$secondary_sort_order = self::userConf()->secondary_sort_order;
+			if ($order !== ($default_order ?: self::userConf()->sort_order)) {
 				// User swapped order so swap secondary order as well
 				self::$secondary_sort_order = self::$secondary_sort_order === 'DESC' ? 'ASC' : 'DESC';
 			}
 		}
 
-		self::$number = max(0, Minz_Request::paramInt('nb')) ?: FreshRSS_Context::userConf()->posts_per_page;
-		if (self::$number > FreshRSS_Context::userConf()->max_posts_per_rss) {
+		self::$number = max(0, Minz_Request::paramInt('nb')) ?: self::userConf()->posts_per_page;
+		if (self::$number > self::userConf()->max_posts_per_rss) {
 			self::$number = max(
-				FreshRSS_Context::userConf()->max_posts_per_rss,
-				FreshRSS_Context::userConf()->posts_per_page);
+				self::userConf()->max_posts_per_rss,
+				self::userConf()->posts_per_page);
 		}
 		self::$offset = Minz_Request::paramInt('offset');
 		$id_max = Minz_Request::paramString('idMax', plaintext: true);
@@ -488,30 +488,30 @@ final class FreshRSS_Context {
 		switch ($type) {
 			case 'a':	// All PRIORITY_MAIN_STREAM
 				self::$current_get['all'] = true;
-				self::$description = FreshRSS_Context::systemConf()->meta_description;
+				self::$description = self::systemConf()->meta_description;
 				self::$get_unread = self::$total_unread;
 				break;
 			case 'A':	// All except PRIORITY_HIDDEN
 				self::$current_get['A'] = true;
-				self::$description = FreshRSS_Context::systemConf()->meta_description;
+				self::$description = self::systemConf()->meta_description;
 				self::$get_unread = self::$total_unread;
 				break;
 			case 'Z':	// All including PRIORITY_HIDDEN
 				self::$current_get['Z'] = true;
 				self::$name = _t('index.feed.title');
-				self::$description = FreshRSS_Context::systemConf()->meta_description;
+				self::$description = self::systemConf()->meta_description;
 				self::$get_unread = self::$total_unread;
 				break;
 			case 'i':	// Priority important feeds
 				self::$current_get['important'] = true;
 				self::$name = _t('index.menu.important');
-				self::$description = FreshRSS_Context::systemConf()->meta_description;
+				self::$description = self::systemConf()->meta_description;
 				self::$get_unread = self::$total_important_unread;
 				break;
 			case 's':	// Starred. Deprecated: use $state instead
 				self::$current_get['starred'] = true;
 				self::$name = _t('index.feed.title_fav');
-				self::$description = FreshRSS_Context::systemConf()->meta_description;
+				self::$description = self::systemConf()->meta_description;
 				self::$get_unread = self::$total_starred['unread'];
 				// Update state if favorite is not yet enabled.
 				self::$state = self::$state | FreshRSS_Entry::STATE_FAVORITE;
@@ -594,7 +594,7 @@ final class FreshRSS_Context {
 			self::$categories = $catDAO->listCategories(prePopulateFeeds: true);
 		}
 
-		if (FreshRSS_Context::userConf()->onread_jump_next && strlen($get) > 2) {
+		if (self::userConf()->onread_jump_next && strlen($get) > 2) {
 			$another_unread_id = '';
 			$found_current_get = false;
 			switch ($get[0]) {
@@ -666,7 +666,7 @@ final class FreshRSS_Context {
 	 *   - the "unread" state is enable
 	 */
 	public static function isAutoRemoveAvailable(): bool {
-		return FreshRSS_Context::userConf()->auto_remove_article && !self::isStateEnabled(FreshRSS_Entry::STATE_READ) &&
+		return self::userConf()->auto_remove_article && !self::isStateEnabled(FreshRSS_Entry::STATE_READ) &&
 			(self::isStateEnabled(FreshRSS_Entry::STATE_NOT_READ) || self::isStateEnabled(FreshRSS_Entry::STATE_OR_NOT_READ));
 	}
 
@@ -677,7 +677,7 @@ final class FreshRSS_Context {
 	 * are read.
 	 */
 	public static function isStickyPostEnabled(): bool {
-		if (FreshRSS_Context::userConf()->sticky_post) {
+		if (self::userConf()->sticky_post) {
 			return true;
 		}
 		if (self::isAutoRemoveAvailable()) {
@@ -698,7 +698,7 @@ final class FreshRSS_Context {
 		static $collator = null;
 
 		if ($collator === null) {
-			$language = FreshRSS_Context::hasUserConf() ? FreshRSS_Context::userConf()->language : '';
+			$language = self::hasUserConf() ? self::userConf()->language : '';
 			if ($language === '' || !class_exists(\Collator::class)) {
 				$collator = false;
 			} else {

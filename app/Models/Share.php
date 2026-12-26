@@ -22,7 +22,7 @@ class FreshRSS_Share {
 			return;
 		}
 
-		self::$list_sharing[$type] = new FreshRSS_Share(
+		self::$list_sharing[$type] = new self(
 			$type,
 			$share_options['url'],
 			$share_options['transform'] ?? [],
@@ -70,7 +70,7 @@ class FreshRSS_Share {
 	 * @param string $type the share type, null if $type is not registered.
 	 * @return FreshRSS_Share|null object related to the given type.
 	 */
-	public static function get(string $type): ?FreshRSS_Share {
+	public static function get(string $type): ?self {
 		return self::$list_sharing[$type] ?? null;
 	}
 	private readonly string $name;

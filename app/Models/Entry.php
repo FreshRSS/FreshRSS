@@ -65,7 +65,7 @@ class FreshRSS_Entry extends Minz_Model {
 	 * 		tags?:string|array<string>,attributes?:?string,
 	 * 		thumbnail?:string,timestamp?:string,
 	 * 		content_length?:int} $dao */
-	public static function fromArray(array $dao): FreshRSS_Entry {
+	public static function fromArray(array $dao): self {
 		if (empty($dao['content']) || !is_string($dao['content'])) {
 			$dao['content'] = '';
 		}
@@ -86,7 +86,7 @@ class FreshRSS_Entry extends Minz_Model {
 				'url' => $dao['thumbnail'],
 			];
 		}
-		$entry = new FreshRSS_Entry(
+		$entry = new self(
 			$dao['id_feed'] ?? 0,
 			$dao['guid'] ?? '',
 			$dao['title'] ?? '',

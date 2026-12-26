@@ -56,7 +56,7 @@ final readonly class FreshRSS_ViewMode {
 		$extensionModes = Minz_ExtensionManager::callHook(Minz_HookType::ViewModes, []);
 		if (is_array($extensionModes)) {
 			foreach ($extensionModes as $mode) {
-				if ($mode instanceof FreshRSS_ViewMode) {
+				if ($mode instanceof self) {
 					$modes[$mode->id()] = $mode;
 				}
 			}

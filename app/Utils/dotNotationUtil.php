@@ -134,33 +134,33 @@ final class FreshRSS_dotNotation_Util
 		$view->entries = [];
 
 		$view->rss_title = isset($dotNotation['feedTitle'])
-			? (htmlspecialchars(FreshRSS_dotNotation_Util::getString($jf, $dotNotation['feedTitle']) ?? '', ENT_COMPAT, 'UTF-8') ?: $defaultRssTitle)
+			? (htmlspecialchars(self::getString($jf, $dotNotation['feedTitle']) ?? '', ENT_COMPAT, 'UTF-8') ?: $defaultRssTitle)
 			: $defaultRssTitle;
 
 		$imageUrl = isset($dotNotation['feedImage'])
-			? (FreshRSS_dotNotation_Util::getString($jf, $dotNotation['feedImage']) ?? '')
+			? (self::getString($jf, $dotNotation['feedImage']) ?? '')
 			: '';
 		if ($imageUrl === '' && isset($dotNotation['feedImageFallback'])) {
-			$imageUrl = FreshRSS_dotNotation_Util::getString($jf, $dotNotation['feedImageFallback']) ?? '';
+			$imageUrl = self::getString($jf, $dotNotation['feedImageFallback']) ?? '';
 		}
 		$view->image_url = htmlspecialchars($imageUrl, ENT_COMPAT, 'UTF-8');
 
-		$jsonItems = FreshRSS_dotNotation_Util::get($jf, $dotNotation['item']);
+		$jsonItems = self::get($jf, $dotNotation['item']);
 		if (!is_array($jsonItems) || count($jsonItems) === 0) {
 			return null;
 		}
 
 		foreach ($jsonItems as $jsonItem) {
 			$rssItem = [];
-			$rssItem['link'] = isset($dotNotation['itemUri']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemUri']) ?? '' : '';
-			$rssItem['title'] = isset($dotNotation['itemTitle']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTitle']) ?? '' : '';
-			$rssItem['author'] = isset($dotNotation['itemAuthor']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemAuthor']) ?? '' : '';
-			$rssItem['timestamp'] = isset($dotNotation['itemTimestamp']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTimestamp']) ?? '' : '';
+			$rssItem['link'] = isset($dotNotation['itemUri']) ? self::getString($jsonItem, $dotNotation['itemUri']) ?? '' : '';
+			$rssItem['title'] = isset($dotNotation['itemTitle']) ? self::getString($jsonItem, $dotNotation['itemTitle']) ?? '' : '';
+			$rssItem['author'] = isset($dotNotation['itemAuthor']) ? self::getString($jsonItem, $dotNotation['itemAuthor']) ?? '' : '';
+			$rssItem['timestamp'] = isset($dotNotation['itemTimestamp']) ? self::getString($jsonItem, $dotNotation['itemTimestamp']) ?? '' : '';
 
 			//get simple content, but if a path for HTML content has been provided, replace the simple content with HTML content
-			$rssItem['content'] = isset($dotNotation['itemContent']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContent']) ?? '' : '';
+			$rssItem['content'] = isset($dotNotation['itemContent']) ? self::getString($jsonItem, $dotNotation['itemContent']) ?? '' : '';
 			if (isset($dotNotation['itemContentHTML'])) {
-				$htmlContent = FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContentHTML']);
+				$htmlContent = self::getString($jsonItem, $dotNotation['itemContentHTML']);
 				$rssItem['content'] = $htmlContent ?? Minz_Helper::htmlspecialchars_utf8($rssItem['content']);
 			}
 
@@ -179,7 +179,7 @@ final class FreshRSS_dotNotation_Util
 			}
 
 			if (isset($dotNotation['itemCategories'])) {
-				$jsonItemCategories = FreshRSS_dotNotation_Util::get($jsonItem, $dotNotation['itemCategories']);
+				$jsonItemCategories = self::get($jsonItem, $dotNotation['itemCategories']);
 				if (is_string($jsonItemCategories) && $jsonItemCategories !== '') {
 					$rssItem['tags'] = [$jsonItemCategories];
 				} elseif (is_array($jsonItemCategories) && count($jsonItemCategories) > 0) {
@@ -192,29 +192,29 @@ final class FreshRSS_dotNotation_Util
 				}
 			}
 
-			$rssItem['thumbnail'] = isset($dotNotation['itemThumbnail']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemThumbnail']) ?? '' : '';
+			$rssItem['thumbnail'] = isset($dotNotation['itemThumbnail']) ? self::getString($jsonItem, $dotNotation['itemThumbnail']) ?? '' : '';
 
 			//Enclosures?
 			$enclosures = [];
 			if (isset($dotNotation['itemAttachment'])) {
-				$jsonItemAttachments = FreshRSS_dotNotation_Util::get($jsonItem, $dotNotation['itemAttachment']);
+				$jsonItemAttachments = self::get($jsonItem, $dotNotation['itemAttachment']);
 				if (is_array($jsonItemAttachments)) {
 					foreach ($jsonItemAttachments as $attachment) {
 						$url = isset($dotNotation['itemAttachmentUrl'])
-							? FreshRSS_dotNotation_Util::getString($attachment, $dotNotation['itemAttachmentUrl']) ?? ''
+							? self::getString($attachment, $dotNotation['itemAttachmentUrl']) ?? ''
 							: '';
 						if ($url === '') {
 							continue;
 						}
 						$enclosure = ['url' => Minz_Helper::htmlspecialchars_utf8($url)];
 						$type = isset($dotNotation['itemAttachmentType'])
-							? FreshRSS_dotNotation_Util::getString($attachment, $dotNotation['itemAttachmentType']) ?? ''
+							? self::getString($attachment, $dotNotation['itemAttachmentType']) ?? ''
 							: '';
 						if ($type !== '') {
 							$enclosure['type'] = Minz_Helper::htmlspecialchars_utf8($type);
 						}
 						$length = isset($dotNotation['itemAttachmentLength'])
-							? FreshRSS_dotNotation_Util::getString($attachment, $dotNotation['itemAttachmentLength']) ?? ''
+							? self::getString($attachment, $dotNotation['itemAttachmentLength']) ?? ''
 							: '';
 						if (is_numeric($length)) {
 							$enclosure['length'] = (int)$length;
@@ -225,7 +225,7 @@ final class FreshRSS_dotNotation_Util
 			}
 
 			if (isset($dotNotation['itemUid'])) {
-				$rssItem['guid'] = FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemUid']);
+				$rssItem['guid'] = self::getString($jsonItem, $dotNotation['itemUid']);
 			}
 
 			if (empty($rssItem['guid'])) {

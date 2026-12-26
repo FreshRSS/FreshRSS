@@ -15,7 +15,7 @@ final class Minz_Dispatcher {
 	/**
 	 * Singleton
 	 */
-	private static ?Minz_Dispatcher $instance = null;
+	private static ?self $instance = null;
 	private static bool $needsReset;
 	/** @var array<string,string> */
 	private static array $registrations = [];
@@ -24,8 +24,8 @@ final class Minz_Dispatcher {
 	/**
 	 * Retrieves the Dispatcher instance
 	 */
-	public static function getInstance(): Minz_Dispatcher {
-		self::$instance ??= new Minz_Dispatcher();
+	public static function getInstance(): self {
+		self::$instance ??= new self();
 		return self::$instance;
 	}
 

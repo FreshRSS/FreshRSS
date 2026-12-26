@@ -83,8 +83,8 @@ class FreshRSS_Feed extends Minz_Model {
 		}
 	}
 
-	public static function default(): FreshRSS_Feed {
-		$f = new FreshRSS_Feed('http://example.net/', false);
+	public static function default(): self {
+		$f = new self('http://example.net/', false);
 		$f->faviconPrepare();
 		return $f;
 	}
@@ -401,13 +401,13 @@ class FreshRSS_Feed extends Minz_Model {
 	public function ttl(bool $raw = false): int {
 		if ($raw) {
 			$ttl = $this->ttl;
-			if ($this->mute && FreshRSS_Feed::TTL_DEFAULT === $ttl) {
+			if ($this->mute && self::TTL_DEFAULT === $ttl) {
 				$ttl = FreshRSS_Context::userConf()->ttl_default;
 			}
 			return $ttl * ($this->mute ? -1 : 1);
 		}
 		if ($this->mute && $this->ttl === FreshRSS_Context::userConf()->ttl_default) {
-			return FreshRSS_Feed::TTL_DEFAULT;
+			return self::TTL_DEFAULT;
 		}
 		return $this->ttl;
 	}
@@ -1063,13 +1063,13 @@ class FreshRSS_Feed extends Minz_Model {
 			return null;
 		}
 
-		$httpAccept = $this->kind() === FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION ? 'html' : 'json';
+		$httpAccept = $this->kind() === self::KIND_HTML_XPATH_JSON_DOTNOTATION ? 'html' : 'json';
 		$content = FreshRSS_http_Util::httpGet($feedSourceUrl, $this->cacheFilename(), $httpAccept, $this->attributes(), $this->curlOptions())['body'];
 		if (strlen($content) <= 0) {
 			return null;
 		}
 
-		if ($this->kind() === FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION) {
+		if ($this->kind() === self::KIND_HTML_XPATH_JSON_DOTNOTATION) {
 			$content = $this->extractJsonFromHtml($content);
 			if ($content == null) {
 				return null;
@@ -1084,7 +1084,7 @@ class FreshRSS_Feed extends Minz_Model {
 
 		/** @var array<string,string> $json_dotnotation */
 		$json_dotnotation = $this->attributeArray('json_dotnotation') ?? [];
-		$dotnotations = $this->kind() === FreshRSS_Feed::KIND_JSONFEED ? $this->dotNotationForStandardJsonFeed() : $json_dotnotation;
+		$dotnotations = $this->kind() === self::KIND_JSONFEED ? $this->dotNotationForStandardJsonFeed() : $json_dotnotation;
 
 		$feedContent = FreshRSS_dotNotation_Util::convertJsonToRss($jf, $feedSourceUrl, $dotnotations, $this->name());
 		if ($feedContent == null) {
@@ -1121,7 +1121,7 @@ class FreshRSS_Feed extends Minz_Model {
 			return null;
 		}
 
-		$httpAccept = $this->kind() === FreshRSS_Feed::KIND_XML_XPATH ? 'xml' : 'html';
+		$httpAccept = $this->kind() === self::KIND_XML_XPATH ? 'xml' : 'html';
 		$html = FreshRSS_http_Util::httpGet($feedSourceUrl, $this->cacheFilename(), $httpAccept, $this->attributes(), $this->curlOptions())['body'];
 		if (strlen($html) <= 0) {
 			return null;
@@ -1136,11 +1136,11 @@ class FreshRSS_Feed extends Minz_Model {
 
 		try {
 			switch ($this->kind()) {
-				case FreshRSS_Feed::KIND_HTML_XPATH:
+				case self::KIND_HTML_XPATH:
 					$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
 					$doc->characterSet = 'UTF-8';
 					break;
-				case FreshRSS_Feed::KIND_XML_XPATH:
+				case self::KIND_XML_XPATH:
 					$doc = @Dom\XMLDocument::createFromString($html, LIBXML_NONET);
 					$doc->characterSet = 'UTF-8';
 					break;
@@ -1388,17 +1388,17 @@ class FreshRSS_Feed extends Minz_Model {
 		$url = htmlspecialchars_decode($this->url);
 		$filename = $simplePie->get_cache_filename($url);
 		switch ($this->kind) {
-			case FreshRSS_Feed::KIND_HTML_XPATH:
-			case FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION:
+			case self::KIND_HTML_XPATH:
+			case self::KIND_HTML_XPATH_JSON_DOTNOTATION:
 				return CACHE_PATH . '/' . $filename . '.html';
-			case FreshRSS_Feed::KIND_XML_XPATH:
+			case self::KIND_XML_XPATH:
 				return CACHE_PATH . '/' . $filename . '.xml';
-			case FreshRSS_Feed::KIND_JSON_DOTNOTATION:
-			case FreshRSS_Feed::KIND_JSON_XPATH:
-			case FreshRSS_Feed::KIND_JSONFEED:
+			case self::KIND_JSON_DOTNOTATION:
+			case self::KIND_JSON_XPATH:
+			case self::KIND_JSONFEED:
 				return CACHE_PATH . '/' . $filename . '.json';
-			case FreshRSS_Feed::KIND_RSS:
-			case FreshRSS_Feed::KIND_RSS_FORCED:
+			case self::KIND_RSS:
+			case self::KIND_RSS_FORCED:
 				return CACHE_PATH . '/' . $filename . '.spc';
 			default:
 				return CACHE_PATH . '/' . $filename . '.raw';
