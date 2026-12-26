@@ -110,6 +110,7 @@ People are sorted by name so please keep this order.
 * [Darodi](https://github.com/darodi): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:darodi)
 * [David Lynch](https://github.com/kemayo): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:kemayo), [Web](https://davidlynch.org/)
 * [David Souza](https://github.com/araujo0205): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:araujo0205)
+* [Deepesh](https://github.com/deemuk123): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:deemuk123)
 * [Dennis Cheng](https://github.com/den13501): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:den13501)
 * [DenuxPlays](https://github.com/DenuxPlays): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is%3Apr+author%3ADenuxPlays), [Web](https://www.denux.dev/)
 * [Denys Nykula](https://github.com/nykula): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:nykula), [Web](https://libre.net.ua/)
