@@ -1358,11 +1358,9 @@ class FreshRSS_Feed extends Minz_Model {
 		if ($archiving === null) {
 			$catDAO = FreshRSS_Factory::createCategoryDao();
 			$category = $catDAO->searchById($this->categoryId);
-			$archiving = $category === null ? null : $category->attributeArray('archiving');
 			/** @var array<string,bool|int|string>|null $archiving */
-			if ($archiving === null) {
-				$archiving = FreshRSS_Context::userConf()->archiving;
-			}
+			$archiving = $category?->attributeArray('archiving');
+			$archiving ??= FreshRSS_Context::userConf()->archiving;
 		}
 		if (is_array($archiving)) {
 			$entryDAO = FreshRSS_Factory::createEntryDao();

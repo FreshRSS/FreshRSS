@@ -320,7 +320,7 @@ function freshrss_already_installed(): bool {
 	// A configuration file already exists, we try to load it.
 	try {
 		$system_conf = FreshRSS_SystemConfiguration::init($conf_path);
-	} catch (Minz_FileNotExistException $e) {
+	} catch (Minz_FileNotExistException) {
 		return false;
 	}
 
@@ -328,7 +328,7 @@ function freshrss_already_installed(): bool {
 	$current_user = $system_conf->default_user;
 	try {
 		FreshRSS_UserConfiguration::init(USERS_PATH . '/' . $current_user . '/config.php');
-	} catch (Minz_FileNotExistException $e) {
+	} catch (Minz_FileNotExistException) {
 		return false;
 	}
 

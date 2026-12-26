@@ -75,7 +75,7 @@ function searchFavicon(string $url): string {
 		$urlParts = parse_url($effective_url);
 
 		// Handle protocol-relative URLs by adding the current URL's scheme
-		if (substr($href, 0, 2) === '//') {
+		if (str_starts_with($href, '//')) {
 			$href = ($urlParts['scheme'] ?? 'https') . ':' . $href;
 		}
 

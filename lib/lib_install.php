@@ -149,7 +149,7 @@ function initDb(): string {
 		try {
 			//First connection without database name to create the database
 			$databaseDAO = FreshRSS_Factory::createDatabaseDAO();
-		} catch (Exception $ex) {
+		} catch (Exception) {
 			$databaseDAO = null;
 		}
 		//Restore final database parameters for auto-creation and for future connections

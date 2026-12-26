@@ -396,7 +396,7 @@ class Minz_Request {
 		$path = is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '';
 		if ($path !== '') {
 			$path = parse_url($path, PHP_URL_PATH) ?: '';
-			return substr($path, -1) === '/' ? rtrim($path, '/') : dirname($path);
+			return str_ends_with($path, '/') ? rtrim($path, '/') : dirname($path);
 		}
 		return '';
 	}

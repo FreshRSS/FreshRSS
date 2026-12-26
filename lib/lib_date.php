@@ -135,7 +135,7 @@ function parseDateInterval(string $dateInterval): array {
 				$di2 = new DateInterval($d2);
 				$dt1 = ($dt1 ?? false) ?: @date_create();	//new DateTime() would create an Exception if the default time zone is not defined
 				$max = $dt1 === false ? false : $dt1->add($di2)->getTimestamp() - 1;
-			} catch (Exception $e) {
+			} catch (Exception) {
 				$max = false;
 			}
 		} elseif ($d1 === null || $d1[0] !== 'P') {
@@ -151,7 +151,7 @@ function parseDateInterval(string $dateInterval): array {
 			$di1 = new DateInterval($d1);
 			$dt2 = ($dt2 ?? false) ?: @date_create();
 			$min = $dt2 === false ? false : $dt2->sub($di1)->getTimestamp() + 1;
-		} catch (Exception $e) {
+		} catch (Exception) {
 			$min = false;
 		}
 	}

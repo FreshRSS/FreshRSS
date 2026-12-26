@@ -10,9 +10,9 @@ abstract class Minz_Extension {
 	private readonly string $name;
 	private readonly string $entrypoint;
 	private readonly string $path;
-	private string $author;
-	private string $description;
-	private string $version;
+	private readonly string $author;
+	private readonly string $description;
+	private readonly string $version;
 	/** @var 'system'|'user' */
 	private string $type;
 	/** @var array<string,mixed>|null */
@@ -296,12 +296,11 @@ abstract class Minz_Extension {
 			return false;
 		}
 
-		switch ($type) {
-			case 'system': return FreshRSS_Context::hasSystemConf();
-			case 'user': return FreshRSS_Context::hasUserConf();
-			default:
-				return false;
-		}
+		return match ($type) {
+			'system' => FreshRSS_Context::hasSystemConf(),
+			'user' => FreshRSS_Context::hasUserConf(),
+			default => false,
+		};
 	}
 
 	/** @param 'system'|'user' $type */

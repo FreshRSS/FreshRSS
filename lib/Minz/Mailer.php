@@ -29,9 +29,9 @@ class Minz_Mailer {
 	 */
 	protected $view;
 
-	private string $mailer;
+	private readonly string $mailer;
 	/** @var array{'hostname':string,'host':string,'auth':bool,'username':string,'password':string,'secure':string,'auto_tls':bool,'port':int,'from':string} */
-	private array $smtp_config;
+	private readonly array $smtp_config;
 	private int $debug_level;
 
 	/**
@@ -111,7 +111,7 @@ class Minz_Mailer {
 
 			$mail->send();
 			return true;
-		} catch (Exception $e) {
+		} catch (Exception) {
 			Minz_Log::error('Minz_Mailer cannot send a message: ' . $mail->ErrorInfo);
 			return false;
 		}
