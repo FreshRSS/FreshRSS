@@ -19,13 +19,10 @@ final class UrlTest extends \PHPUnit\Framework\TestCase {
 			['http://example.com/a/b?x=1#fragment', 'http://example.com/a/b?x=1#fragment'],
 			['http://example.com/a/../b?x=1#fragment', 'http://example.com/b?x=1#fragment'],
 		];
-  }
+	}
 
 	#[DataProvider('provideResolveRelativeParts')]
 	public function testResolveRelativeParts(string $url, string $expected): void {
 		self::assertSame($expected, _resolveRelativeParts($url));
-  }
+	}
 }
-
-
-
