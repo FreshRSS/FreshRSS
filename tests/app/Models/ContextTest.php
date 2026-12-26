@@ -92,10 +92,15 @@ final class ContextTest extends \PHPUnit\Framework\TestCase {
 		FreshRSS_Context::initSystem();
 		FreshRSS_Context::setUserConf(clone FreshRSS_UserConfiguration::default());
 		Minz_Translate::init('en');
-		(new ReflectionProperty(FreshRSS_Context::class, 'categories'))->setValue(null, [1 => new FreshRSS_Category()]);
-		FreshRSS_Context::$total_unread = 5;
-		FreshRSS_Context::$total_unread_A = 0;
-		FreshRSS_Context::$total_unread_Z = 0;
+		$category = new FreshRSS_Category();
+		$feedCategory = new FreshRSS_Feed('https://example.net/feed-category.xml', validate: false);
+		$feedCategory->_priority(FreshRSS_Feed::PRIORITY_CATEGORY);
+		$feedCategory->_nbNotRead(0);
+		$feedHidden = new FreshRSS_Feed('https://example.net/feed-hidden.xml', validate: false);
+		$feedHidden->_priority(FreshRSS_Feed::PRIORITY_HIDDEN);
+		$feedHidden->_nbNotRead(0);
+		$category->_feeds([$feedCategory, $feedHidden]);
+		(new ReflectionProperty(FreshRSS_Context::class, 'categories'))->setValue(null, [1 => $category]);
 		foreach (['A', 'Z'] as $get) {
 			Minz_Request::_params(['get' => $get]);
 			FreshRSS_Context::updateUsingRequest(false);
@@ -103,10 +108,9 @@ final class ContextTest extends \PHPUnit\Framework\TestCase {
 			self::assertTrue(FreshRSS_Context::isStateEnabled(FreshRSS_Entry::STATE_READ));
 		}
 
-		FreshRSS_Context::$total_unread = 0;
-		FreshRSS_Context::$total_unread_A = 1;
-		FreshRSS_Context::$total_unread_Z = 2;
-		foreach (['A' => 1, 'Z' => 2] as $get => $expected) {
+		$feedCategory->_nbNotRead(1);
+		$feedHidden->_nbNotRead(2);
+		foreach (['A' => 1, 'Z' => 3] as $get => $expected) {
 			Minz_Request::_params(['get' => $get]);
 			FreshRSS_Context::updateUsingRequest(false);
 			self::assertSame($expected, FreshRSS_Context::$get_unread);
