@@ -23,6 +23,8 @@ class FreshRSS_Export_Service {
 	final public const TYPE_JSONFEED = 'JSONFeed';
 	final public const TYPE_HTML_XPATH_JSON_DOTNOTATION = 'HTML+XPath+JSON+DotNotation';
 	final public const TYPE_PLAIN_TEXT = 'text';
+	final public const TYPE_LABEL = 'label';
+	final public const TYPE_FILTER = 'filter';
 
 	final public const PRIORITY_IMPORTANT = 'important';
 	final public const PRIORITY_MAIN_STREAM = 'main';
@@ -36,7 +38,8 @@ class FreshRSS_Export_Service {
 	 * @param bool $includeSensitiveCurlParams whether to include sensitive cURL parameters and credentials
 	 * @return list<array<string,string|bool|int>>
 	 */
-	public static function feedsToOutlines(array $feeds, bool $excludeMutedFeeds = false, bool $includeSensitiveCurlParams = false): array {
+	public static function feedsToOutlines(array $feeds, bool $excludeMutedFeeds = false,
+			bool $includeSensitiveCurlParams = false, bool $includeFeedIds = false): array {
 		$outlines = [];
 		foreach ($feeds as $feed) {
 			if ($feed->mute() && $excludeMutedFeeds) {
@@ -50,6 +53,9 @@ class FreshRSS_Export_Service {
 				'htmlUrl' => htmlspecialchars_decode($feed->website(), ENT_QUOTES),
 				'description' => htmlspecialchars_decode($feed->description(), ENT_QUOTES),
 			];
+			if ($includeFeedIds) {
+				$outline['frss:id'] = (string)$feed->id();
+			}
 			if (!$includeSensitiveCurlParams) {
 				// Attempt to also remove credentials from other potentially credential-bearing fields, e.g. imported from third-party OPML
 				$outline['htmlUrl'] = \SimplePie\Misc::url_remove_credentials($outline['htmlUrl']);
@@ -202,7 +208,7 @@ class FreshRSS_Export_Service {
 		$this->category_dao = FreshRSS_Factory::createCategoryDao($this->username);
 		$this->feed_dao = FreshRSS_Factory::createFeedDao($this->username);
 		$this->entry_dao = FreshRSS_Factory::createEntryDao($this->username);
-		$this->tag_dao = FreshRSS_Factory::createTagDao();
+		$this->tag_dao = FreshRSS_Factory::createTagDao($this->username);
 	}
 
 	/**
@@ -216,6 +222,7 @@ class FreshRSS_Export_Service {
 		$view->categories = $this->category_dao->listSortedCategories(prePopulateFeeds: true, details: true);
 		$view->excludeMutedFeeds = false;
 		$view->includeSensitiveCurlParams = true;
+		$view->opmlLabels = $this->tag_dao->listTags();
 
 		return [
 			"feeds_{$day}.opml.xml",

@@ -13,12 +13,17 @@ $opml_array = [
 	'body' => [],
 ];
 
+$includeLabelReferences = $this->opmlLabels !== [];
+
 if (!empty($this->categories)) {
 	foreach ($this->categories as $cat) {
 		$outline = [
 			'text' => htmlspecialchars_decode($cat->name(), ENT_QUOTES),
-			'@outlines' => FreshRSS_Export_Service::feedsToOutlines($cat->feeds(), $this->excludeMutedFeeds, $this->includeSensitiveCurlParams),
+			'@outlines' => FreshRSS_Export_Service::feedsToOutlines($cat->feeds(), $this->excludeMutedFeeds, $this->includeSensitiveCurlParams, $includeLabelReferences),
 		];
+		if ($includeLabelReferences) {
+			$outline['frss:id'] = (string)$cat->id();
+		}
 
 		if ($cat->kind() === FreshRSS_Category::KIND_DYNAMIC_OPML) {
 			if ($this->includeSensitiveCurlParams) {
@@ -31,7 +36,28 @@ if (!empty($this->categories)) {
 }
 
 if (!empty($this->feeds)) {
-	$opml_array['body'] = array_merge($opml_array['body'], FreshRSS_Export_Service::feedsToOutlines($this->feeds, $this->excludeMutedFeeds, $this->includeSensitiveCurlParams));
+	$opml_array['body'] = array_merge($opml_array['body'],
+		FreshRSS_Export_Service::feedsToOutlines($this->feeds, $this->excludeMutedFeeds, $this->includeSensitiveCurlParams, $includeLabelReferences));
+}
+
+foreach ($this->opmlLabels as $label) {
+	$outline = [
+		'type' => FreshRSS_Export_Service::TYPE_LABEL,
+		'text' => htmlspecialchars_decode($label->name(), ENT_QUOTES),
+		'frss:id' => (string)$label->id(),
+	];
+	$filterOutlines = [];
+	foreach ($label->filterActionsFor('label') as $filterAction) {
+		$filterOutlines[] = [
+			'type' => FreshRSS_Export_Service::TYPE_FILTER,
+			'text' => $filterAction->booleanSearch()->toString(),
+			'frss:actions' => implode(' ', $filterAction->actions()),
+		];
+	}
+	if ($filterOutlines !== []) {
+		$outline['@outlines'] = $filterOutlines;
+	}
+	$opml_array['body'][] = $outline;
 }
 
 $libopml = new \marienfressinaud\LibOpml\LibOpml(strict: false);
