@@ -201,7 +201,7 @@ return array(
 			'title' => 'Karbantartás',
 		),
 		'max_http_redir' => 'Max HTTP átirányítás',
-		'max_http_redir_help' => '0 vagy üresen hagyva kikapcsolt, -1 a végtelen átirányításhoz',
+		'max_http_redir_help' => '0 vagy üresen hagyva kikapcsolt, -1 a végtelen átirányításhoz',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP Módszer',
 		),

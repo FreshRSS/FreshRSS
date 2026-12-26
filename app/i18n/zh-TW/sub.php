@@ -201,7 +201,7 @@ return array(
 			'title' => '維護',
 		),
 		'max_http_redir' => '最大 HTTP 重新導向數',
-		'max_http_redir_help' => '設為 0 或留空以停用，-1 表示無限制重新導向',
+		'max_http_redir_help' => '設為 0 或留空以停用，-1 表示無限制重新導向',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP 方法',
 		),

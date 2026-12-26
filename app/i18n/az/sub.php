@@ -201,7 +201,7 @@ return array(
 			'title' => 'Texniki xidmət',
 		),
 		'max_http_redir' => 'Maksimum HTTP yönləndirmə sayı',
-		'max_http_redir_help' => 'Deaktiv etmək üçün 0 yazın və ya boş buraxın, limitsiz yönləndirmə üçün -1',
+		'max_http_redir_help' => 'Deaktiv etmək üçün 0 yazın və ya boş buraxın, limitsiz yönləndirmə üçün -1',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP metodu',
 		),

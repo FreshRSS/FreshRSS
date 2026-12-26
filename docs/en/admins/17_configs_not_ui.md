@@ -94,6 +94,8 @@ CURLOPT_PROXY => 'http://proxy.example.net:8080',
 	because the default port of cURL, and how it combines `CURLOPT_PROXYPORT` with the address, depends on its version.
 * The proxy address (with its port) must be allowed by `internal_host_allowlist` if it is on a local network.
 * Proxies set per feed (in the user interface) do not accept a scheme, as their type is a separate setting.
+* Credentials of the proxy given in other options (e.g. `CURLOPT_PROXYUSERPWD`, or a `Proxy-Authorization` header in `CURLOPT_HTTPHEADER`, instead of in the address)
+	are not sent when a feed uses another proxy, or no proxy.
 
 This is useful for proxies such as VPN gateway containers. The options apply
 to all feed requests unless overridden by a feed-specific configuration.

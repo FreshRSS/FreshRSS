@@ -201,7 +201,7 @@ return array(
 			'title' => ' تعمیر و نگهداری',
 		),
 		'max_http_redir' => ' حداکثر تغییر مسیر HTTP',
-		'max_http_redir_help' => ' روی 0 تنظیم کنید یا برای غیرفعال کردن آن را خالی بگذارید',
+		'max_http_redir_help' => ' روی 0 تنظیم کنید یا برای غیرفعال کردن آن را خالی بگذارید',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'روش HTTP',
 		),

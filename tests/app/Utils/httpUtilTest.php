@@ -47,6 +47,9 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			'rejects a space' => ['127.0.0.1 :80', false],
 			'rejects a tab' => ["127.0.0.1\t:80", false],
 			'rejects a newline' => ["127.0.0.1\n:80", false],
+			// cURL refuses a null byte with an exception
+			'rejects a null byte' => ["127.0.0.1\0:80", false],
+			'rejects a control character' => ["127.0.0.1\x7F:80", false],
 			'accepts percent-encoded credentials' => ['user:p%3Fss%23w%40rd@proxy.example.com:3128', true],
 			'accepts bare host:port' => ['127.0.0.1:8080', true],
 			'accepts hostname:port' => ['proxy.example.com:3128', true],
@@ -248,6 +251,203 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		$url = 'https://example.net/?' . str_repeat('a', FreshRSS_http_Util::MAX_URL_LENGTH - 21);
 		self::assertSame($url, FreshRSS_http_Util::checkUrl($url));
 		self::assertFalse(FreshRSS_http_Util::checkUrl($url . 'a'));
+	}
+
+	#[DataProvider('provideHeaderLineBreaks')]
+	public function test_sanitizeCurlParamsRefusesLineBreaksInHeaders(string $value): void {
+		$sanitized = FreshRSS_http_Util::sanitizeCurlParams([
+			CURLOPT_USERAGENT => 'Mozilla/5.0' . $value,
+			CURLOPT_COOKIE => 'a=b' . $value,
+			CURLOPT_HTTPHEADER => ['Accept: text/turtle', 'X-Test: a' . $value, 'Authorization: Bearer x'],
+		]);
+		self::assertArrayNotHasKey(CURLOPT_USERAGENT, $sanitized);
+		self::assertArrayNotHasKey(CURLOPT_COOKIE, $sanitized);
+		self::assertIsArray($sanitized[CURLOPT_HTTPHEADER] ?? null);
+		self::assertSame(['Accept: text/turtle', 'Authorization: Bearer x'], array_values($sanitized[CURLOPT_HTTPHEADER]));
+	}
+
+	/** @return array<string,array{string}> */
+	public static function provideHeaderLineBreaks(): array {
+		return [
+			'CRLF' => ["\r\nRemote-User: admin"],
+			'LF' => ["\nX-WebAuth-User: admin"],
+			'CR' => ["\rRemote-User: admin"],
+			'NUL' => ["\0Remote-User: admin"],
+		];
+	}
+
+	#[DataProvider('provideForbiddenHeaders')]
+	public function test_sanitizeCurlParamsRemovesForbiddenHeaders(string $header): void {
+		$sanitized = FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_HTTPHEADER => ['Accept: text/turtle', $header, 'X-Host: example.net']]);
+		self::assertIsArray($sanitized[CURLOPT_HTTPHEADER] ?? null);
+		self::assertSame(['Accept: text/turtle', 'X-Host: example.net'], array_values($sanitized[CURLOPT_HTTPHEADER]));
+	}
+
+	/** @return array<string,array{string}> */
+	public static function provideForbiddenHeaders(): array {
+		return [
+			'Remote-User' => ['Remote-User: admin'],
+			'Remote_User' => ['remote_user: admin'],
+			'X-WebAuth-User' => ['X-WebAuth-User: admin'],
+			'Host' => ['Host: example.net'],
+			'Host, lower case and space' => ['host : example.net'],
+			'Host, leading space' => [' Host: example.net'],
+			'Host, empty with semicolon' => ['Host;'],
+			'Connection' => ['Connection: close'],
+			'Keep-Alive' => ['Keep-Alive: timeout=5'],
+			'Proxy-Connection' => ['Proxy-Connection: keep-alive'],
+			'TE' => ['TE: trailers'],
+			'Transfer-Encoding' => ['Transfer-Encoding: chunked'],
+			'Upgrade' => ['Upgrade: h2c'],
+			'Content-Length' => ['Content-Length: 0'],
+		];
+	}
+
+	#[DataProvider('provideMaxRedirects')]
+	public function test_sanitizeCurlParamsLimitsRedirects(mixed $redirects, ?int $expected): void {
+		self::assertSame($expected, FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_MAXREDIRS => $redirects])[CURLOPT_MAXREDIRS] ?? null);
+	}
+
+	/** @return array<string,array{mixed,int|null}> */
+	public static function provideMaxRedirects(): array {
+		return [
+			'none' => [0, 0],
+			'some' => [5, 5],
+			'maximum' => [FreshRSS_http_Util::MAX_REDIRECTS, FreshRSS_http_Util::MAX_REDIRECTS],
+			'too many' => [1000, FreshRSS_http_Util::MAX_REDIRECTS],
+			'-1, formerly unlimited' => [-1, FreshRSS_http_Util::MAX_REDIRECTS],
+			'other negative number' => [-2, FreshRSS_http_Util::MAX_REDIRECTS],
+			'not an integer' => ['5', null],
+		];
+	}
+
+	#[DataProvider('provideFeedTimeouts')]
+	public function test_feedTimeout(mixed $timeout, int $defaultTimeout, int $expected): void {
+		$limits = FreshRSS_Context::systemConf()->limits;
+		$limits['timeout'] = $defaultTimeout;
+		FreshRSS_Context::systemConf()->_attribute('limits', $limits);
+		self::assertSame($expected, FreshRSS_http_Util::feedTimeout($timeout));
+		self::assertSame(max(FreshRSS_http_Util::MAX_FEED_TIMEOUT, $defaultTimeout), FreshRSS_http_Util::maxFeedTimeout());
+	}
+
+	/** @return array<string,array{mixed,int,int}> */
+	public static function provideFeedTimeouts(): array {
+		return [
+			'not set' => [null, 20, 0],
+			'zero' => [0, 20, 0],
+			'negative' => [-5, 20, 0],
+			'not a number' => ['abc', 20, 0],
+			'shorter than the default' => [5, 20, 5],
+			'longer than the default' => [60, 20, 60],
+			'numeric string' => ['60', 20, 60],
+			'maximum' => [FreshRSS_http_Util::MAX_FEED_TIMEOUT, 20, FreshRSS_http_Util::MAX_FEED_TIMEOUT],
+			'too long' => [86400, 20, FreshRSS_http_Util::MAX_FEED_TIMEOUT],
+			'largest integer' => [PHP_INT_MAX, 20, FreshRSS_http_Util::MAX_FEED_TIMEOUT],
+			'large float' => [1e30, 20, FreshRSS_http_Util::MAX_FEED_TIMEOUT],
+			'longer default timeout' => [1000, 1200, 1000],
+			'longer than a longer default timeout' => [86400, 1200, 1200],
+		];
+	}
+
+	/**
+	 * @param array<int,mixed> $feedOptions
+	 */
+	#[DataProvider('provideFeedProxies')]
+	public function test_systemCurlOptionsKeepProxyCredentialsForTheSystemProxy(array $feedOptions, bool $withCredentials): void {
+		FreshRSS_Context::systemConf()->_attribute('curl_options', [
+			CURLOPT_PROXY => 'proxy.example.net:3128',
+			CURLOPT_PROXYTYPE => CURLPROXY_HTTP,
+			CURLOPT_PROXYUSERPWD => 'operator:secret',
+			CURLOPT_PROXYHEADER => ['Proxy-Authorization: Basic ' . base64_encode('operator:secret')],
+			CURLOPT_HTTPHEADER => ['X-System: 1', 'proxy-authorization : Basic ' . base64_encode('operator:secret')],
+			CURLOPT_TIMEOUT => 30,
+		]);
+		$options = FreshRSS_http_Util::systemCurlOptions($feedOptions);
+		self::assertSame($withCredentials, isset($options[CURLOPT_PROXYUSERPWD]));
+		self::assertSame($withCredentials, isset($options[CURLOPT_PROXYHEADER]));
+		self::assertSame($withCredentials ? ['X-System: 1', 'proxy-authorization : Basic ' . base64_encode('operator:secret')] : ['X-System: 1'],
+			$options[CURLOPT_HTTPHEADER] ?? null);
+		self::assertSame(30, $options[CURLOPT_TIMEOUT] ?? null);
+	}
+
+	/** @return array<string,array{array<int,mixed>,bool}> */
+	public static function provideFeedProxies(): array {
+		return [
+			'no feed proxy' => [[], true],
+			'same proxy' => [[CURLOPT_PROXY => 'proxy.example.net:3128'], true],
+			'other proxy type for the system proxy' => [[CURLOPT_PROXYTYPE => CURLPROXY_SOCKS5], true],
+			'other proxy' => [[CURLOPT_PROXY => 'proxy.example.org:3128', CURLOPT_PROXYTYPE => CURLPROXY_HTTP], false],
+			'other port' => [[CURLOPT_PROXY => 'proxy.example.net:8080'], false],
+			'same proxy with other credentials' => [[CURLOPT_PROXY => 'user:pass@proxy.example.net:3128'], false],
+			'proxy disabled' => [[CURLOPT_PROXYTYPE => -1], false],
+			'proxy disabled, legacy value' => [[CURLOPT_PROXYTYPE => 3], false],
+			'proxy disabled, with an address' => [[CURLOPT_PROXY => 'proxy.example.net:3128', CURLOPT_PROXYTYPE => -1], false],
+		];
+	}
+
+	/** The proxy of a feed must not receive the credentials of the system proxy. */
+	public function test_httpGetDoesNotSendSystemProxyCredentialsToTheFeedProxy(): void {
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		FreshRSS_Context::systemConf()->_attribute('curl_options', [
+			CURLOPT_PROXY => '192.0.2.1:3128',
+			CURLOPT_PROXYUSERPWD => 'operator:secret',
+			CURLOPT_HTTPHEADER => ['X-System: 1', 'Proxy-Authorization: Basic ' . base64_encode('operator:secret')],
+		]);
+		try {
+			FreshRSS_http_Util::httpGet('http://192.0.2.2/feed.xml', attributes: ['timeout' => 1, 'curl_params' => [CURLOPT_PROXY => $address]]);
+			$client = @stream_socket_accept($server, 0);
+			self::assertNotFalse($client, 'No connection to the proxy of the feed');
+			$request = (string)fread($client, 8192);
+			fclose($client);
+			self::assertStringContainsString("GET http://192.0.2.2/feed.xml HTTP/1.1\r\n", $request);
+			self::assertStringContainsString("\r\nX-System: 1\r\n", $request);
+			self::assertStringNotContainsStringIgnoringCase('Proxy-Authorization', $request);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			fclose($server);
+		}
+	}
+
+	/**
+	 * @param array<int,mixed> $systemProxy
+	 */
+	#[DataProvider('provideSystemProxies')]
+	public function test_systemCurlOptionsDropProxyCredentialsWhenTheProxyIsDisabled(array $systemProxy): void {
+		FreshRSS_Context::systemConf()->_attribute('curl_options', $systemProxy + [CURLOPT_PROXYUSERPWD => 'operator:secret']);
+		self::assertArrayHasKey(CURLOPT_PROXYUSERPWD, FreshRSS_http_Util::systemCurlOptions([]));
+		self::assertArrayHasKey(CURLOPT_PROXYUSERPWD, FreshRSS_http_Util::systemCurlOptions([CURLOPT_PROXY => 'proxy.example.net:3128']));
+		self::assertArrayNotHasKey(CURLOPT_PROXYUSERPWD, FreshRSS_http_Util::systemCurlOptions([CURLOPT_PROXYTYPE => -1]));
+		self::assertArrayNotHasKey(CURLOPT_PROXYUSERPWD, FreshRSS_http_Util::systemCurlOptions([CURLOPT_PROXYTYPE => 3]));
+	}
+
+	/** @return array<string,array{array<int,mixed>}> */
+	public static function provideSystemProxies(): array {
+		return [
+			'port in the address' => [[CURLOPT_PROXY => 'proxy.example.net:3128']],
+			'scheme in the address' => [[CURLOPT_PROXY => 'http://proxy.example.net:3128']],
+			'CURLOPT_PROXYPORT' => [[CURLOPT_PROXY => 'proxy.example.net', CURLOPT_PROXYPORT => 3128]],
+		];
+	}
+
+	/** Otherwise the system proxy would be used without its credentials by `httpGet()`, and not at all by SimplePie. */
+	public function test_sanitizeCurlParamsDropsEmptyProxy(): void {
+		self::assertSame([CURLOPT_PROXYTYPE => CURLPROXY_SOCKS5],
+			FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_PROXY => '', CURLOPT_PROXYTYPE => CURLPROXY_SOCKS5]));
+	}
+
+	public function test_sanitizeCurlParamsKeepsHeadersOnOneLine(): void {
+		$params = [
+			CURLOPT_USERAGENT => 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
+			CURLOPT_COOKIE => 'foo=bar; gdpr_consent=true',
+			CURLOPT_HTTPHEADER => ['Accept: application/atom+xml', "Authorization: Bearer x\ty"],
+		];
+		self::assertSame($params, FreshRSS_http_Util::sanitizeCurlParams($params));
+		self::assertSame([], FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_USERAGENT => ['a'], CURLOPT_COOKIE => 1, CURLOPT_HTTPHEADER => 'X-Test: a']));
 	}
 
 	/**

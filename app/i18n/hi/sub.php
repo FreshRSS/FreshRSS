@@ -201,7 +201,7 @@ return array(
 			'title' => 'रखरखाव',
 		),
 		'max_http_redir' => 'अधिकतम HTTP रीडायरेक्ट',
-		'max_http_redir_help' => 'बंद करने के लिए 0 रखें या खाली छोड़ें, असीमित रीडायरेक्ट के लिए -1',
+		'max_http_redir_help' => 'बंद करने के लिए 0 रखें या खाली छोड़ें, असीमित रीडायरेक्ट के लिए -1',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'HTTP मेथड',
 		),

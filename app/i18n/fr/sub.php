@@ -201,7 +201,7 @@ return array(
 			'title' => 'Maintenance',	// IGNORE
 		),
 		'max_http_redir' => 'Maximum de redirections HTTP',
-		'max_http_redir_help' => 'Mettre à 0 ou vide pour désactiver, -1 pour un nombre illimité de redirections',
+		'max_http_redir_help' => 'Mettre à 0 ou vide pour désactiver, -1 pour un nombre illimité de redirections',	// DIRTY - Set to 0 or leave blank to disable, -1 for the maximum (%d redirects)
 		'method' => array(
 			'_' => 'Méthode HTTP',
 		),
