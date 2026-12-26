@@ -472,6 +472,32 @@ class Minz_Request {
 		return (bool)$is_public;
 	}
 
+	/**
+	 * Test whether a given server address appears to be publicly accessible,
+	 * allowing split-horizon DNS where a public hostname resolves to a private address.
+	 *
+	 * @param string $address the address to test, which can be a URL with a DNS or an IP.
+	 * @return bool true if the address does not appear to be on some kind of local network.
+	 */
+	public static function serverIsPublicWithSplitHorizon(string $address): bool {
+		if (self::serverIsPublic($address)) {
+			return true;
+		}
+		$host = parse_url($address, PHP_URL_HOST);
+		if (!is_string($host) || filter_var($host, FILTER_VALIDATE_IP) !== false) {
+			return false;
+		}
+		if (!self::serverIsPublic($address, false)) {
+			return false;
+		}
+		$resolvedIp = self::resolveHostname($host);
+		if ($resolvedIp === null) {
+			return false;
+		}
+		$resolvedAddress = str_contains($resolvedIp, ':') ? "http://[{$resolvedIp}]/" : "http://{$resolvedIp}/";
+		return !self::serverIsPublic($resolvedAddress);
+	}
+
 	private static function requestId(): string {
 		if (!is_string($_GET['rid'] ?? null) || !ctype_xdigit($_GET['rid'])) {
 			$_GET['rid'] = uniqid();
