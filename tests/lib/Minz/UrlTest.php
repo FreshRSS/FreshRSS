@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once LIB_PATH . '/Minz/Url.php';
+
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class UrlTest extends \PHPUnit\Framework\TestCase {
