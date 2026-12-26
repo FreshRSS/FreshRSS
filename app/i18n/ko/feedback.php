@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => '접속이 해제되었습니다',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => '설정을 저장하는 동안 문제가 발생했습니다',

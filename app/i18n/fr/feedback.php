@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'Vous avez été déconnecté',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => 'Une erreur est survenue durant la sauvegarde de la configuration',

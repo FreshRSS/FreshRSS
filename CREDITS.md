@@ -448,6 +448,7 @@ People are sorted by name so please keep this order.
 * [utkutibet](https://github.com/utkutibet): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:utkutibet)
 * [Viktor](https://github.com/TapuGithub): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:TapuGithub)
 * [Virgil Chen](https://github.com/VirgilChen97): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:VirgilChen97)
+* [voida6](https://github.com/voida6): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:voida6)
 * [VYSE V.E.O](https://github.com/V-E-O): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:V-E-O)
 * [Wanabo](https://github.com/Wanabo): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Wanabo)
 * [witchcraze](https://github.com/witchcraze): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:witchcraze)
