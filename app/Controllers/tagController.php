@@ -72,6 +72,8 @@ class FreshRSS_tag_Controller extends FreshRSS_ActionController {
 			if ($id_tag !== 0) {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tagDAO->deleteTag($id_tag);
+				FreshRSS_Context::userConf()->queries = FreshRSS_UserQuery::remove_query_by_get('t_' . $id_tag, FreshRSS_Context::userConf()->queries);
+				FreshRSS_Context::userConf()->save();
 			}
 		} else {
 			Minz_Error::error(405);
