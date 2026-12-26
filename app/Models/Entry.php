@@ -181,8 +181,7 @@ class FreshRSS_Entry extends Minz_Model {
 		return $this->authors(true);
 	}
 	/**
-	 * @phpstan-return ($asString is true ? string : array<string>)
-	 * @return string|array<string>
+	 * @return ($asString is true ? string : array<string>)
 	 */
 	public function authors(bool $asString = false): string|array {
 		if ($asString) {
@@ -460,7 +459,7 @@ class FreshRSS_Entry extends Minz_Model {
 	}
 
 	/**
-	 * @phpstan-return ($raw is false ? string : int)
+	 * @return ($raw is false ? string : int)
 	 */
 	public function date(bool $raw = false): int|string {
 		if ($raw) {
@@ -490,7 +489,7 @@ class FreshRSS_Entry extends Minz_Model {
 	}
 
 	/**
-	 * @phpstan-return ($raw is false ? string : ($microsecond is true ? string : int))
+	 * @return ($raw is false ? string : ($microsecond is true ? string : int))
 	 */
 	public function dateAdded(bool $raw = false, bool $microsecond = false): int|string {
 		if ($raw) {
@@ -536,8 +535,7 @@ class FreshRSS_Entry extends Minz_Model {
 	}
 
 	/**
-	 * @phpstan-return ($asString is true ? string : array<string>)
-	 * @return string|array<string>
+	 * @return ($asString is true ? string : array<string>)
 	 */
 	public function tags(bool $asString = false): array|string {
 		if ($asString) {
@@ -1389,7 +1387,7 @@ class FreshRSS_Entry extends Minz_Model {
 		foreach ($this->enclosures() as $enclosure) {
 			if (!empty($enclosure['url'])) {
 				$media = [
-						'href' => $enclosure['url'],
+						'href' => htmlspecialchars_decode($enclosure['url'], ENT_QUOTES),
 						'type' => $enclosure['type'] ?? $enclosure['medium'] ??
 							(self::enclosureIsImage($enclosure) ? 'image' : ''),
 					];

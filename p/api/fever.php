@@ -86,13 +86,13 @@ final class FeverDAO extends Minz_ModelPdo
 	 * @return FreshRSS_Entry[]
 	 */
 	public function findEntries(array $feed_ids, array $entry_ids, string $max_id, string $since_id): array {
-		$values = [];
+		$values = [':hidden' => FreshRSS_Feed::PRIORITY_HIDDEN];
 		$order = '';
 		$entryDAO = FreshRSS_Factory::createEntryDao();
 		$contentField = $entryDAO::isCompressed() ? 'UNCOMPRESS(content_bin) AS content' : 'content';
 		$sql = <<<SQL
 			SELECT id, guid, title, author, {$contentField}, link, date, is_read, is_favorite, id_feed, attributes
-			FROM `_entry` WHERE
+			FROM `_entry` WHERE id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.priority <= :hidden) AND
 			SQL;
 
 		if ($entry_ids !== []) {
@@ -249,7 +249,7 @@ final class FeverAPI
 				$id = array_values(array_filter(explode(',', $_REQUEST['with_ids']), ctype_digit(...)));
 				// N.B.: Not supported by 'feed' and 'group' functions
 			} else {
-				$id = '0';
+				$id = '-1';
 			}
 			$before = is_numeric($_REQUEST['before'] ?? null) ? (int)$_REQUEST['before'] : 0;
 			switch (strtolower($_REQUEST['mark'])) {
@@ -279,7 +279,7 @@ final class FeverAPI
 				case 'group':
 					switch ($_REQUEST['as']) {
 						case 'read':
-							$this->setGroupAsRead(is_numeric($id) ? (int)$id : 0, $before);
+							$this->setGroupAsRead(is_numeric($id) ? (int)$id : -1, $before);
 							break;
 					}
 					break;
@@ -321,14 +321,9 @@ final class FeverAPI
 	 */
 	private function lastRefreshedOnTime(): int {
 		$lastUpdate = 0;
-
-		$entries = $this->feedDAO->listFeedsOrderUpdate(-1, 1);
-		$feed = current($entries);
-
-		if (!empty($feed)) {
-			$lastUpdate = $feed->lastUpdate();
+		foreach ($this->feedDAO->listFeeds() as $feed) {
+			$lastUpdate = max($lastUpdate, $feed->lastUpdate());
 		}
-
 		return $lastUpdate;
 	}
 
@@ -408,7 +403,7 @@ final class FeverAPI
 	}
 
 	private function getTotalItems(): int {
-		return $this->entryDAO->count();
+		return $this->entryDAO->count(FreshRSS_Feed::PRIORITY_HIDDEN);
 	}
 
 	/**
@@ -518,6 +513,10 @@ final class FeverAPI
 				}
 				$feed_ids = array_unique($feeds);
 			}
+		}
+		// Group 0 means all items
+		if (empty($feed_ids) && !in_array($_REQUEST['feed_ids'] ?? $_REQUEST['group_ids'] ?? '', ['', '0'], true)) {
+			return [];
 		}
 
 		if (is_string($_REQUEST['max_id'] ?? null)) {

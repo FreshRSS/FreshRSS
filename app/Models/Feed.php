@@ -129,7 +129,7 @@ class FreshRSS_Feed extends Minz_Model {
 	*
 	* @throws FreshRSS_Feed_Exception
 	*/
-	public function resetCustomFavicon(?array &$values = null, bool $updateFeed = true) {
+	public function resetCustomFavicon(?array &$values = null, bool $updateFeed = true): void {
 		if (!$this->customFavicon()) {
 			return;
 		}
@@ -349,8 +349,7 @@ class FreshRSS_Feed extends Minz_Model {
 		return $this->pathEntries;
 	}
 	/**
-	 * @phpstan-return ($raw is true ? string : array{'username':string,'password':string})
-	 * @return array{'username':string,'password':string}|string
+	 * @return ($raw is true ? string : array{'username':string,'password':string})
 	 */
 	public function httpAuth(bool $raw = true): array|string {
 		if ($raw) {
@@ -880,10 +879,8 @@ class FreshRSS_Feed extends Minz_Model {
 					$text = html_only_entity_decode($category->get_label());
 					//Some feeds use a single category with comma-separated tags
 					$labels = explode(',', $text);
-					if ($labels !== []) {
-						foreach ($labels as $label) {
-							$tags[] = trim($label);
-						}
+					foreach ($labels as $label) {
+						$tags[] = trim($label);
 					}
 				}
 				$tags = array_unique($tags);
@@ -1204,6 +1201,9 @@ class FreshRSS_Feed extends Minz_Model {
 					}
 					$dateTime = DateTime::createFromFormat($xPathItemTimeFormat, $item['timestamp']);
 					if ($dateTime != false) {
+						if (date_parse_from_format($xPathItemTimeFormat, $item['timestamp'])['hour'] === false) {
+							$dateTime->setTime(0, 0);
+						}
 						$item['timestamp'] = $dateTime->format(DateTime::ATOM);
 					}
 				}
@@ -1319,8 +1319,7 @@ class FreshRSS_Feed extends Minz_Model {
 			return false;
 		}
 		$feedDAO = FreshRSS_Factory::createFeedDao();
-		$affected = $feedDAO->markAsReadMaxUnread($this->id(), $keepMaxUnread);
-		return $affected;
+		return $feedDAO->markAsReadMaxUnread($this->id(), $keepMaxUnread);
 	}
 
 	/**
@@ -1419,7 +1418,6 @@ class FreshRSS_Feed extends Minz_Model {
 		return @unlink($this->cacheFilename());
 	}
 
-	/** @return int|false */
 	public function cacheModifiedTime(): int|false {
 		$filename = $this->cacheFilename();
 		clearstatcache(true, $filename);

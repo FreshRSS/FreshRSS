@@ -71,8 +71,7 @@ $_sessionMode = false;
  * @param int $UnixTimeStamp: Date of the last modification of the data to send to the client (Unix Timestamp format).
  * @param int $cacheSeconds (default 0) Lifetime in seconds of the document. If $cacheSeconds<0, cache is disabled.
  *	If $cacheSeconds==0, the document will be revalidated each time it is accessed. If $cacheSeconds>0, the document will be cashed and not revalidated against the server for this delay.
- * @phpstan-param 0|1|2 $cachePrivacy
- * @param int $cachePrivacy (default 0) 0=private, 1=normal (public), 2=forced public. When public, it allows a cashed document ($cacheSeconds>0) to be shared by several users.
+ * @param 0|1|2 $cachePrivacy (default 0) 0=private, 1=normal (public), 2=forced public. When public, it allows a cashed document ($cacheSeconds>0) to be shared by several users.
  * @param bool $feedMode (default false) Special RSS/ATOM feeds.
  *	When true, it sets $cachePrivacy to 0 (private), does not use the modification time of the script itself, and puts the date of the client’s cache (or a old date from 1980) in the global variable $clientCacheDate.
  * @param bool $compression (default false) Enable the compression and allows persistent connections (automatic detection of the capacities of the client).

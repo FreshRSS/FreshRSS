@@ -46,6 +46,9 @@ if ($isExtension && $cliOptions->generateReadme) {
 $i18nData = new I18nData($i18nFile->load());
 
 if (!empty($cliOptions->language)) {
+	if ($cliOptions->generateReadme) {
+		fail('FreshRSS error: --generate-readme requires all languages and cannot be combined with --language.');
+	}
 	$languages = $cliOptions->language;
 	$unknownLanguages = array_diff($languages, $i18nData->getAvailableLanguages());
 	if ($unknownLanguages !== []) {
@@ -114,7 +117,7 @@ function writeToReadme(string $readmePath, string $markdownTable): void {
 		echo 'Error: Fail while matching translation placeholders', PHP_EOL;
 		exit(1);
 	}
-	foreach (array_unique($placeholders[0]) as $_ => $placeholder) {
+	foreach (array_unique($placeholders[0]) as $placeholder) {
 		$markdownTable = str_replace($placeholder, _t('gen.readme.' . substr($placeholder, 2, -2)), $markdownTable);
 	}
 
@@ -274,7 +277,7 @@ DESCRIPTION
 	-p, --i18n-path=DIR	check the translations in DIR, e.g. the i18n directory of an extension
 				(default: app/i18n). Unused keys are searched in the parent directory of DIR.
 	-r, --display-report	display completion report.
-	-g, --generate-readme	generate translation progress section in readme.
+	-g, --generate-readme	generate the README translation table for all languages (incompatible with --language).
 
 HELP;
 	exit();

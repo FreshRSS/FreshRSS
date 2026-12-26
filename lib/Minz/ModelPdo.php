@@ -60,9 +60,9 @@ class Minz_ModelPdo {
 				}
 				if (class_exists('Pdo\Mysql')) {
 					assert(is_int(Pdo\Mysql::ATTR_INIT_COMMAND));	// For PHPStan with PHP 8.4+
-					$driver_options[Pdo\Mysql::ATTR_INIT_COMMAND] = 'SET NAMES utf8mb4';
+					$driver_options[Pdo\Mysql::ATTR_INIT_COMMAND] = "SET NAMES utf8mb4, time_zone = '+00:00'";
 				} else {
-					$driver_options[PDO::MYSQL_ATTR_INIT_COMMAND] = 'SET NAMES utf8mb4';	// PHP < 8.4
+					$driver_options[PDO::MYSQL_ATTR_INIT_COMMAND] = "SET NAMES utf8mb4, time_zone = '+00:00'";	// PHP < 8.4
 				}
 				$this->pdo = new Minz_PdoMysql($dsn . $dsnParams, $db['user'], $db['password'], $driver_options);
 				$this->pdo->setPrefix($db['prefix'] . $this->current_user . '_');
@@ -182,8 +182,7 @@ class Minz_ModelPdo {
 	/**
 	 * If $values is not empty, will use a prepared statement, otherwise will execute the query directly.
 	 * @param array<string,int|string|null> $values
-	 * @phpstan-return ($mode is PDO::FETCH_ASSOC ? list<array<string,int|string|null>>|null : list<int|string|null>|null)
-	 * @return list<array<string,int|string|null>>|list<int|string|null>|null
+	 * @return ($mode is PDO::FETCH_ASSOC ? list<array<string,int|string|null>>|null : list<int|string|null>|null)
 	 */
 	private function fetchAny(string $sql, array $values, int $mode, int $column = 0): ?array {
 		$ok = true;
