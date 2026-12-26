@@ -295,10 +295,13 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 			$feeds = $feedDAO->listByCategory($id, $muted, $errored);
 
 			if ($feedDAO->deleteFeedByCategory($id, $muted, $errored) !== false) {
-				// TODO: Delete old favicons
+				// TODO: Delete old favicons (non-custom)
 
-				// Remove related queries
+				// Remove custom favicons and related queries
 				foreach ($feeds as $feed) {
+					if ($feed->customFavicon() && !$feed->attributeBoolean('customFaviconDisallowDel')) {
+						FreshRSS_Feed::faviconDelete($feed->hashFavicon());
+					}
 					$queries = FreshRSS_UserQuery::remove_query_by_get('f_' . $feed->id(), FreshRSS_Context::userConf()->queries);
 					FreshRSS_Context::userConf()->queries = $queries;
 				}
@@ -376,7 +379,7 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 
 			invalidateHttpCache();
 
-			$ok = $category->refreshDynamicOpml();
+			$ok = $category->refreshDynamicOpml(noCache: !Minz_Request::paramBoolean('ajax'));
 
 			if (Minz_Request::paramBoolean('ajax')) {
 				Minz_Request::setGoodNotification(_t('feedback.sub.category.updated'));

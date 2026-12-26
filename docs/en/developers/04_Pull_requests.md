@@ -1,4 +1,4 @@
-# Opening a pull request
+# Working with pull requests
 
 So you want to propose a patch to the community? It’s time to open a [pull request](https://github.com/FreshRSS/FreshRSS/pulls)!
 
@@ -6,43 +6,16 @@ When you open a PR, your message will be prefilled with a message based on [a te
 
 The rest of this document explains specific points.
 
-## How to rebase your branch on `edge`
+## How to sync your PR with the `edge` branch
 
-**TODO:** Update this section. With GitHub’s *squash and merge*, rebasing (and other forms of history rewriting) is more dangerous and annoying (e.g. breaking review mechanism) than useful.
+It is always welcome to update your PR when there are merge conflicts.
+Otherwise, it is ok to do it occasionally but not too often as it creates noise (maintainers can update PRs as often as they deem necessary).
 
-Rebasing a branch is useful to make sure your code is based on the most recent version of FreshRSS and there are no conflicts. You have two ways to do that.
+You can use GitHub’s *Update branch* button or a manual `git merge edge` equivalent.
 
-If you have any doubt, please let us know and we’ll help you! We all began with Git one day and it’s not an easy thing to work with.
+Please avoid force-push (including rebasing and other forms of history rewriting) because it breaks many things: comments, reviews, permalinks, changes since last review, local branches, etc.
 
-### Rebasing
-
-Rebasing is the cleanest method because the Git history will be completely linear and consequently easier to read and navigate. It might also be more difficult if you’re not at ease with Git since conflicts are harder to resolve.
-
-Note that you should never rebase a branch if someone else is working on it. Otherwise, since it rewrites the history, it can be a real mess to sort it out.
-
-To rebase a branch:
-
-```sh
-git checkout edge       # go on edge branch
-git pull upstream edge  # pull the last version of edge
-git checkout -          # go back to your branch
-git rebase edge         # rebase your branch on edge
-```
-
-If you feel confident, you can use `git rebase -i edge` to rewrite your history and make it clearer.
-
-### Merging
-
-If you prefer, you can simply merge `edge` into your own branch. Conflicts might be easier to resolve, but your Git history will be less readable. Don’t worry, we will take care of it before merging your PR back into `edge`.
-
-To merge `edge`:
-
-```sh
-git checkout edge       # go on edge branch
-git pull upstream edge  # pull the last version of edge
-git checkout -          # go back to your branch
-git merge edge          # merge edge into your branch
-```
+During merging, we use *squash and merge* so there will be a single commit per PR, keeping credits.
 
 ## How to write a Git commit message
 

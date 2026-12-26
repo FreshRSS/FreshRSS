@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New method `SimplePie\SimplePie::get_icon_url()` for the feed favicon, taken from `atom:icon` or a square RSS 2.0 `image` (by @Alkarex in [#974](https://github.com/simplepie/simplepie/pull/974))
 - Publish [security policy](SECURITY.md) (by @jgalea in [#1013](https://github.com/simplepie/simplepie/pull/1013))
 - Feeds that incorrectly declare the namespace as `https://www.w3.org/2005/Atom` are now parsed as Atom (by @jgalea in [#1010](https://github.com/simplepie/simplepie/pull/1010))
+- New methods `SimplePie\Item::get_datetime()` and `SimplePie\Item::get_date_raw()` as replacements for `get_local_date()` (by @jgalea in [#996](https://github.com/simplepie/simplepie/pull/996))
 
 ### Changed
 
@@ -41,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 
 - `SimplePie\SimplePie::set_item_limit()` is deprecated since it only affects multi-feed mode, which has been deprecated in SimplePie 1.9 (by @jtojnar in [#954](https://github.com/simplepie/simplepie/pull/954))
+- `SimplePie\Item::get_local_date()` is deprecated since it relies on `strftime()`, which is deprecated in PHP 8.1 and will be removed in PHP 9 (by @jgalea in [#996](https://github.com/simplepie/simplepie/pull/996))
 
 ### Removed
 

@@ -188,7 +188,7 @@ class FreshRSS_Import_Service {
 			});
 
 			if (isset($feed_elt['frss:unicityCriteria']) && $feed_elt['frss:unicityCriteria'] !== 'id'
-				&& preg_match('/^[a-z:_-]{2,64}$/', $feed_elt['frss:unicityCriteria'])) {
+				&& preg_match('/^[a-z0-9:_-]{2,64}$/', $feed_elt['frss:unicityCriteria'])) {
 				$feed->_attribute('unicityCriteria', $feed_elt['frss:unicityCriteria']);
 			}
 

@@ -211,13 +211,16 @@ class FreshRSS_Category extends Minz_Model {
 		return CACHE_PATH . '/' . $filename . '.opml.xml';
 	}
 
-	public function refreshDynamicOpml(): bool {
+	public function refreshDynamicOpml(bool $noCache = false): bool {
 		$url = $this->attributeString('opml_url');
 		if ($url == null) {
 			return false;
 		}
 		$ok = true;
 		$cachePath = $this->cacheFilename($url);
+		if ($noCache) {
+			@unlink($cachePath);
+		}
 		$opml = FreshRSS_http_Util::httpGet($url, $cachePath, 'opml', $this->attributes(), $this->curlOptions())['body'];
 		if ($opml == '') {
 			Minz_Log::warning('Error getting dynamic OPML for category ' . $this->id() . '! ' .
@@ -251,10 +254,15 @@ class FreshRSS_Category extends Minz_Model {
 						]) !== false);
 					}
 				}
+				// Also the feeds of the other categories, so that feeds moved to another category keep their settings
+				foreach ($feedDAO->listFeeds() as $otherFeed) {
+					$existingFeeds[$otherFeed->url()] ??= $otherFeed;
+				}
 
 				foreach ($dryRunCategory->feeds() as $dryRunFeed) {
-					if (empty($existingFeeds[$dryRunFeed->url()])) {
-						// The feed does not exist in the current category, so add that feed
+					$existingFeed = $existingFeeds[$dryRunFeed->url()] ?? null;
+					if ($existingFeed === null) {
+						// The feed does not exist in any category, so add that feed
 						if ($maxFeeds > 0 && $nbFeeds >= $maxFeeds) {
 							// Respect the per-user maximum number of feeds
 							Minz_Log::warning(_t('feedback.sub.feed.over_max', $maxFeeds) .
@@ -270,10 +278,9 @@ class FreshRSS_Category extends Minz_Model {
 						}
 						$existingFeeds[$dryRunFeed->url()] = $dryRunFeed;
 					} else {
-						$existingFeed = $existingFeeds[$dryRunFeed->url()];
 						if ($existingFeed->mute()) {
-							// The feed already exists in the current category but was muted (disabled), so unmute (enable) again
-							$existingFeed->_mute(false);
+							// The feed already exists but was muted (disabled), so unmute (enable) again
+							$existingFeed->_ttl($existingFeed->ttl());
 							$ok &= ($feedDAO->updateFeed($existingFeed->id(), [
 								'ttl' => $existingFeed->ttl(true),
 							]) !== false);
