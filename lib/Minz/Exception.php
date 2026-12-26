@@ -7,9 +7,7 @@ class Minz_Exception extends Exception {
 	public const NOTICE = 20;
 
 	public function __construct(string $message = '', int $code = self::ERROR, ?Throwable $previous = null) {
-		if ($code !== Minz_Exception::ERROR
-			&& $code !== Minz_Exception::WARNING
-			&& $code !== Minz_Exception::NOTICE) {
+		if (!in_array($code, [Minz_Exception::ERROR, Minz_Exception::WARNING, Minz_Exception::NOTICE], true)) {
 			$code = Minz_Exception::ERROR;
 		}
 

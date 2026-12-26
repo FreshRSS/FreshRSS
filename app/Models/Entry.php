@@ -335,7 +335,7 @@ class FreshRSS_Entry extends Minz_Model {
 					}
 				}
 			}
-			if ($description != '') {
+			if ($description !== '') {
 				$content .= '<figcaption class="enclosure-description">' . $description . '</figcaption>';
 			}
 			$content .= "</figure>\n";
@@ -630,7 +630,7 @@ class FreshRSS_Entry extends Minz_Model {
 	 */
 	public function _lastSeen(int|string $value): void {
 		$value = (int)$value;
-		$this->lastSeen = $value > 0 ? $value : 0;
+		$this->lastSeen = max($value, 0);
 	}
 
 	public function _lastModified(int|string $value): void {
@@ -1178,7 +1178,7 @@ class FreshRSS_Entry extends Minz_Model {
 		if ($feed === null) {
 			return false;
 		}
-		if (trim($feed->pathEntries()) != '') {
+		if (trim($feed->pathEntries()) !== '') {
 			$entryDAO = FreshRSS_Factory::createEntryDao();
 			$entry = $force ? null : $entryDAO->searchByGuid($this->feedId, $this->guid);
 			if ($entry !== null) {
@@ -1399,7 +1399,7 @@ class FreshRSS_Entry extends Minz_Model {
 		}
 		$author = $this->authors(true);
 		$author = ltrim($author, '; ');
-		if ($author != '') {
+		if ($author !== '') {
 			if ($mode === 'compat') {
 				$item['author'] = escapeToUnicodeAlternative($author, false);
 			} else {

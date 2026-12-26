@@ -209,7 +209,7 @@ final class FreshRSS_http_Util {
 	private static function idn_to_puny(string $url): string {
 		if (function_exists('idn_to_ascii')) {
 			$idn = parse_url($url, PHP_URL_HOST);
-			if (is_string($idn) && $idn != '') {
+			if (is_string($idn) && $idn !== '') {
 				$puny = idn_to_ascii(rawurldecode($idn));	// Percent-encoded e.g. in the links given by SimplePie
 				$pos = strpos($url, $idn);
 				if ($pos !== false && is_string($puny) && preg_match('/^[a-z0-9._-]+$/iD', $puny) === 1) {
@@ -222,7 +222,7 @@ final class FreshRSS_http_Util {
 
 	public static function checkUrl(string $url, bool $fixScheme = true): string|false {
 		$url = trim($url);
-		if ($url == '') {
+		if ($url === '') {
 			return '';
 		}
 		if ($fixScheme && preg_match('#^https?://#i', $url) !== 1) {
@@ -820,7 +820,7 @@ final class FreshRSS_http_Util {
 				continue;
 			}
 
-			$fail = $c_status < 200 || $c_status >= 300 || $c_error != '' || $body === false;
+			$fail = $c_status < 200 || $c_status >= 300 || $c_error !== '' || $body === false;
 			if ($fail) {
 				$body = '';
 				Minz_Log::warning('Error fetching content: HTTP code ' . $c_status . ': ' . $c_error . ' ' . $url);
@@ -835,7 +835,7 @@ final class FreshRSS_http_Util {
 						$errorMessage .= ' We may retry after ' . date('c', $retryAfter);
 					}
 				}
-			} elseif (!is_string($body) || strlen($body) === 0) { // TODO: Implement HTTP 410 Gone
+			} elseif (!is_string($body) || $body === '') { // TODO: Implement HTTP 410 Gone
 				$body = '';
 			} else {
 				if (in_array($type, ['html', 'json', 'opml', 'text', 'xml'], true)) {
@@ -844,7 +844,7 @@ final class FreshRSS_http_Util {
 				if (in_array($type, ['html', 'xml', 'opml', 'text'], true)) {
 					$body = self::enforceHttpEncoding($body, $c_content_type);
 				}
-				if (in_array($type, ['html'], true)) {
+				if ($type === 'html') {
 					if (stripos($c_content_type, 'text/plain') !== false) {
 						// Plain text to be displayed as preformatted text. Prefixed with UTF-8 BOM
 						$body = "\xEF\xBB\xBF" . '<pre class="text-plain">' . htmlspecialchars($body, ENT_NOQUOTES, 'UTF-8') . '</pre>';

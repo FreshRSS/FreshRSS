@@ -290,7 +290,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 		/** @var FreshRSS_SimplePieCustom|null $simplePie */
 		static $simplePie = null;
 		if ($simplePie === null) {
-			$simplePie = new static();
+			$simplePie = new self();
 			$simplePie->enable_cache(false);
 			$simplePie->init();
 		}

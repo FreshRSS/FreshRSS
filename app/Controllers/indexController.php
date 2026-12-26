@@ -151,7 +151,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		if (FreshRSS_Context::userConf()->show_title_unread && FreshRSS_Context::$get_unread > 0) {
 			$title = '(' . format_number(FreshRSS_Context::$get_unread) . ') ' . $title;
 		}
-		if (strlen($title) > 0) {
+		if ($title !== '') {
 			FreshRSS_View::prependTitle($title . ' · ');
 		}
 

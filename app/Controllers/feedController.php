@@ -64,7 +64,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 		if ($cat_id > 0) {
 			$cat = $catDAO->searchById($cat_id);
 		}
-		if ($cat === null && $new_cat_name != '') {
+		if ($cat === null && $new_cat_name !== '') {
 			if ($limits['max_categories'] > 0 && $catDAO->count() >= $limits['max_categories']) {
 				Minz_Log::warning(_t('feedback.sub.category.over_max', $limits['max_categories']));
 			} else {
@@ -178,7 +178,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			$user = Minz_Request::paramString('http_user');
 			$pass = Minz_Request::paramString('http_pass');
 			$http_auth = '';
-			if ($user != '' && $pass != '') {	//TODO: Sanitize
+			if ($user !== '' && $pass !== '') {	//TODO: Sanitize
 				$http_auth = $user . ':' . $pass;
 			}
 
@@ -1103,7 +1103,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			$cat = $catDAO->searchById($cat_id);
 			$cat_id = $cat === null ? 0 : $cat->id();
 		}
-		if ($cat_id <= 1 && $new_cat_name != '') {
+		if ($cat_id <= 1 && $new_cat_name !== '') {
 			$limits = FreshRSS_Context::systemConf()->limits;
 			if ($limits['max_categories'] > 0 && $catDAO->count() >= $limits['max_categories']) {
 				Minz_Log::warning(_t('feedback.sub.category.over_max', $limits['max_categories']));

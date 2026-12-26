@@ -54,7 +54,7 @@ class FreshRSS_api_Controller extends FreshRSS_ActionController {
 		}
 
 		$apiPasswordPlain = Minz_Request::paramString('apiPasswordPlain', true);
-		if ($apiPasswordPlain == '') {
+		if ($apiPasswordPlain === '') {
 			Minz_Request::forward($return_url, true);
 		}
 

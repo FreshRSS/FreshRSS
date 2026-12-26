@@ -194,7 +194,7 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 				// without reading any existing cookie data.
 				$opts[CURLOPT_COOKIEFILE] = '';
 			}
-			if ($max_redirs != 0) {
+			if ($max_redirs !== 0) {
 				$opts[CURLOPT_MAXREDIRS] = $max_redirs;
 				$opts[CURLOPT_FOLLOWLOCATION] = true;
 			}
@@ -257,25 +257,25 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 			$feed->_kind(Minz_Request::paramInt('feed_kind') ?: FreshRSS_Feed::KIND_RSS);
 			if ($feed->kind() === FreshRSS_Feed::KIND_HTML_XPATH || $feed->kind() === FreshRSS_Feed::KIND_XML_XPATH) {
 				$xPathSettings = [];
-				if (Minz_Request::paramString('xPathItem') != '')
+				if (Minz_Request::paramString('xPathItem') !== '')
 					$xPathSettings['item'] = Minz_Request::paramString('xPathItem', true);
-				if (Minz_Request::paramString('xPathItemTitle') != '')
+				if (Minz_Request::paramString('xPathItemTitle') !== '')
 					$xPathSettings['itemTitle'] = Minz_Request::paramString('xPathItemTitle', true);
-				if (Minz_Request::paramString('xPathItemContent') != '')
+				if (Minz_Request::paramString('xPathItemContent') !== '')
 					$xPathSettings['itemContent'] = Minz_Request::paramString('xPathItemContent', true);
-				if (Minz_Request::paramString('xPathItemUri') != '')
+				if (Minz_Request::paramString('xPathItemUri') !== '')
 					$xPathSettings['itemUri'] = Minz_Request::paramString('xPathItemUri', true);
-				if (Minz_Request::paramString('xPathItemAuthor') != '')
+				if (Minz_Request::paramString('xPathItemAuthor') !== '')
 					$xPathSettings['itemAuthor'] = Minz_Request::paramString('xPathItemAuthor', true);
-				if (Minz_Request::paramString('xPathItemTimestamp') != '')
+				if (Minz_Request::paramString('xPathItemTimestamp') !== '')
 					$xPathSettings['itemTimestamp'] = Minz_Request::paramString('xPathItemTimestamp', true);
-				if (Minz_Request::paramString('xPathItemTimeFormat') != '')
+				if (Minz_Request::paramString('xPathItemTimeFormat') !== '')
 					$xPathSettings['itemTimeFormat'] = Minz_Request::paramString('xPathItemTimeFormat', true);
-				if (Minz_Request::paramString('xPathItemThumbnail') != '')
+				if (Minz_Request::paramString('xPathItemThumbnail') !== '')
 					$xPathSettings['itemThumbnail'] = Minz_Request::paramString('xPathItemThumbnail', true);
-				if (Minz_Request::paramString('xPathItemCategories') != '')
+				if (Minz_Request::paramString('xPathItemCategories') !== '')
 					$xPathSettings['itemCategories'] = Minz_Request::paramString('xPathItemCategories', true);
-				if (Minz_Request::paramString('xPathItemUid') != '')
+				if (Minz_Request::paramString('xPathItemUid') !== '')
 					$xPathSettings['itemUid'] = Minz_Request::paramString('xPathItemUid', true);
 				if (!empty($xPathSettings))
 					$feed->_attribute('xpath', $xPathSettings);
