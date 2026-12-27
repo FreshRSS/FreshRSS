@@ -433,7 +433,7 @@ final class GReaderAPI {
 					}
 				}
 			}
-		} elseif (str_starts_with($remove, 'user/-/label/')) {
+		} elseif (str_starts_with($remove, 'user/-/label/') || str_starts_with($remove, 'user/' . Minz_User::name() . '/label/')) {
 			$addCatId = FreshRSS_CategoryDAO::DEFAULTCATEGORYID;
 		}
 
@@ -1280,7 +1280,10 @@ final class GReaderAPI {
 									}
 								} elseif ($pathInfos[8] === 'label') {
 									$include_target = empty($_SERVER['REQUEST_URI']) || !is_string($_SERVER['REQUEST_URI']) ? '' : $_SERVER['REQUEST_URI'];
-									if (preg_match('#/reader/api/0/stream/contents/user/[^/]+/label/([A-Za-z0-9\'!*()%$_.~+-]+)#', $include_target, $matches)) {
+									if (isset($streamIdInfos)) {
+										$include_target = implode('/', array_slice($streamIdInfos, 3));
+									} elseif (preg_match('#/reader/api/0/stream/contents/user/[^/]+/label/([A-Za-z0-9\'!*()%$_.~+-]+)#',
+											$include_target, $matches)) {
 										$include_target = urldecode($matches[1]);
 									} else {
 										$include_target = $pathInfos[9];
