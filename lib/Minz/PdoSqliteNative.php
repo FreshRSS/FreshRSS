@@ -24,6 +24,11 @@ class Minz_PdoSqlite extends \Pdo\Sqlite implements Minz_PdoInterface {
 		return 'sqlite';
 	}
 
+	protected function preSqlReplace(string $statement): string {
+		// Same escape character as the default one of MySQL and PostgreSQL
+		return str_replace(' LIKE ?', " LIKE ? ESCAPE '\\'", $statement);
+	}
+
 	/**
 	 * @throws PDOException if the attribute `PDO::ATTR_ERRMODE` is set to `PDO::ERRMODE_EXCEPTION`
 	 */
