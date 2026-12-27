@@ -23,6 +23,7 @@ final class searchControllerTest extends \PHPUnit\Framework\TestCase {
 
 	public function testSpecialCharacters(): void {
 		self::assertSame('intitle:"Don\'t stop" author:AT&T', self::submit(['title' => "Don't stop", 'authors' => 'AT&T']));
+		self::assertSame('("search:News OR Neutral" OR "Other news")', self::submit(['free_text' => "search:News OR Neutral\nOther news"]));
 	}
 
 	/** Full scenario: form submission, query parsing, SQL retrieval from the database */

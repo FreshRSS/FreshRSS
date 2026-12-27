@@ -198,6 +198,22 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			$labelled = $this->fetch('/api/greader.php/reader/api/0/stream/contents/user/' . $this->username . '/label/User%2FPrefix',
 				[CURLOPT_HTTPHEADER => $headers]);
 			self::assertSame($expectedEntries, substr_count($labelled, '"timestampUsec"'));
+			$labelled = $this->fetch('/api/greader.php/reader/api/0/stream/contents?s=user/-/label/User%2FPrefix',
+				[CURLOPT_HTTPHEADER => $headers]);
+			self::assertSame($expectedEntries, substr_count($labelled, '"timestampUsec"'), 'BazQux stream ID query form');
+		}
+
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$feedId = (int)array_key_first($feedDAO->listFeeds());
+		self::assertSame($category->id(), $feedDAO->searchById($feedId)?->categoryId());
+		foreach (['user/' . $this->username . '/label/Synthetic', 'user/-/label/Synthetic'] as $remove) {
+			$this->fetch('/api/greader.php/reader/api/0/subscription/edit', [
+				CURLOPT_HTTPHEADER => $headers,
+				CURLOPT_POST => true,
+				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'ac' => 'edit', 's' => 'feed/' . $feedId, 'r' => $remove]),
+			]);
+			self::assertSame(FreshRSS_CategoryDAO::DEFAULTCATEGORYID, $feedDAO->searchById($feedId)?->categoryId(), $remove);
+			self::assertTrue($feedDAO->updateFeed($feedId, ['category' => $category->id()]), 'Reset the feed category');
 		}
 
 		$feedUrl = $this->serverBase . '/api/misc.php?ext=SyntheticData&mode=atom&feed=3';
