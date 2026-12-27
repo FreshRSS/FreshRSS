@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'आप डिस्कनेक्ट हो गए हैं',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => 'कॉन्फ़िगरेशन सहेजते समय एक त्रुटि हुई',

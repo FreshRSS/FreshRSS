@@ -1183,6 +1183,7 @@ class FreshRSS_Entry extends Minz_Model {
 			$entry = $force ? null : $entryDAO->searchByGuid($this->feedId, $this->guid);
 			if ($entry !== null) {
 				// The article already exists in the database, so simply reload its content
+				$this->_attribute('original_content', $this->content);
 				$this->content = $entry->content(false);
 			} else {
 				try {

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\TestWith;
 
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -33,9 +34,10 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		recursive_unlink(USERS_PATH . '/' . $this->username);
 	}
 
-	private function refresh(string $published, string $subtitle = ''): FreshRSS_Entry {
+	private function refresh(string $published, string $subtitle = '', string $summary = ''): FreshRSS_Entry {
 		$publishedTag = $published === '' ? '' : "<published>$published</published>";
 		$subtitleTag = $subtitle === '' ? '' : "<subtitle>$subtitle</subtitle>";
+		$summaryTag = $summary === '' ? '' : "<summary>$summary</summary>";
 		$xml = <<<XML
 			<feed xmlns="http://www.w3.org/2005/Atom">
 				<id>https://example.net/video.xml</id>
@@ -46,6 +48,7 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 					<title>Scheduled video</title>
 					<link href="https://example.net/video"/>
 					$publishedTag
+					$summaryTag
 				</entry>
 			</feed>
 			XML;
@@ -89,6 +92,27 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($before->id(), $after->id());
 		self::assertSame($before->date(raw: true), $after->date(raw: true));
 		self::assertTrue($after->isRead());
+	}
+
+	#[TestWith(['append', 'New summary<article>Full</article>'])]
+	#[TestWith(['prepend', '<article>Full</article>New summary'])]
+	#[TestWith(['replace', '<article>Full</article>'])]
+	public function testUpdatedArticleKeepsASingleFullContent(string $contentAction, string $expected): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		self::assertTrue($feedDAO->updateFeed($this->feedId, [
+			'pathEntries' => 'article',
+			'attributes' => ['content_action' => $contentAction],
+		]));
+		$cacheFile = $feedDAO->searchById($this->feedId)?->cacheFilename('https://example.net/video#article') ?? '';
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><body><article>Full</article></body></html>'));
+		try {
+			$this->refresh('2024-02-01T12:30:00Z', summary: 'Old summary');
+			$after = $this->refresh('2024-02-01T12:30:00Z', summary: 'New summary');
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertSame($expected, preg_replace('/<!--.*?-->/', '', $after->content(withEnclosures: false)));
+		self::assertSame('New summary', $after->originalContent());
 	}
 
 	public function testMaxUnreadIsAppliedByTheFinalCommitOfTheRefreshButton(): void {
