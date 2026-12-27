@@ -228,6 +228,16 @@ async function send_mark_read_queue(queue, asRead, callback) {
 		}
 		return;
 	}
+	const onError = (reload) => {
+		for (let i = queue.length - 1; i >= 0; i--) {
+			const div = document.getElementById('flux_' + queue[i]);
+			div.querySelectorAll('a.read > .icon').forEach(icon => {
+				icon.outerHTML = div.classList.contains('not_read') ? context.icons.unread : context.icons.read;
+			});
+			delete pending_entries['flux_' + queue[i]];
+		}
+		badAjax(reload);
+	};
 	let json;
 	try {
 		const resp = await fetch('.?c=entry&a=read' + (asRead ? '' : '&is_read=0'), {
@@ -243,21 +253,12 @@ async function send_mark_read_queue(queue, asRead, callback) {
 			keepalive: true
 		});
 		if (!resp.ok) {
-			for (let i = queue.length - 1; i >= 0; i--) {
-				const div = document.getElementById('flux_' + queue[i]);
-				div.querySelectorAll('a.read > .icon').forEach(icon => {
-					icon.outerHTML = div.classList.contains('not_read') ? context.icons.unread : context.icons.read;
-				});
-				delete pending_entries['flux_' + queue[i]];
-			}
-			badAjax(resp.status == 403);
-			return;
+			return onError(resp.status == 403);
 		}
 		json = await resp.json();
 	} catch (e) {
 		console.error(e.message);
-		badAjax();
-		return;
+		return onError(false);
 	}
 	for (let i = queue.length - 1; i >= 0; i--) {
 		const div = document.getElementById('flux_' + queue[i]);
