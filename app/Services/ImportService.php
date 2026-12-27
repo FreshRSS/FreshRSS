@@ -218,6 +218,10 @@ class FreshRSS_Import_Service {
 				$feed->_pathEntries(Minz_Helper::htmlspecialchars_utf8($feed_elt['frss:cssFullContent']));
 			}
 
+			if (in_array($feed_elt['frss:cssFullContentAction'] ?? '', ['append', 'prepend'], true)) {
+				$feed->_attribute('content_action', $feed_elt['frss:cssFullContentAction']);
+			}
+
 			if (isset($feed_elt['frss:cssFullContentConditions'])) {
 				$feed->_attribute(
 					'path_entries_conditions',
