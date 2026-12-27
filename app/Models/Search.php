@@ -170,10 +170,6 @@ class FreshRSS_Search implements \Stringable {
 	}
 
 	public static function quote(string $s): string {
-		if (str_starts_with($s, 'S:') || str_starts_with($s, 'search:')) {
-			// Discard user queries
-			return $s;
-		}
 		if (strpbrk($s, ' +#"\'\\/:()') !== false || $s === '' || preg_match('/^[!-]|\bOR\b/i', $s) === 1) {
 			$delimiter = str_contains($s, '"') ? "'" : '"';
 			return $delimiter . $s . $delimiter;

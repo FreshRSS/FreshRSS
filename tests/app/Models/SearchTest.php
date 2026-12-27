@@ -1366,6 +1366,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['intitle:"O\'Neil" author:"a OR b"'],
 			['#"25\' egg" intitle:\'17" screen\''],
 			['"!important" "-50%"'],
+			['intitle:"search:News" -"S:1"'],
 		];
 	}
 
@@ -1399,6 +1400,12 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		$overlappingQueries[10] = ['name' => 'Newsletter', 'search' => 'author:Bob'];
 
 		return [
+			'Quoted references stay literal' => [
+				$overlappingQueries,
+				'"S:1" OR "search:News"',
+				'"S:1" OR "search:News"',
+				'"S:1" OR "search:News"',
+			],
 			'Not found ID' => [
 				[
 					['search' => 'author:Alice'],
