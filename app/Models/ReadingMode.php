@@ -9,7 +9,6 @@ class FreshRSS_ReadingMode {
 	protected string $name;
 
 	/**
-	 * ReadingMode constructor.
 	 * @param array{c:string,a:string,params:array<string,mixed>} $urlParams
 	 */
 	public function __construct(protected string $id, protected string $title, protected array $urlParams, protected bool $isActive) {
@@ -67,7 +66,7 @@ class FreshRSS_ReadingMode {
 		$isDefaultCtrl = Minz_Request::controllerName() === $defaultCtrl;
 		$urlOutput = Minz_Request::currentRequest();
 
-		$readingModes = [
+		return [
 			new FreshRSS_ReadingMode(
 				"view-normal",
 				_t('index.menu.normal_view'),
@@ -87,7 +86,5 @@ class FreshRSS_ReadingMode {
 				($isDefaultCtrl && $actualView === 'reader')
 			)
 		];
-
-		return $readingModes;
 	}
 }

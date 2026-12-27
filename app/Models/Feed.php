@@ -879,10 +879,8 @@ class FreshRSS_Feed extends Minz_Model {
 					$text = html_only_entity_decode($category->get_label());
 					//Some feeds use a single category with comma-separated tags
 					$labels = explode(',', $text);
-					if (!empty($labels)) {
-						foreach ($labels as $label) {
-							$tags[] = trim($label);
-						}
+					foreach ($labels as $label) {
+						$tags[] = trim($label);
 					}
 				}
 				$tags = array_unique($tags);
@@ -1203,6 +1201,9 @@ class FreshRSS_Feed extends Minz_Model {
 					}
 					$dateTime = DateTime::createFromFormat($xPathItemTimeFormat, $item['timestamp']);
 					if ($dateTime != false) {
+						if (date_parse_from_format($xPathItemTimeFormat, $item['timestamp'])['hour'] === false) {
+							$dateTime->setTime(0, 0);
+						}
 						$item['timestamp'] = $dateTime->format(DateTime::ATOM);
 					}
 				}
@@ -1318,8 +1319,7 @@ class FreshRSS_Feed extends Minz_Model {
 			return false;
 		}
 		$feedDAO = FreshRSS_Factory::createFeedDao();
-		$affected = $feedDAO->markAsReadMaxUnread($this->id(), $keepMaxUnread);
-		return $affected;
+		return $feedDAO->markAsReadMaxUnread($this->id(), $keepMaxUnread);
 	}
 
 	/**

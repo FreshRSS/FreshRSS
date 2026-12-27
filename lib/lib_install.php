@@ -117,9 +117,7 @@ function checkRequirements(string $dbType = '', bool $checkPhp = true, bool $che
 		$result['all'] = $php && $curl && $json && $pdo && $pcre && $ctype && $dom && $xml && $gmp !== 'ko' &&
 			$data && $cache && $tmp && $users && $favicons && $tokens ? 'ok' : 'ko';
 	}
-
-	$result = array_filter($result, static fn($v): bool => $v !== null);
-	return $result;
+	return array_filter($result, static fn($v): bool => $v !== null);
 }
 
 function generateSalt(): string {

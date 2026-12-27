@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'ログアウトしました',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => '設定の保存中にエラーが発生しました。',
@@ -80,12 +81,14 @@ return array(
 			'deleted' => 'カテゴリを削除しました',
 			'emptied' => 'カテゴリを空にしました',
 			'error' => 'カテゴリを更新できません',
+			'muted' => 'Feeds of the category have been muted',	// TODO
 			'name_exists' => '同名のカテゴリが既に存在します',
 			'no_id' => 'カテゴリIDを指定する必要があります',
 			'no_name' => 'カテゴリ名は空にできません',
 			'not_delete_default' => 'デフォルトカテゴリは消去できません',
 			'not_exist' => 'カテゴリが存在しません',
 			'over_max' => 'カテゴリ数の上限（%d）に達しました',
+			'unmuted' => 'Feeds of the category have been unmuted',	// TODO
 			'updated' => 'カテゴリが更新されました',
 		),
 		'feed' => array(

@@ -127,6 +127,17 @@ if [ -n "$CRON_MIN" ]; then
 		sed -r "s#^[^ ]+ #$CRON_MIN #" /etc/crontab.freshrss.default >/run/freshrss/crontab || exit 1
 		supercronic -test /run/freshrss/crontab || exit 1
 	fi
+else
+	# Restore PHP native garbage collection, because without cron daemon,
+	# the Debian cron job (/etc/cron.d/php) that purges PHP session files does not run.
+	# Alpine and Arch already do the same.
+	if [ "$(id -u)" -eq 0 ]; then
+		find /etc/php*/ -type f -name php.ini -exec sed -i -E \
+			-e 's#^;?[[:space:]]*session\.gc_probability[[:space:]]*=.*#session.gc_probability = 1#' {} \;
+	else
+		# Rootless: use the runtime PHP override instead of /etc
+		echo 'session.gc_probability = 1' >>/run/freshrss/php/zz-freshrss.ini || exit 1
+	fi
 fi
 
 ./cli/access-permissions.sh --only-userdirs || { [ "$(id -u)" -eq 0 ] || exit 1; }

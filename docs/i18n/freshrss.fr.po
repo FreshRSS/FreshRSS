@@ -1757,7 +1757,7 @@ msgstr ""
 #, no-wrap
 msgid ""
 "final class HelloWorldExtension extends Minz_Extension {\n"
-"\t#[\Override]\n"
+"\t#[\\Override]\n"
 "\tpublic function init(): void {\n"
 "\t\tparent::init();\n"
 "\n"
@@ -2008,7 +2008,7 @@ msgstr ""
 msgid ""
 "final class HelloWorldExtension extends Minz_Extension\n"
 "{\n"
-"\t#[\Override]\n"
+"\t#[\\Override]\n"
 "\tpublic function init(): void {\n"
 "\t\tparent::init();\n"
 "\n"
@@ -2494,11 +2494,11 @@ msgstr ""
 #: en/./developers/04_Pull_requests.md:6
 msgid ""
 "When you open a PR, your message will be prefilled with a message based on "
-"[a template](https://github.com/FreshRSS/FreshRSS/blob/edge/docs/"
-"pull_request_template.md). It contains a checklist to make sure you didn’t "
-"forget anything. It is very important to verify you did everything mentioned "
-"so documentation is up-to-date, the commit history stays clear and the code "
-"is always stable."
+"[a "
+"template](https://github.com/FreshRSS/FreshRSS/blob/edge/docs/pull_request_template.md). "
+"It contains a checklist to make sure you didn’t forget anything. It is very "
+"important to verify you did everything mentioned so documentation is "
+"up-to-date, the commit history stays clear and the code is always stable."
 msgstr ""
 
 #. type: Plain text
@@ -2509,114 +2509,48 @@ msgstr ""
 #. type: Title ##
 #: en/./developers/04_Pull_requests.md:9
 #, no-wrap
-msgid "How to rebase your branch on `edge`"
+msgid "How to sync your PR with the `edge` branch"
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:12
-#, no-wrap
-msgid "**TODO:** Update this section. With GitHub’s *squash and merge*, rebasing (and other forms of history rewriting) is more dangerous and annoying (e.g. breaking review mechanism) than useful.\n"
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:14
+#: en/./developers/04_Pull_requests.md:13
 msgid ""
-"Rebasing a branch is useful to make sure your code is based on the most "
-"recent version of FreshRSS and there are no conflicts. You have two ways to "
-"do that."
+"It is always welcome to update your PR when there are merge conflicts.  "
+"Otherwise, it is ok to do it once in a while but not too often as it creates "
+"too much noise."
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:16
+#: en/./developers/04_Pull_requests.md:15
 msgid ""
-"If you have any doubt, please let us know and we’ll help you! We all began "
-"with Git one day and it’s not an easy thing to work with."
+"You can use GitHub’s *Update branch* button or a manual `git merge edge` "
+"equivalent."
 msgstr ""
 
-#. type: Title ###
+#. type: Plain text
 #: en/./developers/04_Pull_requests.md:17
-#, no-wrap
-msgid "Rebasing"
+msgid ""
+"Please avoid force-push (including rebasing and other forms of history "
+"rewriting) because it breaks many things: comments, reviews, permalinks, "
+"changes since last review, local branches, etc."
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:20
+#: en/./developers/04_Pull_requests.md:19
 msgid ""
-"Rebasing is the cleanest method because the Git history will be completely "
-"linear and consequently easier to read and navigate. It might also be more "
-"difficult if you’re not at ease with Git since conflicts are harder to "
-"resolve."
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:22
-msgid ""
-"Note that you should never rebase a branch if someone else is working on it. "
-"Otherwise, since it rewrites the history, it can be a real mess to sort it "
-"out."
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:24
-msgid "To rebase a branch:"
-msgstr ""
-
-#. type: Fenced code block (sh)
-#: en/./developers/04_Pull_requests.md:25
-#, no-wrap
-msgid ""
-"git checkout edge       # go on edge branch\n"
-"git pull upstream edge  # pull the last version of edge\n"
-"git checkout -          # go back to your branch\n"
-"git rebase edge         # rebase your branch on edge\n"
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:33
-msgid ""
-"If you feel confident, you can use `git rebase -i edge` to rewrite your "
-"history and make it clearer."
-msgstr ""
-
-#. type: Title ###
-#: en/./developers/04_Pull_requests.md:34
-#, fuzzy, no-wrap
-#| msgid "Debugging"
-msgid "Merging"
-msgstr "Déboguer"
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:37
-msgid ""
-"If you prefer, you can simply merge `edge` into your own branch. Conflicts "
-"might be easier to resolve, but your Git history will be less readable. "
-"Don’t worry, we will take care of it before merging your PR back into `edge`."
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:39
-msgid "To merge `edge`:"
-msgstr ""
-
-#. type: Fenced code block (sh)
-#: en/./developers/04_Pull_requests.md:40
-#, no-wrap
-msgid ""
-"git checkout edge       # go on edge branch\n"
-"git pull upstream edge  # pull the last version of edge\n"
-"git checkout -          # go back to your branch\n"
-"git merge edge          # merge edge into your branch\n"
+"During merging, we use *squash and merge* so there will be a single commit "
+"per PR, keeping credits."
 msgstr ""
 
 #. type: Title ##
-#: en/./developers/04_Pull_requests.md:47
+#: en/./developers/04_Pull_requests.md:20
 #, fuzzy, no-wrap
 #| msgid "How to write a commit message"
 msgid "How to write a Git commit message"
 msgstr "Comment écrire un message de commit"
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:50
+#: en/./developers/04_Pull_requests.md:23
 msgid ""
 "It’s important to have proper commit messages in order to facilitate later "
 "debugging, so please read the following advice. Commit messages should "
@@ -2624,7 +2558,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:52
+#: en/./developers/04_Pull_requests.md:25
 msgid ""
 "The first line should start with a verb (e.g., “Add”) and explain the "
 "objective of the commit in few words. It’s usually less than 50 characters "
@@ -2634,12 +2568,12 @@ msgid ""
 msgstr ""
 
 #. type: Bullet: '* '
-#: en/./developers/04_Pull_requests.md:54
+#: en/./developers/04_Pull_requests.md:27
 msgid "This commit will *add feature X*"
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:56
+#: en/./developers/04_Pull_requests.md:29
 msgid ""
 "Then, insert a blank line, and start to write the body. It’s usually wrapped "
 "at 72 characters, but you are pretty free in the tone of the message. The "
@@ -2651,32 +2585,28 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:58
+#: en/./developers/04_Pull_requests.md:31
 msgid ""
 "You also can add references (e.g., the URL to the initial ticket in the bug "
 "tracker, or a reference to some forum explaining a point)."
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:60
-#, fuzzy
-#| msgid ""
-#| "For further tips, see [here](https://chris.beams.io/git-commit)."
+#: en/./developers/04_Pull_requests.md:33
 msgid ""
-"You can find more information about commit messages [on this blog post]"
-"(https://chris.beams.io/git-commit)."
+"You can find more information about commit messages [in this blog "
+"post](https://chris.beams.io/git-commit)."
 msgstr ""
-"Pour d’autres conseils, voir [ici](https://chris.beams.io/git-commit)."
 
 #. type: Title ##
-#: en/./developers/04_Pull_requests.md:61
+#: en/./developers/04_Pull_requests.md:34
 #, fuzzy, no-wrap
 #| msgid "How to write a commit message"
 msgid "How to write tests"
 msgstr "Comment écrire un message de commit"
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:64
+#: en/./developers/04_Pull_requests.md:37
 msgid ""
 "FreshRSS has few tests for now, but we’re working on it. We added this point "
 "to the checklist to help us to write more tests, and we would really "
@@ -2684,35 +2614,35 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:66
+#: en/./developers/04_Pull_requests.md:39
 msgid ""
-"We use [PHPUnit](https://phpunit.de/) version 7.5 ([documentation](https://"
-"phpunit.readthedocs.io/en/7.5/))."
+"We use [PHPUnit](https://phpunit.de/) "
+"([documentation](https://docs.phpunit.de/en/13.3/))."
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:68
+#: en/./developers/04_Pull_requests.md:41
 msgid ""
-"You’ll find more information on how to run tests [in this document]"
-"(03_Running_tests.md)."
+"You’ll find more information on how to run tests [in this "
+"document](03_Running_tests.md)."
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:70
+#: en/./developers/04_Pull_requests.md:43
 msgid ""
 "Feel free to ask us for assistance. Not everything will be easy to test, so "
 "don’t spend too much time on this."
 msgstr ""
 
 #. type: Title ##
-#: en/./developers/04_Pull_requests.md:71
+#: en/./developers/04_Pull_requests.md:44
 #, fuzzy, no-wrap
 #| msgid "Contribute to documentation"
 msgid "Why you should write documentation"
 msgstr "Contribuer à la documentation"
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:74
+#: en/./developers/04_Pull_requests.md:47
 msgid ""
 "A friendly project should have correct and complete documentation, so "
 "newcomers don’t have to ask too many questions, and users can find answers "
@@ -2721,12 +2651,11 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:75
+#: en/./developers/04_Pull_requests.md:48
 msgid ""
 "Our documentation can still be improved quite a bit, so you’re very welcome "
 "if you want to help."
 msgstr ""
-
 #. type: Title #
 #: en/./developers/05_Release_new_version.md:1
 #, no-wrap
@@ -8666,9 +8595,13 @@ msgid "by URL: `inurl:keyword` or `inurl:'composed keyword'`"
 msgstr "par URL: `inurl:mot` or `inurl:'mot composé'`"
 
 #. type: Bullet: '* '
-#: en/./users/10_filter.md:93
-msgid "by tag: `#tag` or `#tag+with+whitespace`"
+#: en/./users/10_filter.md:54
+msgid ""
+"by tag: `#tag` or `#tag+with+whitespace` or `#'tag with whitespace'` (use "
+"quotes for a tag containing a plus sign: `#'A+B'`)"
 msgstr ""
+"par tag : `#tag` ou `#tag+avec+des+espaces` ou `#'tag avec des espaces'` "
+"(utilisez des guillemets pour un tag contenant un signe plus : `#'A+B'`)"
 
 #. type: Bullet: '* '
 #: en/./users/10_filter.md:93
@@ -9079,601 +9012,3 @@ msgid ""
 "Read more: * [Normal, Global and Reader view](./03_Main_view.md)  * "
 "[Refreshing the feeds](./09_refreshing_feeds.md)"
 msgstr ""
-
-#, no-wrap
-#~ msgid "Join us on the mailing lists"
-#~ msgstr "Rejoignez-nous sur les listes de mailing"
-
-#~ msgid ""
-#~ "Do you want to ask us some questions? Do you want to discuss with us? "
-#~ "Don’t hesitate to subscribe to our mailing lists!"
-#~ msgstr ""
-#~ "S’il vous manque des informations, n’hésitez pas à fouiller un peu la "
-#~ "documentation ou venir nous poser directement vos questions sur [la "
-#~ "mailing list des développeurs](https://freshrss.org/mailman/listinfo/dev)."
-
-#~ msgid ""
-#~ "The first mailing is destined to generic information, it should be "
-#~ "adapted to users. [Join mailing@freshrss.org](https://freshrss.org/"
-#~ "mailman/listinfo/mailing)."
-#~ msgstr ""
-#~ "Le premier mailing est destiné à l’information générique, il doit être "
-#~ "adapté aux utilisateurs. [Rejoignez mailing@freshrss.org](https://"
-#~ "freshrss.org/mailman/listinfo/mailing)."
-
-#~ msgid ""
-#~ "The second mailing is mainly for developers. [Join dev@freshrss.org]"
-#~ "(https://freshrss.org/mailman/listinfo/dev)"
-#~ msgstr ""
-#~ "Le deuxième mailing s’adresse principalement aux développeurs. [Rejoignez "
-#~ "dev@freshrss.org](https://freshrss.org/mailman/listinfo/dev)"
-
-#~ msgid ""
-#~ "If you want to improve internationalization, please open a new ticket "
-#~ "first and follow the advice from the *Fix a bug* section."
-#~ msgstr ""
-#~ "Si vous voulez améliorer l’internationalisation, ouvrez d’abord un "
-#~ "nouveau ticket et suivez les conseils de la section *Fixer un bogue*."
-
-#~ msgid "Translations are present in the subdirectories of `./app/i18n/`."
-#~ msgstr ""
-#~ "Les traductions sont disponibles dans les sous-répertoires de `./app/i18n/"
-#~ "`."
-
-#~ msgid ""
-#~ "We’re working on a better way to handle internationalization, but don’t "
-#~ "hesitate to suggest any ideas!"
-#~ msgstr ""
-#~ "Nous travaillons sur une meilleure façon de gérer l’internationalisation "
-#~ "mais n’hésitez pas à nous suggérer des idées !"
-
-#, no-wrap
-#~ msgid "console"
-#~ msgstr "console"
-
-#, no-wrap
-#~ msgid "php"
-#~ msgstr "php"
-
-#, no-wrap
-#~ msgid "bash"
-#~ msgstr "bash"
-
-#~ msgid ""
-#~ "On [the mailing lists](https://freshrss.org/announce-of-the-mailing-lists."
-#~ "html)"
-#~ msgstr ""
-#~ "Sur [les listes de diffusion](https://freshrss.org/announce-of-the-"
-#~ "mailing-lists.html)"
-
-#, no-wrap
-#~ msgid "Models"
-#~ msgstr "Modèles"
-
-#, no-wrap
-#~ msgid "Controllers and actions"
-#~ msgstr "Contrôleurs et actions"
-
-#, no-wrap
-#~ msgid "Writing URL"
-#~ msgstr "Écriture des URL"
-
-#, no-wrap
-#~ msgid "Understanding internals"
-#~ msgstr "Comprendres les mécanismes internes"
-
-#, no-wrap
-#~ msgid "Accessing the database"
-#~ msgstr "Accès à la base de données"
-
-#, no-wrap
-#~ msgid "Writing an action and its related view"
-#~ msgstr "Écrire une action et sa vue associée"
-
-#, no-wrap
-#~ msgid "Authentication"
-#~ msgstr "Gestion de l’authentification"
-
-#, no-wrap
-#~ msgid "Logs"
-#~ msgstr "Gestion des logs"
-
-#, no-wrap
-#~ msgid "Understanding basic mechanics (Minz and MVC)"
-#~ msgstr "Comprendre les mécaniques de base (Minz et MVC)"
-
-#, no-wrap
-#~ msgid "**TODO** : move to 02_Minz.md\n"
-#~ msgstr "**TODO** : bouger dans 02_Minz.md\n"
-
-#, no-wrap
-#~ msgid "html"
-#~ msgstr "html"
-
-#~ msgid ""
-#~ "To access these translations, `Minz_Translate` will help us with its "
-#~ "`Minz_Translate::t()` method. As this can be a bit long to type, a "
-#~ "shortcut has been introduced that **must** be used in all circumstances: "
-#~ "`_t()`.  Code example:"
-#~ msgstr ""
-#~ "Pour accéder à ces traductions, `Minz_Translate` va nous aider à l’aide "
-#~ "de sa méthode `Minz_Translate::t()`. Comme cela peut être un peu long à "
-#~ "taper, il a été introduit un raccourci qui **doit** être utilisé en "
-#~ "toutes circonstances : `_t()`. Exemple de code :"
-
-#, no-wrap
-#~ msgid ""
-#~ "<p>\n"
-#~ "\t<a href=\"<?= _url('index', 'index') ?>\">\n"
-#~ "\t\t<?= _t('gen.action.back_to_rss_feeds') ?>\n"
-#~ "\t</a>\n"
-#~ "</p>\n"
-#~ msgstr ""
-#~ "<p>\n"
-#~ "\t<a href=\"<?= _url('index', 'index') ?>\">\n"
-#~ "\t\t<?= _t('gen.action.back_to_rss_feeds') ?>\n"
-#~ "\t</a>\n"
-#~ "</p>\n"
-
-#~ msgid ""
-#~ "`type`: Defines the type of your extension. There are two types: `system` "
-#~ "and` user`. We will study this difference right after."
-#~ msgstr ""
-#~ "`type` : définit le type de votre extension. Il existe deux types : "
-#~ "`system` et `user`. Nous étudierons cette différence juste après."
-
-#~ msgid ""
-#~ "This is the recommended method since you can forget about it once it is "
-#~ "configured."
-#~ msgstr ""
-#~ "C’est la méthode recommandée car il n’y a pas besoin d’y penser, elle se "
-#~ "fait toute seule, à la fréquence que vous avez choisi."
-
-#, no-wrap
-#~ msgid "With the actualize_script.php script"
-#~ msgstr "Par le script actualize_script.php"
-
-#, no-wrap
-#~ msgid "cron"
-#~ msgstr "cron"
-
-#, no-wrap
-#~ msgid "No authentication"
-#~ msgstr "Aucune authentification"
-
-#~ msgid ""
-#~ "This is the most straightforward since you have a public instance; there "
-#~ "is nothing special to configure:"
-#~ msgstr ""
-#~ "C’est le cas le plus simple, puisque votre instance est publique, vous "
-#~ "n’avez rien de particulier à préciser :"
-
-#~ msgid ""
-#~ "The URL used in the previous section will now become accessible to "
-#~ "anyone. Therefore you can use the same syntax for the scheduled task."
-#~ msgstr ""
-#~ "L’url précédente devient donc accessible à n’importe qui et vous pouvez "
-#~ "utiliser la tâche cron de la partie précédente."
-
-#, no-wrap
-#~ msgid "0 * * * * curl 'https://freshrss.example.net/i/?c=feed&a=actualize&token=my-token'\n"
-#~ msgstr "0 * * * * curl 'https://freshrss.example.net/i/?c=feed&a=actualize&token=mon-token'\n"
-
-#~ msgid ""
-#~ "When using HTTP authentication, the syntax in the two previous sections "
-#~ "is unusable. You’ll need to provide your credentials to the scheduled "
-#~ "task. **Note that this method is highly discouraged since it means that "
-#~ "your credentials will be in plain sight!**"
-#~ msgstr ""
-#~ "Dans ce cas-là, le token et les permissions “anonymes” sont inutilisables "
-#~ "et il vous sera nécessaire d’indiquer vos identifiants dans la tâche "
-#~ "cron. **Notez que cette solution est grandement déconseillée puisqu’elle "
-#~ "implique que vos identifiants seront visibles en clair !**"
-
-#~ msgid "by tag: `#tag`"
-#~ msgstr "par tag: `#tag`"
-
-#, no-wrap
-#~ msgid "Feed management"
-#~ msgstr "Organisation des flux"
-
-#~ msgid ""
-#~ "Available languages are: cs, de, en, es, fr, he, it, ko, nl, oc, pt-br, "
-#~ "ru, tr, zh-cn."
-#~ msgstr ""
-#~ "Les langues disponibles sont : cs, de, en, es, fr, he, it, ko, nl, oc, pt-"
-#~ "br, ru, tr, zh-cn."
-
-#~ msgid "*Blue Lagoon* by **Mister aiR**"
-#~ msgstr "*Blue Lagoon* par **Mister aiR**"
-
-#~ msgid "*Dark* by **AD**"
-#~ msgstr "*Dark* par **AD**"
-
-#~ msgid "*Flat design* by **Marien Fressinaud**"
-#~ msgstr "*Flat design* par **Marien Fressinaud**"
-
-#~ msgid "*Origine* by **Marien Fressinaud**"
-#~ msgstr "*Origine* par **Marien Fressinaud**"
-
-#~ msgid "*Origine-compact* by **Kevin Papst**"
-#~ msgstr "*Origine-compact* par **Kevin Papst**"
-
-#~ msgid "*Pafat* by **Plopoyop**"
-#~ msgstr "*Pafat* par **Plopoyop**"
-
-#~ msgid "*Screwdriver* by **Mister aiR**"
-#~ msgstr "*Screwdriver* par **Mister aiR**"
-
-#~ msgid "*Swage* by **Patrick Crandol**"
-#~ msgstr "*Swage* par **Patrick Crandol**"
-
-#~ msgid "Tested with:"
-#~ msgstr "Testé avec :"
-
-#, no-wrap
-#~ msgid ""
-#~ "* Android\n"
-#~ "  * [Readably](https://play.google.com/store/apps/details?id=com.isaiasmatewos.readably) (Closed source)\n"
-#~ msgstr ""
-#~ "* Android\n"
-#~ "  * [Readably](https://play.google.com/store/apps/details?id=com.isaiasmatewos.readably) (Propriétaire)\n"
-
-#, no-wrap
-#~ msgid ""
-#~ "* iOS\n"
-#~ "  * [Fiery Feeds](https://apps.apple.com/app/fiery-feeds-rss-reader/id1158763303) (Closed source)\n"
-#~ "  * [Unread](https://apps.apple.com/app/unread-rss-reader/id1252376153) (Commercial)\n"
-#~ "  * [Reeder Classic](https://www.reederapp.com/classic/) (Commercial) (Use its Google Reader API / native FreshRSS option when possible)\n"
-#~ msgstr ""
-#~ "* iOS\n"
-#~ "  * [Fiery Feeds](https://apps.apple.com/app/fiery-feeds-rss-reader/id1158763303) (Propriétaire)\n"
-#~ "  * [Unread](https://apps.apple.com/app/unread-rss-reader/id1252376153) (Commercial)\n"
-#~ "  * [Reeder Classic](https://www.reederapp.com/classic/) (Commercial) (Connectez-vous plutôt par son option Google Reader API)\n"
-
-#, no-wrap
-#~ msgid ""
-#~ "* MacOS\n"
-#~ "  * [ReadKit](https://apps.apple.com/app/readkit/id588726889) (Commercial)\n"
-#~ msgstr ""
-#~ "* MacOS\n"
-#~ "  * [ReadKit](https://apps.apple.com/app/readkit/id588726889) (Commercial)\n"
-
-#, no-wrap
-#~ msgid "json"
-#~ msgstr "json"
-
-#, no-wrap
-#~ msgid "sh"
-#~ msgstr "sh"
-
-#, no-wrap
-#~ msgid ""
-#~ "4. Click on first link “Check full server configuration”:\n"
-#~ "\t* If you get *PASS* then you are done, all is good: you may proceed to step 6.\n"
-#~ "\t* If you get *Bad Request!* or *Not Found*, then your server probably does not accept slashes `/` that are escaped `%2F`. Proceed to step 5.\n"
-#~ "\t* If you get any other error message, proceed to step 5.\n"
-#~ msgstr ""
-#~ "4. Cliquer sur le premier lien “Check full server configuration”:\n"
-#~ "\t* Si vous obtenez `PASS`, tout est bon : passer à l’étape 6.\n"
-#~ "\t* Si vous obtenez *Bad Request!* ou *Not Found*, alors votre serveur ne semble pas accepter les slashs `/` qui sont encodés `%2F`. Passer à l’étape 5.\n"
-#~ "\t* Si vous obtenez un autre message d’erreur, passer à l’étape 5.\n"
-
-#, no-wrap
-#~ msgid ""
-#~ "5. Click on the second link “Check partial server configuration (without `%2F` support)”:\n"
-#~ "\t* If you get `PASS`, then the problem is indeed that your server does not accept slashes `/` that are escaped `%2F`.\n"
-#~ "\t\t* With Apache, remember the directive [`AllowEncodedSlashes On`](http://httpd.apache.org/docs/trunk/mod/core.html#allowencodedslashes)\n"
-#~ "\t\t* Or use a client that does not escape slashes (such as EasyRSS), in which case proceed to step 6.\n"
-#~ "\t* If you get *Service Unavailable!*, then check from step 1 again.\n"
-#~ "\t* With __Apache__:\n"
-#~ "\t\t* If you get *FAIL getallheaders!*, the combination of your PHP version and your Web server does not provide access to [`getallheaders`](http://php.net/getallheaders)\n"
-#~ "\t\t\t* Turn on Apache `mod_setenvif` (often enabled by default), or `mod_rewrite` with the following procedure:\n"
-#~ "\t\t\t\t* Allow [`FileInfo` in `.htaccess`](http://httpd.apache.org/docs/trunk/mod/core.html#allowoverride): see the [server setup](../admins/02_Installation.md) again.\n"
-#~ "\t\t\t\t* Enable [`mod_rewrite`](http://httpd.apache.org/docs/trunk/mod/mod_rewrite.html):\n"
-#~ "\t\t\t\t\t* With Debian / Ubuntu: `sudo a2enmod rewrite`\n"
-#~ "\t* With __nginx__:\n"
-#~ "\t\t* If you get *Bad Request!*, check your server `PATH_INFO` configuration.\n"
-#~ "\t\t* If you get *File not found!*, check your server `fastcgi_split_path_info`.\n"
-#~ "\t* If you get *FAIL 64-bit or GMP extension!*, then your PHP version does not pass the requirement of being 64-bit and/or have PHP [GMP](http://php.net/gmp) extension.\n"
-#~ "\t\t* The easiest is to add the GMP extension. On Debian / Ubuntu: `sudo apt install php-gmp`\n"
-#~ "\t* Update and try again from step 3.\n"
-#~ msgstr ""
-#~ "5. Cliquer sur le second lien “Check partial server configuration (without `%2F` support)”:\n"
-#~ "\t* Si vous obtenez `PASS`, alors le problème est bien que votre serveur n’accepte pas les slashs `/` qui sont encodés `%2F`.\n"
-#~ "\t\t* Avec Apache, vérifiez la directive [`AllowEncodedSlashes On`](http://httpd.apache.org/docs/trunk/mod/core.html#allowencodedslashes)\n"
-#~ "\t\t* Ou utilisez un client qui n’encode pas les slashs (comme EasyRSS), auquel cas passer à l’étape 6.\n"
-#~ "\t* Si vous obtenez *Service Unavailable!*, retourner à l’étape 6.\n"
-#~ "\t* Avec __Apache__:\n"
-#~ "\t\t* Si vous obtenez *FAIL getallheaders!*, alors la combinaison de votre version de PHP et de votre serveur Web ne permet pas l’accès à [`getallheaders`](http://php.net/getallheaders)\n"
-#~ "\t\t\t* Activer Apache `mod_setenvif` (souvent activé par défault), ou `mod_rewrite` avec la procédure suivante :\n"
-#~ "\t\t\t\t* Autoriser [`FileInfo` dans `.htaccess`](http://httpd.apache.org/docs/trunk/mod/core.html#allowoverride) : revoir [l’installation du serveur](01_Installation.md).\n"
-#~ "\t\t\t\t* Activer [`mod_rewrite`](http://httpd.apache.org/docs/trunk/mod/mod_rewrite.html) :\n"
-#~ "\t\t\t\t\t* Sur Debian / Ubuntu : `sudo a2enmod rewrite`\n"
-#~ "\t* Avec __nginx__:\n"
-#~ "\t\t* Si vous obtenez *Bad Request!*, vérifier la configuration `PATH_INFO` de votre serveur.\n"
-#~ "\t\t* Si vous obtenez *File not found!*, vérifier la configuration `fastcgi_split_path_info` de votre serveur.\n"
-#~ "\t* Si vous obtenez *FAIL 64-bit or GMP extension!*, alors votre installation PHP soit n’est pas en 64 bit, soit n’a pas l’extension PHP [GMP](http://php.net/gmp) activée.\n"
-#~ "\t\t* Le plus simple est d’activer l’extension GMP. Sur Debian / Ubuntu : `sudo apt install php-gmp`\n"
-#~ "\t* Mettre à jour et retourner à l’étape 3.\n"
-
-#, no-wrap
-#~ msgid ""
-#~ "7. Pick a client supporting a Google Reader-like API. Selection:\n"
-#~ "\t* Android\n"
-#~ "\t\t* [News+](https://github.com/noinnion/newsplus/blob/master/apk/NewsPlus_202.apk) with [News+ Google Reader extension](https://github.com/noinnion/newsplus/tree/master/extensions/GoogleReaderCloneExtension) (Closed source)\n"
-#~ "\t\t* [FeedMe 3.5.3+](https://play.google.com/store/apps/details?id=com.seazon.feedme) (Closed source)\n"
-#~ "\t\t* [EasyRSS](https://github.com/Alkarex/EasyRSS) (Open source, [F-Droid](https://f-droid.org/packages/org.freshrss.easyrss/))\n"
-#~ "\t* Linux\n"
-#~ "\t\t* [FeedReader 2.0+](https://jangernert.github.io/FeedReader/) (Open source)\n"
-#~ "\t* MacOS\n"
-#~ "\t\t* [Vienna RSS](http://www.vienna-rss.com/) (Open source)\n"
-#~ "\t\t* [Reeder Classic](https://www.reederapp.com/classic/) (Commercial)\n"
-#~ "\t* iOS\n"
-#~ "\t\t* [Reeder Classic](https://www.reederapp.com/classic/) (Commercial)\n"
-#~ "\t* Firefox\n"
-#~ "\t\t* [FreshRSS-Notify](https://addons.mozilla.org/firefox/addon/freshrss-notify-webextension/) (Open source)\n"
-#~ msgstr ""
-#~ "7. Vous pouvez maintenant tester sur une application mobile:\n"
-#~ "\t* Android\n"
-#~ "\t\t* [News+](https://github.com/noinnion/newsplus/blob/master/apk/NewsPlus_202.apk) avec [News+ Google Reader extension](https://github.com/noinnion/newsplus/tree/master/extensions/GoogleReaderCloneExtension) (Closed source)\n"
-#~ "\t\t* [FeedMe 3.5.3+](https://play.google.com/store/apps/details?id=com.seazon.feedme) (Propriétaire)\n"
-#~ "\t\t* [EasyRSS](https://github.com/Alkarex/EasyRSS) (Libre, [F-Droid](https://f-droid.org/packages/org.freshrss.easyrss/))\n"
-#~ "\t* Linux\n"
-#~ "\t\t* [FeedReader 2.0+](https://jangernert.github.io/FeedReader/) (Libre)\n"
-#~ "\t* MacOS\n"
-#~ "\t\t* [Vienna RSS](http://www.vienna-rss.com/) (Libre)\n"
-#~ "\t\t* [Reeder Classic](https://www.reederapp.com/classic/) (Commercial)\n"
-#~ "\t* iOS\n"
-#~ "\t\t* [Reeder Classic](https://www.reederapp.com/classic/) (Commercial)\n"
-#~ "\t* Firefox\n"
-#~ "\t\t* [FreshRSS-Notify](https://addons.mozilla.org/firefox/addon/freshrss-notify-webextension/) (Libre)\n"
-
-#, fuzzy
-#~| msgid ""
-#~| "As explained in the [security section](/en/User_documentation/"
-#~| "Installation/Security), it’s highly recommended to make only the public "
-#~| "section available at the domain level. With that configuration, `./p` is "
-#~| "the root folder for http://demo.freshrss.org/, thus making `robots.txt` "
-#~| "available at the root of the application."
-#~ msgid ""
-#~ "As explained in the [security section](/en/User_documentation/"
-#~ "Installation/Security), it is highly recommended to make only the public "
-#~ "section available at the domain level. With that configuration, ```./p``` "
-#~ "is the root folder for https://demo.freshrss.org/, thus making ```robots."
-#~ "txt``` available at the root of the application.\n"
-#~ ">>>>>>> 8bdf7b09f208346481cba5e08edc55dfab8c8d63\n"
-#~ msgstr ""
-#~ "Comme expliqué dans les [conseils de sécurité](01_Installation."
-#~ "md#conseils-de-securite), il est recommandé de faire pointer un nom de "
-#~ "domaine vers ce sous-répertoire afin que seule la partie publique ne soit "
-#~ "accessible par un navigateur web. De cette manière http://demo.freshrss."
-#~ "org/ pointe vers le répertoire ```./p``` et le ```robots.txt``` se trouve "
-#~ "bien à la racine du site : http://demo.freshrss.org/robots.txt."
-
-#~ msgid "Here’s a list of feeds which don’t work:"
-#~ msgstr "Voici une liste des flux qui ne fonctionnent pas :"
-
-#~ msgid ""
-#~ "http://foulab.org/fr/rss/Foulab_News: is not a W3C valid feed (November "
-#~ "2014)"
-#~ msgstr ""
-#~ "http://foulab.org/fr/rss/Foulab_News : ne passe pas la validation W3C "
-#~ "(novembre 2014)"
-
-#~ msgid ""
-#~ "http://eu.battle.net/hearthstone/fr/feed/news: is not a W3C valid feed "
-#~ "(November 2014)"
-#~ msgstr ""
-#~ "http://eu.battle.net/hearthstone/fr/feed/news : ne passe pas la "
-#~ "validation W3C (novembre 2014)"
-
-#~ msgid ""
-#~ "http://webseriesmag.blogs.liberation.fr/we/atom.xml: is not working for "
-#~ "the user but passes validation (November 2014)"
-#~ msgstr ""
-#~ "http://webseriesmag.blogs.liberation.fr/we/atom.xml : ne fonctionne pas "
-#~ "chez l’utilisateur mais passe l’ensemble des validations ci-dessus "
-#~ "(novembre 2014)"
-
-#~ msgid "Problem to solve"
-#~ msgstr "Problème à résoudre"
-
-#~ msgid "Préparer la sortie"
-#~ msgstr "Préparer la sortie"
-
-#~ msgid "S’assurer de l’état de dev"
-#~ msgstr "S’assurer de l’état de dev"
-
-#~ msgid ""
-#~ "Avant de sortir une nouvelle version de FreshRSS, il faut vous assurer "
-#~ "que le code est stable et ne présente pas de bugs majeurs. Idéalement, il "
-#~ "faudrait que nos tests soient automatisés et exécutés avant toute "
-#~ "publication."
-#~ msgstr ""
-#~ "Avant de sortir une nouvelle version de FreshRSS, il faut vous assurer "
-#~ "que le code est stable et ne présente pas de bugs majeurs. Idéalement, il "
-#~ "faudrait que nos tests soient automatisés et exécutés avant toute "
-#~ "publication."
-
-#~ msgid ""
-#~ "Il faut aussi **vous assurer que le fichier CHANGELOG est à jour** dans "
-#~ "la branche de dev avec les mises à jour de la ou les version(s) à sortir."
-#~ msgstr ""
-#~ "Il faut aussi **vous assurer que le fichier CHANGELOG est à jour** dans "
-#~ "la branche de dev avec les mises à jour de la ou les version(s) à sortir."
-
-#~ msgid "Processus Git"
-#~ msgstr "Processus Git"
-
-#~ msgid "Écriture du script de mise à jour"
-#~ msgstr "Écriture du script de mise à jour"
-
-#~ msgid "Il existe ensuite 5 fonctions à remplir :"
-#~ msgstr "Il existe ensuite 5 fonctions à remplir :"
-
-#~ msgid ""
-#~ "- `apply_update()` qui se charge de sauvegarder le répertoire contenant "
-#~ "les données, de vérifier sa structure, de télécharger le package "
-#~ "FreshRSS, de le déployer et de tout nettoyer. Cette fonction est pré-"
-#~ "remplie mais des ajustements peuvent être faits si besoin est (ex. "
-#~ "réorganisation de la structure de `./data`). Elle retourne `true` si "
-#~ "aucun problème n’est survenu ou une chaîne de caractères indiquant un "
-#~ "soucis ; - `need_info_update()` retourne `true` si l’utilisateur doit "
-#~ "intervenir durant la mise à jour ou `false` sinon ; - `ask_info_update()` "
-#~ "affiche un formulaire à l’utilisateur si `need_info_update()` a retourné "
-#~ "`true` ; - `save_info_update()` est chargée de sauvegarder les "
-#~ "informations renseignées par l’utilisateur (issues du formulaire de "
-#~ "`ask_info_update()`) ; - `do_post_update()` est exécutée à la fin de la "
-#~ "mise à jour et prend en compte le code de la nouvelle version (ex. si la "
-#~ "nouvelle version modifie l’objet `Minz_Configuration`, vous bénéficierez "
-#~ "de ces améliorations)."
-#~ msgstr ""
-#~ "- `apply_update()` qui se charge de sauvegarder le répertoire contenant "
-#~ "les données, de vérifier sa structure, de télécharger le package "
-#~ "FreshRSS, de le déployer et de tout nettoyer. Cette fonction est pré-"
-#~ "remplie mais des ajustements peuvent être faits si besoin est (ex. "
-#~ "réorganisation de la structure de `./data`). Elle retourne `true` si "
-#~ "aucun problème n’est survenu ou une chaîne de caractères indiquant un "
-#~ "soucis ; - `need_info_update()` retourne `true` si l’utilisateur doit "
-#~ "intervenir durant la mise à jour ou `false` sinon ; - `ask_info_update()` "
-#~ "affiche un formulaire à l’utilisateur si `need_info_update()` a retourné "
-#~ "`true` ; - `save_info_update()` est chargée de sauvegarder les "
-#~ "informations renseignées par l’utilisateur (issues du formulaire de "
-#~ "`ask_info_update()`) ; - `do_post_update()` est exécutée à la fin de la "
-#~ "mise à jour et prend en compte le code de la nouvelle version (ex. si la "
-#~ "nouvelle version modifie l’objet `Minz_Configuration`, vous bénéficierez "
-#~ "de ces améliorations)."
-
-#~ msgid "Mise à jour du fichier de versions"
-#~ msgstr "Mise à jour du fichier de versions"
-
-#~ msgid ""
-#~ "Lorsque le script a été écrit et versionné, il est nécessaire de mettre à "
-#~ "jour le fichier `./versions.php` qui contient une table de "
-#~ "correspondances indiquant quelles versions sont mises à jour vers quelles "
-#~ "autres versions."
-#~ msgstr ""
-#~ "Lorsque le script a été écrit et versionné, il est nécessaire de mettre à "
-#~ "jour le fichier `./versions.php` qui contient une table de "
-#~ "correspondances indiquant quelles versions sont mises à jour vers quelles "
-#~ "autres versions."
-
-#~ msgid "Et voici comment fonctionne cette table :"
-#~ msgstr "Et voici comment fonctionne cette table :"
-
-#~ msgid ""
-#~ "- à gauche se trouve la version N, à droite la version N+1 ; - les "
-#~ "versions `x.y.z-dev` sont **toutes** mises à jour vers `dev` ; - les "
-#~ "versions stables sont mises à jour vers des versions stables ; - il est "
-#~ "possible de sauter plusieurs versions d’un coup à condition que les "
-#~ "scripts de mise à jour le prennent en charge ; - il est conseillé "
-#~ "d’indiquer la correspondance de la version courante vers sa potentielle "
-#~ "future version en précisant que cette version n’existe pas encore. Tant "
-#~ "que le script correspondant n’existera pas, rien ne se passera."
-#~ msgstr ""
-#~ "- à gauche se trouve la version N, à droite la version N+1 ; - les "
-#~ "versions `x.y.z-dev` sont **toutes** mises à jour vers `dev` ; - les "
-#~ "versions stables sont mises à jour vers des versions stables ; - il est "
-#~ "possible de sauter plusieurs versions d’un coup à condition que les "
-#~ "scripts de mise à jour le prennent en charge ; - il est conseillé "
-#~ "d’indiquer la correspondance de la version courante vers sa potentielle "
-#~ "future version en précisant que cette version n’existe pas encore. Tant "
-#~ "que le script correspondant n’existera pas, rien ne se passera."
-
-#~ msgid ""
-#~ "Il est **très fortement** indiqué de garder ce fichier rangé selon les "
-#~ "numéros de versions en séparant les versions stables et de dev."
-#~ msgstr ""
-#~ "Il est **très fortement** indiqué de garder ce fichier rangé selon les "
-#~ "numéros de versions en séparant les versions stables et de dev."
-
-#~ msgid ""
-#~ "Lorsque vous serez satisfait, mettez à jour update.freshrss.org avec le "
-#~ "nouveau script et en testant de nouveau puis passez à la suite."
-#~ msgstr ""
-#~ "Lorsque vous serez satisfait, mettez à jour update.freshrss.org avec le "
-#~ "nouveau script et en testant de nouveau puis passez à la suite."
-
-#~ msgid "Mise à jour des services FreshRSS"
-#~ msgstr "Mise à jour des services FreshRSS"
-
-#~ msgid ""
-#~ "Deux services sont à mettre à jour immédiatement après la mise à jour de "
-#~ "update.freshrss.org :"
-#~ msgstr ""
-#~ "Deux services sont à mettre à jour immédiatement après la mise à jour de "
-#~ "update.freshrss.org :"
-
-#~ msgid "Annoncer publiquement la sortie"
-#~ msgstr "Annoncer publiquement la sortie"
-
-#~ msgid ""
-#~ "Lorsque tout fonctionne, il est temps d’annoncer la sortie au monde "
-#~ "entier !"
-#~ msgstr ""
-#~ "Lorsque tout fonctionne, il est temps d’annoncer la sortie au monde "
-#~ "entier !"
-
-#~ msgid ""
-#~ "- sur GitHub en créant [une nouvelle release](https://github.com/FreshRSS/"
-#~ "FreshRSS/releases/new) ; - sur le blog de freshrss.org au minimum pour "
-#~ "les versions stables (écrire l’article sur [FreshRSS/freshrss.org]"
-#~ "(https://github.com/FreshRSS/freshrss.org)).  - sur Twitter (compte "
-#~ "[@FreshRSS](https://twitter.com/FreshRSS)) ; - et sur mailing@freshrss."
-#~ "org ;"
-#~ msgstr ""
-#~ "- sur GitHub en créant [une nouvelle release](https://github.com/FreshRSS/"
-#~ "FreshRSS/releases/new) ; - sur le blog de freshrss.org au minimum pour "
-#~ "les versions stables (écrire l’article sur [FreshRSS/freshrss.org]"
-#~ "(https://github.com/FreshRSS/freshrss.org)).  - sur Twitter (compte "
-#~ "[@FreshRSS](https://twitter.com/FreshRSS)) ; - et sur mailing@freshrss."
-#~ "org ;"
-
-#~ msgid "Lancer la prochaine version de développement"
-#~ msgstr "Lancer la prochaine version de développement"
-
-#~ msgid ""
-#~ "Pensez aussi à mettre à jour update.freshrss.org pour qu’il prenne en "
-#~ "compte la version de développement actuelle."
-#~ msgstr ""
-#~ "Pensez aussi à mettre à jour update.freshrss.org pour qu’il prenne en "
-#~ "compte la version de développement actuelle."
-
-#~ msgid "With brackets"
-#~ msgstr "Le cas des parenthèses"
-
-#~ msgid ""
-#~ "- RSS and Atom aggregation - Mark article as favorite if you liked it or "
-#~ "if you want to read it later - Filter and search functionality helps to "
-#~ "easily find articles - Statistics to show you the publishing frequency "
-#~ "all the websites you follow - Import/export of your feeds into OPML "
-#~ "format - Several themes created by the community - \"Google Reader\"-like "
-#~ "API to connect Android applications - The application is \"responsive,\" "
-#~ "which means it adapts to small screens so you can bring articles in your "
-#~ "pocket - Self-hosted: the code is free (under AGPL3 licence), so you can "
-#~ "host your own instance of FreshRSS - Multi-user, so you can also host for "
-#~ "your friends and family - And a lot more!"
-#~ msgstr ""
-#~ "- Agrégation des flux RSS et Atom.- Utilisez les favoris pour marquer les "
-#~ "articles qui vous ont plu ou que vous souhaitez lire plus tard.- Le "
-#~ "système de filtrage et de recherche permettent de cibler exactement les "
-#~ "articles que vous souhaitez lire.- Les statistiques permettent de savoir "
-#~ "en un coup d’œil quels sont les sites qui publient le plus, ou à "
-#~ "l’inverse, le moins.- Importation / exportation des flux au format OPML.- "
-#~ "Multi-thèmes pour changer l’habillage de FreshRSS.- « *Responsive design* "
-#~ "» : l’application s’adapte aux petits écrans pour emporter FreshRSS dans "
-#~ "votre poche.- Multi-utilisateurs pour héberger plusieurs personnes sur "
-#~ "une même installation.- API Google Reader pour pouvoir y brancher des "
-#~ "applications Android.- Auto-hébergeable : le code source est libre "
-#~ "(AGPL3) et vous pouvez donc l’héberger sur votre propre serveur.- Et bien "
-#~ "d’autres !"
-
-#~ msgid ""
-#~ "__Verify SimplePie validation__ with the [SimplePie on-line tool](https://"
-#~ "simplepie.org/demo/ \"SimplePie official demo\"). If it’s not recognized, "
-#~ "there’s nothing we can do."
-#~ msgstr ""
-#~ "__Vérifier la reconnaissance par SimplePie__ grâce à l’[outil en ligne de "
-#~ "SimplePie](https://simplepie.org/demo/ \"Démo officielle de SimplePie\"). Si "
-#~ "ça ne fonctionne pas, nous ne pouvons rien faire."

@@ -135,7 +135,14 @@ final class Psr18Client implements Client
 
                 // Resolve relative redirects against the current URL before
                 // forwarding, as RFC 9110 permits relative Location headers.
-                $requestedUrl = Misc::absolutize_url($location, $requestedUrl) ?: $location;
+                $redirectUrl = Misc::absolutize_url($location, $requestedUrl);
+
+                // The HTTP client might support other schemes such as file://
+                if ($redirectUrl === false || !Misc::is_remote_uri($redirectUrl)) {
+                    throw new ClientException("Invalid redirect location, trying to base “{$location}” onto “{$requestedUrl}”");
+                }
+
+                $requestedUrl = $redirectUrl;
 
                 if ($statusCode === 301 || $statusCode === 308) {
                     $permanentUrl = $requestedUrl;

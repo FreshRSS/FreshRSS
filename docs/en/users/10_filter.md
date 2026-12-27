@@ -51,7 +51,7 @@ You can use the search field to further refine results:
 * by title: `intitle:keyword` or `intitle:'composed keyword'`
 * by text (content): `intext:keyword` or `intext:'composed keyword'`
 * by URL: `inurl:keyword` or `inurl:'composed keyword'`
-* by tag: `#tag` or `#tag+with+whitespace` or `#'tag with whitespace'`
+* by tag: `#tag` or `#tag+with+whitespace` or `#'tag with whitespace'` (use quotes for a tag containing a plus sign: `#'A+B'`)
 * by free-text: `keyword` or `'composed keyword'`
 * by date of discovery, using the [ISO 8601 time interval format](https://en.wikipedia.org/wiki/ISO_8601#Time_intervals): `date:<date-interval>`
 	* From a specific day, or month, or year:

@@ -738,7 +738,8 @@ in the same container and stops both when the container shuts down.
 Debian uses its existing cron daemon in the same container.
 Just pass the environment variable `CRON_MIN` to your `docker run` command,
 containing a valid cron minute definition such as `13,43` (recommended) or `*/20`.
-Not passing the `CRON_MIN` environment variable – or setting it to empty string – will disable the cron daemon.
+Not passing the `CRON_MIN` environment variable – or setting it to empty string – will disable the cron daemon,
+in which case PHP garbage collection of session files is enabled instead of the Debian cron-based one.
 
 ```sh
 docker run -d ... \
