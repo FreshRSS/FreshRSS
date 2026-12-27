@@ -153,9 +153,6 @@ final class FreshRSS_dotNotation_Util
 		foreach ($jsonItems as $jsonItem) {
 			$rssItem = [];
 			$rssItem['link'] = isset($dotNotation['itemUri']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemUri']) ?? '' : '';
-			if (empty($rssItem['link'])) {
-				continue;
-			}
 			$rssItem['title'] = isset($dotNotation['itemTitle']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTitle']) ?? '' : '';
 			$rssItem['author'] = isset($dotNotation['itemAuthor']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemAuthor']) ?? '' : '';
 			$rssItem['timestamp'] = isset($dotNotation['itemTimestamp']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTimestamp']) ?? '' : '';
@@ -174,6 +171,9 @@ final class FreshRSS_dotNotation_Util
 				}
 				$dateTime = DateTime::createFromFormat($dotNotation['itemTimeFormat'], $rssItem['timestamp']);
 				if ($dateTime != false) {
+					if (date_parse_from_format($dotNotation['itemTimeFormat'], $rssItem['timestamp'])['hour'] === false) {
+						$dateTime->setTime(0, 0);
+					}
 					$rssItem['timestamp'] = $dateTime->format(DateTime::ATOM);
 				}
 			}

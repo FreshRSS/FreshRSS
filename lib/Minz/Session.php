@@ -283,7 +283,9 @@ class Minz_Session {
 		if (!setcookie($name, $newId, $params)) {
 			throw new RuntimeException('Failed to set session cookie!');
 		}
-		return;
+		if (self::hasDuplicatedSessionCookie($name)) {
+			self::deleteLegacyCookie($name);
+		}
 	}
 
 	public static function deleteLongTermCookie(string $name): void {

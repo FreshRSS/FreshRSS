@@ -29,6 +29,12 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 		return self::renderEntry($entry);
 	}
 
+	/** The channel has a `<pubDate>` too */
+	public function test_rss_noPubDateWithoutExplicitDate(): void {
+		self::assertSame(1, substr_count(self::renderEntry(new FreshRSS_Entry(1, 'guid', 'Title')), '<pubDate>'));
+		self::assertSame(2, substr_count(self::renderEntry(new FreshRSS_Entry(1, 'guid', 'Title', pubdate: 1700000000)), '<pubDate>'));
+	}
+
 	/** An enclosure with several `<media:credit>` must keep them all, see https://github.com/FreshRSS/FreshRSS/issues/5066 */
 	public function test_rss_multipleEnclosureCredits(): void {
 		$rss = self::renderEntryWithEnclosure([

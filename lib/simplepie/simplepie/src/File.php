@@ -307,6 +307,8 @@ class File implements Response
                                     }
                                 }
                                 // FreshRSS: cross-origin authentication headers removal
+                                // Intended: like cURL, and not like browsers. The other custom HTTP headers are still sent (e.g. `X-Api-Key`), while a browser
+                                // would ask the other origin first (CORS). The body of a POST is also sent for 307 and 308. Removing them could break feeds.
                                 if (($url_parts_from = parse_url(strtolower($url))) === false) {
                                     throw new \InvalidArgumentException('Malformed URL: ' . $url);
                                 }
@@ -659,8 +661,14 @@ class File implements Response
      */
     private function set_headers(array $headers): void
     {
-        $this->parsed_headers = $headers;
-        $this->headers = self::flatten_headers($headers);
+        // PSR-7 responses keep the header name case they received, but the lookups here are lowercase.
+        $normalized = [];
+        foreach ($headers as $name => $values) {
+            $name = strtolower((string) $name);
+            $normalized[$name] = array_merge($normalized[$name] ?? [], $values);
+        }
+        $this->parsed_headers = $normalized;
+        $this->headers = self::flatten_headers($normalized);
         $this->last_headers = $this->headers;
     }
 

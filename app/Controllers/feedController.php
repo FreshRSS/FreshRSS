@@ -1000,6 +1000,11 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			$feed = null;
 			$nbNewArticles = FreshRSS_feed_Controller::commitNewEntries();
 			$feedDAO = FreshRSS_Factory::createFeedDao();
+			if ($nbNewArticles > 0) {
+				$feedDAO->beginTransaction();
+				self::keepMaxUnreads();
+				$feedDAO->commit();
+			}
 			$feedDAO->updateCachedValues();
 			// The refreshed feeds are not known here: the web interface refreshed them in earlier requests without commit
 			Minz_ExtensionManager::callHook(Minz_HookType::FeedsAfterActualize, [], $nbNewArticles);

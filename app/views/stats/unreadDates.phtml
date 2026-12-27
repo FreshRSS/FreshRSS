@@ -24,8 +24,15 @@
 			<option value="<?= FreshRSS_Feed::PRIORITY_IMPORTANT ?>" <?= $currentPriority === FreshRSS_Feed::PRIORITY_IMPORTANT ? 'selected="selected"' : '' ?>><?= _t('sub.feed.priority.important') ?></option>
 			<option value="<?= FreshRSS_Feed::PRIORITY_MAIN_STREAM ?>" <?= $currentPriority === FreshRSS_Feed::PRIORITY_MAIN_STREAM ? 'selected="selected"' : '' ?>><?= _t('sub.feed.priority.main_stream') ?></option>
 			<option value="<?= FreshRSS_Feed::PRIORITY_CATEGORY ?>" <?= $currentPriority === FreshRSS_Feed::PRIORITY_CATEGORY ? 'selected="selected"' : '' ?>><?= _t('sub.feed.priority.category') ?></option>
-			<option value="<?= FreshRSS_Feed::PRIORITY_FEED ?>" <?= $currentPriority === FreshRSS_Feed::PRIORITY_FEED ? 'selected="selected"' : '' ?>><?= _t('sub.feed.priority.feed') ?></option>
 		</select>
+		<?php
+			$get = match ($currentPriority) {
+				FreshRSS_Feed::PRIORITY_IMPORTANT => 'i',
+				FreshRSS_Feed::PRIORITY_MAIN_STREAM => 'a',
+				FreshRSS_Feed::PRIORITY_CATEGORY => 'A',
+				default => 'Z',
+			};
+		?>
 		<button type="submit" class="btn btn-important"><?= _t('gen.action.submit') ?></button>
 	</form>
 	<table>
@@ -44,7 +51,7 @@
 		<tbody>
 			<?php foreach ($this->unreadDates as $row): ?>
 				<tr>
-					<td><a href="<?= _url('index', 'index', 'get', 'Z', 'search',
+					<td><a href="<?= _url('index', 'index', 'get', $get, 'state', FreshRSS_Entry::STATE_NOT_READ, 'search',
 						(Minz_Request::paramString('field') === 'date' ? 'pubdate:' : 'date:') . $row['granularity']) ?>">
 						<?= htmlspecialchars($row['granularity'], ENT_NOQUOTES, 'UTF-8') ?>
 					</a></td>

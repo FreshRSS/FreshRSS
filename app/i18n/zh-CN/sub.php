@@ -185,7 +185,7 @@ return array(
 				'relative' => 'JSON 路径（相对于文章）：',
 			),
 			'jsonfeed' => 'JSON 订阅源',
-			'plain_text' => 'Plain text (show diff)',	// TODO
+			'plain_text' => '纯文本 (显示差异)',
 			'rss' => 'RSS / Atom (默认)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),

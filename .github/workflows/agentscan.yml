@@ -1,0 +1,40 @@
+name: AgentScan
+
+on:
+  # Also runs before the CI of a first-time contributor is approved, to scan the account right when the PR is created
+  # (the PR size label, for example, is less useful and can wait for the approval).
+  # Runs with write permissions also for PRs from forks: never check out or run anything from the PR here.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [ opened, reopened ]
+  issues:
+    types: [ opened ]
+
+permissions: {}
+
+concurrency:
+  group: agentscan-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  agentscan:
+    name: AgentScan
+    if: github.repository_owner == 'FreshRSS'
+    # https://github.com/actions/runner-images
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read # To read the public list of flagged accounts
+      issues: write # To create and set the labels
+      pull-requests: write # To set the labels
+    steps:
+      - name: AgentScan
+        continue-on-error: true # A failed scan must not fail the checks of the PR
+        timeout-minutes: 20
+        uses: MatteoGabriele/agentscan-action@cf04c35d68aaf0f556a82d91f02d455a6e6d8823 # v2.8.1
+        with:
+          mode: labels
+          scan-pull-requests: true
+          scan-issues: true
+          auto-close: false
+          honeypot: false
+          trusted-author-associations: owner,member,collaborator
+          allowed-users: math-GH # Maintainer, but not shown as a member by GitHub
