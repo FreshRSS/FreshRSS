@@ -1283,7 +1283,7 @@ final class GReaderAPI {
 									if (preg_match('#/reader/api/0/stream/contents/user/[^/]+/label/([A-Za-z0-9\'!*()%$_.~+-]+)#', $include_target, $matches)) {
 										$include_target = urldecode($matches[1]);
 									} else {
-										$include_target = implode('/', array_slice($pathInfos, 9));
+										$include_target = isset($streamIdInfos) ? implode('/', array_slice($streamIdInfos, 3)) : $pathInfos[9];
 									}
 									self::streamContents($pathInfos[8], $include_target, $start_time, $stop_time,
 										$count, $order, $filter_target, $exclude_target, $continuation);
