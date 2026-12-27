@@ -42,10 +42,15 @@ if [ "$(id -u)" -eq 0 ]; then
 		-e "\\#^;?session.upload_progress.enabled#s#^.*#session.upload_progress.enabled = Off#" \
 		-e "\\#^;?upload_max_filesize#s#^.*#upload_max_filesize = 32M#" {} \;
 else
-	# TZ controls libc; PHP reads a writable runtime override instead of /etc.
+	# Rootless
 	mkdir -p /run/freshrss/php || exit 1
-	printf 'date.timezone = "%s"\npost_max_size = 32M\nupload_max_filesize = 32M\nsession.upload_progress.enabled = Off\n' \
-		"$TZ" >/run/freshrss/php/zz-freshrss.ini || exit 1
+	cat <<-EOF >/run/freshrss/php/zz-freshrss.ini || exit 1
+		date.timezone = "$TZ"
+		post_max_size = 32M
+		upload_max_filesize = 32M
+		session.upload_progress.enabled = Off
+		session.gc_probability = 1
+	EOF
 fi
 
 while read -r config_path _; do
@@ -130,14 +135,9 @@ if [ -n "$CRON_MIN" ]; then
 else
 	# Restore PHP native garbage collection, because without cron daemon,
 	# the Debian cron job (/etc/cron.d/php) that purges PHP session files does not run.
-	# Alpine and Arch already do the same.
-	if [ "$(id -u)" -eq 0 ]; then
-		find /etc/php*/ -type f -name php.ini -exec sed -i -E \
-			-e 's#^;?[[:space:]]*session\.gc_probability[[:space:]]*=.*#session.gc_probability = 1#' {} \;
-	else
-		# Rootless: use the runtime PHP override instead of /etc
-		echo 'session.gc_probability = 1' >>/run/freshrss/php/zz-freshrss.ini || exit 1
-	fi
+	# Alpine, Arch, and rootless images always use PHP native garbage collection.
+	find /etc/php*/ -type f -name php.ini -exec sed -i -E \
+		-e 's#^;?[[:space:]]*session\.gc_probability[[:space:]]*=.*#session.gc_probability = 1#' {} \;
 fi
 
 ./cli/access-permissions.sh --only-userdirs || { [ "$(id -u)" -eq 0 ] || exit 1; }
