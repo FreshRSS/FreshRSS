@@ -94,3 +94,8 @@ Veuillez également indiquer s’il a été reproduit sur une véritable instanc
 * Non, uniquement en lisant le code
 
 Ces indications sont aussi les bienvenues dans les [signalements de sécurité](https://github.com/FreshRSS/FreshRSS/blob/edge/SECURITY.md), mais n’y sont pas obligatoires.
+
+## Comptes automatisés
+
+Les nouveaux tickets et pull requests des contributeurs externes sont analysés avec [AgentScan](https://github.com/MatteoGabriele/agentscan-action), qui peut ajouter une étiquette `agentscan:` lorsque l’activité publique de l’auteur sur GitHub semble automatisée.
+Il s’agit d’une estimation concernant le compte, pas d’un jugement sur le ticket ou la pull request.
