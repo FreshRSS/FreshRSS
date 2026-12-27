@@ -1282,7 +1282,8 @@ final class GReaderAPI {
 									$include_target = empty($_SERVER['REQUEST_URI']) || !is_string($_SERVER['REQUEST_URI']) ? '' : $_SERVER['REQUEST_URI'];
 									if (isset($streamIdInfos)) {
 										$include_target = implode('/', array_slice($streamIdInfos, 3));
-									} elseif (preg_match('#/reader/api/0/stream/contents/user/[^/]+/label/([A-Za-z0-9\'!*()%$_.~+-]+)#', $include_target, $matches)) {
+									} elseif (preg_match('#/reader/api/0/stream/contents/user/[^/]+/label/([A-Za-z0-9\'!*()%$_.~+-]+)#',
+											$include_target, $matches)) {
 										$include_target = urldecode($matches[1]);
 									} else {
 										$include_target = $pathInfos[9];
