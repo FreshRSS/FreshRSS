@@ -1342,6 +1342,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'"#foo" -"a #b" /c #d/ #"e"',
 				'#e /c #d/ "#foo" -"a #b"',
 			],
+			[
+				'-"the \'best\' deal" -\'say "hi"\' -"and / or / maybe"',
+				'-"the \'best\' deal" -\'say "hi"\' -"and / or / maybe"',
+			],
 		];
 	}
 

@@ -1460,11 +1460,13 @@ class FreshRSS_Search implements \Stringable {
 		if ($input === '') {
 			return '';
 		}
-		if (preg_match_all('#(?<=[\\s(]|^)(?<![!-\\\\])(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
+		if (preg_match_all('#(?<=[\\s(]|^)(?:[!-]?([\'"]).*?\\1(*SKIP)(*FAIL)|(?<![!-\\\\])(?P<search>/.*?(?<!\\\\)/[im]*))#',
+			$input, $matches)) {
 			$this->search_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
-		if (preg_match_all('/(?<=[\\s(]|^)(?<![!-\\\\])(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
+		if (preg_match_all('/(?<=[\\s(]|^)(?:[!-]([\'"\/]).*(?<!\\\\)\\1(*SKIP)(*FAIL)|(?<![!-\\\\])(?P<delim>[\'"])(?P<search>.*)(?P=delim))/U',
+			$input, $matches)) {
 			$this->search = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
