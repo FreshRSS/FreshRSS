@@ -91,6 +91,20 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertTrue($after->isRead());
 	}
 
+	public function testUnreadCountWhenAFilterMarksAnUpdatedArticleAsRead(): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$feed = $feedDAO->searchById($this->feedId);
+		self::assertNotNull($feed);
+		$feed->_filtersAction('read', ['pubdate:2024-03']);
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['attributes' => $feed->attributes()]));
+
+		self::assertFalse($this->refresh('2024-02-01T12:30:00Z')->isRead());
+		self::assertSame(1, $feedDAO->searchById($this->feedId)?->nbNotRead());
+
+		self::assertTrue($this->refresh('2024-03-01T12:30:00Z')->isRead());
+		self::assertSame(0, $feedDAO->searchById($this->feedId)?->nbNotRead());
+	}
+
 	public function testMaxUnreadIsAppliedByTheFinalCommitOfTheRefreshButton(): void {
 		$feedDAO = FreshRSS_Factory::createFeedDao();
 		self::assertTrue($feedDAO->updateFeed($this->feedId, ['attributes' => ['keep_max_n_unread' => 1]]));
