@@ -200,6 +200,19 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			self::assertSame($expectedEntries, substr_count($labelled, '"timestampUsec"'));
 		}
 
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$feedId = (int)array_key_first($feedDAO->listFeeds());
+		self::assertSame($category->id(), $feedDAO->searchById($feedId)?->categoryId());
+		foreach (['user/' . $this->username . '/label/Synthetic', 'user/-/label/Synthetic'] as $remove) {
+			$this->fetch('/api/greader.php/reader/api/0/subscription/edit', [
+				CURLOPT_HTTPHEADER => $headers,
+				CURLOPT_POST => true,
+				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'ac' => 'edit', 's' => 'feed/' . $feedId, 'r' => $remove]),
+			]);
+			self::assertSame(FreshRSS_CategoryDAO::DEFAULTCATEGORYID, $feedDAO->searchById($feedId)?->categoryId(), $remove);
+			self::assertTrue($feedDAO->updateFeed($feedId, ['category' => $category->id()]), 'Reset the feed category');
+		}
+
 		$feedUrl = $this->serverBase . '/api/misc.php?ext=SyntheticData&mode=atom&feed=3';
 		$quickadd = json_decode($this->fetch('/api/greader.php/reader/api/0/subscription/quickadd', [
 			CURLOPT_HTTPHEADER => $headers,
