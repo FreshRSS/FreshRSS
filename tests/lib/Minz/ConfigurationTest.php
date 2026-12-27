@@ -86,6 +86,8 @@ class ConfigurationTest extends TestCase {
 
 		$configuration->title = 'Changed by the user';
 		$configuration->_attribute('sort', null);
+		$configuration->_temporaryAttribute('new_key', null);
+		$configuration->_attribute('new_key', null);
 		self::assertSame('Changed by the user', $configuration->title);
 		self::assertFalse($configuration->hasParam('sort'));
 		self::assertTrue($configuration->save());

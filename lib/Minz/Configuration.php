@@ -304,9 +304,9 @@ class Minz_Configuration {
 	 */
 	public function _attribute(string $key, $value = null): void {
 		unset($this->hidden[$key]);
-		if (isset($this->data[$key]) && $value === null) {
+		if ($value === null) {
 			unset($this->data[$key]);
-		} elseif ($value !== null) {
+		} else {
 			$this->data[$key] = $value;
 		}
 	}
