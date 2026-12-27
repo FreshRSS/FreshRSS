@@ -476,4 +476,5 @@ People are sorted by name so please keep this order.
 * [Zihao "Eric" Diao](https://github.com/EricDiao): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:EricDiao), [Web](https://ericdiao.com/)
 * [zukizukizuki](https://github.com/zukizukizuki): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:zukizukizuki), [Web](https://zukkie.link/)
 * [нездалисько](https://github.com/crisukbot): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:crisukbot), [Web](https://noleron.com/)
+* [付明煜](https://github.com/mmy-001): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mmy-001)
 * [石渠清心](https://github.com/Felix2yu): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Felix2yu)
