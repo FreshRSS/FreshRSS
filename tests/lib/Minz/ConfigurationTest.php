@@ -64,6 +64,7 @@ class ConfigurationTest extends TestCase {
 		$configuration = $this->configuration();
 		$configuration->_temporaryAttribute('auth_type', 'http_auth');
 		$configuration->_temporaryAttribute('auth_type', 'none');
+		$configuration->_temporaryAttribute('new_key', true);
 		$configuration->title = 'Saved by an extension';
 		self::assertSame('Saved by an extension', $configuration->title);
 		self::assertSame('none', $configuration->attributeString('auth_type'));

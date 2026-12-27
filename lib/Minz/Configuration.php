@@ -249,7 +249,15 @@ class Minz_Configuration {
 			return false;
 		}
 		// Save the original values instead of the temporary ones
-		$content = "<?php\nreturn " . var_export(array_replace($this->data, $this->hidden), true) . ';';
+		$original = $this->data;
+		foreach ($this->hidden as $key => $previous) {
+			if ($previous === null) {
+				unset($original[$key]);	// the key was absent before
+			} else {
+				$original[$key] = $previous;
+			}
+		}
+		$content = "<?php\nreturn " . var_export($original, true) . ';';
 		$saved = fwrite($tmp_file, $content) === strlen($content) && fflush($tmp_file) && fsync($tmp_file);
 		fclose($tmp_file);
 
