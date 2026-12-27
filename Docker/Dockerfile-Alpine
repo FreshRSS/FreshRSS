@@ -17,24 +17,7 @@ RUN adduser -D -u 1000 -G apache -h /var/www/FreshRSS freshrss && \
 	chown -R freshrss:apache /run/apache2/ /run/freshrss/
 WORKDIR /var/www/FreshRSS
 
-COPY --chown=root:www-data . /var/www/FreshRSS
 COPY ./Docker/*.Apache.conf /etc/apache2/conf.d/
-
-RUN mkdir -p ./data && chown -R freshrss:apache ./data ./extensions /etc/apache2/conf.d/
-
-ARG FRESHRSS_VERSION
-ARG SOURCE_COMMIT
-
-LABEL \
-	org.opencontainers.image.description="A self-hosted RSS feed aggregator" \
-	org.opencontainers.image.documentation="https://freshrss.github.io/FreshRSS/" \
-	org.opencontainers.image.licenses="AGPL-3.0" \
-	org.opencontainers.image.revision="${SOURCE_COMMIT}" \
-	org.opencontainers.image.source="https://github.com/FreshRSS/FreshRSS" \
-	org.opencontainers.image.title="FreshRSS" \
-	org.opencontainers.image.url="https://freshrss.org/" \
-	org.opencontainers.image.vendor="FreshRSS" \
-	org.opencontainers.image.version="$FRESHRSS_VERSION"
 
 RUN \
 	# Disable unwanted Apache modules and configurations
@@ -49,10 +32,28 @@ RUN \
 		/etc/apache2/httpd.conf && \
 	# PHP configuration
 	if [ ! -f /usr/bin/php ]; then ln -s /usr/bin/php85 /usr/bin/php; else true; fi && \
-	# Disable built-in FreshRSS updates when using Docker, as the full image is supposed to be updated instead
-	sed -r -i "\\#disable_update#s#^.*#\t'disable_update' => true,#" ./config.default.php && \
 	# supercronic inherits the container environment and runs as freshrss
 	echo '27,57 * * * * php /var/www/FreshRSS/app/actualize_script.php' > /etc/crontab.freshrss.default
+
+COPY --chown=root:www-data . /var/www/FreshRSS
+
+RUN mkdir -p ./data && chown -R freshrss:apache ./data ./extensions /etc/apache2/conf.d/ && \
+	# Disable built-in FreshRSS updates when using Docker, as the full image is supposed to be updated instead
+	sed -r -i "\\#disable_update#s#^.*#\t'disable_update' => true,#" ./config.default.php
+
+ARG FRESHRSS_VERSION
+ARG SOURCE_COMMIT
+
+LABEL \
+	org.opencontainers.image.description="A self-hosted RSS feed aggregator" \
+	org.opencontainers.image.documentation="https://freshrss.github.io/FreshRSS/" \
+	org.opencontainers.image.licenses="AGPL-3.0" \
+	org.opencontainers.image.revision="${SOURCE_COMMIT}" \
+	org.opencontainers.image.source="https://github.com/FreshRSS/FreshRSS" \
+	org.opencontainers.image.title="FreshRSS" \
+	org.opencontainers.image.url="https://freshrss.org/" \
+	org.opencontainers.image.vendor="FreshRSS" \
+	org.opencontainers.image.version="$FRESHRSS_VERSION"
 
 ENV COPY_LOG_TO_SYSLOG=On
 ENV COPY_SYSLOG_TO_STDERR=On

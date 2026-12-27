@@ -26,24 +26,7 @@ RUN useradd --uid 1000 --gid http --home-dir /var/www/FreshRSS freshrss && \
 COPY --from=supercronic-builder /out/supercronic /usr/local/bin/supercronic
 WORKDIR /var/www/FreshRSS
 
-COPY --chown=root:http . /var/www/FreshRSS
 COPY ./Docker/*.Apache.conf /etc/httpd/conf/conf.d/
-
-RUN mkdir -p ./data && chown -R freshrss:http ./data ./extensions /etc/httpd/conf/conf.d/
-
-ARG FRESHRSS_VERSION
-ARG SOURCE_COMMIT
-
-LABEL \
-	org.opencontainers.image.description="A self-hosted RSS feed aggregator" \
-	org.opencontainers.image.documentation="https://freshrss.github.io/FreshRSS/" \
-	org.opencontainers.image.licenses="AGPL-3.0" \
-	org.opencontainers.image.revision="${SOURCE_COMMIT}" \
-	org.opencontainers.image.source="https://github.com/FreshRSS/FreshRSS" \
-	org.opencontainers.image.title="FreshRSS" \
-	org.opencontainers.image.url="https://freshrss.org/" \
-	org.opencontainers.image.vendor="FreshRSS" \
-	org.opencontainers.image.version="$FRESHRSS_VERSION"
 
 RUN \
 	# Disable unwanted Apache modules and configurations
@@ -58,10 +41,28 @@ RUN \
 	sed -r -i '/LoadModule mpm_prefork_module.*/a LoadModule php_module modules/libphp.so\nAddHandler php-script .php' /etc/httpd/conf/httpd.conf && \
 	# Enable required PHP extensions
 	sed -r -i "/;extension=(curl|gmp|iconv|intl|pdo_mysql|pdo_pgsql|pdo_sqlite|zip)$/s/^;//" /etc/php/php.ini && \
-	# Disable built-in FreshRSS updates when using Docker, as the full image is supposed to be updated instead
-	sed -r -i "\\#disable_update#s#^.*#\t'disable_update' => true,#" ./config.default.php && \
 	# supercronic inherits the container environment and runs as freshrss
 	echo '17,47 * * * * php /var/www/FreshRSS/app/actualize_script.php' > /etc/crontab.freshrss.default
+
+COPY --chown=root:http . /var/www/FreshRSS
+
+RUN mkdir -p ./data && chown -R freshrss:http ./data ./extensions /etc/httpd/conf/conf.d/ && \
+	# Disable built-in FreshRSS updates when using Docker, as the full image is supposed to be updated instead
+	sed -r -i "\\#disable_update#s#^.*#\t'disable_update' => true,#" ./config.default.php
+
+ARG FRESHRSS_VERSION
+ARG SOURCE_COMMIT
+
+LABEL \
+	org.opencontainers.image.description="A self-hosted RSS feed aggregator" \
+	org.opencontainers.image.documentation="https://freshrss.github.io/FreshRSS/" \
+	org.opencontainers.image.licenses="AGPL-3.0" \
+	org.opencontainers.image.revision="${SOURCE_COMMIT}" \
+	org.opencontainers.image.source="https://github.com/FreshRSS/FreshRSS" \
+	org.opencontainers.image.title="FreshRSS" \
+	org.opencontainers.image.url="https://freshrss.org/" \
+	org.opencontainers.image.vendor="FreshRSS" \
+	org.opencontainers.image.version="$FRESHRSS_VERSION"
 
 ENV COPY_LOG_TO_SYSLOG=On
 ENV COPY_SYSLOG_TO_STDERR=On
