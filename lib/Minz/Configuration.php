@@ -201,13 +201,10 @@ class Minz_Configuration {
 	 */
 	#[Deprecated('Use `_attribute()` instead.')]
 	public function _param(string $key, mixed $value = null): void {
-		unset($this->hidden[$key]);
 		if ($this->configuration_setter !== null && $this->configuration_setter->support($key)) {
 			$this->configuration_setter->handle($this->data, $key, $value);
-		} elseif (isset($this->data[$key]) && $value === null) {
-			unset($this->data[$key]);
-		} elseif ($value !== null) {
-			$this->data[$key] = $value;
+		} else {
+			$this->_attribute($key, $value);
 		}
 	}
 
@@ -217,12 +214,7 @@ class Minz_Configuration {
 	 * @param mixed $value the value to set. If null, the key is removed.
 	 */
 	public function __set(string $key, mixed $value): void {
-		unset($this->hidden[$key]);
-		if ($value === null) {
-			unset($this->data[$key]);
-		} else {
-			$this->data[$key] = $value;
-		}
+		$this->_attribute($key, $value);
 	}
 
 	/**
@@ -306,7 +298,7 @@ class Minz_Configuration {
 	}
 
 	/**
-	 * @param non-empty-string $key
+	 * @param string $key
 	 * @param array<string,mixed>|mixed|null $value Value, not HTML-encoded
 	 */
 	public function _attribute(string $key, $value = null): void {
