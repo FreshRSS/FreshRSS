@@ -33,6 +33,10 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			$anon_refresh = Minz_Request::paramBoolean('anon_refresh');
 			$auth_type = Minz_Request::paramString('auth_type') ?: 'form';
 			$api_enabled = Minz_Request::paramBoolean('api_enabled');
+			if ($auth_type === 'form' && FreshRSS_Context::systemConf()->auth_type !== 'form' && FreshRSS_Context::userConf()->passwordHash === '') {
+				Minz_Request::bad(_t('feedback.auth.password_not_set', Minz_User::name() ?? ''), [ 'c' => 'auth', 'a' => 'index' ]);
+				return;
+			}
 			if ($auth_type === 'oidc' && FreshRSS_Context::systemConf()->auth_type !== 'oidc' &&
 					!FreshRSS_OpenIDConnect::isConfigured()) {
 				Minz_Log::warning('OpenID Connect cannot be enabled: `oidc.provider_metadata_url` and `oidc.client_id` must be configured first!');

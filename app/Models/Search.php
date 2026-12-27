@@ -24,11 +24,11 @@ class FreshRSS_Search implements \Stringable {
 	/** @var list<int>|null */
 	private ?array $category_ids = null;
 	/** @var list<list<int>|'*'>|null */
-	private $label_ids = null;
+	private $label_ids;
 	/** @var list<list<string>>|null */
 	private ?array $label_names = null;
 	/** @var list<list<int>|'*'>|null */
-	private $user_query_ids = null;
+	private $user_query_ids;
 	/** @var list<list<string>>|null */
 	private ?array $user_query_names = null;
 	/** @var list<string>|null */
@@ -75,11 +75,11 @@ class FreshRSS_Search implements \Stringable {
 	/** @var list<int>|null */
 	private ?array $not_category_ids = null;
 	/** @var list<list<int>|'*'>|null */
-	private $not_label_ids = null;
+	private $not_label_ids;
 	/** @var list<list<string>>|null */
 	private ?array $not_label_names = null;
 	/** @var list<list<int>|'*'>|null */
-	private $not_user_query_ids = null;
+	private $not_user_query_ids;
 	/** @var list<list<string>>|null */
 	private ?array $not_user_query_names = null;
 	/** @var list<string>|null */
@@ -170,10 +170,6 @@ class FreshRSS_Search implements \Stringable {
 	}
 
 	public static function quote(string $s): string {
-		if (str_starts_with($s, 'S:') || str_starts_with($s, 'search:')) {
-			// Discard user queries
-			return $s;
-		}
 		if (strpbrk($s, ' +#"\'\\/:()') !== false || $s === '' || preg_match('/^[!-]|\bOR\b/i', $s) === 1) {
 			$delimiter = str_contains($s, '"') ? "'" : '"';
 			return $delimiter . $s . $delimiter;
@@ -1460,11 +1456,13 @@ class FreshRSS_Search implements \Stringable {
 		if ($input === '') {
 			return '';
 		}
-		if (preg_match_all('#(?<=[\\s(]|^)(?<![!-\\\\])(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
+		if (preg_match_all('#(?<=[\\s(]|^)(?:[!-]?([\'"]).*?\\1(*SKIP)(*FAIL)|(?<![!-\\\\])(?P<search>/.*?(?<!\\\\)/[im]*))#',
+			$input, $matches)) {
 			$this->search_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
-		if (preg_match_all('/(?<=[\\s(]|^)(?<![!-\\\\])(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
+		if (preg_match_all('/(?<=[\\s(]|^)(?:[!-]([\'"\/]).*(?<!\\\\)\\1(*SKIP)(*FAIL)|(?<![!-\\\\])(?P<delim>[\'"])(?P<search>.*)(?P=delim))/U',
+			$input, $matches)) {
 			$this->search = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}

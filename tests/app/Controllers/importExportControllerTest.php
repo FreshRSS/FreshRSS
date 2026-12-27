@@ -37,6 +37,9 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		];
 		$second = $item;	// Same GUID in a second feed must yield a second article, not overwrite the first
 		$second['origin']['feedUrl'] = 'https://example.net/feed2.xml';
+		$privateFeed = new FreshRSS_Feed('https://alice:secret@example.net/feed2.xml');
+		$privateFeed->_categoryId(FreshRSS_CategoryDAO::DEFAULTCATEGORYID);
+		$privateFeedId = FreshRSS_Factory::createFeedDao($user)->addFeedObject($privateFeed);
 		$feedbin = [
 			'id' => 'feedbin-1',
 			'origin' => ['feedUrl' => 'https://example.net/feedbin.xml'],
@@ -57,6 +60,7 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertGreaterThan(0, min(array_column($rows, 'lastSeen')));
 		$feedIds = array_map(static fn(array $row): int => FreshRSS_Entry::fromArray($row)->feedId(), $rows);
 		self::assertCount(3, array_unique($feedIds));
+		self::assertContains($privateFeedId, $feedIds);
 		self::assertSame('<p>Feedbin</p>', array_column($rows, 'content', 'link')['https://example.net/feedbin-1'] ?? null);
 		$entry = FreshRSS_Entry::fromArray($rows[0]);
 		self::assertSame('Feed &amp; me', FreshRSS_Factory::createFeedDao($user)->searchById($entry->feedId())?->name());

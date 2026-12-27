@@ -218,6 +218,10 @@ class FreshRSS_Import_Service {
 				$feed->_pathEntries(Minz_Helper::htmlspecialchars_utf8($feed_elt['frss:cssFullContent']));
 			}
 
+			if (in_array($feed_elt['frss:cssFullContentAction'] ?? '', ['append', 'prepend'], true)) {
+				$feed->_attribute('content_action', $feed_elt['frss:cssFullContentAction']);
+			}
+
 			if (isset($feed_elt['frss:cssFullContentConditions'])) {
 				$feed->_attribute(
 					'path_entries_conditions',
@@ -381,8 +385,6 @@ class FreshRSS_Import_Service {
 	}
 
 	/**
-	 * Create and return a category.
-	 *
 	 * @param array<string,string> $category_element An OPML element (must be a category element).
 	 * @param bool $dry_run true to not create the category in database.
 	 * @param bool $trusted_source false to ignore security-relevant attributes (dynamic OPML); see {@see FreshRSS_Import_Service::importOpml()}.

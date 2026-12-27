@@ -281,7 +281,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 		}
 
 		// And finally, we get import status and redirect to the home page
-		$content_notif = $error === true ? _t('feedback.import_export.feeds_imported_with_errors') : _t('feedback.import_export.feeds_imported');
+		$content_notif = $error ? _t('feedback.import_export.feeds_imported_with_errors') : _t('feedback.import_export.feeds_imported');
 		Minz_Request::good(
 			$content_notif,
 			showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
@@ -435,7 +435,10 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 		$error = false;
 		$article_to_feed = [];
 
-		$nb_feeds = count($this->feedDAO->listFeeds());
+		$feeds = $this->feedDAO->listFeeds();
+		$nb_feeds = count($feeds);
+		// JSON exports do not contain the credentials of the feed URLs
+		$feedsByPublicUrl = array_combine(array_map(static fn(FreshRSS_Feed $f): string => $f->url(includeCredentials: false), $feeds), $feeds);
 		$newFeedGuids = [];
 		$limits = FreshRSS_Context::systemConf()->limits;
 
@@ -477,7 +480,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				Minz_Log::warning('Could not add feed with invalid URL "' . \SimplePie\Misc::url_remove_credentials($feedUrlOriginal) . '" during JSON import');
 				continue;
 			}
-			$feed = $this->feedDAO->searchByUrl($feed->url());
+			$feed = $this->feedDAO->searchByUrl($feed->url()) ?? $feedsByPublicUrl[$feed->url()] ?? null;
 
 			if ($feed === null) {
 				// Feed does not exist in DB,we should to try to add it.

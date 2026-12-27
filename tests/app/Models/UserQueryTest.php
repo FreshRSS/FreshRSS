@@ -4,9 +4,6 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Description of UserQueryTest
- */
 class UserQueryTest extends TestCase {
 
 	#[\Override]

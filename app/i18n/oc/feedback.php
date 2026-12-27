@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'Sètz desconnectat',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => 'Una error es apareguda pendent la salvagarda de la configuracion',

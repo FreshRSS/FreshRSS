@@ -88,7 +88,6 @@ class Minz_Translate {
 	}
 
 	/**
-	 * Return the list of available languages.
 	 * @return list<non-empty-string> containing langs found in different registered paths.
 	 */
 	public static function availableLanguages(): array {
