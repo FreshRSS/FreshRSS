@@ -433,7 +433,7 @@ final class GReaderAPI {
 					}
 				}
 			}
-		} elseif (str_starts_with($remove, 'user/-/label/')) {
+		} elseif (str_starts_with($remove, 'user/-/label/') || str_starts_with($remove, 'user/' . Minz_User::name() . '/label/')) {
 			$addCatId = FreshRSS_CategoryDAO::DEFAULTCATEGORYID;
 		}
 
