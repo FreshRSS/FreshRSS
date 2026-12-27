@@ -222,9 +222,9 @@ class Minz_Configuration {
 	 * Set a value for the current request only: it is never saved, even when something else (e.g. an extension) saves the configuration.
 	 * Setting the value again with another method ends this.
 	 * @param non-empty-string $key
-	 * @param array<mixed>|bool|int|float|string $value
+	 * @param mixed $value the value to set. If null, the key is missing during the request.
 	 */
-	public function _temporaryAttribute(string $key, array|bool|int|float|string $value): void {
+	public function _temporaryAttribute(string $key, mixed $value): void {
 		$this->hidden += [$key => $this->data[$key] ?? null];
 		$this->data[$key] = $value;
 	}
