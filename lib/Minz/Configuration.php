@@ -202,6 +202,7 @@ class Minz_Configuration {
 	#[Deprecated('Use `_attribute()` instead.')]
 	public function _param(string $key, mixed $value = null): void {
 		if ($this->configuration_setter !== null && $this->configuration_setter->support($key)) {
+			unset($this->hidden[$key]);
 			$this->configuration_setter->handle($this->data, $key, $value);
 		} else {
 			$this->_attribute($key, $value);
