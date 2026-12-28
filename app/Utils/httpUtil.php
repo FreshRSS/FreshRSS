@@ -226,6 +226,9 @@ final class FreshRSS_http_Util {
 			return '';
 		}
 		if ($fixScheme && preg_match('#^https?://#i', $url) !== 1) {
+			if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $url) === 1) {
+				return false;
+			}
 			$url = 'https://' . ltrim($url, '/');
 		}
 
