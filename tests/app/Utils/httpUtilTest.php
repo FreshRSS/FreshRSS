@@ -246,7 +246,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		$update = "UPDATE dev\n<?php\n\$html = '<meta charset=\"UTF-8\" />';";
 		yield 'answer of the update server' => ['text/plain; charset=utf-8', $update, $update];
 		yield 'answer of the update server without charset' => ['text/plain', $update, $update];
-		yield 'legacy charset' => ['text/plain; charset=iso-8859-1', "Caf\xE9", 'Café'];
+		yield 'legacy charset' => ['text/plain; charset=iso-8859-1', "\xE9t\xE9", 'été'];
 		yield 'legacy charset declared in HTML' => ['text/html', "<meta charset=\"windows-1251\"><p>\xCF\xF0\xE8", '<p>При'];
 		yield 'byte order mark' => ['text/plain; charset=utf-8', "\xEF\xBB\xBFCafé", 'Café'];
 		yield 'byte order mark and wrong charset' => ['text/plain; charset=iso-8859-1', "\xEF\xBB\xBFCafé", 'Café'];
