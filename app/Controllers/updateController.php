@@ -242,7 +242,7 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 				return;
 			}
 
-			$res_array = explode("\n", ltrim($response['body'], "\xEF\xBB\xBF"), 2);
+			$res_array = explode("\n", preg_replace('/^\xEF\xBB\xBF/', '', $response['body']) ?? '', 2);
 			$status = $res_array[0];
 			if (!str_starts_with($status, 'UPDATE')) {
 				$this->view->message = [
