@@ -1008,7 +1008,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'author:/^ab$/',
-				"(REPLACE(REPLACE(e.author, '; ', ';'), ';', '\n') ~ ?)",
+				"(REPLACE(REPLACE(CASE WHEN e.author LIKE ';%' THEN SUBSTR(e.author, 2) ELSE e.author END, '; ', ';'), ';', '\n') ~ ?)",
 				['^ab$']
 			],
 			[
@@ -1207,6 +1207,40 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'(e.content REGEXP ?)',
 				['/^ab\\b/']
 			],
+		];
+	}
+
+	/** @param list<string> $expected the authors of the matching articles, as stored */
+	#[DataProvider('provideAuthorRegex')]
+	public static function test_authorRegex_matchesStoredAuthors(string $input, array $expected): void {
+		[$values, $search] = FreshRSS_EntryDAOSQLite::sqlBooleanSearch('e.', new FreshRSS_BooleanSearch($input));
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		$regexp = static fn(string $pattern, string $text): bool => preg_match($pattern, $text) === 1;
+		if (class_exists(\Pdo\Sqlite::class) && $pdo instanceof \Pdo\Sqlite) {
+			$pdo->createFunction('regexp', $regexp, 2);
+		} else {	// PHP < 8.4
+			$pdo->sqliteCreateFunction('regexp', $regexp, 2);
+		}
+		$pdo->exec('CREATE TABLE entry (author TEXT)');
+		$insert = $pdo->prepare('INSERT INTO entry (author) VALUES (?)');
+		self::assertNotFalse($insert);
+		foreach (['', 'ab', 'ab;cd', 'cd;ab'] as $authors) {
+			$insert->execute([(new FreshRSS_Entry(authors: $authors))->authors(true)]);
+		}
+		$select = $pdo->prepare("SELECT author FROM entry e WHERE {$search}");
+		self::assertNotFalse($select);
+		$select->execute($values);
+		self::assertSame($expected, $select->fetchAll(PDO::FETCH_COLUMN));
+	}
+
+	/** @return list<array{string,list<string>}> */
+	public static function provideAuthorRegex(): array {
+		return [
+			['author:/^ab$/', [';ab']],
+			['author:/^ab$/m', [';ab', ';ab; cd', ';cd; ab']],
+			['author:/^cd$/m', [';ab; cd', ';cd; ab']],
+			['author:/^$/m', ['']],
+			['!author:/^ab$/m', ['']],
 		];
 	}
 
