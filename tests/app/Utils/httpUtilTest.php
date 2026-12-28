@@ -241,16 +241,16 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
-	/** @return array<string,array{string,bool}> */
+	/** @return array<string,array{string}> */
 	public static function provideRetryAfter(): array {
 		return [
-			'delay' => ['60', true],
-			'date in the past' => ['Sat, 01 Jan 2000 00:00:00 GMT', false],
+			'delay' => ['60'],
+			'date in the past' => ['Sat, 01 Jan 2000 00:00:00 GMT'],
 		];
 	}
 
 	#[DataProvider('provideRetryAfter')]
-	public function test_httpGetLogsRetryAfter(string $header, bool $logged): void {
+	public function test_httpGetLogsRetryAfter(string $header): void {
 		$server = proc_open([PHP_BINARY, '-r', '$server = stream_socket_server("tcp://127.0.0.1:0");
 			echo stream_socket_get_name($server, false), "\n";
 			$client = stream_socket_accept($server, 5);
@@ -262,17 +262,16 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		$url = 'http://' . $address . '/feed.xml';
 		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
 		FreshRSS_Context::initSystem(reload: true);
+		$retryAfterFile = (new ReflectionMethod(FreshRSS_http_Util::class, 'getRetryAfterFile'))->invoke(null, $url, '');
+		self::assertIsString($retryAfterFile);
 		try {
 			FreshRSS_http_Util::httpGet($url, attributes: ['timeout' => 2]);
-			$retryAfter = FreshRSS_http_Util::getRetryAfter($url, '');
-			self::assertSame($logged ? "HTTP 429 Too Many Requests! [$url] We may retry after " . date('c', $retryAfter) :
-				"Error fetching content: HTTP code 429:  $url", Minz_Log::getLastLog());
+			self::assertSame("HTTP 429 Too Many Requests! [$url] We may retry after " . date('c', filemtime($retryAfterFile) ?: 0),
+				Minz_Log::getLastLog());
 		} finally {
 			putenv('INTERNAL_HOST_ALLOWLIST');
 			proc_terminate($server);
 			proc_close($server);
-			$retryAfterFile = (new ReflectionMethod(FreshRSS_http_Util::class, 'getRetryAfterFile'))->invoke(null, $url, '');
-			self::assertIsString($retryAfterFile);
 			@unlink($retryAfterFile);
 		}
 	}
