@@ -226,18 +226,29 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($feedUrl, $quickadd['query'] ?? null);
 
 		$labels = ['Temp A', 'Temp B'];
+		$queries = [];
 		foreach ($labels as $label) {
-			self::assertNotFalse(FreshRSS_Factory::createTagDao()->addTag(['name' => $label]));
+			$labelId = FreshRSS_Factory::createTagDao()->addTag(['name' => $label]);
+			self::assertNotFalse($labelId);
+			$queries[] = ['get' => 't_' . $labelId];
 		}
+		$tempCategoryId = FreshRSS_Factory::createCategoryDao()->addCategory(['name' => 'Temp C']);
+		self::assertNotFalse($tempCategoryId);
+		$queries[] = ['get' => 'c_' . $tempCategoryId];
+		$queries[] = ['get' => 'a'];
+		FreshRSS_Context::userConf()->queries = $queries;
+		self::assertTrue(FreshRSS_Context::userConf()->save());
 		$disabled = FreshRSS_http_Util::httpGet($this->serverBase . '/api/greader.php/reader/api/0/disable-tag', null, 'xml', [], [
 			CURLOPT_HTTPHEADER => $headers,
 			CURLOPT_POST => true,
-			CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken]) . '&s=user/-/label/Temp%20A&s=user/-/label/Temp%20B',
+			CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken]) . '&s=user/-/label/Temp%20A&s=user/-/label/Temp%20B&s=user/-/label/Temp%20C',
 		]);
 		self::assertSame(200, $disabled['status']);
 		foreach ($labels as $label) {
 			self::assertNull(FreshRSS_Factory::createTagDao()->searchByName($label), 'Every disabled label must be deleted');
 		}
+		FreshRSS_Context::initUser($this->username);
+		self::assertSame([3 => ['get' => 'a']], FreshRSS_Context::userConf()->queries, 'Related user queries must be deleted');
 
 		// 8. Test a minimum set of the Fever API. Only the Fever group 0 means all articles.
 		$feverKey = md5($this->username . ':' . $apiPassword);

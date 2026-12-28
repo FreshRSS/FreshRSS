@@ -360,6 +360,11 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		yield 'fullwidth markup in host' => ['https://example.net／＂＞＜b＞', false];
 		yield 'fullwidth path and query in host' => ['https://example.net／path？a＝1＆b＝2', false];
 		yield 'fullwidth userinfo in host' => ['https://example.net＠example.org/', false];
+		yield 'non-http scheme ftp' => ['ftp://example.net/feed', false];
+		yield 'non-http scheme feed' => ['feed://example.net/feed', false];
+		yield 'non-http scheme file' => ['file:///etc/passwd', false];
+		yield 'scheme-relative URL' => ['//example.net/feed', 'https://example.net/feed'];
+		yield 'no scheme with port' => ['example.net:8080/feed', 'https://example.net:8080/feed'];
 	}
 
 	#[\Override]
