@@ -116,6 +116,7 @@ People are sorted by name so please keep this order.
 * [DenuxPlays](https://github.com/DenuxPlays): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is%3Apr+author%3ADenuxPlays), [Web](https://www.denux.dev/)
 * [Denys Nykula](https://github.com/nykula): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:nykula), [Web](https://libre.net.ua/)
 * [Dezponia](https://github.com/dezponia): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:dezponia)
+* [dholakashyap](https://github.com/dholakashyap): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:dholakashyap)
 * [Divinelink](https://github.com/Divinelink): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Divinelink)
 * [Django Janny](https://github.com/keltroth): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:keltroth)
 * [Drake Pham](https://github.com/drakempham): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:drakempham)
