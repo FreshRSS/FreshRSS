@@ -36,5 +36,5 @@ jobs:
           mkdir -p -m 700 ~/.ssh
           (umask 077 && printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/framagit)
           printf '%s\n' "$HOST_KEY" >> ~/.ssh/known_hosts
-          export GIT_SSH_COMMAND='ssh -i ~/.ssh/framagit -o IdentitiesOnly=yes'
+          export GIT_SSH_COMMAND='ssh -i ~/.ssh/framagit -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes'
           git push "git@framagit.org:$GITHUB_REPOSITORY.git" "$GITHUB_REF" # Only the branch or tag which started this run
