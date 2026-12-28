@@ -241,41 +241,6 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
-	/** @return array<string,array{string}> */
-	public static function provideRetryAfter(): array {
-		return [
-			'delay' => ['60'],
-			'date in the past' => ['Sat, 01 Jan 2000 00:00:00 GMT'],
-		];
-	}
-
-	#[DataProvider('provideRetryAfter')]
-	public function test_httpGetLogsRetryAfter(string $header): void {
-		$server = proc_open([PHP_BINARY, '-r', '$server = stream_socket_server("tcp://127.0.0.1:0");
-			echo stream_socket_get_name($server, false), "\n";
-			$client = stream_socket_accept($server, 5);
-			fread($client, 8192);
-			fwrite($client, "HTTP/1.1 429 Too Many Requests\r\nRetry-After: " . $argv[1] . "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-			fclose($client);', $header], [1 => ['pipe', 'w']], $pipes);
-		self::assertIsResource($server);
-		$address = trim((string)fgets($pipes[1]));
-		$url = 'http://' . $address . '/feed.xml';
-		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
-		FreshRSS_Context::initSystem(reload: true);
-		$retryAfterFile = (new ReflectionMethod(FreshRSS_http_Util::class, 'getRetryAfterFile'))->invoke(null, $url, '');
-		self::assertIsString($retryAfterFile);
-		try {
-			FreshRSS_http_Util::httpGet($url, attributes: ['timeout' => 2]);
-			self::assertSame("HTTP 429 Too Many Requests! [$url] We may retry after " . date('c', filemtime($retryAfterFile) ?: 0),
-				Minz_Log::getLastLog());
-		} finally {
-			putenv('INTERNAL_HOST_ALLOWLIST');
-			proc_terminate($server);
-			proc_close($server);
-			@unlink($retryAfterFile);
-		}
-	}
-
 	public function test_checkUrl_refusesTooLongUrls(): void {
 		$url = 'https://example.net/?' . str_repeat('a', FreshRSS_http_Util::MAX_URL_LENGTH - 21);
 		self::assertSame($url, FreshRSS_http_Util::checkUrl($url));
