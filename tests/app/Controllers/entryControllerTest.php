@@ -67,7 +67,7 @@ final class entryControllerTest extends \PHPUnit\Framework\TestCase {
 		return $feedId;
 	}
 
-	private function addEntry(int $feedId, string $guid, int $date, string $id): void {
+	private function addEntry(int $feedId, string $guid, int $date, string $id, int $isFavorite = 0): void {
 		$entryDAO = FreshRSS_Factory::createEntryDao();
 		$ok = $entryDAO->addEntry([
 			'id' => $id,
@@ -80,7 +80,7 @@ final class entryControllerTest extends \PHPUnit\Framework\TestCase {
 			'lastSeen' => $date,
 			'hash' => md5($guid),
 			'is_read' => 0,
-			'is_favorite' => 0,
+			'is_favorite' => $isFavorite,
 			'id_feed' => $feedId,
 			'tags' => '',
 		], useTmpTable: false);
@@ -213,5 +213,35 @@ final class entryControllerTest extends \PHPUnit\Framework\TestCase {
 		]);
 		$paramsAll = is_array($redirectAll['params'] ?? null) ? $redirectAll['params'] : [];
 		self::assertSame('t_' . $tag2, $paramsAll['get'] ?? null);
+	}
+
+	public function testMarkAllReadWithStarredFilterJumpsWhenOnlyUnstarredUnreadRemain(): void {
+		$catDAO = FreshRSS_Factory::createCategoryDao();
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+
+		$cat1 = $catDAO->addCategory(['name' => 'Cat 1']);
+		self::assertIsInt($cat1);
+
+		$feedA = $this->addFeed($cat1, 'Feed A', 'https://example.net/fa.xml');
+		$feedB = $this->addFeed($cat1, 'Feed B', 'https://example.net/fb.xml');
+
+		$today = strtotime('today');
+		self::assertIsInt($today);
+		$newDate = $today + 3600;
+
+		$this->addEntry($feedA, 'a-starred', $newDate, $newDate . '000001', isFavorite: 1);
+		$this->addEntry($feedA, 'a-unstarred', $newDate, $newDate . '000002', isFavorite: 0);
+		$this->addEntry($feedB, 'b-starred', $newDate, $newDate . '000003', isFavorite: 1);
+		$feedDAO->updateCachedValues($feedA);
+		$feedDAO->updateCachedValues($feedB);
+
+		$redirect = $this->runReadAction([
+			'get' => 'f_' . $feedA,
+			'nextGet' => 'f_' . $feedB,
+			'idMax' => $newDate . '999999',
+			'state' => (string)(FreshRSS_Entry::STATE_NOT_READ | FreshRSS_Entry::STATE_FAVORITE),
+		]);
+		$params = is_array($redirect['params'] ?? null) ? $redirect['params'] : [];
+		self::assertSame('f_' . $feedB, $params['get'] ?? null);
 	}
 }
