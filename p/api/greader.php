@@ -1085,14 +1085,22 @@ final class GReaderAPI {
 				$feedDAO = FreshRSS_Factory::createFeedDao();
 				$feedDAO->changeCategory($cat->id(), 0);
 				if ($cat->id() > FreshRSS_CategoryDAO::DEFAULTCATEGORYID) {
-					$categoryDAO->deleteCategory($cat->id());
+					if ($categoryDAO->deleteCategory($cat->id()) === false) {
+						return false;
+					}
+					FreshRSS_Context::userConf()->queries = FreshRSS_UserQuery::remove_query_by_get('c_' . $cat->id(), FreshRSS_Context::userConf()->queries);
+					FreshRSS_Context::userConf()->save();
 				}
 				return true;
 			} else {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchByName($s);
 				if ($tag != null) {
-					$tagDAO->deleteTag($tag->id());
+					if ($tagDAO->deleteTag($tag->id()) === false) {
+						return false;
+					}
+					FreshRSS_Context::userConf()->queries = FreshRSS_UserQuery::remove_query_by_get('t_' . $tag->id(), FreshRSS_Context::userConf()->queries);
+					FreshRSS_Context::userConf()->save();
 					return true;
 				}
 			}
