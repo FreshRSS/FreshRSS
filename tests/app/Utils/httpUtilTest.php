@@ -241,6 +241,44 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	/** @return Traversable<string,array{0:string,1:string,2:string,3?:string}> */
+	public static function providePlainText(): Traversable {
+		$update = "UPDATE dev\n<?php\n\$html = '<meta charset=\"UTF-8\" />';";
+		yield 'answer of the update server' => ['text/plain; charset=utf-8', $update, $update];
+		yield 'answer of the update server without charset' => ['text/plain', $update, $update];
+		yield 'legacy charset' => ['text/plain; charset=iso-8859-1', "Caf\xE9", 'Café'];
+		yield 'legacy charset declared in HTML' => ['text/html', "<meta charset=\"windows-1251\"><p>\xCF\xF0\xE8", '<p>При'];
+		yield 'byte order mark' => ['text/plain; charset=utf-8', "\xEF\xBB\xBFCafé", 'Café'];
+		yield 'byte order mark and wrong charset' => ['text/plain; charset=iso-8859-1', "\xEF\xBB\xBFCafé", 'Café'];
+		yield 'XML declaration and wrong charset' => ['text/plain; charset=iso-8859-1',
+			'<?xml version="1.0" encoding="UTF-8"?><a>Café</a>', '<?xml version="1.0" encoding="UTF-8"?><a>Café</a>'];
+		yield 'fetched as HTML' => ['text/plain; charset=utf-8', 'Café', "\xEF\xBB\xBF<pre class=\"text-plain\">Café</pre>", 'html'];
+	}
+
+	/** Plain text must be UTF-8 without byte order mark, e.g. the update check expects `UPDATE` at the start. */
+	#[DataProvider('providePlainText')]
+	public function test_httpGetPlainText(string $contentType, string $text, string $expected, string $type = 'text'): void {
+		$serverCode = <<<'PHP'
+			$socket = stream_socket_server('tcp://127.0.0.1:0');
+			echo stream_socket_get_name($socket, false), "\n";
+			$client = stream_socket_accept($socket, 5);
+			fread($client, 8192);
+			fwrite($client, "HTTP/1.1 200 OK\r\nContent-Type: $argv[1]\r\nConnection: close\r\n\r\n$argv[2]");
+		PHP;
+		$server = proc_open([PHP_BINARY, '-r', $serverCode, $contentType, $text], [1 => ['pipe', 'w']], $pipes);
+		self::assertIsResource($server);
+		$address = trim((string)fgets($pipes[1]));
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			self::assertSame($expected, FreshRSS_http_Util::httpGet('http://' . $address . '/', type: $type, attributes: ['timeout' => 2])['body']);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			proc_terminate($server);
+			proc_close($server);
+		}
+	}
+
 	public function test_checkUrl_refusesTooLongUrls(): void {
 		$url = 'https://example.net/?' . str_repeat('a', FreshRSS_http_Util::MAX_URL_LENGTH - 21);
 		self::assertSame($url, FreshRSS_http_Util::checkUrl($url));
