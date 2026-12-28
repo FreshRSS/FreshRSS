@@ -254,7 +254,6 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			['text/plain; charset=utf-8', 'Cafe 3-2', $utf8BOM . "<pre class=\"text-plain\">Cafe 3-2</pre>", 'html'];
 	}
 
-	/** A BOM is omitted only for US-ASCII text without a charset declared over HTTP, e.g. keeping `UPDATE` at the start. */
 	#[DataProvider('provideTextEncoding')]
 	public function test_httpGetTextEncoding(string $contentType, string $text, string $expected, string $type = 'text'): void {
 		$serverCode = <<<'PHP'
