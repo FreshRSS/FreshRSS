@@ -17,7 +17,7 @@ jobs:
     name: mirror-framagit
     if: github.repository_owner == 'FreshRSS'
     # https://github.com/actions/runner-images
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
       - name: Git clone without working tree
