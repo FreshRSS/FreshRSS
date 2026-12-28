@@ -1215,12 +1215,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 	public static function test_authorRegex_matchesStoredAuthors(string $input, array $expected): void {
 		[$values, $search] = FreshRSS_EntryDAOSQLite::sqlBooleanSearch('e.', new FreshRSS_BooleanSearch($input));
 		$pdo = new Minz_PdoSqlite('sqlite::memory:');
-		$regexp = static fn(string $pattern, string $text): bool => preg_match($pattern, $text) === 1;
-		if (class_exists(\Pdo\Sqlite::class) && $pdo instanceof \Pdo\Sqlite) {
-			$pdo->createFunction('regexp', $regexp, 2);
-		} else {	// PHP < 8.4
-			$pdo->sqliteCreateFunction('regexp', $regexp, 2);
-		}
+		$dao = new FreshRSS_EntryDAOSQLite(currentPdo: $pdo);
+		(new ReflectionMethod($dao, 'registerSqlFunctions'))->invoke($dao, $search);
 		$pdo->exec('CREATE TABLE entry (author TEXT)');
 		$insert = $pdo->prepare('INSERT INTO entry (author) VALUES (?)');
 		self::assertNotFalse($insert);
