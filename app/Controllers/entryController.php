@@ -90,12 +90,25 @@ class FreshRSS_entry_Controller extends FreshRSS_ActionController {
 				$get = (int)substr($get, 2);
 				switch ($type_get) {
 					case 'c':	// Category
+						$priorityMin = min(FreshRSS_Feed::PRIORITY_CATEGORY, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT);
 						$entryDAO->markReadCat($get, $id_max,
-							priorityMin: min(FreshRSS_Feed::PRIORITY_CATEGORY, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT),
+							priorityMin: $priorityMin,
 							filters: FreshRSS_Context::$search, state: FreshRSS_Context::$state, is_read: $is_read);
+						if ($is_read && $next_get !== 'c_' . $get) {
+							$catDAO = FreshRSS_Factory::createCategoryDao();
+							if ($catDAO->countNotRead($get, $priorityMin, FreshRSS_Feed::PRIORITY_IMPORTANT) > 0) {
+								$next_get = 'c_' . $get;
+							}
+						}
 						break;
 					case 'f':	// Feed
 						$entryDAO->markReadFeed($get, $id_max, FreshRSS_Context::$search, FreshRSS_Context::$state, $is_read);
+						if ($is_read && $next_get !== 'f_' . $get) {
+							$feedDAO = FreshRSS_Factory::createFeedDao();
+							if ($feedDAO->countNotRead($get) > 0) {
+								$next_get = 'f_' . $get;
+							}
+						}
 						break;
 					case 's':	// Starred. Deprecated: use $state instead
 						$entryDAO->markReadEntries($id_max, onlyFavorites: true,
@@ -145,6 +158,10 @@ class FreshRSS_entry_Controller extends FreshRSS_ActionController {
 								} else {
 									// Still looking for the tag ID matching our $get that was just marked as read
 									if ($tag->id() === $get) {
+										if ($tag->nbUnread() > 0) {
+											$next_get = 't_' . $tag->id();
+											break;
+										}
 										$found_tag = true;
 									}
 								}

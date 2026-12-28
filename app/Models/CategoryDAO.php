@@ -450,14 +450,19 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		return $this->fetchInt($sql, [':id' => $id]) ?? -1;
 	}
 
-	public function countNotRead(int $id, int $minPriority = FreshRSS_Feed::PRIORITY_CATEGORY): int {
+	public function countNotRead(int $id, int $minPriority = FreshRSS_Feed::PRIORITY_CATEGORY, ?int $maxPriority = null): int {
 		$sql = <<<'SQL'
 			SELECT COUNT(*) AS count FROM `_entry` e
 			INNER JOIN `_feed` f ON e.id_feed=f.id
 			WHERE f.category=:id AND e.is_read=0
 			AND f.priority>=:minPriority
 			SQL;
-		return $this->fetchInt($sql, [':id' => $id, ':minPriority' => $minPriority]) ?? -1;
+		$params = [':id' => $id, ':minPriority' => $minPriority];
+		if ($maxPriority !== null) {
+			$sql .= ' AND f.priority<:maxPriority';
+			$params[':maxPriority'] = $maxPriority;
+		}
+		return $this->fetchInt($sql, $params) ?? -1;
 	}
 
 	/** @return list<string> */
