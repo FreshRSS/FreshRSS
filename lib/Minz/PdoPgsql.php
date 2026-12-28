@@ -25,6 +25,7 @@ class Minz_PdoPgsql extends PDO implements Minz_PdoInterface {
 		return 'pgsql';
 	}
 
+	#[\Override]
 	protected function preSqlReplace(string $statement): string {
 		return str_replace(['`', ' LIKE '], ['"', ' ILIKE '], $statement);
 	}

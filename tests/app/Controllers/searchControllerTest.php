@@ -106,6 +106,11 @@ final class searchControllerTest extends \PHPUnit\Framework\TestCase {
 		$filters = new FreshRSS_BooleanSearch($query);
 		$entries = iterator_to_array(FreshRSS_Factory::createEntryDao()->listWhere(filters: $filters, limit: 2));
 		self::assertCount(2, $entries);
+
+		// No SQL wildcards
+		$filters = new FreshRSS_BooleanSearch('intitle:Other_news OR intitle:Other%news');
+		$entries = iterator_to_array(FreshRSS_Factory::createEntryDao()->listWhere(filters: $filters, limit: 2));
+		self::assertCount(0, $entries);
 	}
 
 	private static function submitPastPeriod(int $number, string $unit): string {
