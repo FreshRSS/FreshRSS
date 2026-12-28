@@ -957,12 +957,17 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 		$entryDAO = FreshRSS_Factory::createEntryDao();
 		[$nbUpdatedFeeds, $feed, $nbNewArticles, $feedsCacheToRefresh] =
 			FreshRSS_feed_Controller::actualizeFeeds($feed_id, $feed_url, $maxFeeds, $simplePiePush, $selfUrl);
+		$nbCommitted = 0;
 		if ($nbNewArticles > 0) {
 			$entryDAO->beginTransaction();
-			FreshRSS_feed_Controller::commitNewEntries();
+			$nbCommitted = FreshRSS_feed_Controller::commitNewEntries();
 		}
-		if (count($feedsCacheToRefresh) > 0) {
-			$feedDAO = FreshRSS_Factory::createFeedDao();
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		if ($nbCommitted > $nbNewArticles) {
+			// Also committed articles left by another refresh (e.g. interrupted in the web interface), of unknown feeds
+			self::keepMaxUnreads();
+			$feedDAO->updateCachedValues();
+		} elseif (count($feedsCacheToRefresh) > 0) {
 			self::keepMaxUnreads(...$feedsCacheToRefresh);
 			$feedDAO->updateCachedValues(...array_map(fn(FreshRSS_Feed $f): int => $f->id(), $feedsCacheToRefresh));
 		}
@@ -1022,12 +1027,17 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			$entryDAO = FreshRSS_Factory::createEntryDao();
 			[$nbUpdatedFeeds, $feed, $nbNewArticles, $feedsCacheToRefresh] = self::actualizeFeeds($id, $url, $maxFeeds);
 			if (!$noCommit) {
+				$nbCommitted = 0;
 				if ($nbNewArticles > 0) {
 					$entryDAO->beginTransaction();
-					FreshRSS_feed_Controller::commitNewEntries();
+					$nbCommitted = FreshRSS_feed_Controller::commitNewEntries();
 				}
 				$feedDAO = FreshRSS_Factory::createFeedDao();
-				if ($id !== 0 && $id !== -1) {
+				if ($nbCommitted > $nbNewArticles) {
+					// Also committed articles left by another refresh (e.g. interrupted in the web interface), of unknown feeds
+					self::keepMaxUnreads();
+					$feedDAO->updateCachedValues();
+				} elseif ($id !== 0 && $id !== -1) {
 					if ($feed instanceof FreshRSS_Feed) {
 						self::keepMaxUnreads($feed);
 					}

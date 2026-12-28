@@ -34,6 +34,14 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		recursive_unlink(USERS_PATH . '/' . $this->username);
 	}
 
+	private static function simplePie(string $xml): FreshRSS_SimplePieCustom {
+		$simplePie = new FreshRSS_SimplePieCustom();
+		$simplePie->enable_cache(false);
+		$simplePie->set_raw_data($xml);
+		self::assertTrue($simplePie->init());
+		return $simplePie;
+	}
+
 	private function refresh(string $published, string $subtitle = '', string $summary = ''): FreshRSS_Entry {
 		$publishedTag = $published === '' ? '' : "<published>$published</published>";
 		$subtitleTag = $subtitle === '' ? '' : "<subtitle>$subtitle</subtitle>";
@@ -52,14 +60,38 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 				</entry>
 			</feed>
 			XML;
-		$simplePie = new FreshRSS_SimplePieCustom();
-		$simplePie->enable_cache(false);
-		$simplePie->set_raw_data($xml);
-		self::assertTrue($simplePie->init());
-		FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId, simplePiePush: $simplePie);
+		FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId, simplePiePush: self::simplePie($xml));
 		$entry = FreshRSS_Factory::createEntryDao()->searchByGuid($this->feedId, 'video-001');
 		self::assertNotNull($entry);
 		return $entry;
+	}
+
+	public function testArticlesLeftByAnotherRefreshAreCounted(): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$feed = new FreshRSS_Feed('https://example.net/other.xml', validate: false);
+		$feed->_categoryId(1);
+		$feed->_attribute('keep_max_n_unread', 2);
+		$otherId = $feedDAO->addFeedObject($feed);
+		self::assertIsInt($otherId);
+
+		// The web interface refreshes each feed without commit, and was closed before its final commit
+		$items = '';
+		for ($i = 1; $i <= 3; $i++) {
+			$items .= "<item><guid isPermaLink=\"false\">other-$i</guid><title>Other $i</title></item>";
+		}
+		$xml = "<rss version=\"2.0\"><channel><title>Other</title>$items</channel></rss>";
+		[, , $nbNewArticles] = FreshRSS_feed_Controller::actualizeFeeds($otherId, simplePiePush: self::simplePie($xml));
+		self::assertSame(3, $nbNewArticles);
+
+		$this->refresh('2024-02-01T12:30:00Z');
+
+		$other = $feedDAO->searchById($otherId);
+		self::assertNotNull($other);
+		self::assertSame(3, $other->nbEntries());
+		self::assertSame(2, $other->nbNotRead());
+		$refreshed = $feedDAO->searchById($this->feedId);
+		self::assertNotNull($refreshed);
+		self::assertSame(1, $refreshed->nbNotRead());
 	}
 
 	public function testRefreshAppliesChangedPublicationDateForSameGuid(): void {
