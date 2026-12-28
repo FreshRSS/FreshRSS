@@ -578,6 +578,16 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 	public static function provideParentheses(): array {
 		return [
 			[
+				'intext:\'13" monitor red OR blue\' OR intitle:Other',
+				'(e.content LIKE ?) OR (e.title LIKE ?)',
+				['%13" monitor red OR blue%', '%Other%'],
+			],
+			[
+				'intext:\'13" monitor\' OR (intitle:Other)',
+				'((e.content LIKE ?)) OR ((e.title LIKE ?))',
+				['%13" monitor%', '%Other%'],
+			],
+			[
 				'f:1 (f:2 OR f:3 OR f:4) (f:5 OR (f:6 OR f:7))',
 				' ((e.id_feed IN (?))) AND ((e.id_feed IN (?)) OR (e.id_feed IN (?)) OR (e.id_feed IN (?))) AND' .
 					' (((e.id_feed IN (?))) OR ((e.id_feed IN (?)) OR (e.id_feed IN (?)))) ',
