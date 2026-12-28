@@ -832,7 +832,7 @@ final class FreshRSS_http_Util {
 						$errorMessage = 'HTTP 503 Service Unavailable! [' . \SimplePie\Misc::url_remove_credentials($url) . ']';
 					}
 					if ($retryAfter > 0) {
-						$errorMessage .= ' We may retry after ' . date('c', $retryAfter);
+						Minz_Log::warning($errorMessage . ' We may retry after ' . date('c', $retryAfter));
 					}
 				}
 			} elseif (!is_string($body) || strlen($body) === 0) { // TODO: Implement HTTP 410 Gone
