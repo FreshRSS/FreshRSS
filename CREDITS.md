@@ -14,6 +14,7 @@ People are sorted by name so please keep this order.
 * [aarnej](https://github.com/aarnej): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:aarnej)
 * [Aaron Schif](https://github.com/aaronschif): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:aaronschif)
 * [Abdullah](https://github.com/A-AL-ANAZI): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:A-AL-ANAZI)
+* [Abhijeet Mishra](https://github.com/abhijeetmishra2104): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:abhijeetmishra2104)
 * [Adam Stephens](https://github.com/adamcstephens): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:adamcstephens)
 * [AdamKorcz](https://github.com/AdamKorcz): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:AdamKorcz)
 * [Adrien Dorsaz](https://github.com/Trim): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Trim), [Web](https://adorsaz.ch/)
