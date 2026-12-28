@@ -241,13 +241,22 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
-	public function test_httpGetLogsRetryAfter(): void {
+	/** @return array<string,array{string,bool}> */
+	public static function provideRetryAfter(): array {
+		return [
+			'delay' => ['60', true],
+			'date in the past' => ['Sat, 01 Jan 2000 00:00:00 GMT', false],
+		];
+	}
+
+	#[DataProvider('provideRetryAfter')]
+	public function test_httpGetLogsRetryAfter(string $header, bool $logged): void {
 		$server = proc_open([PHP_BINARY, '-r', '$server = stream_socket_server("tcp://127.0.0.1:0");
 			echo stream_socket_get_name($server, false), "\n";
 			$client = stream_socket_accept($server, 5);
 			fread($client, 8192);
-			fwrite($client, "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 60\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-			fclose($client);'], [1 => ['pipe', 'w']], $pipes);
+			fwrite($client, "HTTP/1.1 429 Too Many Requests\r\nRetry-After: " . $argv[1] . "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+			fclose($client);', $header], [1 => ['pipe', 'w']], $pipes);
 		self::assertIsResource($server);
 		$address = trim((string)fgets($pipes[1]));
 		$url = 'http://' . $address . '/feed.xml';
@@ -256,7 +265,8 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		try {
 			FreshRSS_http_Util::httpGet($url, attributes: ['timeout' => 2]);
 			$retryAfter = FreshRSS_http_Util::getRetryAfter($url, '');
-			self::assertSame("HTTP 429 Too Many Requests! [$url] We may retry after " . date('c', $retryAfter), Minz_Log::getLastLog());
+			self::assertSame($logged ? "HTTP 429 Too Many Requests! [$url] We may retry after " . date('c', $retryAfter) :
+				"Error fetching content: HTTP code 429:  $url", Minz_Log::getLastLog());
 		} finally {
 			putenv('INTERNAL_HOST_ALLOWLIST');
 			proc_terminate($server);

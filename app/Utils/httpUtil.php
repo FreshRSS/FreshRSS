@@ -831,7 +831,7 @@ final class FreshRSS_http_Util {
 					} elseif ($c_status === 503) {
 						$errorMessage = 'HTTP 503 Service Unavailable! [' . \SimplePie\Misc::url_remove_credentials($url) . ']';
 					}
-					if ($retryAfter > 0) {
+					if ($retryAfter > time()) {
 						Minz_Log::warning($errorMessage . ' We may retry after ' . date('c', $retryAfter));
 					}
 				}
