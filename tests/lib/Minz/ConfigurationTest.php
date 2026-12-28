@@ -58,4 +58,41 @@ class ConfigurationTest extends TestCase {
 		self::assertSame($goodBackup, file_get_contents($this->files['backup']));
 		self::assertSame(['title' => 'Recovered'], include $this->files['config']);
 	}
+
+	public function testSaveDoesNotWriteTemporaryValues(): void {
+		file_put_contents($this->files['config'], "<?php\nreturn ['auth_type' => 'form'];\n");
+		$configuration = $this->configuration();
+		$configuration->_temporaryAttribute('auth_type', 'http_auth');
+		$configuration->_temporaryAttribute('auth_type', 'none');
+		$configuration->_temporaryAttribute('new_key', true);
+		$configuration->title = 'Saved by an extension';
+		self::assertSame('Saved by an extension', $configuration->title);
+		self::assertSame('none', $configuration->attributeString('auth_type'));
+		self::assertTrue($configuration->save());
+
+		self::assertSame(['title' => 'Saved by an extension', 'auth_type' => 'form'], include $this->files['config']);
+		self::assertSame('none', $configuration->attributeString('auth_type'));
+	}
+
+	public function testSaveWritesValuesSetAfterTemporaryOnes(): void {
+		file_put_contents($this->files['config'], "<?php\nreturn ['title' => 'Title', 'sticky_post' => true, 'sort' => 'id'];\n");
+		$configuration = $this->configuration();
+		$configuration->_temporaryAttribute('title', 'Temporary');
+		$configuration->_temporaryAttribute('sticky_post', false);
+		$configuration->_temporaryAttribute('sort', 'date');
+		self::assertSame('Temporary', $configuration->title);
+		self::assertFalse($configuration->attributeBool('sticky_post'));
+		self::assertSame('date', $configuration->attributeString('sort'));
+
+		$configuration->title = 'Changed by the user';
+		$configuration->_attribute('sort', null);
+		$configuration->_temporaryAttribute('new_key', null);
+		$configuration->_attribute('new_key', null);
+		self::assertSame('Changed by the user', $configuration->title);
+		self::assertFalse($configuration->hasParam('sort'));
+		self::assertTrue($configuration->save());
+
+		self::assertSame(['title' => 'Changed by the user', 'sticky_post' => true], include $this->files['config']);
+		self::assertFalse($configuration->attributeBool('sticky_post'));
+	}
 }
