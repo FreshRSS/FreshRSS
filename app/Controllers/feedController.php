@@ -711,7 +711,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 								$categoriesEntriesGuid[$feed->categoryId()][$entry->guid()] = true;
 							}
 
-							$needFeedCacheRefresh = true;	//Maybe
+							$needFeedCacheRefresh = true;	// Maybe
 
 							// If the entry has changed, there is a good chance for the full content to have changed as well.
 							$entry->loadCompleteContent(true);
