@@ -5,10 +5,13 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 
 	public const ENTRY_COUNT_PERIOD = 30;
 
-	/** Get the number of seconds to add to UTC to get the user's local time */
-	protected function getTimezoneOffset(): int {
-		$timezone = new DateTimeZone(date_default_timezone_get());
-		return $timezone->getOffset(new DateTime('now', new DateTimeZone('UTC')));
+	/** Get the SQL expression for the number of seconds to add to UTC to get the user's local time at the date in the given field */
+	protected function sqlTimezoneOffset(string $field, int $precision = 1): string {
+		$cases = '';
+		foreach ((new DateTime())->getTimezone()->getTransitions(0) ?: [] as $transition) {
+			$cases = " WHEN $field >= " . $transition['ts'] * $precision . " THEN {$transition['offset']}" . $cases;
+		}
+		return "CASE$cases ELSE 0 END";
 	}
 
 	/**
@@ -20,7 +23,7 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 		if (!preg_match('/^[a-zA-Z0-9_.]+$/', $field)) {
 			throw new InvalidArgumentException('Invalid date field!');
 		}
-		$offset = $this->getTimezoneOffset();
+		$offset = $this->sqlTimezoneOffset($field, $precision);
 		return match ($granularity) {
 			'day' => "FROM_UNIXTIME(($field / $precision) + $offset, '%Y-%m-%d')",
 			'month' => "FROM_UNIXTIME(($field / $precision) + $offset, '%Y-%m')",
@@ -172,7 +175,7 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 		if ($feed) {
 			$restrict = "WHERE e.id_feed = {$feed}";
 		}
-		$offset = $this->getTimezoneOffset();
+		$offset = $this->sqlTimezoneOffset('e.date');
 		$sql = <<<SQL
 			SELECT DATE_FORMAT(FROM_UNIXTIME(e.date + {$offset}), '{$period}') AS period, COUNT(1) AS count
 			FROM `_entry` AS e

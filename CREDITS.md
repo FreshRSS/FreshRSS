@@ -129,6 +129,7 @@ People are sorted by name so please keep this order.
 * [EdJoPaTo](https://github.com/EdJoPaTo): [contributions](https://github.com/FreshRSS/FreshRSS/commits/edge?author=EdJoPaTo)
 * [Eduardo Coronell](https://github.com/EduardoNovato): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:EduardoNovato)
 * [Elanna Grossman](https://github.com/Karvel): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Karvel), [Web](https://elanna.me/)
+* [Elifanny](https://github.com/Elifanny): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Elifanny)
 * [Eliot Levitt](https://github.com/eslevitt): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:eslevitt)
 * [Emre](https://github.com/Emredinho61): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Emredinho61), [Web](https://emre-bayazitoglu.netlify.app/)
 * [equinoxmatt](https://github.com/equinoxmatt): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:equinoxmatt)

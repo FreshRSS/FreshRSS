@@ -45,6 +45,21 @@ final class StatsDAOTest extends TestCase {
 		self::assertSame(2, array_sum($months));
 	}
 
+	public static function testSummerAndWinterDatesWithSQLite(): void {
+		[$dao, $pdo] = self::createSQLiteDao();
+		$timezone = date_default_timezone_get();
+		date_default_timezone_set('Europe/Paris');
+		try {
+			$pdo->exec('INSERT INTO feed(id, priority) VALUES (1, ' . FreshRSS_Feed::PRIORITY_MAIN_STREAM . ')');
+			$pdo->exec('INSERT INTO entry(id_feed, date, is_read) VALUES (1, ' . mktime(0, 30, 0, 1, 10, 2026) . ', 0)');
+			$pdo->exec('INSERT INTO entry(id_feed, date, is_read) VALUES (1, ' . mktime(0, 30, 0, 7, 10, 2026) . ', 0)');
+			self::assertSame(2, $dao->calculateEntryRepartitionPerFeedPerHour()[0]);
+			self::assertSame(['2026-07-10', '2026-01-10'], array_column($dao->getMaxUnreadDates('date', 'day'), 'granularity'));
+		} finally {
+			date_default_timezone_set($timezone);
+		}
+	}
+
 	public static function testPostgreSQLRepartitions(): void {
 		$dsn = getenv('FRESHRSS_TEST_PGSQL_DSN');
 		if ($dsn === false || $dsn === '') {

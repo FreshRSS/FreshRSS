@@ -8,7 +8,7 @@ class FreshRSS_StatsDAOSQLite extends FreshRSS_StatsDAO {
 		if (!preg_match('/^[a-zA-Z0-9_.]+$/', $field)) {
 			throw new InvalidArgumentException('Invalid date field!');
 		}
-		$offset = $this->getTimezoneOffset();
+		$offset = $this->sqlTimezoneOffset($field, $precision);
 		return match ($granularity) {
 			'day' => "strftime('%Y-%m-%d', ($field / $precision) + $offset, 'unixepoch')",
 			'month' => "strftime('%Y-%m', ($field / $precision) + $offset, 'unixepoch')",
@@ -32,7 +32,7 @@ class FreshRSS_StatsDAOSQLite extends FreshRSS_StatsDAO {
 		} else {
 			$restrict = '';
 		}
-		$offset = $this->getTimezoneOffset();
+		$offset = $this->sqlTimezoneOffset('e.date');
 		$sql = <<<SQL
 			SELECT strftime('{$period}', e.date + {$offset}, 'unixepoch') AS period, COUNT(1) AS count
 			FROM `_entry` AS e
