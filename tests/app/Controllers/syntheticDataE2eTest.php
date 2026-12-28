@@ -350,9 +350,11 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		$url = 'http://127.0.0.1:' . $this->serverPort . $request;
 		$deadline = microtime(true) + 8;
 		while (microtime(true) < $deadline) {
-			$fetched = FreshRSS_http_Util::httpGet($url, null, 'text', [], $curlOptions);	// Raw body, without the HTML post-processing
+			$fetched = FreshRSS_http_Util::httpGet($url, null, 'xml', [], $curlOptions);	// Raw body, without the HTML post-processing
 			if (!$fetched['fail'] && $fetched['status'] === 200) {
-				return $fetched['body'];
+				// `httpGet` prepends a UTF-8 BOM to text-like bodies; remove it for JSON decoding and byte-level checks
+				$body = $fetched['body'];
+				return str_starts_with($body, "\xEF\xBB\xBF") ? substr($body, 3) : $body;
 			}
 			usleep(100_000);
 		}

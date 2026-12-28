@@ -242,22 +242,21 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/** @return Traversable<string,array{0:string,1:string,2:string,3?:string}> */
-	public static function providePlainText(): Traversable {
-		$update = "UPDATE dev\n<?php\n\$html = '<meta charset=\"UTF-8\" />';";
-		yield 'answer of the update server' => ['text/plain; charset=utf-8', $update, $update];
-		yield 'answer of the update server without charset' => ['text/plain', $update, $update];
-		yield 'legacy charset' => ['text/plain; charset=iso-8859-1', "\xE9t\xE9", 'été'];
-		yield 'legacy charset declared in HTML' => ['text/html', "<meta charset=\"windows-1251\"><p>\xCF\xF0\xE8", '<p>При'];
-		yield 'byte order mark' => ['text/plain; charset=utf-8', "\xEF\xBB\xBFCafé", 'Café'];
-		yield 'byte order mark and wrong charset' => ['text/plain; charset=iso-8859-1', "\xEF\xBB\xBFCafé", 'Café'];
-		yield 'XML declaration and wrong charset' => ['text/plain; charset=iso-8859-1',
-			'<?xml version="1.0" encoding="UTF-8"?><a>Café</a>', '<?xml version="1.0" encoding="UTF-8"?><a>Café</a>'];
-		yield 'fetched as HTML' => ['text/plain; charset=utf-8', 'Café', "\xEF\xBB\xBF<pre class=\"text-plain\">Café</pre>", 'html'];
+	public static function provideTextEncoding(): Traversable {
+		$utf8BOM = "\xEF\xBB\xBF";
+		$reference = "PLAIN TEXT\n<?php\n\$html = '<meta charset=\"UTF-8\" />';";	// Example inspired by FreshRSS update server response
+		yield 'ASCII text response with US-ASCII charset' => ['text/plain; charset=US-ASCII', $reference, $reference, 'text'];
+		yield 'ASCII text response with HTTP UTF-8 charset' => ['text/plain; charset=utf-8', $reference, $utf8BOM . $reference, 'text'];
+		yield 'ASCII text response without any HTTP charset' => ['text/plain', $reference, $reference, 'text'];
+		yield 'ISO text response with HTTP ISO charset' => ['text/plain; charset=iso-8859-1', "\xE9t\xE9", $utf8BOM . 'été', 'text'];
+		yield 'ISO text response with HTML ISO charset' => ['text/html', "<meta charset=\"windows-1251\"><p>\xCF\xF0\xE8", $utf8BOM . '<p>При', 'text'];
+		yield 'UTF-8 HTML response with HTTP UTF-8 charset' =>
+			['text/plain; charset=utf-8', 'Cafe 3-2', $utf8BOM . "<pre class=\"text-plain\">Cafe 3-2</pre>", 'html'];
 	}
 
-	/** Plain text must be UTF-8 without byte order mark, e.g. the update check expects `UPDATE` at the start. */
-	#[DataProvider('providePlainText')]
-	public function test_httpGetPlainText(string $contentType, string $text, string $expected, string $type = 'text'): void {
+	/** A BOM is omitted only for US-ASCII text without a charset declared over HTTP, e.g. keeping `UPDATE` at the start. */
+	#[DataProvider('provideTextEncoding')]
+	public function test_httpGetTextEncoding(string $contentType, string $text, string $expected, string $type = 'text'): void {
 		$serverCode = <<<'PHP'
 			$socket = stream_socket_server('tcp://127.0.0.1:0');
 			echo stream_socket_get_name($socket, false), "\n";

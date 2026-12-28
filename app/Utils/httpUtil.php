@@ -256,13 +256,9 @@ final class FreshRSS_http_Util {
 	 * Fall back to the charset declared in the HTML itself when none is given by HTTP.
 	 * @param string $html the raw downloaded HTML content
 	 * @param string $contentType an HTTP Content-Type such as 'text/html; charset=utf-8'
-	 * @param bool $byteOrderMark false for plain text: no parser needs a UTF-8 BOM there, and it would become part of the text
-	 * @return string an HTML string with Unicode BOM encoding information, unless `$byteOrderMark` is false
+	 * @return string an HTML string with Unicode BOM encoding information, except no BOM for text received as US-ASCII
 	 */
-	private static function enforceHttpEncoding(string $html, string $contentType = '', bool $byteOrderMark = true): string {
-		if (!$byteOrderMark && str_starts_with($html, "\xEF\xBB\xBF")) {
-			return substr($html, 3);
-		}
+	private static function enforceHttpEncoding(string $html, string $contentType = ''): string {
 		if (str_starts_with($html, "\xEF\xBB\xBF") ||	// UTF-8 BOM
 			str_starts_with($html, "\xFF\xFE") ||	// UTF-16 Little Endian BOM, also matching UTF-32 Little Endian BOM
 			str_starts_with($html, "\xFE\xFF") ||	// UTF-16 Big Endian BOM
@@ -271,6 +267,7 @@ final class FreshRSS_http_Util {
 			return $html;
 		}
 		$httpCharset = preg_match('/\bcharset=([0-9a-z_-]{2,12})$/i', $contentType, $matches) === 1 ? $matches[1] : '';
+		$charsetDeclaredInHttp = $httpCharset !== '';
 		if ($httpCharset == '') {
 			// No charset defined by HTTP
 			if (preg_match('/<meta\s[^>]*charset\s*=[\s\'"]*([0-9a-z_-]{2,12})/i', substr($html, 0, 2048), $matches) === 1) {
@@ -299,8 +296,8 @@ final class FreshRSS_http_Util {
 			}
 		}
 		if ($httpCharsetNormalized === 'UTF-8') {
-			// Save encoding information as Unicode BOM
-			return ($byteOrderMark ? "\xEF\xBB\xBF" : '') . $html;
+			// Save encoding information as Unicode BOM, except for US-ASCII plain-text (that was sent without explicit charset)
+			return ($charsetDeclaredInHttp || preg_match('/[\x80-\xFF]/', $html) === 1 ? "\xEF\xBB\xBF" : '') . $html;
 		}
 		// Give up
 		return $html;
@@ -845,14 +842,15 @@ final class FreshRSS_http_Util {
 				if (in_array($type, ['html', 'json', 'opml', 'text', 'xml'], true)) {
 					$body = trim($body, " \n\r\t\v");	// Do not trim \x00 to avoid breaking a BOM
 				}
-				$isPlainText = $type === 'text' || ($type === 'html' && stripos($c_content_type, 'text/plain') !== false);
 				if (in_array($type, ['html', 'xml', 'opml', 'text'], true)) {
-					// BOM is only needed for HTML/XML parsers
-					$body = self::enforceHttpEncoding($body, $c_content_type, byteOrderMark: !$isPlainText);
+					$body = self::enforceHttpEncoding($body, $c_content_type);
 				}
 				if (in_array($type, ['html'], true)) {
-					if ($isPlainText) {
+					if (stripos($c_content_type, 'text/plain') !== false) {
 						// Plain text to be displayed as preformatted text. Prefixed with UTF-8 BOM
+						if (str_starts_with($body, "\xEF\xBB\xBF")) {
+							$body = substr($body, 3);
+						}
 						$body = "\xEF\xBB\xBF" . '<pre class="text-plain">' . htmlspecialchars($body, ENT_NOQUOTES, 'UTF-8') . '</pre>';
 					} else {
 						$body = self::enforceHtmlBase($body, $c_effective_url);
