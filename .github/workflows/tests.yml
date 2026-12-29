@@ -249,16 +249,8 @@ jobs:
     # PHPUnit only, without PostgreSQL
     - name: Run PHP unit tests on 32-bit
       run: |
-        # Diagnostic: all 17 failures of run 68dc2af were socket bind failures.
-        # Check whether creating listening sockets works under the default seccomp
-        # profile of the runner's Docker: tcp + unix, the exact calls the tests do,
-        # as-is then with the profile disabled
-        docker info --format 'Docker server {{.ServerVersion}} SecurityOptions: {{json .SecurityOptions}}' || true
-        docker run --rm --platform linux/i386 docker.io/freshrss/tests:php$PHP_VERSION-i386 sh -c 'uname -r; grep Seccomp /proc/self/status; cat /proc/self/attr/current || true' || true
-        docker run --rm --platform linux/i386 docker.io/freshrss/tests:php$PHP_VERSION-i386 php -r 'var_dump(@stream_socket_server("tcp://127.0.0.1:0")); var_dump(@stream_socket_server("unix:///tmp/diag-".getmypid().".sock"));' || true
-        docker run --rm --platform linux/i386 --security-opt seccomp=unconfined docker.io/freshrss/tests:php$PHP_VERSION-i386 php -r 'var_dump(@stream_socket_server("tcp://127.0.0.1:0")); var_dump(@stream_socket_server("unix:///tmp/diag-".getmypid().".sock"));' || true
-        # Then run the suite with seccomp disabled: if the runner seccomp filtering
-        # is what breaks bind() for IA32 executables, this run succeeds
+        # The runner's builtin seccomp profile denies socket creation to IA32
+        # binaries, which breaks PHPUnit child processes, so seccomp is disabled
         docker run --rm \
           --platform linux/i386 \
           --security-opt seccomp=unconfined \
