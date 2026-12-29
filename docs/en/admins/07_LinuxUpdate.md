@@ -34,6 +34,9 @@ If your local user doesn’t have write access to the FreshRSS folder, use a sud
 	```
 
 2. Fetch the most recent code from GitHub
+
+	> ℹ️ If you cannot access GitHub (e.g. from an IPv6-only server), switch to our mirror first: `git remote set-url origin https://framagit.org/FreshRSS/FreshRSS.git`
+
 	```sh
 	git fetch --all
 	```

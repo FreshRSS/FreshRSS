@@ -102,6 +102,7 @@ Those packages require a Web server to be set up.
 ## Manual install
 
 1. Get FreshRSS with git or [by downloading the archive](https://github.com/FreshRSS/FreshRSS/archive/refs/heads/latest.zip)
+	* If you cannot access GitHub (e.g. from an IPv6-only server), use our [mirror on Framagit](https://framagit.org/FreshRSS/FreshRSS) or [its archive](https://framagit.org/FreshRSS/FreshRSS/-/archive/latest/FreshRSS-latest.zip)
 2. Put the application somewhere on your server (expose only the `./p/` folder to the Web)
 3. Add write access to the `./data/` folder for the webserver user
 4. Access FreshRSS with your browser and follow the installation process

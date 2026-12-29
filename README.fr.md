@@ -103,6 +103,7 @@ Ces paquets nécessitent de configurer un serveur Web.
 ## Installation manuelle
 
 1. Récupérez l’application FreshRSS via la commande git ou [en téléchargeant l’archive](https://github.com/FreshRSS/FreshRSS/releases)
+	* Si vous ne pouvez pas accéder à GitHub (par exemple depuis un serveur uniquement en IPv6), utilisez notre [miroir sur Framagit](https://framagit.org/FreshRSS/FreshRSS) ou [son archive](https://framagit.org/FreshRSS/FreshRSS/-/archive/latest/FreshRSS-latest.zip)
 2. Placez l’application sur votre serveur (la partie à exposer au Web est le répertoire `./p/`)
 3. Le serveur Web doit avoir les droits d’écriture dans le répertoire `./data/`
 4. Accédez à FreshRSS à travers votre navigateur Web et suivez les instructions d’installation
