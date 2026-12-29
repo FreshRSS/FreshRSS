@@ -73,6 +73,7 @@ class LibDateTest extends \PHPUnit\Framework\TestCase {
 			// Fixed date periods with known anchors
 			['2014-01-01/P1Y', strtotime('2014-01-01 00:00:00'), strtotime('2014-12-31 23:59:59')],
 			['2014-06-15/P6M', strtotime('2014-06-15 00:00:00'), strtotime('2014-12-14 23:59:59')],
+			['2024-02-01T00:00+01:00/P1M', strtotime('2024-02-01T00:00:00+01:00'), strtotime('2024-02-29T23:59:59+01:00')],
 			['2014-03-01/P2W', strtotime('2014-03-01 00:00:00'), strtotime('2014-03-14 23:59:59')],
 			['2014-12-25/P10D', strtotime('2014-12-25 00:00:00'), strtotime('2015-01-03 23:59:59')],
 			['2014-01-01T12:00/PT6H', strtotime('2014-01-01 12:00:00'), strtotime('2014-01-01 17:59:59')],
@@ -86,6 +87,7 @@ class LibDateTest extends \PHPUnit\Framework\TestCase {
 			['P1M/2014-05', strtotime('2014-04-01 00:00:01'), strtotime('2014-05-01 00:00:00')],
 			['P1Y/2014', strtotime('2013-01-01 00:00:01'), strtotime('2014-01-01 00:00:00')],
 			['P1M/2014-05Z', strtotime('2014-04-01T00:00:01Z'), strtotime('2014-05-01T00:00:00Z')],
+			['P1M/2024-04-01T00:00+01:00', strtotime('2024-03-01T00:00:01+01:00'), strtotime('2024-04-01T00:00:00+01:00')],
 			['P3D/2014-01-10T23:59:59', strtotime('2014-01-08 00:00:00'), strtotime('2014-01-10 23:59:59')],
 			['PT12H/2014-06-01T12:00', strtotime('2014-06-01 00:00:01'), strtotime('2014-06-01 12:00:00')],
 		];

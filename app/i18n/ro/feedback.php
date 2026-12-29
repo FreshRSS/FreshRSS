@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'Ești deconectat',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => 'A apărut o eroare la salvarea configurației',
@@ -80,12 +81,14 @@ return array(
 			'deleted' => 'Categoria a fost ștearsă.',
 			'emptied' => 'Categoria a fost golită',
 			'error' => 'Categoria nu poate fi actualizată',
+			'muted' => 'Feeds of the category have been muted',	// TODO
 			'name_exists' => 'Numele categoriei există deja.',
 			'no_id' => 'Trebuie să specifici ID-ul categoriei.',
 			'no_name' => 'Numele categoriei nu poate fi gol.',
 			'not_delete_default' => 'Nu poți șterge categoria implicită!',
 			'not_exist' => 'Categoria nu există!',
 			'over_max' => 'Ai atins limita de categorii (%d)',
+			'unmuted' => 'Feeds of the category have been unmuted',	// TODO
 			'updated' => 'Categoria a fost actualizată.',
 		),
 		'feed' => array(

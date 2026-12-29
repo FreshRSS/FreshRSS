@@ -30,7 +30,6 @@ class Minz_FrontController {
 	protected Minz_Dispatcher $dispatcher;
 
 	/**
-	 * Constructor
 	 * Initializes the dispatcher and updates the request
 	 */
 	public function __construct() {

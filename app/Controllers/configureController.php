@@ -450,6 +450,7 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 				$query['shareRss'] = (is_string($shareRss) && ctype_digit($shareRss)) && (bool)$shareRss;
 				$shareOpml = $query['shareOpml'] ?? null;
 				$query['shareOpml'] = (is_string($shareOpml) && ctype_digit($shareOpml)) && (bool)$shareOpml;
+				$query += FreshRSS_Context::userConf()->queries[$key] ?? [];
 				$queries[$key] = (new FreshRSS_UserQuery($query, FreshRSS_Context::categories(), FreshRSS_Context::labels()))->toArray();
 			}
 			FreshRSS_Context::userConf()->queries = $queries;
@@ -632,7 +633,7 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 		$queries = FreshRSS_Context::userConf()->queries;
 		$id = empty($queries) ? 0 : (max(array_keys($queries)) + 1);
 
-		/** @var array{get?:string,name?:string,order?:string,sort?:string,search?:string,state?:int,shareRss?:bool,shareOpml?:bool,description?:string,imageUrl?:string} $params */
+		/** @var array{get?:string,name?:string,order?:string,sort?:string,search?:string,state?:int|string|array<int,string>,shareRss?:bool,shareOpml?:bool,description?:string,imageUrl?:string} $params */
 		$params = Minz_Request::paramArray('query') ?:
 			Minz_Helper::htmlspecialchars_utf8(array_intersect_key($_GET, array_flip(['get', 'order', 'sort', 'search', 'state'])));
 		$name = ($params['name'] ?? '') ?: _t('conf.query.number', $id + 1);
@@ -668,8 +669,8 @@ class FreshRSS_configure_Controller extends FreshRSS_ActionController {
 			// Search must be as plain text to be XML-encoded or URL-encoded depending on the situation
 			$queryParams['search'] = htmlspecialchars_decode($params['search'], ENT_QUOTES);
 		}
-		if (is_array($params['state'] ?? null)) {
-			$queryParams['state'] = (int)array_sum(array_map(intval(...), $params['state']));
+		if (!empty($params['state'])) {
+			$queryParams['state'] = (int)array_sum(array_map(intval(...), (array)$params['state']));
 		}
 		$queryParams['token'] = FreshRSS_UserQuery::generateToken($name);
 		$queryParams['url'] = Minz_Url::display(['params' => $queryParams]);

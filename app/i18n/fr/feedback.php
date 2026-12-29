@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'Vous avez été déconnecté',
 		),
+		'password_not_set' => 'Définissez un mot de passe pour “%s” avant d’utiliser le formulaire Web, par exemple avec ./cli/update-user.php',
 	),
 	'conf' => array(
 		'error' => 'Une erreur est survenue durant la sauvegarde de la configuration',
@@ -80,12 +81,14 @@ return array(
 			'deleted' => 'La catégorie a été supprimée.',
 			'emptied' => 'La catégorie a été vidée.',
 			'error' => 'La catégorie n’a pas pu être modifiée',
+			'muted' => 'Les flux de la catégorie ont été désactivés',
 			'name_exists' => 'Une catégorie possède déjà ce nom.',
 			'no_id' => 'Vous devez préciser l’id de la catégorie.',
 			'no_name' => 'Vous devez préciser un nom pour la catégorie.',
 			'not_delete_default' => 'Vous ne pouvez pas supprimer la catégorie par défaut !',
 			'not_exist' => 'Cette catégorie n’existe pas !',
 			'over_max' => 'Vous avez atteint votre limite de catégories (%d)',
+			'unmuted' => 'Les flux de la catégorie ont été réactivés',
 			'updated' => 'La catégorie a été mise à jour.',
 		),
 		'feed' => array(

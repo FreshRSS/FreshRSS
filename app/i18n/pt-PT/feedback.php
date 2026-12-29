@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => ' está desligado',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => 'Ocorreu um erro ao guardar a configuração',
@@ -80,12 +81,14 @@ return array(
 			'deleted' => 'A categoria foi apagada.',
 			'emptied' => 'A categoria foi limpa',
 			'error' => 'A categoria não pode ser atualizada',
+			'muted' => 'Os feeds desta categoria foram silenciados',
 			'name_exists' => 'Este nome de categoria já existe.',
 			'no_id' => ' precisa de especificar um id para a categoria.',
 			'no_name' => 'O nome da categoria não pode estar vazio.',
 			'not_delete_default' => ' não pode apagar uma categoria predefinida!',
 			'not_exist' => 'A categoria não existe!',
 			'over_max' => ' atingiu o seu limite de categorias (%d)',
+			'unmuted' => 'Os feeds desta categoria já foram reativados',
 			'updated' => 'A categoria foi atualizada.',
 		),
 		'feed' => array(
