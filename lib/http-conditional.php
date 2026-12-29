@@ -143,7 +143,7 @@ function httpConditional(int $UnixTimeStamp, int $cacheSeconds = 0, int $cachePr
 	if ($is412) { //rfc2616-sec10.html#sec10.4.13
 		header('HTTP/1.1 412 Precondition Failed');
 		header('Cache-Control: private, max-age=0, must-revalidate');
-		header('Content-Type: text/plain');
+		header('Content-Type: text/plain; charset=UTF-8');
 		echo "HTTP/1.1 Error 412 Precondition Failed: Precondition request failed positive evaluation\n";
 		return true;
 	} elseif ($is304 && ($nbCond > 0)) { //rfc2616-sec10.html#sec10.3.5
