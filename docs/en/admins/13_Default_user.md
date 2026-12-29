@@ -21,4 +21,4 @@ How to enable the anonymous reading mode:
 
 ## Change the default user
 
-There is no UI for changing the default user, but a CLI (`./cli/reconfigure.php --default_user YourNewAdmin`) is provided. It can also be changed manually by editing the text file `./FreshRSS/data/config.php` and changing `'default_user' => 'alice'`, to the desired user.
+There is no UI for changing the default user, but a CLI (`./cli/reconfigure.php --default-user YourNewAdmin`) is provided. It can also be changed manually by editing the text file `./FreshRSS/data/config.php` and changing `'default_user' => 'alice'`, to the desired user.
