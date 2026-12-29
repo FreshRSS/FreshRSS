@@ -284,6 +284,7 @@ People are sorted by name so please keep this order.
 * [Mehmet Kösece](https://github.com/KoseceMehmet): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:KoseceMehmet)
 * [Mejans](https://github.com/Mejans): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Mejans)
 * [Melvyn Laïly](https://github.com/yaurthek): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:yaurthek), [Web](https://x2a.yt/)
+* [mhdwasi](https://github.com/mhdwasi): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mhdwasi)
 * [Michael Meier](https://github.com/mmeier86): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mmeier86)
 * [Michael Thomas](https://github.com/nanos): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:nanos), [Web](https://michael.thms.uk)
 * [Michael Wagner](https://github.com/michi-onl): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:michi-onl), [Web](https://michi.onl/)
