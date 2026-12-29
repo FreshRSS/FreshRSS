@@ -160,6 +160,13 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		$entry->_id(1700000000000001.0);
 	}
 
+	public function test_tagsContainingHashAreReadBackFromStorage(): void {
+		$entry = new FreshRSS_Entry();
+		$entry->_tags(['C#', '.NET', 'F# interactive']);
+		$stored = FreshRSS_Entry::fromArray(['tags' => $entry->tags(true)]);
+		self::assertSame(['C#', '.NET', 'F# interactive'], $stored->tags());
+	}
+
 	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
 	public function test_getContentByParsing_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
 		$url = 'https://example.net/article.html';
