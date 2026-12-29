@@ -383,6 +383,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			while (is_array($row = $stm->fetch(PDO::FETCH_ASSOC))) {
 				/** @var array{id:int,url:string,kind:int,category:int,name:string,website:string,description:string,lastUpdate:int,priority?:int,
 				 *	pathEntries?:string,httpAuth?:string,error:int,ttl?:int,attributes?:string} $row */
+				$row['httpAuth'] = base64_decode($row['httpAuth'] ?? '', true) ?: '';
 				yield $row;
 			}
 		} else {

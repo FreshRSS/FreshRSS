@@ -47,7 +47,7 @@ return array(
 	'stats' => array(
 		'_' => 'الإحصاءات',
 		'all_feeds' => 'جميع الخلاصات',
-		'average' => 'Average (%.2f)',	// TODO
+		'average' => 'المتوسط (%.2f)',
 		'category' => 'الفئة',
 		'date_published' => 'تاريخ النشر',
 		'date_received' => 'تاريخ الاستلام',

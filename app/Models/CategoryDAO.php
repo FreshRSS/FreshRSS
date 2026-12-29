@@ -342,7 +342,6 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 					{$feedFields}
 				FROM `_category` c
 				LEFT OUTER JOIN `_feed` f ON f.category=c.id
-				GROUP BY f.id, c_id
 				ORDER BY c.name, f.name
 				SQL;
 			$stm = $this->pdo->prepare($sql);

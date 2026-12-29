@@ -24,11 +24,11 @@ class FreshRSS_Search implements \Stringable {
 	/** @var list<int>|null */
 	private ?array $category_ids = null;
 	/** @var list<list<int>|'*'>|null */
-	private $label_ids = null;
+	private $label_ids;
 	/** @var list<list<string>>|null */
 	private ?array $label_names = null;
 	/** @var list<list<int>|'*'>|null */
-	private $user_query_ids = null;
+	private $user_query_ids;
 	/** @var list<list<string>>|null */
 	private ?array $user_query_names = null;
 	/** @var list<string>|null */
@@ -75,11 +75,11 @@ class FreshRSS_Search implements \Stringable {
 	/** @var list<int>|null */
 	private ?array $not_category_ids = null;
 	/** @var list<list<int>|'*'>|null */
-	private $not_label_ids = null;
+	private $not_label_ids;
 	/** @var list<list<string>>|null */
 	private ?array $not_label_names = null;
 	/** @var list<list<int>|'*'>|null */
-	private $not_user_query_ids = null;
+	private $not_user_query_ids;
 	/** @var list<list<string>>|null */
 	private ?array $not_user_query_names = null;
 	/** @var list<string>|null */
@@ -170,10 +170,6 @@ class FreshRSS_Search implements \Stringable {
 	}
 
 	public static function quote(string $s): string {
-		if (str_starts_with($s, 'S:') || str_starts_with($s, 'search:')) {
-			// Discard user queries
-			return $s;
-		}
 		if (strpbrk($s, ' +#"\'\\/:()') !== false || $s === '' || preg_match('/^[!-]|\bOR\b/i', $s) === 1) {
 			$delimiter = str_contains($s, '"') ? "'" : '"';
 			return $delimiter . $s . $delimiter;
@@ -544,6 +540,43 @@ class FreshRSS_Search implements \Stringable {
 			return FreshRSS_Feed::PRIORITY_CATEGORY;
 		}
 		return null;
+	}
+
+	/**
+	 * Properties of the operators that a visitor of a shared user query may use to filter its results:
+	 * plain-text searches, IDs, and the dates of the articles.
+	 * Not regular expressions, nor the private state of the owner (user labels, date of user modification, user queries).
+	 */
+	private const SHARED_QUERY_PROPERTIES = [
+		'raw_input',
+		'entry_ids', 'not_entry_ids', 'feed_ids', 'not_feed_ids', 'category_ids', 'not_category_ids',
+		'intitle', 'not_intitle', 'intext', 'not_intext', 'inurl', 'not_inurl', 'author', 'not_author', 'tags', 'not_tags', 'search', 'not_search',
+		'input_date', 'min_date', 'max_date', 'input_not_date', 'not_min_date', 'not_max_date',
+		'input_pubdate', 'min_pubdate', 'max_pubdate', 'input_not_pubdate', 'not_min_pubdate', 'not_max_pubdate',
+		'input_modified_date', 'min_modified_date', 'max_modified_date', 'input_not_modified_date', 'not_min_modified_date', 'not_max_modified_date',
+	];
+
+	/** Whether this search only uses operators that a visitor of a shared user query may use, see SHARED_QUERY_PROPERTIES */
+	public function isAllowedInSharedQuery(): bool {
+		foreach (get_object_vars($this) as $property => $value) {
+			if ($value !== null && !in_array($property, self::SHARED_QUERY_PROPERTIES, true)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Number of terms of this search, e.g. 3 for `a intitle:b date:P1W` and 2 for `f:1,2` */
+	public function countTerms(): int {
+		$count = 0;
+		foreach (get_object_vars($this) as $property => $value) {
+			if (is_array($value)) {
+				$count += count($value);
+			} elseif ($value !== null && is_string($property) && str_starts_with($property, 'input_')) {	// Dates
+				$count++;
+			}
+		}
+		return $count;
 	}
 
 	/** @return list<list<int>|'*'>|null */
@@ -1423,11 +1456,13 @@ class FreshRSS_Search implements \Stringable {
 		if ($input === '') {
 			return '';
 		}
-		if (preg_match_all('#(?<=[\\s(]|^)(?<![!-\\\\])(?P<search>/.*?(?<!\\\\)/[im]*)#', $input, $matches)) {
+		if (preg_match_all('#(?<=[\\s(]|^)(?:[!-]?([\'"]).*?\\1(*SKIP)(*FAIL)|(?<![!-\\\\])(?P<search>/.*?(?<!\\\\)/[im]*))#',
+			$input, $matches)) {
 			$this->search_regex = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}
-		if (preg_match_all('/(?<=[\\s(]|^)(?<![!-\\\\])(?P<delim>[\'"])(?P<search>.*)(?P=delim)/U', $input, $matches)) {
+		if (preg_match_all('/(?<=[\\s(]|^)(?:[!-]([\'"\/]).*(?<!\\\\)\\1(*SKIP)(*FAIL)|(?<![!-\\\\])(?P<delim>[\'"])(?P<search>.*)(?P=delim))/U',
+			$input, $matches)) {
 			$this->search = FreshRSS_BooleanSearch::unescapeLiterals($matches['search']);
 			$input = strtr($input, array_fill_keys($matches[0], ''));
 		}

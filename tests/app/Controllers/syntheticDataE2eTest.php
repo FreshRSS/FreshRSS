@@ -20,7 +20,7 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 	private string $serverLog = '';
 	private string $serverDataPath = '';
 	/** @var resource|null */
-	private $serverProcess = null;
+	private $serverProcess;
 
 	#[\Override]
 	protected function setUp(): void {
@@ -63,7 +63,7 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 
 		// 1. Generate a small synthetic dynamic OPML, self-addressed as in real deployments.
 		$opml = $this->fetch('/api/misc.php?ext=SyntheticData&mode=opml&base=' . rawurlencode($this->serverBase) .
-			'&feeds=2&n=3&len=20');
+			'&feeds=2&n=3&len=20', type: 'opml');
 		self::assertStringContainsString('<title>Synthetic</title>', $opml);
 		self::assertStringContainsString('frss:opmlUrl', $opml);
 		self::assertStringContainsString($this->serverBase . '/api/misc.php?ext=SyntheticData&mode=atom',
@@ -106,7 +106,7 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		];
 		$userConf->queries = $queries;
 		self::assertTrue($userConf->save(), 'Cannot save the user query');
-		$rss = $this->fetch('/api/query.php?user=' . rawurlencode($this->username) . '&t=' . $token . '&f=rss');
+		$rss = $this->fetch('/api/query.php?user=' . rawurlencode($this->username) . '&t=' . $token . '&f=rss', type: 'xml');
 		self::assertSame(6, substr_count($rss, '<item>'));
 		self::assertSame(2, substr_count($rss, '#2</title>'), 'Each feed must contain the article #2');
 		self::assertStringContainsString('<channel>', $rss);
@@ -128,7 +128,7 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		FreshRSS_Context::userConf()->apiPasswordHash = FreshRSS_password_Util::hash($apiPassword);
 		self::assertTrue(FreshRSS_Context::userConf()->save(), 'Cannot save the API password');
 
-		$clientLogin = $this->fetch('/api/greader.php/accounts/ClientLogin', [
+		$clientLogin = $this->fetch('/api/greader.php/accounts/ClientLogin', type: 'text', curlOptions: [
 			CURLOPT_POST => true,
 			CURLOPT_POSTFIELDS => http_build_query(['Email' => $this->username, 'Passwd' => $apiPassword]),
 		]);
@@ -141,22 +141,24 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 			}
 		}
 		self::assertStringStartsWith($this->username . '/', $auth);
+		self::assertSame(["SID=$auth", 'LSID=null', "Auth=$auth"], explode("\n", $clientLogin), 'Exactly the three expected lines');
 
 		$headers = ['Authorization: GoogleLogin auth=' . $auth];
-		$userInfo = json_decode($this->fetch('/api/greader.php/reader/api/0/user-info', [CURLOPT_HTTPHEADER => $headers]),
+		$userInfo = json_decode($this->fetch('/api/greader.php/reader/api/0/user-info', type: 'json', curlOptions: [CURLOPT_HTTPHEADER => $headers]),
 			true, 8, JSON_THROW_ON_ERROR);
 		self::assertIsArray($userInfo);
 		$userId = $userInfo['userId'] ?? '';
 		self::assertIsString($userId);
 		self::assertSame($this->username, $userId);
 
-		$subscriptions = $this->fetch('/api/greader.php/reader/api/0/subscription/list?output=json', [CURLOPT_HTTPHEADER => $headers]);
+		$subscriptions = $this->fetch('/api/greader.php/reader/api/0/subscription/list?output=json', type: 'json', curlOptions: [CURLOPT_HTTPHEADER => $headers]);
 		self::assertSame(1, substr_count($subscriptions, '"subscriptions":['));
 		self::assertSame(2, substr_count($subscriptions, '"label":"Synthetic"'), 'One subscription per synthetic feed');
 		self::assertSame(2, substr_count($subscriptions, '"title":"Synthetic feed '));
 		self::assertSame(2, substr_count($subscriptions, 'ext=SyntheticData&mode=atom&seed=1&feed='));
 
-		$unreadCounts = json_decode($this->fetch('/api/greader.php/reader/api/0/unread-count?output=json', [CURLOPT_HTTPHEADER => $headers]),
+		$unreadCounts = json_decode($this->fetch('/api/greader.php/reader/api/0/unread-count?output=json',
+			type: 'json', curlOptions: [CURLOPT_HTTPHEADER => $headers]),
 			true, 8, JSON_THROW_ON_ERROR);
 		self::assertIsArray($unreadCounts);
 		$max = $unreadCounts['max'] ?? -1;
@@ -164,20 +166,21 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame(6, $max);
 
 		$itemsIds = '/api/greader.php/reader/api/0/stream/items/ids?output=json&s=user/-/state/com.google/reading-list';
-		self::assertSame(6, substr_count($this->fetch($itemsIds . '&ot=1&nt=4102444800', [CURLOPT_HTTPHEADER => $headers]), '"id"'));
-		self::assertSame(0, substr_count($this->fetch($itemsIds . '&ot=1&nt=2', [CURLOPT_HTTPHEADER => $headers]), '"id"'),
+		self::assertSame(6, substr_count($this->fetch($itemsIds . '&ot=1&nt=4102444800', type: 'json', curlOptions: [CURLOPT_HTTPHEADER => $headers]), '"id"'));
+		self::assertSame(0, substr_count($this->fetch($itemsIds . '&ot=1&nt=2', type: 'json', curlOptions: [CURLOPT_HTTPHEADER => $headers]), '"id"'),
 			'`ot` and `nt` must be combined with AND');
 		$entryDAO = FreshRSS_Factory::createEntryDao();
 		self::assertSame(1, $entryDAO->markFavorite($entryDAO->listIdsWhere(limit: 1) ?? []));
 		$state = 'user/-/state/com.google/';
 		foreach (["xt={$state}starred" => 5, "it={$state}starred&xt={$state}read" => 1, "it={$state}starred&xt={$state}unread" => 0] as $filter => $expected) {
-			self::assertSame($expected, substr_count($this->fetch($itemsIds . '&' . $filter, [CURLOPT_HTTPHEADER => $headers]), '"id"'), $filter);
+			self::assertSame($expected, substr_count($this->fetch($itemsIds . '&' . $filter,
+				type: 'json', curlOptions: [CURLOPT_HTTPHEADER => $headers]), '"id"'), $filter);
 		}
 
-		$apiToken = trim($this->fetch('/api/greader.php/reader/api/0/token', [CURLOPT_HTTPHEADER => $headers]));
+		$apiToken = trim($this->fetch('/api/greader.php/reader/api/0/token', type: 'text', curlOptions: [CURLOPT_HTTPHEADER => $headers]));
 		self::assertNotFalse(FreshRSS_Factory::createTagDao()->addTag(['name' => 'Later']));
 		foreach (['Synthetic' => 'Later', 'Later' => 'Synthetic'] as $source => $target) {
-			$renamed = FreshRSS_http_Util::httpGet($this->serverBase . '/api/greader.php/reader/api/0/rename-tag', null, 'xml', [], [
+			$renamed = FreshRSS_http_Util::httpGet($this->serverBase . '/api/greader.php/reader/api/0/rename-tag', null, 'text', [], [
 				CURLOPT_HTTPHEADER => $headers,
 				CURLOPT_POST => true,
 				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 's' => 'user/-/label/' . $source, 'dest' => 'user/-/label/' . $target]),
@@ -187,18 +190,37 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 
 		$entryId = FreshRSS_Factory::createEntryDao()->listIdsWhere()[0] ?? '';
 		foreach (['a' => 1, 'r' => 0] as $action => $expectedEntries) {
-			$this->fetch('/api/greader.php/reader/api/0/edit-tag', [
+			$this->fetch('/api/greader.php/reader/api/0/edit-tag', type: 'text', curlOptions: [
 				CURLOPT_HTTPHEADER => $headers,
 				CURLOPT_POST => true,
-				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'i' => $entryId, $action => 'user/' . $this->username . '/label/UserPrefix']),
+				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'i' => $entryId, $action => 'user/' . $this->username . '/label/User/Prefix']),
 			]);
-			$tag = FreshRSS_Factory::createTagDao()->searchByName('UserPrefix');
+			$tag = FreshRSS_Factory::createTagDao()->searchByName('User/Prefix');
 			self::assertNotNull($tag);
 			self::assertSame($expectedEntries, FreshRSS_Factory::createTagDao()->countEntries($tag->id()));
+			$labelled = $this->fetch('/api/greader.php/reader/api/0/stream/contents/user/' . $this->username . '/label/User%2FPrefix',
+				type: 'json', curlOptions: [CURLOPT_HTTPHEADER => $headers]);
+			self::assertSame($expectedEntries, substr_count($labelled, '"timestampUsec"'));
+			$labelled = $this->fetch('/api/greader.php/reader/api/0/stream/contents?s=user/-/label/User%2FPrefix',
+				type: 'json', curlOptions: [CURLOPT_HTTPHEADER => $headers]);
+			self::assertSame($expectedEntries, substr_count($labelled, '"timestampUsec"'), 'BazQux stream ID query form');
+		}
+
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$feedId = (int)array_key_first($feedDAO->listFeeds());
+		self::assertSame($category->id(), $feedDAO->searchById($feedId)?->categoryId());
+		foreach (['user/' . $this->username . '/label/Synthetic', 'user/-/label/Synthetic'] as $remove) {
+			$this->fetch('/api/greader.php/reader/api/0/subscription/edit', type: 'text', curlOptions: [
+				CURLOPT_HTTPHEADER => $headers,
+				CURLOPT_POST => true,
+				CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken, 'ac' => 'edit', 's' => 'feed/' . $feedId, 'r' => $remove]),
+			]);
+			self::assertSame(FreshRSS_CategoryDAO::DEFAULTCATEGORYID, $feedDAO->searchById($feedId)?->categoryId(), $remove);
+			self::assertTrue($feedDAO->updateFeed($feedId, ['category' => $category->id()]), 'Reset the feed category');
 		}
 
 		$feedUrl = $this->serverBase . '/api/misc.php?ext=SyntheticData&mode=atom&feed=3';
-		$quickadd = json_decode($this->fetch('/api/greader.php/reader/api/0/subscription/quickadd', [
+		$quickadd = json_decode($this->fetch('/api/greader.php/reader/api/0/subscription/quickadd', type: 'json', curlOptions: [
 			CURLOPT_HTTPHEADER => $headers,
 			CURLOPT_POST => true,
 			CURLOPT_POSTFIELDS => http_build_query(['quickadd' => $feedUrl]),
@@ -207,18 +229,29 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($feedUrl, $quickadd['query'] ?? null);
 
 		$labels = ['Temp A', 'Temp B'];
+		$queries = [];
 		foreach ($labels as $label) {
-			self::assertNotFalse(FreshRSS_Factory::createTagDao()->addTag(['name' => $label]));
+			$labelId = FreshRSS_Factory::createTagDao()->addTag(['name' => $label]);
+			self::assertNotFalse($labelId);
+			$queries[] = ['get' => 't_' . $labelId];
 		}
-		$disabled = FreshRSS_http_Util::httpGet($this->serverBase . '/api/greader.php/reader/api/0/disable-tag', null, 'xml', [], [
+		$tempCategoryId = FreshRSS_Factory::createCategoryDao()->addCategory(['name' => 'Temp C']);
+		self::assertNotFalse($tempCategoryId);
+		$queries[] = ['get' => 'c_' . $tempCategoryId];
+		$queries[] = ['get' => 'a'];
+		FreshRSS_Context::userConf()->queries = $queries;
+		self::assertTrue(FreshRSS_Context::userConf()->save());
+		$disabled = FreshRSS_http_Util::httpGet($this->serverBase . '/api/greader.php/reader/api/0/disable-tag', null, 'text', [], [
 			CURLOPT_HTTPHEADER => $headers,
 			CURLOPT_POST => true,
-			CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken]) . '&s=user/-/label/Temp%20A&s=user/-/label/Temp%20B',
+			CURLOPT_POSTFIELDS => http_build_query(['T' => $apiToken]) . '&s=user/-/label/Temp%20A&s=user/-/label/Temp%20B&s=user/-/label/Temp%20C',
 		]);
 		self::assertSame(200, $disabled['status']);
 		foreach ($labels as $label) {
 			self::assertNull(FreshRSS_Factory::createTagDao()->searchByName($label), 'Every disabled label must be deleted');
 		}
+		FreshRSS_Context::initUser($this->username);
+		self::assertSame([3 => ['get' => 'a']], FreshRSS_Context::userConf()->queries, 'Related user queries must be deleted');
 
 		// 8. Test a minimum set of the Fever API. Only the Fever group 0 means all articles.
 		$feverKey = md5($this->username . ':' . $apiPassword);
@@ -228,15 +261,30 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		// The key file must be in the data path of the test server, like the one managed by FreshRSS_fever_Util in production
 		file_put_contents($this->serverDataPath . '/fever/.key-' . sha1('Test salt for SyntheticData E2E') . "-{$feverKey}.txt", $this->username);
 
-		$feverUnread = fn(string $fields): mixed => ((array)json_decode($this->fetch('/api/fever.php?api', [
+		$fever = fn(string $fields): array => (array)json_decode($this->fetch('/api/fever.php?api', type: 'json', curlOptions: [
 			CURLOPT_POST => true,
 			CURLOPT_POSTFIELDS => "api_key={$feverKey}&{$fields}",
-		]), true, 8, JSON_THROW_ON_ERROR))['unread_item_ids'] ?? null;
+		]), true, 8, JSON_THROW_ON_ERROR);
+		$feverUnread = static fn(string $fields): mixed => $fever($fields)['unread_item_ids'] ?? null;
 		$unread = $feverUnread('unread_item_ids');
 		self::assertNotEmpty($unread);
 		foreach (['&id=-1' => $unread, '' => $unread, '&with_ids=1,2' => $unread, '&id=0' => ''] as $id => $expected) {
 			self::assertSame($expected, $feverUnread('mark=group&as=read' . $id), $id);
 		}
+
+		$emptyId = FreshRSS_Factory::createCategoryDao()->addCategory(['name' => 'Empty']);
+		foreach (['' => true, '&group_ids=0' => true, "&group_ids={$emptyId}" => false, '&group_ids=999' => false, '&feed_ids=a' => false] as $filter => $expected) {
+			self::assertSame($expected, !empty($fever('items' . $filter)['items']), $filter);
+		}
+
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$hiddenId = (int)array_key_first($feedDAO->listFeeds());
+		self::assertTrue($feedDAO->updateFeed($hiddenId, ['priority' => FreshRSS_Feed::PRIORITY_HIDDEN]));
+		$fetched = $fever('items&since_id=0');
+		$feedIds = array_column((array)($fetched['items'] ?? []), 'feed_id');
+		self::assertNotEmpty($feedIds);
+		self::assertNotContains($hiddenId, $feedIds, 'Hidden feeds are not listed in `feeds`, so neither must be their items');
+		self::assertSame(count($feedIds), $fetched['total_items'] ?? null);
 	}
 
 	/** Starts a loopback test server serving the real `/api/greader.php`, `/api/fever.php`, `/api/misc.php`, and `/api/query.php` endpoints. */
@@ -310,17 +358,16 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 	/**
 	 * Fetches through the loopback server, re-trying while the server is starting.
 	 * @param non-empty-string $request
+	 * @param string $type {json,opml,text,xml} Fetch type, selecting the Accept header and the encoding post-processing
 	 * @param array<int,mixed> $curlOptions cURL options, e.g. for a POST request or an Authorization header
 	 */
-	private function fetch(string $request, array $curlOptions = []): string {
+	private function fetch(string $request, string $type = 'text', array $curlOptions = []): string {
 		$url = 'http://127.0.0.1:' . $this->serverPort . $request;
 		$deadline = microtime(true) + 8;
 		while (microtime(true) < $deadline) {
-			$fetched = FreshRSS_http_Util::httpGet($url, null, 'xml', [], $curlOptions);	// Raw body, without the HTML post-processing
+			$fetched = FreshRSS_http_Util::httpGet($url, null, $type, [], $curlOptions);
 			if (!$fetched['fail'] && $fetched['status'] === 200) {
-				// `httpGet` prepends a UTF-8 BOM to text-like bodies; remove it for JSON decoding and byte-level checks
-				$body = $fetched['body'];
-				return str_starts_with($body, "\xEF\xBB\xBF") ? substr($body, 3) : $body;
+				return $fetched['body'];
 			}
 			usleep(100_000);
 		}

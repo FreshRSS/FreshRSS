@@ -71,4 +71,19 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 		self::assertLessThanOrEqual(65535, $lengths[2]);
 		self::assertFalse($feedDAO->updateFeed($id, ['url' => $maxUrl . 'a']));
 	}
+
+	public static function test_copiedFeedsKeepTheirHttpAuthentication(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		require APP_PATH . '/SQL/install.sql.sqlite.php';
+		self::assertIsString($GLOBALS['SQL_CREATE_TABLES']);
+		$pdo->exec($GLOBALS['SQL_CREATE_TABLES']);
+		$feedDAO = new FreshRSS_FeedDAOSQLite(currentPdo: $pdo);
+		$feedDAO->addFeed(['url' => 'https://example.net/', 'kind' => FreshRSS_Feed::KIND_RSS, 'category' => FreshRSS_CategoryDAO::DEFAULTCATEGORYID,
+			'name' => 'Feed', 'website' => '', 'description' => '', 'lastUpdate' => 0, 'httpAuth' => 'alice:secret', 'error' => 0]);
+
+		foreach (iterator_to_array($feedDAO->selectAll(), false) as $feed) {
+			$feedDAO->addFeed(['id' => 2, 'url' => 'https://example.org/'] + $feed);
+		}
+		self::assertSame('alice:secret', $feedDAO->searchById(2)?->httpAuth());
+	}
 }

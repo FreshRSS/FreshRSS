@@ -4,6 +4,7 @@ Ths2 = "Ths2"
 
 [default.extend-words]
 ANDS = "ANDS"
+Apon = "Apon"
 Chanse = "Chanse"
 Raed = "Raed"
 referer = "referer"

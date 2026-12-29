@@ -144,6 +144,10 @@ class FreshRSS_Export_Service {
 				$outline['frss:cssFullContent'] = htmlspecialchars_decode($feed->pathEntries(), ENT_QUOTES);
 			}
 
+			if (in_array($feed->attributeString('content_action'), ['append', 'prepend'], true)) {
+				$outline['frss:cssFullContentAction'] = $feed->attributeString('content_action');
+			}
+
 			if (!empty($feed->attributeArray('path_entries_conditions'))) {
 				$conditions = '';
 				foreach ($feed->attributeArray('path_entries_conditions') as $condition) {
