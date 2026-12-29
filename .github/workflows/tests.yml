@@ -217,10 +217,18 @@ jobs:
         if [ -f /tmp/freshrss-tests-php-$PHP_VERSION-i386.tar.gz ]; then
           docker load --input /tmp/freshrss-tests-php-$PHP_VERSION-i386.tar.gz
         else
-          docker build \
+          # Diagnostic: DNS on the default Docker bridge
+          docker run --rm --platform linux/i386 php:$PHP_VERSION-cli sh -c 'cat /etc/resolv.conf ; getent hosts deb.debian.org || true'
+          # Build with a BuildKit daemon on the host network: the docker driver
+          # cannot apply host networking to its own sandbox
+          docker buildx rm freshrss-f32 >/dev/null 2>&1 || true
+          docker buildx create --name freshrss-f32 --driver docker-container --driver-opt network=host >/dev/null
+          docker buildx build \
+            --builder freshrss-f32 \
             --platform linux/i386 \
             --build-arg PHP_VERSION=$PHP_VERSION \
             --tag docker.io/freshrss/tests:php$PHP_VERSION-i386 \
+            --load \
             --file Docker/Dockerfile-tests . &&
           docker save docker.io/freshrss/tests:php$PHP_VERSION-i386 | gzip > /tmp/freshrss-tests-php-$PHP_VERSION-i386.tar.gz
         fi
