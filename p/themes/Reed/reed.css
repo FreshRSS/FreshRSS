@@ -2464,11 +2464,6 @@ form[name="drag_queries"] .box-content > .alert-warn {
 	overflow-x: auto;
 }
 
-/* FreshRSS strips inline colours but keeps <font color>, which is often black on this background */
-.content font[color] {
-	color: inherit;
-}
-
 .content figure {
 	margin: 1.75em 0;
 }
