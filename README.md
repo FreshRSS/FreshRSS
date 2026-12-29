@@ -87,8 +87,17 @@ and the [list of releases](https://github.com/FreshRSS/FreshRSS/releases).
 | | |
 |-|-|
 | [<img src="https://www.docker.com/app/uploads/2022/03/horizontal-logo-monochromatic-white.png" width="160" alt="Docker" />](./Docker/) | [<img src="https://install-app.yunohost.org/install-with-yunohost.png" width="160" alt="YunoHost" />](https://install-app.yunohost.org/?app=freshrss) |
+| [<img src="https://raw.githubusercontent.com/NixOS/nixos-artwork/master/logo/nixos.svg" width="160" alt="NixOS" />](https://search.nixos.org/packages?channel=unstable&query=FreshRSS#show=freshrss) | |
 
 For dedicated or shared cloud hosting options, see the [list of cloud providers](https://freshrss.org/cloud-providers.html) or [Chatons](https://www.chatons.org/search/by-service?field_software_target_id=269) (a directory of ethical hosting providers).
+
+## Linux packages
+
+Those packages require a Web server to be set up.
+
+| | |
+|-|-|
+| [<img src="https://alpinelinux.org/alpinelinux-logo.svg" width="120" alt="Alpine Linux" />](https://pkgs.alpinelinux.org/package/edge/testing/x86_64/freshrss) | [<img src="https://archlinux.org/static/logos/archlinux-logo-dark-90dpi.png" width="90" alt="Arch Linux (AUR)" />](https://aur.archlinux.org/packages/freshrss) |
 
 ## Manual install
 
