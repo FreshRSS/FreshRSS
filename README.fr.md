@@ -87,6 +87,7 @@ et la [liste des versions](https://github.com/FreshRSS/FreshRSS/releases).
 | | |
 |-|-|
 | [<img src="https://www.docker.com/wp-content/uploads/2022/03/horizontal-logo-monochromatic-white.png" width="160" alt="Docker" />](./Docker/) | [<img src="https://install-app.yunohost.org/install-with-yunohost.png" width="160" alt="YunoHost" />](https://install-app.yunohost.org/?app=freshrss) |
+| [<img src="https://alpinelinux.org/alpinelinux-logo.svg" width="160" alt="Alpine Linux" />](https://pkgs.alpinelinux.org/package/edge/testing/x86_64/freshrss) | [<img src="https://raw.githubusercontent.com/NixOS/nixos-artwork/master/logo/nixos.svg" width="160" alt="NixOS" />](https://search.nixos.org/packages?channel=unstable&query=FreshRSS) |
 
 Pour un hébergement cloud dédié ou mutualisé, consultez la [liste des fournisseurs cloud](https://freshrss.org/cloud-providers.html) ou [Chatons](https://www.chatons.org/search/by-service?field_software_target_id=269) (un annuaire de fournisseurs d’hébergement éthiques).
 
