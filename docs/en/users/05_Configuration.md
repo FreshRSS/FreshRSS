@@ -48,11 +48,12 @@ Available languages are:
 
 ### Theme
 
-There’s no accounting for tastes, which is why FreshRSS offers 13 official themes:
+There’s no accounting for tastes, which is why FreshRSS offers several official themes:
 
 | Theme       | designed by                                   | Notes                                                         |
 |:--------------|:-------------------------------------------------------|:--------------------------------------------------------------|
 | Alternative Dark | Ghost | |
+| Atelier | mbieh | Based on Mapco |
 | Ansum | Thomas Guesnon  | |
 | ~~Blue Lagoon~~     |Mister aiR | Was removed with FreshRSS V1.22.0 |
 | Dark | AD | |

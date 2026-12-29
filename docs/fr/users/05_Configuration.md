@@ -55,11 +55,12 @@ Les langues disponibles sont:
 ### Thème
 
 Les goûts et les couleurs, ça ne se discute pas. C’est pourquoi FreshRSS
-propose 13 thèmes officiels :
+propose plusieurs thèmes officiels :
 
 | Thème       | Auteur                                    | Notes                                                          |
 |:--------------|:-------------------------------------------------------|:--------------------------------------------------------------|
 | Alternative Dark | Ghost | |
+| Atelier | mbieh | Basé sur Mapco |
 | Ansum | Thomas Guesnon  | |
 | Dark | AD | |
 | Dark pink | Miicat_47 | |
