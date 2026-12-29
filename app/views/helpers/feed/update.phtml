@@ -651,7 +651,15 @@
 				<label class="group-name" for="xPathItemTimeLanguage">
 					<?= _t('sub.feed.kind.html_xpath.item_timeLanguage') ?></label>
 				<div class="group-controls">
-					<input type="text" name="xPathItemTimeLanguage" id="xPathItemTimeLanguage" value="<?= $xpath['itemTimeLanguage'] ?? '' ?>" size="10" spellcheck="false" autocomplete="off" />
+					<?php $itemTimeLanguage = $xpath['itemTimeLanguage'] ?? ''; ?>
+					<?php $languages = date_languages(); ?>
+					<?php if ($itemTimeLanguage != '' && !isset($languages[$itemTimeLanguage])) { $languages[$itemTimeLanguage] = $itemTimeLanguage; } ?>
+					<select name="xPathItemTimeLanguage" id="xPathItemTimeLanguage">
+						<option value=""<?= $itemTimeLanguage === '' ? ' selected="selected"' : '' ?>><?= _t('gen.short.by_default') ?></option>
+						<?php foreach ($languages as $lang => $label) { ?>
+						<option value="<?= $lang ?>"<?= $itemTimeLanguage === $lang ? ' selected="selected"' : '' ?>><?= $label ?></option>
+						<?php } ?>
+					</select>
 					<p class="help"><?= _i('help') ?> <?= _t('sub.feed.kind.html_xpath.item_timeLanguage.help') ?></p>
 				</div>
 			</div>

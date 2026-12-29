@@ -129,7 +129,7 @@ return array(
 				),
 				'item_timeLanguage' => array(
 					'_' => 'Langue de la date',
-					'help' => 'Optionnel. Code de langue tel que <code>fr</code>, pour analyser des dates telles que <code>14 juillet 2026</code> (nécessite <code>php-intl</code> et <code>icu-data-full</code> sur Alpine Linux). Le format de date/heure personnalisé doit alors être un <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">modèle ICU</a> avec jour, mois et année tel que <code>d MMMM y</code>, ou être laissé vide pour utiliser le format de date long de la langue.',
+					'help' => 'Optionnel. Code de langue tel que <code>fr</code>, pour analyser des dates telles que <code>14 juillet 2026</code>. Le format de date/heure personnalisé doit alors être un <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">modèle ICU</a> avec jour, mois et année tel que <code>d MMMM y</code>, ou être laissé vide pour utiliser le format de date long de la langue.',
 				),
 				'item_timestamp' => array(
 					'_' => 'date de l’article',

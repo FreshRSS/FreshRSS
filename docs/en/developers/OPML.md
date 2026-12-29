@@ -43,7 +43,7 @@ The following attributes are using similar naming conventions than [RSS-Bridge](
 	If set, the timestamp is parsed by [`IntlDateFormatter`](https://php.net/intldateformatter.parse) in this language,
 	and `frss:xPathItemTimeFormat` is an [ICU pattern](https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table) with day, month and year such as `d. MMMM y`,
 	or empty to use the long date format of the language.
-	Requires `php-intl`, and `icu-data-full` on Alpine Linux.
+	Requires the recommended PHP `intl` extension. Requires `icu-data-full` on Alpine Linux.
 * `frss:xPathItemThumbnail`: XPath expression for extracting an item’s thumbnail (image) URL from the item context.
 	* Example: `descendant::img/@src`
 * `frss:xPathItemCategories`: XPath expression for extracting a list of categories (tags) from the item context.

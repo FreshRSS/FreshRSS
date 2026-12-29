@@ -496,6 +496,9 @@ function printStep1(): void {
 	printStep1Template('xml', $res['xml']);
 	printStep1Template('mbstring', $res['mbstring']);
 	printStep1Template('intl', $res['intl']);
+	if (isset($res['intl-data'])) {
+		printStep1Template('intl-data', $res['intl-data']);
+	}
 	printStep1Template('fileinfo', $res['fileinfo']);
 	printStep1Template('zip', $res['zip']);
 	if (isset($res['gmp'])) {
