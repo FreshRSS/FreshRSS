@@ -41,6 +41,7 @@ return array(
 	),
 	'password' => array(
 		'invalid' => 'Das Passwort ist ungültig.',
+		'provided_password_too_long' => 'Das eingegebene Passwort ist zu lange.',
 	),
 	'tos' => array(
 		'feedback' => array(

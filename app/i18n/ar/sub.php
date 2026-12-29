@@ -185,6 +185,7 @@ return array(
 				'relative' => 'مسار بتدوين بالنقاط (نسبي إلى العنصر) لـ:',
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
+			'plain_text' => 'نص عادي (عرض الفروق)',
 			'rss' => 'RSS / Atom (الافتراضي)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),

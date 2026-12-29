@@ -58,6 +58,8 @@ cd /var/www/
 git clone https://github.com/FreshRSS/FreshRSS.git
 ```
 
+> ℹ️ If you cannot access GitHub (e.g. from an IPv6-only server), use our mirror instead: `https://framagit.org/FreshRSS/FreshRSS.git`
+
 Change to the new FreshRSS directory, and set the permissions so that your Web server can access the files
 
 ```sh
@@ -84,5 +86,5 @@ Finally, symlink the public folder to your FreshRSS directory
 
 No database setup is needed with SQLite: it is created automatically during the installation.
 
-You can now finish the installation from a web browser by navigating to to `http://<your_server>/` and following the graphical prompts.
+You can now finish the installation from a web browser by navigating to `http://<your_server>/` and following the graphical prompts.
 Alternatively, you can finish the installation using [the cli](https://github.com/FreshRSS/FreshRSS/tree/edge/cli)

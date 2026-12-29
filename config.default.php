@@ -26,6 +26,7 @@ return [
 	'base_url' => '',
 
 	# Specify address of the FreshRSS auto-update server.
+	# On an internal network, its host must also be in `internal_host_allowlist`.
 	'auto_update_url' => 'https://update.freshrss.org',
 
 	# Natural language of the user interface, e.g. `en`, `fr`.
@@ -157,6 +158,8 @@ return [
 		'max_search_length' => 16384,
 		# Max depth of parentheses nesting in a Boolean search query
 		'max_search_parentheses_depth' => 32,
+		# Max number of terms in the search that a visitor of a shared user query may add, e.g. 3 for `a intitle:b date:P1W`
+		'max_shared_search_terms' => 10,
 	],
 
 	# Options used by cURL when making HTTP requests, e.g. when the SimplePie library retrieves feeds.
@@ -170,8 +173,8 @@ return [
 		//CURLOPT_PROXYTYPE => CURLPROXY_HTTP,
 		//CURLOPT_PROXY => '127.0.0.1',
 		//CURLOPT_PROXYPORT => 8080,
-		//CURLOPT_PROXYAUTH => CURLAUTH_BASIC,
-		//CURLOPT_PROXYUSERPWD => 'user:password',
+		// Alternatively, the type and port can be given in the address: //CURLOPT_PROXY => 'http://127.0.0.1:8080',
+		// CURLOPT_PROXYAUTH and CURLOPT_PROXYUSERPWD are not supported, credentials can be put in the URL instead.
 	],
 
 	'db' => [
@@ -242,7 +245,8 @@ return [
 	# Extensions configurations
 	'extensions' => [],
 
-	# Disable self-update,
+	# Disable self-update.
+	# The environment variable DISABLE_UPDATE can also be used (true in Docker), but a `true` value here takes precedence.
 	'disable_update' => false,
 
 	# Trusted IPs (e.g. of last proxy) that are allowed to send unsafe HTTP headers.
@@ -269,5 +273,8 @@ return [
 	# Examples: 0.0.0.0/0, ::/0 (to allow any IPv4 or any IPv6)
 	#
 	# Setting * disables this check completely, allowing any host to be accessed (unsafe)
+	#
+	# With PHP 8.4+, the address that cURL is connected to is checked too,
+	# e.g. the address of a `CURLOPT_CONNECT_TO` in `curl_options` (but not a Unix socket)
 	'internal_host_allowlist' => [],
 ];

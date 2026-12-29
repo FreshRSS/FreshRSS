@@ -9,9 +9,7 @@ final class I18nUsageValidatorTest extends \PHPUnit\Framework\TestCase {
 
 	#[\Override]
 	public function setUp(): void {
-		$this->value = $this->getMockBuilder(I18nValue::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$this->value = $this->createMock(I18nValue::class);
 	}
 
 	public function testDisplayReport(): void {

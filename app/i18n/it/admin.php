@@ -15,7 +15,7 @@ return array(
 		'allow_anonymous' => 'Consenti la lettura agli utenti anonimi degli articoli dell utente predefinito (%s)',
 		'allow_anonymous_refresh' => 'Consenti agli utenti anonimi di aggiornare gli articoli',
 		'api_enabled' => 'Consentire l’accesso all’<abbr>API</abbr> <small>(necessario per le app e per la condivisione delle query degli utenti)</small>',
-		'form' => 'Web form (tradizionale, richiede JavaScript)',
+		'form' => 'Web form (tradizionale)',
 		'http' => 'HTTP (avanzato: gestito da server Web, OIDC, SSO…)',
 		'none' => 'Nessuno (pericoloso)',
 		'title' => 'Autenticazione',
@@ -47,6 +47,7 @@ return array(
 	'stats' => array(
 		'_' => 'Statistiche',
 		'all_feeds' => 'Tutti i feeds',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Categoria',
 		'date_published' => 'Data di pubblicazione',
 		'date_received' => 'Data di ricezione',

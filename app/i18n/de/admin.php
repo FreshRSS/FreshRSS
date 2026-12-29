@@ -15,7 +15,7 @@ return array(
 		'allow_anonymous' => 'Anonymes Lesen der Artikel des Standardbenutzers (%s) erlauben',
 		'allow_anonymous_refresh' => 'Anonymes Aktualisieren der Artikel erlauben',
 		'api_enabled' => '<abbr>API</abbr>-Zugriff erlauben <small>(für mobile Apps und zum Teilen von Benutzerabfragen erforderlich)</small>',
-		'form' => 'Webformular (traditionell, benötigt JavaScript)',
+		'form' => 'Webformular (traditionell)',
 		'http' => 'HTTP (fortgeschritten: vom Webserver verwaltet, OIDC, SSO…)',
 		'none' => 'Keine (gefährlich)',
 		'title' => 'Authentifizierung',
@@ -47,6 +47,7 @@ return array(
 	'stats' => array(
 		'_' => 'Statistiken',
 		'all_feeds' => 'Alle Feeds',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Kategorie',
 		'date_published' => 'Veröffentlicht am',
 		'date_received' => 'Erhalten am',

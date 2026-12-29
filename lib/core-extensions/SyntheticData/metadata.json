@@ -1,0 +1,8 @@
+{
+	"name": "SyntheticData",
+	"author": "Alkarex",
+	"description": "Generate a full reproducible fake dataset for tests (regression, performance): dynamic OPML, Atom feeds, HTML articles with controlled sizes, distributions, latency, and conditional GET.",
+	"version": "0.1",
+	"entrypoint": "SyntheticData",
+	"type": "system"
+}

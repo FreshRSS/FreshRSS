@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 if (isset($_SESSION) || basename(is_string($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '') !== 'index.php') {
 	header('HTTP/1.1 403 Forbidden');
+	header('Content-Type: text/plain; charset=UTF-8');
 	exit('Forbidden');
 }
 
@@ -11,6 +12,8 @@ if (function_exists('opcache_reset')) {
 }
 header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'");
 header('Referrer-Policy: same-origin');
+header('Cross-Origin-Opener-Policy: same-origin');
+header('Content-Type: text/html; charset=UTF-8');
 
 require LIB_PATH . '/lib_install.php';
 
@@ -116,13 +119,18 @@ function saveStep2(): void {
 			) {
 				Minz_Session::_param('db_error', 'Missing parameters!');
 			} else {
-				Minz_Session::_params([
+				$dbParams = [
 					'db_base' => substr($_POST['base'], 0, 64),
 					'db_host' => $_POST['host'],
 					'db_user' => $_POST['user'],
 					'db_password' => $_POST['pass'],
 					'db_prefix' => substr($_POST['prefix'], 0, 16),
-				]);
+				];
+				if (!checkDbParameters($dbParams['db_host'], $dbParams['db_user'], $dbParams['db_base'], $dbParams['db_prefix'])) {
+					Minz_Session::_param('db_error', 'Invalid parameters!');
+					return;
+				}
+				Minz_Session::_params($dbParams);
 			}
 		}
 
@@ -152,7 +160,7 @@ function saveStep2(): void {
 			$customConfig = include $customConfigPath;
 			if (is_array($customConfig)) {
 				$config_array = array_merge($customConfig, $config_array);
-				if (!is_string($config_array['default_user'] ?? null)) {
+				if (!is_string($config_array['default_user'])) {
 					$config_array['default_user'] = '_';
 				}
 			}
@@ -182,7 +190,6 @@ function saveStep2(): void {
 			}
 		} catch (Exception $ex) {
 			Minz_Session::_param('db_error', $ex->getMessage());
-			$ok = false;
 		}
 		if (!$ok) {
 			@unlink(join_path(DATA_PATH, 'config.php'));
@@ -212,7 +219,7 @@ function saveStep3(): bool {
 		}
 
 		$password_plain = param('passwordPlain', '');
-		if (FreshRSS_Context::systemConf()->auth_type === 'form' && $password_plain == '') {
+		if (FreshRSS_Context::systemConf()->auth_type === 'form' && !FreshRSS_FormAuth::passwordRequirementsMet($password_plain)) {
 			return false;
 		}
 
@@ -262,7 +269,6 @@ function saveStep3(): bool {
 			);
 		} catch (Exception $e) {
 			Minz_Session::_param('db_error', $e->getMessage());
-			$ok = false;
 		}
 		if (!$ok) {
 			checkStep();
@@ -314,7 +320,6 @@ function freshrss_already_installed(): bool {
 	}
 
 	// A configuration file already exists, we try to load it.
-	$system_conf = null;
 	try {
 		$system_conf = FreshRSS_SystemConfiguration::init($conf_path);
 	} catch (Minz_FileNotExistException $e) {
@@ -613,7 +618,7 @@ function printStep2(): void {
 				<div class="stick">
 					<input type="password" id="pass" name="pass" value="<?=
 						$db_password ?? '' ?>" tabindex="4" autocomplete="off" />
-					<a class="btn toggle-password" data-toggle="pass" tabindex="5"><?= FreshRSS_Themes::icon('key') ?></a>
+					<a class="btn toggle-password" tabindex="5"><?= FreshRSS_Themes::icon('key') ?></a>
 				</div>
 			</div>
 		</div>
@@ -694,12 +699,15 @@ function printStep3(): void {
 			<label class="group-name" for="passwordPlain"><?= _t('admin.user.password_form') ?></label>
 			<div class="group-controls">
 				<div class="stick">
-					<input type="password" id="passwordPlain" name="passwordPlain" pattern=".{7,}"
-						autocomplete="off" <?= $auth_type === 'form' ? ' required="required"' : '' ?> tabindex="3" />
-					<button type="button" class="btn toggle-password" data-toggle="passwordPlain" tabindex="4"><?= FreshRSS_Themes::icon('key') ?></button>
+					<input
+						type="password" id="passwordPlain" name="passwordPlain"
+						autocomplete="off" <?= $auth_type === 'form' ? ' required="required"' : '' ?> tabindex="3"
+						minlength="<?= FreshRSS_FormAuth::MIN_PASSWORD_LENGTH ?>"
+						pattern=".{<?= FreshRSS_FormAuth::MIN_PASSWORD_LENGTH ?>,<?= FreshRSS_FormAuth::MAX_PASSWORD_LENGTH ?>}"
+						data-max-bytes="<?= FreshRSS_FormAuth::MAX_PASSWORD_LENGTH ?>" />
+					<button type="button" class="btn toggle-password" tabindex="4"><?= FreshRSS_Themes::icon('key') ?></button>
 				</div>
 				<p class="help"><?= _i('help') ?> <?= _t('admin.user.password_format') ?></p>
-				<noscript><b><?= _t('gen.js.should_be_activated') ?></b></noscript>
 			</div>
 		</div>
 
@@ -733,7 +741,7 @@ function printStep5(): void {
 ?>
 	<p class="alert alert-error">
 		<span class="alert-head"><?= _t('gen.short.damn') ?></span>
-		<?= _t('install.missing_applied_migrations', DATA_PATH . '/applied_migrations.txt') ?>
+		<?= _t('install.missing_applied_migrations', INSTALLED_FILENAME) ?>
 	</p>
 <?php
 }
@@ -759,7 +767,7 @@ case 3:
 case 4:
 	break;
 case 5:
-	if (setupMigrations()) {
+	if (markInstalled()) {
 		header('Location: index.php');
 	}
 	break;
@@ -774,7 +782,13 @@ if (_t('gen.dir') === 'rtl') {
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="initial-scale=1.0" />
-		<script id="jsonVars" type="application/json">{}</script>
+		<script id="jsonVars" type="application/json">
+			<?= json_encode([
+				'i18n' => [
+					'provided_password_too_long' => _t('user.password.provided_password_too_long'),
+				]
+			], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>
+		</script>
 		<title><?= _t('install.title') ?>: <?= _t('install.step', STEP + 1) ?></title>
 		<link rel="stylesheet" href="../themes/base-theme/frss.css?<?= @filemtime(PUBLIC_PATH . '/themes/base-theme/frss.css') ?>" />
 		<link rel="stylesheet" href="../themes/Origine/origine.css?<?= @filemtime(PUBLIC_PATH . '/themes/Origine/origine.css') ?>" />
@@ -874,5 +888,6 @@ if (_t('gen.dir') === 'rtl') {
 	</main>
 </div>
 	<script src="../scripts/install.js?<?= @filemtime(PUBLIC_PATH . '/scripts/install.js') ?>"></script>
+	<script src="../scripts/extra.js?<?= @filemtime(PUBLIC_PATH . '/scripts/extra.js') ?>"></script>
 	</body>
 </html>

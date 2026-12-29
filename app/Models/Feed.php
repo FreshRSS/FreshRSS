@@ -34,6 +34,7 @@ class FreshRSS_Feed extends Minz_Model {
 	public const KIND_JSON_DOTNOTATION = 30;
 	/** JSON embedded in HTML */
 	public const KIND_HTML_XPATH_JSON_DOTNOTATION = 35;
+	public const KIND_PLAIN_TEXT = 40;
 
 	public const PRIORITY_IMPORTANT = 20;
 	public const PRIORITY_MAIN_STREAM = 10;
@@ -107,8 +108,8 @@ class FreshRSS_Feed extends Minz_Model {
 
 	/** Must match the proxy of `FreshRSS_SimplePieCustom`, which stores `Retry-After`. */
 	public function proxyParam(): string {
-		$curl_options = array_replace(FreshRSS_Context::systemConf()->curl_options,
-			FreshRSS_http_Util::sanitizeCurlParams($this->attributeArray('curl_params') ?? []));
+		$curl_options = FreshRSS_http_Util::normalizeProxyOptions(array_replace(FreshRSS_Context::systemConf()->curl_options,
+			FreshRSS_http_Util::sanitizeCurlParams($this->attributeArray('curl_params') ?? [])));
 		$proxyType = $curl_options[CURLOPT_PROXYTYPE] ?? 0;
 		if (is_int($proxyType) && ($proxyType < 0 || $proxyType === 3)) {	// 3 is legacy for NONE
 			return '';	// Proxy disabled for this feed
@@ -128,7 +129,7 @@ class FreshRSS_Feed extends Minz_Model {
 	*
 	* @throws FreshRSS_Feed_Exception
 	*/
-	public function resetCustomFavicon(?array &$values = null, bool $updateFeed = true) {
+	public function resetCustomFavicon(?array &$values = null, bool $updateFeed = true): void {
 		if (!$this->customFavicon()) {
 			return;
 		}
@@ -254,17 +255,19 @@ class FreshRSS_Feed extends Minz_Model {
 	public function hashFavicon(bool $skipCache = false): string {
 		if ($this->hashFavicon == '' || $skipCache) {
 			$salt = FreshRSS_Context::systemConf()->salt;
-			$params = '';
 			if ($this->customFavicon()) {
 				$current = $this->id . Minz_User::name();
 				$hookParams = Minz_ExtensionManager::callHook(Minz_HookType::CustomFaviconHash, $this);
-				$params = $hookParams !== null ? $hookParams : $current;
+				$params = $hookParams ?? $current;
 			} else {
 				$feedIconUrl = $this->attributeString('feedIconUrl') ?? '';
 				$params = $feedIconUrl !== '' ? $feedIconUrl . $this->proxyParam()
 					: $this->website(fallback: true) . $this->proxyParam();
 			}
-			$this->hashFavicon = hash('crc32b', $salt . (is_string($params) ? $params : ''));
+			$hash = hash_hmac('sha256', is_string($params) ? $params : '', $salt, binary: true);
+			$hash = substr($hash, 0, 8);	// Keep 64 bits
+			$hash = strtr(rtrim(base64_encode($hash), '='), '+/', '-_');	// URL-safe base64
+			$this->hashFavicon = $hash;	// Length 11
 		}
 		return $this->hashFavicon;
 	}
@@ -294,20 +297,30 @@ class FreshRSS_Feed extends Minz_Model {
 		return $this->category?->id() ?: $this->categoryId;
 	}
 
+	/**
+	 * @param bool $raw Set to true to return the name as it is in the database
+	 * @return string HTML-encoded name of the feed, falling back to the URL if the name is blank
+	 */
 	public function name(bool $raw = false): string {
-		return $raw || $this->name != '' ? $this->name : (preg_replace('%^https?://(www[.])?%i', '', $this->url) ?? '');
+		if ($raw) {
+			return $this->name;
+		}
+		return $this->name != '' ?
+			\SimplePie\Misc::url_remove_credentials($this->name) :
+			(preg_replace('%^https?://(www[.])?%i', '', $this->url(includeCredentials: false)) ?? '');
 	}
 
 	/**
 	 * @param bool $fallback true to return the URL of the feed if the Web site is blank
+	 * @param bool $includeCredentials true to include credentials in the returned URL, false to remove them
 	 * @return string HTML-encoded URL of the Web site of the feed
 	 */
-	public function website(bool $fallback = false): string {
+	public function website(bool $fallback = false, bool $includeCredentials = true): string {
 		$url = $this->website;
 		if ($fallback && !preg_match('%^https?://.%i', $url)) {
-			$url = $this->url;
+			$url = $this->url(includeCredentials: false);
 		}
-		return $url;
+		return $includeCredentials ? $url : \SimplePie\Misc::url_remove_credentials($url);
 	}
 
 	public function description(): string {
@@ -336,8 +349,7 @@ class FreshRSS_Feed extends Minz_Model {
 		return $this->pathEntries;
 	}
 	/**
-	 * @phpstan-return ($raw is true ? string : array{'username':string,'password':string})
-	 * @return array{'username':string,'password':string}|string
+	 * @return ($raw is true ? string : array{'username':string,'password':string})
 	 */
 	public function httpAuth(bool $raw = true): array|string {
 		if ($raw) {
@@ -444,6 +456,7 @@ class FreshRSS_Feed extends Minz_Model {
 	public function faviconPrepare(bool $force = false): void {
 		require_once LIB_PATH . '/favicons.php';
 		if ($this->customFavicon()) {
+			$this->migrateCustomFavicon();
 			return;
 		}
 		$feedIconUrl = $this->attributeString('feedIconUrl') ?? '';
@@ -476,8 +489,29 @@ class FreshRSS_Feed extends Minz_Model {
 		}
 	}
 
+	/** Legacy favicon migration from FreshRSS < 1.31.0 */
+	private function migrateCustomFavicon(): void {
+		if (!$this->customFavicon()) {
+			return;
+		}
+		$salt = FreshRSS_Context::systemConf()->salt;
+		$params = $this->id . Minz_User::name();
+		$hookParams = Minz_ExtensionManager::callHook(Minz_HookType::CustomFaviconHash, $this);
+		if ($hookParams !== null) {
+			$params = $hookParams;
+		}
+		$newPath = FAVICONS_DIR . $this->hashFavicon() . '.ico';
+		if (!file_exists($newPath)) {
+			$legacyHash = hash('crc32b', $salt . (is_string($params) ? $params : ''));
+			$legacyPath = FAVICONS_DIR . $legacyHash . '.ico';
+			if (is_file($legacyPath)) {
+				@copy($legacyPath, $newPath);
+			}
+		}
+	}
+
 	public static function faviconDelete(string $hash): void {
-		if (!ctype_xdigit($hash)) {
+		if (preg_match('/\\A[A-Za-z0-9_-]{1,11}\\z/', $hash) !== 1) {
 			return;
 		}
 		$path = DATA_PATH . '/favicons/' . $hash;
@@ -485,6 +519,8 @@ class FreshRSS_Feed extends Minz_Model {
 		@unlink($path . '.txt');
 	}
 	public function favicon(bool $absolute = false): string {
+		require_once LIB_PATH . '/favicons.php';
+		$this->migrateCustomFavicon();
 		$hash = $this->hashFavicon();
 		$url = '/f.php?h=' . $hash;
 		if ($this->customFavicon()
@@ -673,7 +709,7 @@ class FreshRSS_Feed extends Minz_Model {
 					if ($this->name(true) === '') {
 						//HTML to HTML-PRE	//ENT_COMPAT except '&'
 						$title = strtr(html_only_entity_decode($simplePie->get_title()), ['<' => '&lt;', '>' => '&gt;', '"' => '&quot;']);
-						$this->_name($title == '' ? $this->url : $title);
+						$this->_name($title == '' ? $this->url(includeCredentials: false) : $title);
 					}
 					if ($this->website() === '') {
 						$this->_website(html_only_entity_decode($simplePie->get_link()));
@@ -843,10 +879,8 @@ class FreshRSS_Feed extends Minz_Model {
 					$text = html_only_entity_decode($category->get_label());
 					//Some feeds use a single category with comma-separated tags
 					$labels = explode(',', $text);
-					if (!empty($labels)) {
-						foreach ($labels as $label) {
-							$tags[] = trim($label);
-						}
+					foreach ($labels as $label) {
+						$tags[] = trim($label);
 					}
 				}
 				$tags = array_unique($tags);
@@ -868,7 +902,7 @@ class FreshRSS_Feed extends Minz_Model {
 					$elink = $enclosure->get_link();
 					if (is_string($elink) && $elink !== '' && \SimplePie\Misc::is_remote_uri($elink)) {
 						$etitle = $enclosure->get_title() ?? '';
-						$credits = $enclosure->get_credits() ?? null;
+						$credits = $enclosure->get_credits();
 						$description = $enclosure->get_description() ?? '';
 						$mime = strtolower($enclosure->get_type() ?? '');
 						$medium = strtolower($enclosure->get_medium() ?? '');
@@ -942,7 +976,7 @@ class FreshRSS_Feed extends Minz_Model {
 				$authorNames,
 				$content == '' ? '' : $content,
 				$link == null ? '' : $link,
-				$date ?: time()
+				$date
 			);
 			$entry->_tags($tags);
 			$entry->_feed($this);
@@ -999,28 +1033,17 @@ class FreshRSS_Feed extends Minz_Model {
 			return null;
 		}
 
-		$doc = new DOMDocument();
-		$doc->recover = true;
-		$doc->strictErrorChecking = false;
-		if (!$doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
-			return null;
-		}
-
-		$xpath = new DOMXPath($doc);
+		$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+		$xpath = new Dom\XPath($doc);
 		$jsonFragments = @$xpath->evaluate($xPathToJson);
-		if ($jsonFragments === false) {
-			return null;
-		}
 		if (is_string($jsonFragments)) {
 			return $jsonFragments;
 		}
-		if ($jsonFragments instanceof DOMNodeList && $jsonFragments->length > 0) {
+		if (($jsonFragments instanceof Dom\NodeList || $jsonFragments instanceof \DOMNodeList) && $jsonFragments->length > 0) {
 			// If the result is a list, then aggregate as a JSON array
 			$result = [];
 			foreach ($jsonFragments as $node) {
-				if (!($node instanceof DOMNode)) {
-					continue;
-				}
+				/** @var \DOMNode $node */
 				$json = json_decode($node->textContent, true);
 				if (json_last_error() === JSON_ERROR_NONE && is_array($json)) {
 					$result[] = $json;
@@ -1112,58 +1135,57 @@ class FreshRSS_Feed extends Minz_Model {
 		$view->entries = [];
 
 		try {
-			$doc = new DOMDocument();
-			$doc->recover = true;
-			$doc->strictErrorChecking = false;
-			$ok = false;
-
 			switch ($this->kind()) {
 				case FreshRSS_Feed::KIND_HTML_XPATH:
-					$ok = $doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING) !== false;
+					$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+					$doc->characterSet = 'UTF-8';
 					break;
 				case FreshRSS_Feed::KIND_XML_XPATH:
-					$ok = $doc->loadXML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING) !== false;
+					$doc = @Dom\XMLDocument::createFromString($html, LIBXML_NONET);
+					$doc->characterSet = 'UTF-8';
 					break;
+				default:
+					return null;
 			}
 
-			if (!$ok) {
-				return null;
-			}
+			$xpath = new Dom\XPath($doc);
+			$xPathEvaluate = function (string $expression, Dom\Node|\DOMNode|null $contextNode = null) use ($xpath): mixed {
+				if ($contextNode === null) {
+					return @$xpath->evaluate($expression);
+				}
+				return @$xpath->evaluate($expression, $contextNode);
+			};
 
-			$xpath = new DOMXPath($doc);
-			$xpathEvaluateString = function (string $expression, ?DOMNode $contextNode = null) use ($xpath): string {
-				$result = @$xpath->evaluate('normalize-space(' . $expression . ')', $contextNode);
+			$xpathEvaluateString = function (string $expression, Dom\Node|\DOMNode|null $contextNode = null) use ($xPathEvaluate): string {
+				$result = $xPathEvaluate('normalize-space(' . $expression . ')', $contextNode);
 				return is_string($result) ? $result : '';
 			};
 
 			$view->rss_title = $xPathFeedTitle == '' ? $this->name() :
 				htmlspecialchars($xpathEvaluateString($xPathFeedTitle), ENT_COMPAT, 'UTF-8');
 			$view->rss_base = htmlspecialchars(trim($xpathEvaluateString('//base/@href')), ENT_COMPAT, 'UTF-8');
-			$nodes = $xpath->query($xPathItem);
-			if ($nodes === false || $nodes->length === 0) {
+			$nodes = @$xpath->query($xPathItem);
+			if ($nodes->length === 0) {
 				return null;
 			}
 
 			foreach ($nodes as $node) {
-				if (!($node instanceof DOMNode)) {
-					continue;
-				}
 				$item = [];
 				$item['title'] = $xPathItemTitle == '' ? '' : $xpathEvaluateString($xPathItemTitle, $node);
 
 				$item['content'] = '';
 				if ($xPathItemContent != '') {
-					$result = @$xpath->evaluate($xPathItemContent, $node);
-					if ($result instanceof DOMNodeList) {
-						// List of nodes, save as HTML
+					$result = $xPathEvaluate($xPathItemContent, $node);
+					if ($result instanceof Dom\NodeList || $result instanceof \DOMNodeList) {
+						// List of nodes, serialized as HTML or XML depending on the document
 						$content = '';
 						foreach ($result as $child) {
-							if ($child instanceof DOMNode) {
-								$content .= $doc->saveHTML($child) . "\n";
-							}
+							/** @var \DOMNode $child */
+							$content .= ($doc instanceof Dom\HTMLDocument ? $doc->saveHTML($child) :
+								($doc->saveXML($child) ?: '')) . "\n";
 						}
 						$item['content'] = $content;
-					} elseif (is_string($result) || is_int($result) || is_bool($result)) {
+					} elseif (is_string($result) || is_bool($result)) {
 						// Typed expression, save as-is
 						$item['content'] = (string)$result;
 					}
@@ -1179,20 +1201,23 @@ class FreshRSS_Feed extends Minz_Model {
 					}
 					$dateTime = DateTime::createFromFormat($xPathItemTimeFormat, $item['timestamp']);
 					if ($dateTime != false) {
+						if (date_parse_from_format($xPathItemTimeFormat, $item['timestamp'])['hour'] === false) {
+							$dateTime->setTime(0, 0);
+						}
 						$item['timestamp'] = $dateTime->format(DateTime::ATOM);
 					}
 				}
 				$item['thumbnail'] = $xPathItemThumbnail == '' ? '' : $xpathEvaluateString($xPathItemThumbnail, $node);
 				if ($xPathItemCategories != '') {
-					$itemCategories = @$xpath->evaluate($xPathItemCategories, $node);
+					$itemCategories = $xPathEvaluate($xPathItemCategories, $node);
 					if (is_string($itemCategories) && $itemCategories !== '') {
 						$item['tags'] = [$itemCategories];
-					} elseif ($itemCategories instanceof DOMNodeList && $itemCategories->length > 0) {
+					} elseif (($itemCategories instanceof Dom\NodeList || $itemCategories instanceof \DOMNodeList)
+						&& $itemCategories->length > 0) {
 						$item['tags'] = [];
 						foreach ($itemCategories as $itemCategory) {
-							if ($itemCategory instanceof DOMNode) {
-								$item['tags'][] = $itemCategory->textContent;
-							}
+							/** @var \DOMNode $itemCategory */
+							$item['tags'][] = $itemCategory->textContent;
 						}
 					}
 				}
@@ -1206,9 +1231,7 @@ class FreshRSS_Feed extends Minz_Model {
 				if ($item['title'] != '' || $item['content'] != '' || $item['link'] != '') {
 					// HTML-encoding/escaping of the relevant fields (all except 'content')
 					foreach (['author', 'guid', 'link', 'thumbnail', 'timestamp', 'title'] as $key) {
-						if (isset($item[$key])) {
-							$item[$key] = htmlspecialchars($item[$key], ENT_COMPAT, 'UTF-8');
-						}
+						$item[$key] = htmlspecialchars($item[$key], ENT_COMPAT, 'UTF-8');
 					}
 					if (isset($item['tags'])) {
 						$item['tags'] = Minz_Helper::htmlspecialchars_utf8($item['tags']);
@@ -1218,11 +1241,64 @@ class FreshRSS_Feed extends Minz_Model {
 					$view->entries[] = FreshRSS_Entry::fromArray($item);
 				}
 			}
-		} catch (Exception $ex) {
+		} catch (Throwable $ex) {
 			Minz_Log::warning($ex->getMessage());
 			return null;
 		}
 		return $this->simplePieFromContent($view->renderToString());
+	}
+
+	/** @return array{FreshRSS_SimplePieCustom, array<string, array{diff: non-empty-string}>}|null */
+	public function loadPlainText(): ?array {
+		if ($this->url == '') {
+			return null;
+		}
+		$feedSourceUrl = htmlspecialchars_decode($this->url, ENT_QUOTES);
+		if ($feedSourceUrl == null) {
+			return null;
+		}
+
+		$text = FreshRSS_http_Util::httpGet($feedSourceUrl, $this->cacheFilename(), 'text', $this->attributes(), $this->curlOptions())['body'];
+		if (strlen($text) <= 0) {
+			return null;
+		}
+		// Normalize line endings to LF, so that a change of only CRLF/CR to LF does not create a new GUID
+		$text = strtr($text, ["\r\n" => "\n", "\r" => "\n"]);
+
+		$view = new FreshRSS_View();
+		$view->_path('index/rss.phtml');
+		$view->internal_rendering = true;
+		$view->rss_url = htmlspecialchars($feedSourceUrl, ENT_COMPAT, 'UTF-8');
+		$view->html_url = $view->rss_url;
+		$view->rss_title = $this->name();
+
+		$item = [];
+		$item['title'] = htmlspecialchars(explode('?', basename($feedSourceUrl))[0], ENT_COMPAT, 'UTF-8');
+		$item['content'] = '<pre class="text-plain">' . htmlspecialchars($text) . '</pre>';
+		$item['link'] = htmlspecialchars($feedSourceUrl, ENT_COMPAT, 'UTF-8');
+		$item['guid'] = htmlspecialchars('urn:sha1:' . sha1($item['content']), ENT_COMPAT, 'UTF-8');
+		$attributesByGuid = [];
+		$entryDAO = FreshRSS_Factory::createEntryDao();
+		$previous = $entryDAO->latestExceptGuid($this->id(), $item['guid']);
+		if ($previous !== null) {
+			$previousRaw = htmlspecialchars_decode(strip_tags($previous->originalContent()));
+			if ($previousRaw !== '') {
+				$previousLines = preg_split('/[\r\n]+/', $previousRaw);
+				if ($previousLines === false) {
+					throw new FreshRSS_Feed_Exception();
+				}
+				$lines = preg_split('/[\r\n]+/', $text);
+				if ($lines === false) {
+					throw new FreshRSS_Feed_Exception();
+				}
+				$diffContent = FreshRSS_text_Util::diffPlainText($previousLines, $lines);
+				if ($diffContent !== '') {
+					$attributesByGuid[$item['guid']] = ['diff' => '<pre class="text-plain">' . $diffContent . '</pre>'];
+				}
+			}
+		}
+		$view->entries = [FreshRSS_Entry::fromArray($item)];
+		return [$this->simplePieFromContent($view->renderToString()), $attributesByGuid];
 	}
 
 	/**
@@ -1230,9 +1306,7 @@ class FreshRSS_Feed extends Minz_Model {
 	 */
 	public function keepMaxUnread(): ?int {
 		$keepMaxUnread = $this->attributeInt('keep_max_n_unread');
-		if ($keepMaxUnread === null) {
-			$keepMaxUnread = FreshRSS_Context::userConf()->mark_when['max_n_unread'];
-		}
+		$keepMaxUnread ??= FreshRSS_Context::userConf()->mark_when['max_n_unread'];
 		return is_int($keepMaxUnread) && $keepMaxUnread >= 0 ? $keepMaxUnread : null;
 	}
 
@@ -1245,8 +1319,7 @@ class FreshRSS_Feed extends Minz_Model {
 			return false;
 		}
 		$feedDAO = FreshRSS_Factory::createFeedDao();
-		$affected = $feedDAO->markAsReadMaxUnread($this->id(), $keepMaxUnread);
-		return $affected;
+		return $feedDAO->markAsReadMaxUnread($this->id(), $keepMaxUnread);
 	}
 
 	/**
@@ -1256,9 +1329,7 @@ class FreshRSS_Feed extends Minz_Model {
 	 */
 	public function markAsReadUponGone(bool $upstreamIsEmpty, int $minLastSeen = 0): int|false {
 		$readUponGone = $this->attributeBoolean('read_upon_gone');
-		if ($readUponGone === null) {
-			$readUponGone = FreshRSS_Context::userConf()->mark_when['gone'];
-		}
+		$readUponGone ??= FreshRSS_Context::userConf()->mark_when['gone'];
 		if (!$readUponGone) {
 			return false;
 		}
@@ -1347,7 +1418,6 @@ class FreshRSS_Feed extends Minz_Model {
 		return @unlink($this->cacheFilename());
 	}
 
-	/** @return int|false */
 	public function cacheModifiedTime(): int|false {
 		$filename = $this->cacheFilename();
 		clearstatcache(true, $filename);
@@ -1469,13 +1539,18 @@ class FreshRSS_Feed extends Minz_Model {
 					(empty($hubJson['lease_start']) || $hubJson['lease_start'] < time() - (3600 * 23))) {	//Do not renew too often
 					$key = $hubJson['key'];	//To renew our lease
 				}
-			} else {
+			} else {	// First-time subscription
 				@mkdir($path, 0770, true);
 				$key = bin2hex(random_bytes(32));
 				$hubJson = [
 					'hub' => $this->hubUrl,
 					'key' => $key,
 				];
+				// hub.secret SHOULD only be specified when the request was made over HTTPS
+				// https://www.w3.org/TR/websub/#subscription-parameter-details
+				if (str_starts_with(strtolower($this->hubUrl), 'https://')) {
+					$hubJson['secret'] = bin2hex(random_bytes(32));	// length < 200
+				}
 				file_put_contents($hubFilename, json_encode($hubJson));
 				@mkdir(PSHB_PATH . '/keys/', 0770, true);
 				file_put_contents(PSHB_PATH . '/keys/' . $key . '.txt', $this->selfUrl);
@@ -1517,17 +1592,32 @@ class FreshRSS_Feed extends Minz_Model {
 				Minz_Log::warning('Invalid callback for WebSub: ' . $this->url);
 				return false;
 			}
-			if (!$state) {	//unsubscribe
+			$postFields = [
+				'hub.verify' => 'sync',
+				'hub.mode' => $state ? 'subscribe' : 'unsubscribe',
+				'hub.topic' => $url,
+				'hub.callback' => $callbackUrl,
+			];
+			$newSecret = null;
+			if ($state) {	// Subscribe
+				// Legacy (before support of hub.secret) case of renewing an unsigned subscription.
+				// hub.secret SHOULD only be specified when the request was made over HTTPS
+				if (str_starts_with(strtolower($hubJson['hub']), 'https://')) {
+					if (empty($hubJson['secret']) || !is_string($hubJson['secret'])) {
+						// We keep the existing subscription (without secret) until the hub confirmation.
+						$newSecret = bin2hex(random_bytes(32));	// length < 200
+						$postFields['hub.secret'] = $newSecret;
+					} else {
+						$postFields['hub.secret'] = $hubJson['secret'];
+					}
+				}
+			}
+			if (!$state) {	// Unsubscribe
 				$hubJson['lease_end'] = time() - 60;
 				file_put_contents($hubFilename, json_encode($hubJson));
 			}
 			$response = FreshRSS_http_Util::httpGet($hubJson['hub'], null, 'html', [], [
-				CURLOPT_POSTFIELDS => http_build_query([
-					'hub.verify' => 'sync',
-					'hub.mode' => $state ? 'subscribe' : 'unsubscribe',
-					'hub.topic' => $url,
-					'hub.callback' => $callbackUrl,
-				]),
+				CURLOPT_POSTFIELDS => http_build_query($postFields),
 				CURLOPT_MAXREDIRS => 10,
 			]);
 
@@ -1536,6 +1626,17 @@ class FreshRSS_Feed extends Minz_Model {
 				' with callback ' . $callbackUrl . ': ' . $response['status'] . ' ' . $response['body'], PSHB_LOG);
 
 			if ($response['method'] === 'POST' && str_starts_with('' . $response['status'], '2')) {
+				if ($newSecret !== null) {	// Legacy (before support of hub.secret) case.
+					// Reload because hub verification (hub.verify=sync) may have updated $hubFile in the meantime
+					$hJson = json_decode((string)@file_get_contents($hubFilename), true);
+					if (is_array($hJson)) {
+						// Save secret only after hub confirmation
+						$hJson['secret'] = $newSecret;
+						file_put_contents($hubFilename, json_encode($hJson));
+					} else {
+						Minz_Log::warning('Could not save hub.secret for WebSub: ' . $this->url, PSHB_LOG);
+					}
+				}
 				return true;
 			} else {
 				$hubJson['lease_start'] = time();	//Prevent trying again too soon

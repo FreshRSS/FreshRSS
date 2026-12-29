@@ -19,15 +19,13 @@ final class Minz_Dispatcher {
 	private static bool $needsReset;
 	/** @var array<string,string> */
 	private static array $registrations = [];
-	private Minz_ActionController $controller;
+	private Minz_ActionController $controller;	// @phpstan-ignore property.uninitialized (set by createController() before any use)
 
 	/**
 	 * Retrieves the Dispatcher instance
 	 */
 	public static function getInstance(): Minz_Dispatcher {
-		if (self::$instance === null) {
-			self::$instance = new Minz_Dispatcher();
-		}
+		self::$instance ??= new Minz_Dispatcher();
 		return self::$instance;
 	}
 
@@ -40,28 +38,24 @@ final class Minz_Dispatcher {
 		do {
 			self::$needsReset = false;
 
-			try {
-				$this->createController(Minz_Request::controllerName());
-				$this->controller->init();
-				$this->controller->firstAction();
-				if (!self::$needsReset) {
-					$this->launchAction(
-						Minz_Request::actionName()
-						. 'Action'
-					);
-				}
-				$this->controller->lastAction();
+			$this->createController(Minz_Request::controllerName());
+			$this->controller->init();
+			$this->controller->firstAction();
+			if (!self::$needsReset) {
+				$this->launchAction(
+					Minz_Request::actionName()
+					. 'Action'
+				);
+			}
+			$this->controller->lastAction();
 
-				if (!self::$needsReset) {
-					$model = $this->controller->view();
-					if ($model instanceof FreshRSS_View && $model->displaySlider) {
-						FreshRSS_View::prependScript(Minz_Url::display('/scripts/extra.js?' . @filemtime(PUBLIC_PATH . '/scripts/extra.js')));
-					}
-					$this->controller->declareCspHeader();
-					$this->controller->view()->build();
+			if (!self::$needsReset) {
+				$model = $this->controller->view();
+				if ($model instanceof FreshRSS_View && $model->displaySlider) {
+					FreshRSS_View::prependScript(Minz_Url::display('/scripts/extra.js?' . @filemtime(PUBLIC_PATH . '/scripts/extra.js')));
 				}
-			} catch (Minz_Exception $e) {
-				throw $e;
+				$this->controller->declareCspHeader();
+				$this->controller->view()->build();
 			}
 		} while (self::$needsReset);
 	}
@@ -100,6 +94,12 @@ final class Minz_Dispatcher {
 				Minz_Exception::ERROR
 			);
 		}
+		// PHP class names are case-insensitive, whereas controller names are not
+		if (!self::isRegistered($base_name) && $controller::class !== $controller_name) {
+			throw new Minz_ControllerNotExistException(
+				Minz_Exception::ERROR
+			);
+		}
 
 		$this->controller = $controller;
 	}
@@ -111,9 +111,10 @@ final class Minz_Dispatcher {
 	 */
 	private function launchAction(string $action_name): void {
 		$call = [$this->controller, $action_name];
-		if (!is_callable($call)) {
+		// PHP method names are case-insensitive, whereas action names are not
+		if (!is_callable($call) || !in_array($action_name, get_class_methods($this->controller), true)) {
 			throw new Minz_ActionException(
-				get_class($this->controller),
+				$this->controller::class,
 				$action_name,
 				Minz_Exception::ERROR
 			);

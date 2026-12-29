@@ -33,6 +33,10 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			$anon_refresh = Minz_Request::paramBoolean('anon_refresh');
 			$auth_type = Minz_Request::paramString('auth_type') ?: 'form';
 			$api_enabled = Minz_Request::paramBoolean('api_enabled');
+			if ($auth_type === 'form' && FreshRSS_Context::systemConf()->auth_type !== 'form' && FreshRSS_Context::userConf()->passwordHash === '') {
+				Minz_Request::bad(_t('feedback.auth.password_not_set', Minz_User::name() ?? ''), [ 'c' => 'auth', 'a' => 'index' ]);
+				return;
+			}
 			if ($anon !== FreshRSS_Context::systemConf()->allow_anonymous ||
 				$auth_type !== FreshRSS_Context::systemConf()->auth_type ||
 				$anon_refresh !== FreshRSS_Context::systemConf()->allow_anonymous_refresh ||
@@ -72,6 +76,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 	public function loginAction(): void {
 		if (FreshRSS_Auth::hasAccess()) {
 			Minz_Request::forward(['c' => 'index', 'a' => 'index'], true);
+			return;
 		}
 
 		$auth_type = FreshRSS_Context::systemConf()->auth_type;
@@ -91,81 +96,102 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 	}
 
 	/**
+	 * Redirect back to the login form, while replying to the login request with an HTTP error status code (403, 500),
+	 * e.g. for fail2ban, which a normal HTTP redirection (3xx) cannot do.
+	 * The HTML redirection (POST->GET) also prevents browsers from offering to resubmit the password when reloading the page.
+	 */
+	private static function loginFailed(int $httpCode, string $notification): void {
+		$redirect = [
+			'c' => 'auth',
+			'a' => 'login',
+			'params' => ['original_request' => Minz_Request::paramString('original_request')],
+		];
+		if (Minz_Request::is('auth', 'reauth')) {
+			$redirect = [
+				'c' => 'auth',
+				'a' => 'reauth',
+				'params' => ['r' => Minz_Request::paramString('original_request')],
+			];
+		}
+		Minz_Request::setBadNotification($notification);
+		Minz_Request::forward($redirect, redirect: true, httpCode: $httpCode);
+	}
+
+	/**
 	 * This action handles form login page.
 	 *
 	 * If this action is reached through a POST request, username and password
-	 * are compared to login the current user.
+	 * are compared against the bcrypt password hash stored in the user configuration file
+	 * to authenticate the current user.
 	 *
 	 * Parameters are:
-	 *   - nonce (default: false)
 	 *   - username (default: '')
-	 *   - challenge (default: '')
+	 *   - passwordPlain (default: '')
 	 *   - keep_logged_in (default: false)
 	 *
 	 * @throws Exception
 	 */
 	public function formLoginAction(): void {
+		if (FreshRSS_Auth::hasAccess()) {
+			Minz_Request::forward(['c' => 'index', 'a' => 'index'], true);
+			return;
+		}
+
 		invalidateHttpCache();
 
 		FreshRSS_View::prependTitle(_t('gen.auth.login') . ' · ');
-		FreshRSS_View::appendScript(Minz_Url::display('/scripts/vendor/bcrypt.js?' . @filemtime(PUBLIC_PATH . '/scripts/vendor/bcrypt.js')));
 		$this->view->auth_autofills = FreshRSS_FormAuth::getAutofilledFields();
 
 		$limits = FreshRSS_Context::systemConf()->limits;
 		$this->view->cookie_days = (int)round($limits['cookie_duration'] / 86400, 1);
 
-		$isPOST = Minz_Request::isPost() && !Minz_Session::paramBoolean('POST_to_GET');
-		Minz_Session::_param('POST_to_GET');
-
-		if ($isPOST) {
-			$nonce = Minz_Session::paramString('nonce');
-			Minz_Session::_param('nonce', false);	// One-time: consume the challenge so it cannot be replayed.
+		if (Minz_Request::isPost()) {
 			$username = Minz_Request::paramString('username');
-			$challenge = Minz_Request::paramString('challenge');
+			$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
 			$ip_address = Minz_Request::connectionRemoteAddress();
+			// The client address last, e.g. for fail2ban: behind a reverse proxy, the connection is the one of the proxy
+			$client_ip_address = Minz_Request::clientRemoteAddress();
+			// Log only a valid user name, which cannot forge other parts of the line (e.g. `ip_address=` for fail2ban)
+			$log_username = FreshRSS_user_Controller::checkUsername($username) ? $username : '(invalid)';
 
-			if ($nonce === '') {
-				Minz_Log::warning("Invalid session during login for user={$username}, nonce={$nonce}, ip_address={$ip_address}");
-				header('HTTP/1.1 403 Forbidden');
-				Minz_Session::_param('POST_to_GET', true);	//Prevent infinite internal redirect
-				Minz_Request::setBadNotification(_t('install.session.nok'));
-				Minz_Request::forward(['c' => 'auth', 'a' => 'login'], false);
+			if (!Minz_Session::paramBoolean('sessionOk')) {
+				Minz_Log::warning("Invalid session during login for user={$log_username}, ip_address={$ip_address}, client_ip_address={$client_ip_address}");
+				self::loginFailed(403, _t('install.session.nok'));
 				return;
 			}
 
-			usleep(random_int(100, 10000));	//Primitive mitigation of timing attacks, in μs
+			usleep(random_int(100, 10000));	// Primitive mitigation of timing attacks, in μs
 
-			FreshRSS_Context::initUser($username);
-			if (!FreshRSS_Context::hasUserConf()) {
-				// Initialise the default user to be able to display the error page
-				FreshRSS_Context::initUser(FreshRSS_Context::systemConf()->default_user);
-				Minz_Error::error(403, _t('feedback.auth.login.invalid'), false);
+			// Do not use `FreshRSS_Context::initUser()` before the password is verified
+			$userConf = FreshRSS_user_Controller::checkUsername($username) && FreshRSS_user_Controller::userExists($username) ?
+				FreshRSS_UserConfiguration::getForUser($username) : null;
+			if ($userConf === null) {
+				Minz_Log::warning("Invalid user name for user={$log_username}, ip_address={$ip_address}, client_ip_address={$client_ip_address}");
+				self::loginFailed(403, _t('feedback.auth.login.invalid'));
 				return;
 			}
 
-			if (!FreshRSS_Context::userConf()->enabled || FreshRSS_Context::userConf()->passwordHash == '') {
-				usleep(random_int(100, 5000));	//Primitive mitigation of timing attacks, in μs
-				Minz_Error::error(403, _t('feedback.auth.login.invalid'), false);
+			if (!$userConf->enabled || $userConf->passwordHash == '') {
+				usleep(random_int(100, 5000));	// Primitive mitigation of timing attacks, in μs
+				self::loginFailed(403, _t('feedback.auth.login.invalid'));
 				return;
 			}
 
 			$ok = FreshRSS_FormAuth::checkCredentials(
-				$username, FreshRSS_Context::userConf()->passwordHash, $nonce, $challenge
+				$username, $userConf->passwordHash, $passwordPlain
 			);
 			if ($ok) {
-				// Set session parameter to give access to the user.
 				try {
 					Minz_Session::regenerateID('FreshRSS');
 				} catch (RuntimeException $e) {
 					Minz_Log::error("Session could not be regenerated during login for user={$username}, ip_address={$ip_address}: {$e->getMessage()}");
-					header('HTTP/1.1 500 Internal Server Error');
-					Minz_Request::setBadNotification(_t('install.session.nok'));
-					Minz_Request::forward(['c' => 'auth', 'a' => 'login'], false);
+					self::loginFailed(500, _t('install.session.nok'));
 					return;
 				}
+				// Set session parameters to give access to the user.
 				Minz_Session::_params([
 					Minz_User::CURRENT_USER => $username,
-					'passwordHash' => FreshRSS_Context::userConf()->passwordHash,
+					'passwordHash' => $userConf->passwordHash,
 					'csrf' => false,
 				]);
 				FreshRSS_Auth::giveAccess();
@@ -192,14 +218,13 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 					showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
 				);
 			} else {
-				Minz_Log::warning("Password mismatch for user={$username}, nonce={$nonce}, c={$challenge}, ip_address={$ip_address}");
-				header('HTTP/1.1 403 Forbidden');
-				Minz_Session::_param('POST_to_GET', true);	//Prevent infinite internal redirect
-				Minz_Request::setBadNotification(_t('feedback.auth.login.invalid'));
-				Minz_Request::forward(['c' => 'auth', 'a' => 'login'], false);
+				Minz_Log::warning("Password mismatch for user={$username}, ip_address={$ip_address}, client_ip_address={$client_ip_address}");
+				self::loginFailed(403, _t('feedback.auth.login.invalid'));
+				return;
 			}
 		} else {
 			Minz_Session::deleteLegacyCookie('FreshRSS');	// Delete legacy cookie (before 1.29.0)
+			Minz_Session::_param('sessionOk', true);	// To be checked in the POST login request.
 		}
 	}
 
@@ -216,29 +241,33 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 		}
 		if (Minz_Request::isPost()) {
 			$username = Minz_User::name() ?? '';
-			$nonce = Minz_Session::paramString('nonce');
-			Minz_Session::_param('nonce', false);	// One-time: consume the challenge so it cannot be replayed.
-			$challenge = Minz_Request::paramString('challenge');
+			$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
 			if (!FreshRSS_FormAuth::checkCredentials(
-				$username, FreshRSS_Context::userConf()->passwordHash, $nonce, $challenge
-				)) {
-				Minz_Request::setBadNotification(_t('feedback.auth.login.invalid'));
+				$username, FreshRSS_Context::userConf()->passwordHash, $passwordPlain
+			)) {
+				self::loginFailed(403, _t('feedback.auth.login.invalid'));
+				return;
 			} else {
 				try {
 					Minz_Session::regenerateID('FreshRSS');
-					Minz_Session::_param('lastReauth', time());
-					Minz_Request::forward($redirect, true);
+					Minz_Session::_params([
+						'lastReauth' => time(),
+						'lastReauthUser' => $username,
+					]);
+					Minz_Request::forward($redirect, redirect: true);
 					return;
 				} catch (RuntimeException $e) {
 					Minz_Log::error("Session could not be regenerated during reauthentication! {$e->getMessage()}");
-					Minz_Session::_param('lastReauth', 0);
-					header('HTTP/1.1 500 Internal Server Error');
-					Minz_Request::setBadNotification(_t('install.session.nok'));
+					Minz_Session::_params([
+						'lastReauth' => 0,
+						'lastReauthUser' => false,
+					]);
+					self::loginFailed(500, _t('install.session.nok'));
+					return;
 				}
 			}
 		}
 		FreshRSS_View::prependTitle(_t('gen.auth.reauth.title') . ' · ');
-		FreshRSS_View::appendScript(Minz_Url::display('/scripts/vendor/bcrypt.js?' . @filemtime(PUBLIC_PATH . '/scripts/vendor/bcrypt.js')));
 		$this->view->auth_autofills = FreshRSS_FormAuth::getAutofilledFields();
 	}
 
@@ -283,8 +312,17 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 
 		$this->view->show_tos_checkbox = file_exists(TOS_FILENAME);
 		$this->view->show_email_field = FreshRSS_Context::systemConf()->force_email_validation;
-		$this->view->preferred_language = Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
 		$this->view->auth_autofills = FreshRSS_FormAuth::getAutofilledFields();
+		// The other fields can also be filled in by extensions, e.g. when one shows the form again
+		$language = FreshRSS_FormAuth::getAutofilledField('language');
+		$this->view->preferred_language = in_array($language, Minz_Translate::availableLanguages(), true) ? $language :
+			Minz_Translate::getLanguage(null, Minz_Request::getPreferredLanguages(), FreshRSS_Context::systemConf()->language);
+		$timezone = FreshRSS_FormAuth::getAutofilledField('timezone');
+		$this->view->register_autofills = [
+			'email' => FreshRSS_FormAuth::getAutofilledField('email'),
+			'timezone' => in_array($timezone, DateTimeZone::listIdentifiers(), true) ? $timezone : '',
+			'accept_tos' => FreshRSS_FormAuth::getAutofilledField('accept_tos') !== '',
+		];
 		FreshRSS_View::prependTitle(_t('gen.auth.registration.title') . ' · ');
 	}
 

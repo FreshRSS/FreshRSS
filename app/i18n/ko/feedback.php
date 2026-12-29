@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => '접속이 해제되었습니다',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => '설정을 저장하는 동안 문제가 발생했습니다',
@@ -50,7 +51,7 @@ return array(
 			'ko' => '%s 확장 기능을 활성화 할 수 없습니다. 자세한 내용은 <a href="%s">FreshRSS 로그</a>를 참고하세요.',
 			'ok' => '%s 확장 기능이 활성화되었습니다',
 		),
-		'invalid_view_mode' => 'Invalid view mode “%s”! Fall back to “Normal view”.',	// TODO
+		'invalid_view_mode' => '잘못된 보기 모드 “%s”입니다! “일반 모드”로 돌아갑니다.',
 		'no_access' => '%s 확장 기능에 접근 권한이 없습니다',
 		'not_enabled' => '%s 확장 기능이 활성화되지 않았습니다',
 		'not_found' => '%s 확장 기능이 존재하지 않습니다',
@@ -66,7 +67,7 @@ return array(
 	),
 	'profile' => array(
 		'error' => '프로필을 변경할 수 없습니다',
-		'passwords_dont_match' => 'Passwords don’t match',	// TODO
+		'passwords_dont_match' => '암호가 일치하지 않습니다',
 		'updated' => '프로필을 변경했습니다',
 	),
 	'sub' => array(
@@ -80,12 +81,14 @@ return array(
 			'deleted' => '카테고리가 삭제되었습니다.',
 			'emptied' => '카테고리를 비웠습니다',
 			'error' => '카테고리를 변경할 수 없습니다',
+			'muted' => '카테고리의 피드가 음소거되었습니다.',
 			'name_exists' => '같은 카테고리 이름이 이미 존재합니다.',
 			'no_id' => '카테고리 id를 명시해야 합니다.',
 			'no_name' => '카테고리 이름을 명시해야 합니다.',
 			'not_delete_default' => '기본 카테고리는 삭제할 수 없습니다!',
 			'not_exist' => '카테고리가 존재하지 않습니다!',
 			'over_max' => '카테고리 개수 제한에 다다랐습니다 (%d)',
+			'unmuted' => '카테고리의 피드 음소거가 해제되었습니다.',
 			'updated' => '카테고리가 변경되었습니다.',
 		),
 		'feed' => array(
@@ -97,8 +100,8 @@ return array(
 			'deleted' => '피드가 삭제되었습니다',
 			'error' => '피드를 변경할 수 없습니다',
 			'favicon' => array(
-				'too_large' => 'Uploaded icon is too large. The maximum file size is <em>%s</em>.',	// TODO
-				'unsupported_format' => 'Unsupported image file format!',	// TODO
+				'too_large' => '업로드한 아이콘이 너무 큽니다. 최대 파일 크기는 <em>%s</em>입니다.',
+				'unsupported_format' => '지원하지 않는 이미지 파일 형식입니다!',
 			),
 			'internal_problem' => 'RSS 피드를 추가할 수 없습니다. 자세한 내용은 <a href="%s">FreshRSS 로그</a>를 참고하세요. <code>#force_feed</code>를 URL에 추가하여 강제로 추가 시도 할 수 있습니다.',
 			'invalid_url' => 'URL (<em>%s</em>)이 유효하지 않습니다',

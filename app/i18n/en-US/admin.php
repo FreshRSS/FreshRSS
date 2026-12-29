@@ -15,7 +15,7 @@ return array(
 		'allow_anonymous' => 'Allow anonymous reading of the default user’s articles (%s)',	// IGNORE
 		'allow_anonymous_refresh' => 'Allow anonymous refresh of the articles',	// IGNORE
 		'api_enabled' => 'Allow <abbr>API</abbr> access <small>(required for mobile apps and sharing user queries)</small>',	// IGNORE
-		'form' => 'Web form (traditional, requires JavaScript)',	// IGNORE
+		'form' => 'Web form (traditional)',	// IGNORE
 		'http' => 'HTTP (advanced: managed by Web server, OIDC, SSO…)',	// IGNORE
 		'none' => 'None (dangerous)',	// IGNORE
 		'title' => 'Authentication',	// IGNORE
@@ -47,6 +47,7 @@ return array(
 	'stats' => array(
 		'_' => 'Statistics',	// IGNORE
 		'all_feeds' => 'All feeds',	// IGNORE
+		'average' => 'Average (%.2f)',	// IGNORE
 		'category' => 'Category',	// IGNORE
 		'date_published' => 'Publication date',	// IGNORE
 		'date_received' => 'Received date',	// IGNORE

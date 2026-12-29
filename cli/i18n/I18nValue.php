@@ -14,7 +14,6 @@ class I18nValue implements \Stringable {
 	private readonly string $value;
 	private ?string $state = null;
 
-	/** @param I18nValue|string $data */
 	public function __construct(I18nValue|string $data) {
 		if ($data instanceof I18nValue) {
 			$data = $data->__toString();
@@ -42,6 +41,10 @@ class I18nValue implements \Stringable {
 
 	public function isIgnore(): bool {
 		return $this->state === self::STATE_IGNORE;
+	}
+
+	public function isDirty(): bool {
+		return $this->state === self::STATE_DIRTY;
 	}
 
 	public function isTodo(): bool {

@@ -48,17 +48,16 @@
 				{% endfor %}
 			</ul>
 		</li>
-		<!-- TODO: French doesn't have admin docs -->
-		<!-- <li> -->
-			<!-- <a href="{{ '/fr/admins/01_Index.html' | relative_url }}">Administrator documentation</a> -->
-			<!-- <ul> -->
-				<!-- {% for page in site.pages %} -->
-					<!-- {% if page.url contains '/fr/admins/' and page.url != "/fr/admins/01_Index.html" and page.title != nil %} -->
-						<!-- <li><a href="{{ page.url | relative_url }}">{{ page.title | escape }}</a></li> -->
-					<!-- {% endif %} -->
-				<!-- {% endfor %} -->
-			<!-- </ul> -->
-		<!-- </li> -->
+		<li>
+			<a href="{{ '/fr/admins/01_Index.html' | relative_url }}">Documentation administrateur</a>
+			<ul>
+				{% for page in site.pages %}
+					{% if page.url contains '/fr/admins/' and page.url != "/fr/admins/01_Index.html" and page.title != nil %}
+						<li><a href="{{ page.url | relative_url }}">{{ page.title | escape }}</a></li>
+					{% endif %}
+				{% endfor %}
+			</ul>
+		</li>
 		<li>
 			<a href="{{ '/fr/developers/01_First_steps.html' | relative_url }}">Documentation développeur</a>
 			<ul>

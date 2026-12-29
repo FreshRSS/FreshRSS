@@ -15,7 +15,7 @@ return array(
 		'address' => 'API adresiniz:',
 		'output' => array(
 			'encoding-support' => '⚠️ DİKKAT: <code>%2F</code> desteği yoktur, bazı istemciler çalışmayabilir!',
-			'invalid-configuration' => '⚠️ DİKKAT: Olası geçersiz temel URL ./data/config.php',
+			'invalid-configuration' => '⚠️ DİKKAT: ./data/config.php içindeki temel URL büyük olasılıkla geçersiz',
 			'pass' => '✔️ BAŞARILI',
 			'unknown-error' => '❌ Bilinmeyen hata ',
 		),
