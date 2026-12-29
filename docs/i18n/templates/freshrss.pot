@@ -1631,7 +1631,7 @@ msgstr ""
 #, no-wrap
 msgid ""
 "final class HelloWorldExtension extends Minz_Extension {\n"
-"\t#[\Override]\n"
+"\t#[\\Override]\n"
 "\tpublic function init(): void {\n"
 "\t\tparent::init();\n"
 "\n"
@@ -1916,7 +1916,7 @@ msgstr ""
 msgid ""
 "final class HelloWorldExtension extends Minz_Extension\n"
 "{\n"
-"\t#[\Override]\n"
+"\t#[\\Override]\n"
 "\tpublic function init(): void {\n"
 "\t\tparent::init();\n"
 "\n"
@@ -2456,124 +2456,51 @@ msgstr ""
 #. type: Title ##
 #: en/./developers/04_Pull_requests.md:9
 #, markdown-text, no-wrap
-msgid "How to rebase your branch on `edge`"
+msgid "How to sync your PR with the `edge` branch"
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:12
-#, markdown-text, no-wrap
-msgid ""
-"**TODO:** Update this section. With GitHub’s *squash and merge*, rebasing "
-"(and other forms of history rewriting) is more dangerous and annoying "
-"(e.g. breaking review mechanism) than useful.\n"
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:14
+#: en/./developers/04_Pull_requests.md:13
 #, markdown-text
 msgid ""
-"Rebasing a branch is useful to make sure your code is based on the most "
-"recent version of FreshRSS and there are no conflicts. You have two ways to "
-"do that."
+"It is always welcome to update your PR when there are merge conflicts.  "
+"Otherwise, it is ok to do it once in a while but not too often as it creates "
+"too much noise."
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:16
+#: en/./developers/04_Pull_requests.md:15
 #, markdown-text
 msgid ""
-"If you have any doubt, please let us know and we’ll help you! We all began "
-"with Git one day and it’s not an easy thing to work with."
+"You can use GitHub’s *Update branch* button or a manual `git merge edge` "
+"equivalent."
 msgstr ""
 
-#. type: Title ###
+#. type: Plain text
 #: en/./developers/04_Pull_requests.md:17
-#, markdown-text, no-wrap
-msgid "Rebasing"
+#, markdown-text
+msgid ""
+"Please avoid force-push (including rebasing and other forms of history "
+"rewriting) because it breaks many things: comments, reviews, permalinks, "
+"changes since last review, local branches, etc."
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:20
+#: en/./developers/04_Pull_requests.md:19
 #, markdown-text
 msgid ""
-"Rebasing is the cleanest method because the Git history will be completely "
-"linear and consequently easier to read and navigate. It might also be more "
-"difficult if you’re not at ease with Git since conflicts are harder to "
-"resolve."
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:22
-#, markdown-text
-msgid ""
-"Note that you should never rebase a branch if someone else is working on "
-"it. Otherwise, since it rewrites the history, it can be a real mess to sort "
-"it out."
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:24
-#, markdown-text
-msgid "To rebase a branch:"
-msgstr ""
-
-#. type: Fenced code block (sh)
-#: en/./developers/04_Pull_requests.md:25
-#, no-wrap
-msgid ""
-"git checkout edge       # go on edge branch\n"
-"git pull upstream edge  # pull the last version of edge\n"
-"git checkout -          # go back to your branch\n"
-"git rebase edge         # rebase your branch on edge\n"
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:33
-#, markdown-text
-msgid ""
-"If you feel confident, you can use `git rebase -i edge` to rewrite your "
-"history and make it clearer."
-msgstr ""
-
-#. type: Title ###
-#: en/./developers/04_Pull_requests.md:34
-#, markdown-text, no-wrap
-msgid "Merging"
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:37
-#, markdown-text
-msgid ""
-"If you prefer, you can simply merge `edge` into your own branch. Conflicts "
-"might be easier to resolve, but your Git history will be less "
-"readable. Don’t worry, we will take care of it before merging your PR back "
-"into `edge`."
-msgstr ""
-
-#. type: Plain text
-#: en/./developers/04_Pull_requests.md:39
-#, markdown-text
-msgid "To merge `edge`:"
-msgstr ""
-
-#. type: Fenced code block (sh)
-#: en/./developers/04_Pull_requests.md:40
-#, no-wrap
-msgid ""
-"git checkout edge       # go on edge branch\n"
-"git pull upstream edge  # pull the last version of edge\n"
-"git checkout -          # go back to your branch\n"
-"git merge edge          # merge edge into your branch\n"
+"During merging, we use *squash and merge* so there will be a single commit "
+"per PR, keeping credits."
 msgstr ""
 
 #. type: Title ##
-#: en/./developers/04_Pull_requests.md:47
+#: en/./developers/04_Pull_requests.md:20
 #, markdown-text, no-wrap
 msgid "How to write a Git commit message"
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:50
+#: en/./developers/04_Pull_requests.md:23
 #, markdown-text
 msgid ""
 "It’s important to have proper commit messages in order to facilitate later "
@@ -2582,7 +2509,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:52
+#: en/./developers/04_Pull_requests.md:25
 #, markdown-text
 msgid ""
 "The first line should start with a verb (e.g., “Add”) and explain the "
@@ -2593,13 +2520,13 @@ msgid ""
 msgstr ""
 
 #. type: Bullet: '* '
-#: en/./developers/04_Pull_requests.md:54
+#: en/./developers/04_Pull_requests.md:27
 #, markdown-text
 msgid "This commit will *add feature X*"
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:56
+#: en/./developers/04_Pull_requests.md:29
 #, markdown-text
 msgid ""
 "Then, insert a blank line, and start to write the body. It’s usually wrapped "
@@ -2612,7 +2539,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:58
+#: en/./developers/04_Pull_requests.md:31
 #, markdown-text
 msgid ""
 "You also can add references (e.g., the URL to the initial ticket in the bug "
@@ -2620,21 +2547,21 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:60
+#: en/./developers/04_Pull_requests.md:33
 #, markdown-text
 msgid ""
-"You can find more information about commit messages [on this blog "
+"You can find more information about commit messages [in this blog "
 "post](https://chris.beams.io/git-commit)."
 msgstr ""
 
 #. type: Title ##
-#: en/./developers/04_Pull_requests.md:61
+#: en/./developers/04_Pull_requests.md:34
 #, markdown-text, no-wrap
 msgid "How to write tests"
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:64
+#: en/./developers/04_Pull_requests.md:37
 #, markdown-text
 msgid ""
 "FreshRSS has few tests for now, but we’re working on it. We added this point "
@@ -2643,15 +2570,15 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:66
+#: en/./developers/04_Pull_requests.md:39
 #, markdown-text
 msgid ""
-"We use [PHPUnit](https://phpunit.de/) version 7.5 "
-"([documentation](https://phpunit.readthedocs.io/en/7.5/))."
+"We use [PHPUnit](https://phpunit.de/) "
+"([documentation](https://docs.phpunit.de/en/13.3/))."
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:68
+#: en/./developers/04_Pull_requests.md:41
 #, markdown-text
 msgid ""
 "You’ll find more information on how to run tests [in this "
@@ -2659,7 +2586,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:70
+#: en/./developers/04_Pull_requests.md:43
 #, markdown-text
 msgid ""
 "Feel free to ask us for assistance. Not everything will be easy to test, so "
@@ -2667,13 +2594,13 @@ msgid ""
 msgstr ""
 
 #. type: Title ##
-#: en/./developers/04_Pull_requests.md:71
+#: en/./developers/04_Pull_requests.md:44
 #, markdown-text, no-wrap
 msgid "Why you should write documentation"
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:74
+#: en/./developers/04_Pull_requests.md:47
 #, markdown-text
 msgid ""
 "A friendly project should have correct and complete documentation, so "
@@ -2683,13 +2610,12 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: en/./developers/04_Pull_requests.md:75
+#: en/./developers/04_Pull_requests.md:48
 #, markdown-text
 msgid ""
 "Our documentation can still be improved quite a bit, so you’re very welcome "
 "if you want to help."
 msgstr ""
-
 #. type: Title #
 #: en/./developers/05_Release_new_version.md:1
 #, markdown-text, no-wrap

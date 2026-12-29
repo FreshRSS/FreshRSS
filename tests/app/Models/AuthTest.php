@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -54,6 +55,51 @@ final class AuthTest extends \PHPUnit\Framework\TestCase {
 		]);
 
 		self::assertFalse(FreshRSS_Auth::init());
+	}
+
+	/** @return array<string,array{string,bool}> */
+	public static function provideSessionsFromBeforeNoAuthentication(): array {
+		return [
+			'previous default user' => ['phpunit-mallory', true],
+			'login page' => [Minz_User::INTERNAL_USER, false],
+			'internal user' => [Minz_User::INTERNAL_USER, true],
+		];
+	}
+
+	#[DataProvider('provideSessionsFromBeforeNoAuthentication')]
+	public function testNoAuthenticationAlwaysUsesTheDefaultUser(string $sessionUser, bool $loginOk): void {
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::systemConf()->auth_type = 'none';
+		FreshRSS_Context::systemConf()->default_user = 'phpunit-alice';
+		Minz_Session::init('FreshRSS', volatile: true);
+		Minz_Session::_params([
+			Minz_User::CURRENT_USER => $sessionUser,
+			'loginOk' => $loginOk,
+			'csrf' => 'previous',
+			'lastReauth' => time(),
+		]);
+
+		self::assertTrue(FreshRSS_Auth::init());
+		self::assertSame('phpunit-alice', Minz_User::name());
+		self::assertSame('hash-phpunit-alice', FreshRSS_Context::userConf()->passwordHash);
+		self::assertFalse(FreshRSS_Auth::isCsrfOk('previous'));
+		self::assertSame(0, Minz_Session::paramInt('lastReauth'));
+	}
+
+	public function testNoAuthenticationKeepsTheUserWhoWasAlreadyGivenAccess(): void {
+		FreshRSS_Context::initSystem();
+		FreshRSS_Context::systemConf()->auth_type = 'none';
+		FreshRSS_Context::systemConf()->default_user = 'phpunit-alice';
+		Minz_Session::init('FreshRSS', volatile: true);
+
+		// Like `actualize_script.php`
+		foreach (self::USERS as $user) {
+			FreshRSS_Context::initUser($user);
+			FreshRSS_Auth::giveAccess();
+			self::assertTrue(FreshRSS_Auth::init());
+			self::assertSame($user, Minz_User::name());
+			self::assertSame("hash-$user", FreshRSS_Context::userConf()->passwordHash);
+		}
 	}
 
 	public function testReauthenticationIsBoundToTheUserWhoPerformedIt(): void {

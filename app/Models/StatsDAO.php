@@ -58,7 +58,7 @@ class FreshRSS_StatsDAO extends Minz_ModelPdo {
 	public function calculateEntryRepartitionPerFeed(?int $feed = null, bool $only_main = false): array|false {
 		$filter = '';
 		if ($only_main) {
-			$filter .= 'AND f.priority = 10';
+			$filter .= 'AND f.priority >= ' . FreshRSS_Feed::PRIORITY_MAIN_STREAM;
 		}
 		if ($feed !== null) {
 			$filter .= "AND e.id_feed = {$feed}";
