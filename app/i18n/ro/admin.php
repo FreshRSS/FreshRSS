@@ -79,7 +79,6 @@ return array(
 	),
 	'system' => array(
 		'_' => 'Configurare sistem',
-		'auto-update-url' => 'URL server de actualizare automată',
 		'base-url' => array(
 			'_' => 'URL de bază',
 			'recommendation' => 'Recomandare automată: <kbd>%s</kbd>',
@@ -130,7 +129,6 @@ return array(
 		'apply' => 'Aplică',
 		'changelog' => 'Jurnal de modificări',
 		'check' => 'Verifică actualizări noi',
-		'copiedFromURL' => 'update.php copiat de la %s în ./data',
 		'current_version' => 'Versiunea instalată curent',
 		'last' => 'Ultima verificare',
 		'loading' => 'Se actualizează…',

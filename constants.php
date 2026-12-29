@@ -69,7 +69,6 @@ if (!defined('DATA_PATH')) {
 	}
 }
 
-defined('UPDATE_FILENAME') or define('UPDATE_FILENAME', DATA_PATH . '/update.php');
 // Exists once FreshRSS is installed (otherwise the Web installer is shown); its name dates from a migration system that was never used
 defined('INSTALLED_FILENAME') or define('INSTALLED_FILENAME', DATA_PATH . '/applied_migrations.txt');
 defined('USERS_PATH') or define('USERS_PATH', DATA_PATH . '/users');
