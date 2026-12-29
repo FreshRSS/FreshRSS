@@ -32,7 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'تم تسجيل خروجك',
 		),
-		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
+		'password_not_set' => 'عيّن كلمة مرور للمستخدم «%s» قبل استخدام نموذج الويب، مثلًا عبر php ./cli/update-user.php',
 	),
 	'conf' => array(
 		'error' => 'حدث خطأ أثناء حفظ الإعدادات',
