@@ -94,6 +94,11 @@ Please also state whether it was reproduced on a real FreshRSS instance:
 
 Both are welcome in [security reports](https://github.com/FreshRSS/FreshRSS/blob/edge/SECURITY.md) too, but not required there.
 
+## Automated accounts
+
+New issues and pull requests from outside contributors are scanned with [AgentScan](https://github.com/MatteoGabriele/agentscan-action), which may add an `agentscan:` label when the public GitHub activity of the author looks automated.
+It is a guess about the account, not a judgment of the issue or pull request.
+
 ## AI-assisted pull requests
 
 **Note:** Please limit AI-assisted pull requests to **10 open at a time** per contributor,

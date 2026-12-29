@@ -242,6 +242,7 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 				return;
 			}
 
+			$response['body'] = preg_replace('/^\xEF\xBB\xBF/', '', $response['body']) ?? '';	// Remove UTF-8 BOM if any
 			$res_array = explode("\n", $response['body'], 2);
 			$status = $res_array[0];
 			if (!str_starts_with($status, 'UPDATE')) {

@@ -147,9 +147,6 @@ final class FeverDAO extends Minz_ModelPdo
 	}
 }
 
-/**
- * Class FeverAPI
- */
 final class FeverAPI
 {
 	public const API_LEVEL = 4;

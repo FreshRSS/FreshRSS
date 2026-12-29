@@ -22,6 +22,17 @@ class FreshRSS_Auth {
 			Minz_Session::_param('csrf', false);
 		}
 
+		if (FreshRSS_Context::systemConf()->auth_type === 'none' && !self::$login_ok &&
+			Minz_User::name() !== FreshRSS_Context::systemConf()->default_user) {
+			// Without authentication, everyone is the default user, also in a session from before a change of `auth_type` or `default_user`.
+			// Not when access was already given in this process: `actualize_script.php` does it for each user.
+			Minz_Session::_params([
+				Minz_User::CURRENT_USER => FreshRSS_Context::systemConf()->default_user,
+				'csrf' => false,
+				'lastReauth' => false,
+			]);
+		}
+
 		self::$login_ok = Minz_Session::paramBoolean('loginOk');
 		$current_user = Minz_User::name();
 		if ($current_user === null) {

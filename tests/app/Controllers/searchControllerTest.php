@@ -23,6 +23,7 @@ final class searchControllerTest extends \PHPUnit\Framework\TestCase {
 
 	public function testSpecialCharacters(): void {
 		self::assertSame('intitle:"Don\'t stop" author:AT&T', self::submit(['title' => "Don't stop", 'authors' => 'AT&T']));
+		self::assertSame('("search:News OR Neutral" OR "Other news")', self::submit(['free_text' => "search:News OR Neutral\nOther news"]));
 	}
 
 	/** Full scenario: form submission, query parsing, SQL retrieval from the database */
@@ -105,6 +106,11 @@ final class searchControllerTest extends \PHPUnit\Framework\TestCase {
 		$filters = new FreshRSS_BooleanSearch($query);
 		$entries = iterator_to_array(FreshRSS_Factory::createEntryDao()->listWhere(filters: $filters, limit: 2));
 		self::assertCount(2, $entries);
+
+		// No SQL wildcards
+		$filters = new FreshRSS_BooleanSearch('intitle:Other_news OR intitle:Other%news');
+		$entries = iterator_to_array(FreshRSS_Factory::createEntryDao()->listWhere(filters: $filters, limit: 2));
+		self::assertCount(0, $entries);
 	}
 
 	private static function submitPastPeriod(int $number, string $unit): string {

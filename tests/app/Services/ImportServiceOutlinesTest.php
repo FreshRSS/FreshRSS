@@ -71,4 +71,16 @@ final class ImportServiceOutlinesTest extends PHPUnit\Framework\TestCase {
 		self::assertInstanceOf(FreshRSS_Feed::class, $feed);
 		self::assertSame('sha1:link_published', $feed->attributeString('unicityCriteria'));
 	}
+
+	public function test_content_action_survives_export_and_import(): void {
+		$feed = new FreshRSS_Feed('https://example.net/', validate: false);
+		$feed->_pathEntries('article');
+		$feed->_attribute('content_action', 'append');
+		[$outline] = FreshRSS_Export_Service::feedsToOutlines([$feed]);
+
+		$method = new ReflectionMethod(FreshRSS_Import_Service::class, 'createFeed');
+		$imported = $method->invoke(new FreshRSS_Import_Service(), $outline, new FreshRSS_Category('Category'), true);
+		self::assertInstanceOf(FreshRSS_Feed::class, $imported);
+		self::assertSame('append', $imported->attributeString('content_action'));
+	}
 }

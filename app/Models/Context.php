@@ -494,13 +494,13 @@ final class FreshRSS_Context {
 			case 'A':	// All except PRIORITY_HIDDEN
 				self::$current_get['A'] = true;
 				self::$description = FreshRSS_Context::systemConf()->meta_description;
-				self::$get_unread = self::$total_unread;
+				self::$get_unread = FreshRSS_Category::countUnread(self::categories(), FreshRSS_Feed::PRIORITY_CATEGORY);
 				break;
 			case 'Z':	// All including PRIORITY_HIDDEN
 				self::$current_get['Z'] = true;
 				self::$name = _t('index.feed.title');
 				self::$description = FreshRSS_Context::systemConf()->meta_description;
-				self::$get_unread = self::$total_unread;
+				self::$get_unread = FreshRSS_Category::countUnread(self::categories(), FreshRSS_Feed::PRIORITY_HIDDEN);
 				break;
 			case 'i':	// Priority important feeds
 				self::$current_get['important'] = true;
