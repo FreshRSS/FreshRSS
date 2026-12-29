@@ -665,7 +665,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 
 			foreach ($labels as $labelName) {
 				if (empty($knownLabels[$labelName]['id'])) {
-					$labelId = $tagDAO->addTag(['name' => $labelName]);
+					$labelId = $tagDAO->searchByName($labelName)?->id() ?? $tagDAO->addTag(['name' => $labelName]);
 					$knownLabels[$labelName]['id'] = $labelId;
 					$knownLabels[$labelName]['articles'] = [];
 				}
