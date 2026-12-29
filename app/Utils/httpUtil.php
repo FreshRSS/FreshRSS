@@ -226,6 +226,9 @@ final class FreshRSS_http_Util {
 			return '';
 		}
 		if ($fixScheme && preg_match('#^https?://#i', $url) !== 1) {
+			if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $url) === 1) {
+				return false;
+			}
 			$url = 'https://' . ltrim($url, '/');
 		}
 
@@ -304,7 +307,7 @@ final class FreshRSS_http_Util {
 	}
 
 	/**
-	 * Set an HTML base URL to the HTML content if there is none.
+	 * Set an HTML base URL to the HTML content if there is none, or make the existing one absolute.
 	 * @param string $html the raw downloaded HTML content
 	 * @param string $href the HTML base URL
 	 * @return string an HTML string
@@ -315,7 +318,8 @@ final class FreshRSS_http_Util {
 		if ($documentElement === null) {
 			return '';
 		}
-		if ($doc->querySelector('base') === null) {
+		$base = $doc->querySelector('base[href]');
+		if ($base === null) {
 			$base = $doc->createElement('base');
 			$base->setAttribute('href', $href);
 			$head = $doc->querySelector('head');
@@ -324,6 +328,8 @@ final class FreshRSS_http_Util {
 			} else {
 				$documentElement->insertBefore($base, $documentElement->firstChild);
 			}
+		} else {
+			$base->setAttribute('href', \SimplePie\Misc::absolutize_url(trim($base->getAttribute('href') ?? ''), $href) ?: $href);
 		}
 
 		$saved = $doc->saveHTML();
@@ -833,7 +839,7 @@ final class FreshRSS_http_Util {
 						$errorMessage = 'HTTP 503 Service Unavailable! [' . \SimplePie\Misc::url_remove_credentials($url) . ']';
 					}
 					if ($retryAfter > 0) {
-						$errorMessage .= ' We may retry after ' . date('c', $retryAfter);
+						Minz_Log::warning($errorMessage . ' We may retry after ' . date('c', $retryAfter));
 					}
 				}
 			} elseif (!is_string($body) || strlen($body) === 0) { // TODO: Implement HTTP 410 Gone

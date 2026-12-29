@@ -396,6 +396,11 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		yield 'fullwidth markup in host' => ['https://example.net／＂＞＜b＞', false];
 		yield 'fullwidth path and query in host' => ['https://example.net／path？a＝1＆b＝2', false];
 		yield 'fullwidth userinfo in host' => ['https://example.net＠example.org/', false];
+		yield 'non-http scheme ftp' => ['ftp://example.net/feed', false];
+		yield 'non-http scheme feed' => ['feed://example.net/feed', false];
+		yield 'non-http scheme file' => ['file:///etc/passwd', false];
+		yield 'scheme-relative URL' => ['//example.net/feed', 'https://example.net/feed'];
+		yield 'no scheme with port' => ['example.net:8080/feed', 'https://example.net:8080/feed'];
 	}
 
 	#[\Override]
@@ -435,6 +440,13 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		if (str_starts_with($html, "\xEF\xBB\xBF")) {
 			self::assertStringStartsWith("\xEF\xBB\xBF", $result);
 		}
+	}
+
+	public function test_enforceHtmlBase_resolvesRelativeBase(): void {
+		$enforceHtmlBase = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHtmlBase');
+		$result = $enforceHtmlBase->invoke(null, '<base href="../posts/"><p>T</p>', 'https://example.net/news/index.html');
+		self::assertIsString($result);
+		self::assertStringContainsString('<base href="https://example.net/posts/">', $result);
 	}
 
 	/** @return Traversable<string,array{string}> */
