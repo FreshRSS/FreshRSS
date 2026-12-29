@@ -210,11 +210,14 @@ jobs:
 
     - name: Restore or build 32-bit test image
       run: |
+        # Use the DNS name servers of systemd-resolved: Docker build containers
+        # cannot use the local stub (127.0.0.53)
+        sudo sh -c 'rm -f /etc/resolv.conf && cp /run/systemd/resolve/resolv.conf /etc/resolv.conf'
+        getent hosts deb.debian.org
         if [ -f /tmp/freshrss-tests-php-$PHP_VERSION-i386.tar.gz ]; then
           docker load --input /tmp/freshrss-tests-php-$PHP_VERSION-i386.tar.gz
         else
           docker build \
-            --network host \
             --platform linux/i386 \
             --build-arg PHP_VERSION=$PHP_VERSION \
             --tag docker.io/freshrss/tests:php$PHP_VERSION-i386 \
