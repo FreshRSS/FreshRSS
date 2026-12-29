@@ -8,6 +8,7 @@ require LIB_PATH . '/http-conditional.php';
 FreshRSS_Context::initSystem();
 if (!FreshRSS_Context::hasSystemConf()) {
 	header('HTTP/1.1 500 Internal Server Error');
+	header('Content-Type: text/plain; charset=UTF-8');
 	die('Invalid system init!');
 }
 $frameAncestors = FreshRSS_Context::systemConf()->attributeString('csp.frame-ancestors') ?? "'none'";
