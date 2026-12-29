@@ -184,3 +184,62 @@ jobs:
 
     - name: Run PHP unit tests
       run: composer run-script phpunit -- --no-progress
+
+  # https://github.com/docker-library/php linux/i386 images
+  # 32-bit PHP runs natively on the x86_64 runners (IA32 Linux execution, no QEMU)
+  tests-32-bit:
+    name: tests 32-bit
+    runs-on: ubuntu-26.04
+
+    env:
+      # Use a different PHP version than the other tests above for better coverage
+      PHP_VERSION: '8.4'
+
+    steps:
+    - name: Git checkout source code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Use 32-bit test image cache
+      id: image-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: /tmp/freshrss-tests-php-${{ env.PHP_VERSION }}-i386.tar.gz
+        key: freshrss-tests-php-${{ env.PHP_VERSION }}-i386-${{ hashFiles('Docker/Dockerfile-tests') }}
+
+    - name: Restore or build 32-bit test image
+      run: |
+        if [ -f /tmp/freshrss-tests-php-$PHP_VERSION-i386.tar.gz ]; then
+          docker load --input /tmp/freshrss-tests-php-$PHP_VERSION-i386.tar.gz
+        else
+          docker build \
+            --platform linux/i386 \
+            --build-arg PHP_VERSION=$PHP_VERSION \
+            --tag docker.io/freshrss/tests:php$PHP_VERSION-i386 \
+            --file Docker/Dockerfile-tests . &&
+          docker save docker.io/freshrss/tests:php$PHP_VERSION-i386 | gzip > /tmp/freshrss-tests-php-$PHP_VERSION-i386.tar.gz
+        fi
+
+    - name: Use Composer cache
+      id: composer-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: vendor
+        key: ${{ runner.os }}-php-${{ hashFiles('**/composer.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-php-
+
+    - name: Run Composer install
+      run: composer install --prefer-dist --no-progress
+      if: steps.composer-cache.outputs.cache-hit != 'true'
+
+    # PHPUnit only, without PostgreSQL
+    - name: Run PHP unit tests on 32-bit
+      run: |
+        docker run --rm \
+          --platform linux/i386 \
+          --volume "$PWD":/var/www/FreshRSS \
+          --workdir /var/www/FreshRSS \
+          docker.io/freshrss/tests:php$PHP_VERSION-i386 \
+          sh -c "php --version | head -1 ; php vendor/bin/phpunit --no-progress --do-not-fail-on-skipped"
