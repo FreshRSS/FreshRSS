@@ -12,14 +12,16 @@ RUN apk add --no-cache \
 	php-ctype php-dom php-fileinfo php-iconv php-json php-openssl php-phar php-session php-simplexml php-xmlwriter php-xml php-tokenizer php-zlib \
 	php-pdo_sqlite php-pdo_mysql php-pdo_pgsql
 
-RUN adduser -D -u 1000 -G apache -h /var/www/FreshRSS freshrss && \
-	mkdir -p /var/www/FreshRSS /run/apache2/ /run/freshrss/php && \
-	chown -R freshrss:apache /run/apache2/ /run/freshrss/
+RUN adduser -D -u 1000 -h /var/www/FreshRSS freshrss && \
+	mkdir -p /var/www/FreshRSS && \
+	# Sticky bit to allow changing user ID, e.g. `docker run --user 2000:2000`, also inherited by `--tmpfs /run`
+	chmod 1777 /run/
 WORKDIR /var/www/FreshRSS
 
-COPY ./Docker/*.Apache.conf /etc/apache2/conf.d/
-
 RUN \
+	# Support read-only root filesystem
+	printf 'DefaultRuntimeDir /run/freshrss\nPidFile /run/freshrss/httpd.pid\n' >> /etc/apache2/httpd.conf && \
+	echo 'Include /run/freshrss/FreshRSS.Apache.conf' > /etc/apache2/conf.d/FreshRSS.Apache.conf && \
 	# Disable unwanted Apache modules and configurations
 	rm -f /etc/apache2/conf.d/languages.conf /etc/apache2/conf.d/info.conf \
 		/etc/apache2/conf.d/status.conf /etc/apache2/conf.d/userdir.conf && \
@@ -37,7 +39,9 @@ RUN \
 
 COPY --chown=root:www-data . /var/www/FreshRSS
 
-RUN mkdir -p ./data && chown -R freshrss:apache ./data ./extensions /etc/apache2/conf.d/ && \
+RUN mkdir -p ./data && chown -R freshrss:freshrss ./data ./extensions && \
+	# Sticky bit to allow changing user ID, as new volumes copy these permissions
+	chmod 1777 ./data && \
 	# Disable built-in FreshRSS updates when using Docker, as the full image is supposed to be updated instead
 	sed -r -i "\\#disable_update#s#^.*#\t'disable_update' => true,#" ./config.default.php
 
@@ -69,7 +73,7 @@ ENV PHP_INI_SCAN_DIR=:/run/freshrss/php
 
 ENTRYPOINT ["./Docker/entrypoint.sh"]
 
-USER freshrss
+USER 1000:1000
 EXPOSE 8080
 # hadolint ignore=DL3025
 CMD exec ./Docker/run-services.sh httpd -D FOREGROUND $([ -n "$OIDC_ENABLED" ] && [ "$OIDC_ENABLED" -ne 0 ] && echo "-D OIDC_ENABLED")

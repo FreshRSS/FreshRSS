@@ -21,14 +21,14 @@ fail() {
 
 wait_http() {
 	i=0
-	until docker exec "$1" php -r 'exit(@file_get_contents("http://127.0.0.1:8080/") === false);' >/dev/null 2>&1; do
+	until docker exec "$1" php -r 'exit(@file_get_contents("http://127.0.0.1:8080/") === false ? 1 : 0);' >/dev/null 2>&1; do
 		i=$((i + 1))
 		[ "$i" -lt 30 ] || fail 'HTTP server did not start'
 		sleep 1
 	done
 }
 
-docker run -d --name "$name" -p 127.0.0.1::8080 \
+docker run -d --name "$name" -p 127.0.0.1::8080 --read-only --tmpfs /run --tmpfs /tmp \
 	-v "$volume:/var/www/FreshRSS/data" \
 	-e TZ=Europe/Paris "$image" >/dev/null
 wait_http "$name"
@@ -45,14 +45,14 @@ docker exec "$name" sh -ec '
 	rm data/Retry-After/index.html
 	rmdir data/Retry-After
 ' || fail 'identity, storage, timezone, or disabled scheduling'
-docker exec "$name" php -r 'exit(date_default_timezone_get() !== "Europe/Paris" || ini_get("upload_max_filesize") !== "32M");'
+docker exec "$name" php -r 'exit(date_default_timezone_get() !== "Europe/Paris" || ini_get("upload_max_filesize") !== "32M" ? 1 : 0);'
 docker restart "$name" >/dev/null
 wait_http "$name"
 docker exec "$name" sh -ec 'test -d data/Retry-After; test "$(cat data/rootless-test)" = preserved'
 
 # Install and create a user via the same environment-driven startup as operators.
 docker rm -f "$name" >/dev/null
-docker run -d --name "$name" -p 127.0.0.1::8080 \
+docker run -d --name "$name" -p 127.0.0.1::8080 --read-only --tmpfs /run --tmpfs /tmp \
 	-v "$volume:/var/www/FreshRSS/data" \
 	-e 'FRESHRSS_INSTALL=--default-user tester --db-type sqlite --auth-type form' \
 	-e 'FRESHRSS_USER=--user tester --password test-password --no-default-feeds' \
@@ -85,11 +85,11 @@ docker run --rm --mount "type=bind,src=$fixtures_path/data,dst=/custom-data" \
 	--mount "type=bind,src=$fixtures_path/config.custom.php,dst=/custom-data/config.custom.php,readonly" \
 	-e DATA_PATH=/custom-data -e 'FRESHRSS_INSTALL=--default-user tester --db-type sqlite' "$image" php -r '
 	require "cli/_cli.php";
-	exit(FreshRSS_Context::systemConf()->title !== "Rootless fixture" || !is_dir(DATA_PATH . "/tokens"));
+	exit(FreshRSS_Context::systemConf()->title !== "Rootless fixture" || !is_dir(DATA_PATH . "/tokens") ? 1 : 0);
 '
 
-# LISTEN and proxy/log settings remain configurable as non-root.
-docker run -d --name "$name-custom" -p 127.0.0.1::8080 \
+# LISTEN and proxy/log settings remain configurable as non-root, also as an arbitrary user.
+docker run -d --name "$name-custom" -p 127.0.0.1::8080 --user 2000:2000 \
 	-e LISTEN=0.0.0.0:8080 -e TRUSTED_PROXY=0 -e ENABLE_ACCESS_LOG=0 "$image" >/dev/null
 wait_http "$name-custom"
 

@@ -20,15 +20,18 @@ RUN pacman -Syu --noconfirm && pacman -S --noconfirm \
 	php-sqlite php-pgsql \
 	&& pacman -Scc --noconfirm
 
-RUN useradd --uid 1000 --gid http --home-dir /var/www/FreshRSS freshrss && \
-	mkdir -p /var/www/FreshRSS /run/httpd/ /run/freshrss/php && \
-	chown -R freshrss:http /run/httpd/ /run/freshrss/
+RUN useradd --uid 1000 --user-group --home-dir /var/www/FreshRSS freshrss && \
+	mkdir -p /var/www/FreshRSS && \
+	# Sticky bit to allow changing user ID, e.g. `docker run --user 2000:2000`, also inherited by `--tmpfs /run`
+	chmod 1777 /run/
 COPY --from=supercronic-builder /out/supercronic /usr/local/bin/supercronic
 WORKDIR /var/www/FreshRSS
 
-COPY ./Docker/*.Apache.conf /etc/httpd/conf/conf.d/
-
 RUN \
+	# Support read-only root filesystem
+	printf 'DefaultRuntimeDir /run/freshrss\nPidFile /run/freshrss/httpd.pid\n' >> /etc/httpd/conf/httpd.conf && \
+	mkdir -p /etc/httpd/conf/conf.d/ && \
+	echo 'Include /run/freshrss/FreshRSS.Apache.conf' > /etc/httpd/conf/conf.d/FreshRSS.Apache.conf && \
 	# Disable unwanted Apache modules and configurations
 	sed -r -i "/^\s*LoadModule .*mod_(alias|autoindex|negotiation|status).so$/s/^/#/" /etc/httpd/conf/httpd.conf && \
 	sed -r -i "/^\s*Include .*\/(httpd-autoindex|httpd-languages|httpd-multilang-errordoc|httpd-userdir|proxy-html).conf$/s/^/#/" /etc/httpd/conf/httpd.conf && \
@@ -46,7 +49,9 @@ RUN \
 
 COPY --chown=root:http . /var/www/FreshRSS
 
-RUN mkdir -p ./data && chown -R freshrss:http ./data ./extensions /etc/httpd/conf/conf.d/ && \
+RUN mkdir -p ./data && chown -R freshrss:freshrss ./data ./extensions && \
+	# Sticky bit to allow changing user ID, as new volumes copy these permissions
+	chmod 1777 ./data && \
 	# Disable built-in FreshRSS updates when using Docker, as the full image is supposed to be updated instead
 	sed -r -i "\\#disable_update#s#^.*#\t'disable_update' => true,#" ./config.default.php
 
@@ -78,7 +83,7 @@ ENV PHP_INI_SCAN_DIR=:/run/freshrss/php
 
 ENTRYPOINT ["./Docker/entrypoint.sh"]
 
-USER freshrss
+USER 1000:1000
 EXPOSE 8080
 # hadolint ignore=DL3025
 CMD exec ./Docker/run-services.sh httpd -D FOREGROUND

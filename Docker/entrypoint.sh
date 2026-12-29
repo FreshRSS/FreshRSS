@@ -53,20 +53,14 @@ else
 	EOF
 fi
 
-while read -r config_path _; do
-	if [ -f "$config_path" ]; then
-		APACHE_CONFIG="$config_path"
-		break
-	fi
-done <<EOF
-/etc/apache2/sites-available/FreshRSS.Apache.conf # Debian
-/etc/apache2/conf.d/FreshRSS.Apache.conf          # Alpine
-/etc/httpd/conf/conf.d/FreshRSS.Apache.conf       # Arch
-EOF
-
-if [ -z "$APACHE_CONFIG" ]; then
-	echo '❌ Apache configuration file not found!'
-	exit 11
+APACHE_CONFIG=/etc/apache2/sites-available/FreshRSS.Apache.conf # Debian
+if [ ! -f "$APACHE_CONFIG" ]; then
+	# Alpine, Arch: generated from a read-only template, to support a read-only root filesystem
+	APACHE_CONFIG=/run/freshrss/FreshRSS.Apache.conf
+	{ mkdir -p /run/freshrss/ && cp ./Docker/FreshRSS.Apache.conf "$APACHE_CONFIG"; } || {
+		echo '❌ Could not generate the Apache configuration!'
+		exit 11
+	}
 fi
 
 if [ "$ENABLE_ACCESS_LOG" = "0" ]; then
@@ -132,7 +126,7 @@ if [ -n "$CRON_MIN" ]; then
 		sed -r "s#^[^ ]+ #$CRON_MIN #" /etc/crontab.freshrss.default >/run/freshrss/crontab || exit 1
 		supercronic -test /run/freshrss/crontab || exit 1
 	fi
-else
+elif [ "$(id -u)" -eq 0 ]; then
 	# Restore PHP native garbage collection, because without cron daemon,
 	# the Debian cron job (/etc/cron.d/php) that purges PHP session files does not run.
 	# Alpine, Arch, and rootless images always use PHP native garbage collection.
