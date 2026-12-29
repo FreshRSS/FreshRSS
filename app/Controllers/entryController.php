@@ -96,7 +96,8 @@ class FreshRSS_entry_Controller extends FreshRSS_ActionController {
 							priorityMin: min(FreshRSS_Feed::PRIORITY_CATEGORY, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT),
 							filters: FreshRSS_Context::$search, state: FreshRSS_Context::$state, is_read: $is_read);
 						if ($is_read && $next_get !== 'c_' . $get
-							&& !empty($entryDAO->listIdsWhere('c', $get, FreshRSS_Context::$state | FreshRSS_Entry::STATE_NOT_READ, $redirectSearch, limit: 1))) {
+							&& !empty($entryDAO->listIdsWhere('c', $get, FreshRSS_Context::$state | FreshRSS_Entry::STATE_NOT_READ, $redirectSearch,
+								limit: 1, priorityMax: FreshRSS_Feed::PRIORITY_IMPORTANT))) {
 							$next_get = 'c_' . $get;
 						}
 						break;

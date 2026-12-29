@@ -46,7 +46,7 @@ final class entryControllerTest extends \PHPUnit\Framework\TestCase {
 		return $decoded;
 	}
 
-	private function addFeed(int $categoryId, string $name, string $url): int {
+	private function addFeed(int $categoryId, string $name, string $url, int $priority = FreshRSS_Feed::PRIORITY_MAIN_STREAM): int {
 		$feedDAO = FreshRSS_Factory::createFeedDao();
 		$feedId = $feedDAO->addFeed([
 			'url' => $url,
@@ -56,7 +56,7 @@ final class entryControllerTest extends \PHPUnit\Framework\TestCase {
 			'website' => 'https://example.net/',
 			'description' => '',
 			'lastUpdate' => 0,
-			'priority' => FreshRSS_Feed::PRIORITY_MAIN_STREAM,
+			'priority' => $priority,
 			'pathEntries' => '',
 			'httpAuth' => '',
 			'error' => 0,
@@ -243,5 +243,38 @@ final class entryControllerTest extends \PHPUnit\Framework\TestCase {
 		]);
 		$params = is_array($redirect['params'] ?? null) ? $redirect['params'] : [];
 		self::assertSame('f_' . $feedB, $params['get'] ?? null);
+	}
+
+	public function testMarkAllReadInCategoryJumpsWhenOnlyImportantUnreadRemain(): void {
+		$catDAO = FreshRSS_Factory::createCategoryDao();
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+
+		$catA = $catDAO->addCategory(['name' => 'Cat A']);
+		$catB = $catDAO->addCategory(['name' => 'Cat B']);
+		self::assertIsInt($catA);
+		self::assertIsInt($catB);
+
+		$ordinaryFeed = $this->addFeed($catA, 'Ordinary', 'https://example.net/ord.xml', FreshRSS_Feed::PRIORITY_MAIN_STREAM);
+		$importantFeed = $this->addFeed($catA, 'Important', 'https://example.net/imp.xml', FreshRSS_Feed::PRIORITY_IMPORTANT);
+		$catBFeed = $this->addFeed($catB, 'Cat B Feed', 'https://example.net/b.xml', FreshRSS_Feed::PRIORITY_MAIN_STREAM);
+
+		$today = strtotime('today');
+		self::assertIsInt($today);
+		$newDate = $today + 3600;
+
+		$this->addEntry($ordinaryFeed, 'ord-1', $newDate, $newDate . '000001');
+		$this->addEntry($importantFeed, 'imp-1', $newDate, $newDate . '000002');
+		$this->addEntry($catBFeed, 'b-1', $newDate, $newDate . '000003');
+		$feedDAO->updateCachedValues($ordinaryFeed);
+		$feedDAO->updateCachedValues($importantFeed);
+		$feedDAO->updateCachedValues($catBFeed);
+
+		$redirect = $this->runReadAction([
+			'get' => 'c_' . $catA,
+			'nextGet' => 'c_' . $catB,
+			'idMax' => $newDate . '999999',
+		]);
+		$params = is_array($redirect['params'] ?? null) ? $redirect['params'] : [];
+		self::assertSame('c_' . $catB, $params['get'] ?? null);
 	}
 }
