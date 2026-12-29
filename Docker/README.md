@@ -66,7 +66,7 @@ docker exec --user www-data freshrss cli/do-install.php --default-user freshrss
 docker exec --user www-data freshrss cli/create-user.php --user freshrss --password freshrss
 ```
 
-> ℹ️ You have to replace `--user www-data` by `--user apache` when using our images based on Linux Alpine.
+> ℹ️ Omit `--user www-data` when using the rootless Alpine, Arch, Newest, or Oldest images, so that commands run as the container’s user.
 
 ## Our Docker image variants
 
@@ -83,11 +83,46 @@ The [tags](https://hub.docker.com/r/freshrss/freshrss/tags) correspond to FreshR
 ### Linux: Debian vs. Alpine
 
 Our default image is based on [Debian](https://www.debian.org/). We offer an alternative based on [Alpine](https://alpinelinux.org/) (with the `*-alpine` tag suffix).
+
+> ℹ️ For some rare systems, one variant might work but not the other, for instance due to kernel incompatibilities.
+
 In [our tests](https://github.com/FreshRSS/FreshRSS/pull/2205) (2019), Alpine was slower,
 while Alpine is smaller on disk (and much faster to build),
 and with newer packages in general (Apache, PHP).
 
-> ℹ️ For some rare systems, one variant might work but not the other, for instance due to kernel incompatibilities.
+> 💥 Starting from FreshRSS 1.32.0, Alpine images are rootless and support read-only.
+
+### Rootless images
+
+Our Alpine images (as well as dev images *Arch*, *Oldest*, *Newest*) run Apache, PHP, and scheduled refreshes as `freshrss` (UID 1000, GID 1000)
+by default, or as any other user chosen with `--user` (Compose `user:`), such as `--user 10000:10000`.
+Their internal port is **8080** (use e.g. `-p 8080:8080`).
+
+When upgrading from a conventional, non-rootless image,
+the container cannot repair root-owned storage.
+A conventional Docker engine can prepare its named volumes with a temporary root process (adapt `1000:1000` to a custom `--user`):
+
+```sh
+docker run --rm --user 0 --entrypoint sh \
+  -v freshrss_data:/var/www/FreshRSS/data \
+  -v freshrss_extensions:/var/www/FreshRSS/extensions \
+  freshrss/freshrss:edge-alpine \
+  -c 'chown -R 1000:1000 /var/www/FreshRSS/data /var/www/FreshRSS/extensions'
+```
+
+These images also support a read-only root filesystem (Compose `read_only: true`),
+provided that `/run` and `/tmp` are writable, for instance as tmpfs (Compose `tmpfs:`),
+and that the data directory is a volume.
+At each start, the Apache configuration is generated in `/run/freshrss/`:
+
+```sh
+docker run -d --restart unless-stopped --log-opt max-size=10m \
+  --read-only --tmpfs /run --tmpfs /tmp \
+  -p 8080:8080 \
+  -v freshrss_data:/var/www/FreshRSS/data \
+  -v freshrss_extensions:/var/www/FreshRSS/extensions \
+  --name freshrss freshrss/freshrss:edge-alpine
+```
 
 ## Environment variables
 
@@ -99,7 +134,7 @@ and with newer packages in general (Apache, PHP).
 * `FRESHRSS_ENV`: (default is `production`) Enables additional development information if set to `development` (increases the level of logging and ensures that errors are displayed) (see below for more development options)
 * `COPY_LOG_TO_SYSLOG`: (default is `On`) Copy all the logs to syslog
 * `COPY_SYSLOG_TO_STDERR`: (default is `On`) Copy syslog to Standard Error so that it is visible in docker logs
-* `LISTEN`: (default is `80`) Modifies the internal Apache listening address and port, e.g. `0.0.0.0:8080` (for advanced users; useful for [Docker host networking](https://docs.docker.com/engine/network/drivers/host/))
+* `LISTEN`: (default is `80` on Debian, `8080` on Alpine, Arch, Newest, and Oldest) Modifies the internal Apache listening address and port, e.g. `0.0.0.0:8080` (for advanced users; useful for [Docker host networking](https://docs.docker.com/engine/network/drivers/host/))
 * `INTERNAL_HOST_ALLOWLIST`: (default is empty, can also be set in `data/config.php` or under *System configuration* in Web UI) Requests to internal hosts such as 127.0.0.1 are blocked by default; here you can add overrides for which internal hosts to allow, separated by whitespace. Each host should be described either as a `host:port` combination, CIDR notation (`0.0.0.0/0` to allow any IPv4, `::/0` to allow any IPv6) or `*` to allow all hosts (unsafe)
 * `FRESHRSS_INSTALL`: automatically pass arguments to command line `cli/do-install.php` (for advanced users; see example in Docker Compose section). Only executed at the very first run (so far), so if you make any change, you need to delete your `freshrss` service, `freshrss_data` volume, before running again.
 * `FRESHRSS_USER`: automatically pass arguments to command line `cli/create-user.php` (for advanced users; see example in Docker Compose section). Only executed at the very first run (so far), so if you make any change, you need to delete your `freshrss` service, `freshrss_data` volume, before running again.
@@ -673,12 +708,15 @@ server {
 ## Cron job to automatically refresh feeds
 
 We recommend a refresh rate of about twice per hour (see *WebSub* / *PubSubHubbub* for real-time updates).
-There are no less than 3 options. Pick a single one.
+The recommended setup runs the scheduler inside the FreshRSS container.
+Choose one scheduling method to avoid duplicate refreshes.
 
 ### Option 1) Cron inside the FreshRSS Docker image
 
-Easiest, built-in solution, also used already in the examples above
-(but your Docker instance will have a second process in the background, without monitoring).
+Recommended, built-in solution, also used in the examples above.
+On Alpine, Arch, Newest, and Oldest, the default command starts Apache and supercronic
+in the same container and stops both when the container shuts down.
+Debian uses its existing cron daemon in the same container.
 Just pass the environment variable `CRON_MIN` to your `docker run` command,
 containing a valid cron minute definition such as `13,43` (recommended) or `*/20`.
 Not passing the `CRON_MIN` environment variable – or setting it to empty string – will disable the cron daemon,
@@ -689,6 +727,19 @@ docker run -d ... \
   -e CRON_MIN=13,43 \
   --name freshrss freshrss/freshrss:edge
 ```
+
+For Alpine, a complete example is:
+
+```sh
+docker run -d --restart unless-stopped --log-opt max-size=10m \
+  -p 8080:8080 \
+  -v freshrss_data:/var/www/FreshRSS/data \
+  -v freshrss_extensions:/var/www/FreshRSS/extensions \
+  -e CRON_MIN=13,43 \
+  --name freshrss freshrss/freshrss:edge-alpine
+```
+
+Keep the image's default command so that it starts both services.
 
 ### Option 2) Cron on the host machine
 
@@ -702,7 +753,7 @@ Example on Debian / Ubuntu: Create `/etc/cron.d/FreshRSS` with:
 7,37 * * * * root docker exec --user www-data freshrss php ./app/actualize_script.php >> /tmp/FreshRSS.log 2>&1
 ```
 
-### Option 3) Cron as another instance of the same FreshRSS Docker image
+### Option 3) Separate cron container for Debian
 
 For advanced users. Offers good logging and monitoring with auto-restart on failure.
 Watch out to use the same run parameters than in your main FreshRSS instance, for database, networking, and file system.
@@ -732,18 +783,6 @@ docker run -d --restart unless-stopped --log-opt max-size=10m \
   --net freshrss-network \
   --name freshrss_cron freshrss/freshrss:edge \
   cron -f
-```
-
-#### For the Alpine image
-
-```sh
-docker run -d --restart unless-stopped --log-opt max-size=10m \
-  -v freshrss_data:/var/www/FreshRSS/data \
-  -v freshrss_extensions:/var/www/FreshRSS/extensions \
-  -e CRON_MIN=27,57 \
-  --net freshrss-network \
-  --name freshrss_cron freshrss/freshrss:edge-alpine \
-  crond -f -d 6
 ```
 
 ## Migrate database

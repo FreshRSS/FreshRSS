@@ -32,29 +32,35 @@ for secret_var in OIDC_CLIENT_SECRET OIDC_CLIENT_ID OIDC_CLIENT_CRYPTO_KEY; do
 	file_env "$secret_var"
 done
 
-ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime
-echo "$TZ" >/etc/timezone
+if [ "$(id -u)" -eq 0 ]; then
+	ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime
+	echo "$TZ" >/etc/timezone
 
-find /etc/php*/ -type f -name php.ini -exec sed -i -E \
-	-e "\\#^;?date.timezone#s#^.*#date.timezone = $TZ#" \
-	-e "\\#^;?post_max_size#s#^.*#post_max_size = 32M#" \
-	-e "\\#^;?session.upload_progress.enabled#s#^.*#session.upload_progress.enabled = Off#" \
-	-e "\\#^;?upload_max_filesize#s#^.*#upload_max_filesize = 32M#" {} \;
+	find /etc/php*/ -type f -name php.ini -exec sed -i -E \
+		-e "\\#^;?date.timezone#s#^.*#date.timezone = $TZ#" \
+		-e "\\#^;?post_max_size#s#^.*#post_max_size = 32M#" \
+		-e "\\#^;?session.upload_progress.enabled#s#^.*#session.upload_progress.enabled = Off#" \
+		-e "\\#^;?upload_max_filesize#s#^.*#upload_max_filesize = 32M#" {} \;
+else
+	# Rootless
+	mkdir -p /run/freshrss/php || exit 1
+	cat <<-EOF >/run/freshrss/php/zz-freshrss.ini || exit 1
+		date.timezone = "$TZ"
+		post_max_size = 32M
+		upload_max_filesize = 32M
+		session.upload_progress.enabled = Off
+		session.gc_probability = 1
+	EOF
+fi
 
-while read -r config_path _; do
-	if [ -f "$config_path" ]; then
-		APACHE_CONFIG="$config_path"
-		break
-	fi
-done <<EOF
-/etc/apache2/sites-available/FreshRSS.Apache.conf # Debian
-/etc/apache2/conf.d/FreshRSS.Apache.conf          # Alpine
-/etc/httpd/conf/conf.d/FreshRSS.Apache.conf       # Arch
-EOF
-
-if [ -z "$APACHE_CONFIG" ]; then
-	echo '❌ Apache configuration file not found!'
-	exit 11
+APACHE_CONFIG=/etc/apache2/sites-available/FreshRSS.Apache.conf # Debian
+if [ ! -f "$APACHE_CONFIG" ]; then
+	# Alpine, Arch: generated from a read-only template, to support a read-only root filesystem
+	APACHE_CONFIG=/run/freshrss/FreshRSS.Apache.conf
+	{ mkdir -p /run/freshrss/ && cp ./Docker/FreshRSS.Apache.conf "$APACHE_CONFIG"; } || {
+		echo '❌ Could not generate the Apache configuration!'
+		exit 11
+	}
 fi
 
 if [ "$ENABLE_ACCESS_LOG" = "0" ]; then
@@ -99,7 +105,8 @@ if [ "$OIDC_ENABLED" = 1 ]; then
 	# Debian
 	(which a2enmod >/dev/null && a2enmod -q auth_openidc) ||
 		# Alpine
-		(mv /etc/apache2/conf.d/mod-auth-openidc.conf.bak /etc/apache2/conf.d/mod-auth-openidc.conf && echo 'Enabling module auth_openidc.') ||
+		({ [ -f /etc/apache2/conf.d/00-mod-auth-openidc.conf ] ||
+			mv /etc/apache2/conf.d/mod-auth-openidc.conf.bak /etc/apache2/conf.d/00-mod-auth-openidc.conf; } && echo 'Enabling module auth_openidc.') ||
 		# Misc.
 		(echo '❌ Failed to enable auth_openidc module!' && exit 12)
 
@@ -111,20 +118,25 @@ if [ "$OIDC_ENABLED" = 1 ]; then
 fi
 
 if [ -n "$CRON_MIN" ]; then
-	awk -v RS='\0' '!/^(FRESHRSS_INSTALL|FRESHRSS_USER|HOME|PATH|PWD|SHLVL|TERM|_)=/ {gsub("\047", "\047\\\047\047"); print "export \047" $0 "\047"}' /proc/self/environ >/var/www/FreshRSS/Docker/env.txt
-	sed </etc/crontab.freshrss.default \
-		-r "s#^[^ ]+ #$CRON_MIN #" | crontab -
-else
+	if [ "$(id -u)" -eq 0 ]; then
+		awk -v RS='\0' '!/^(FRESHRSS_INSTALL|FRESHRSS_USER|HOME|PATH|PWD|SHLVL|TERM|_)=/ {gsub("\047", "\047\\\047\047"); print "export \047" $0 "\047"}' /proc/self/environ >/var/www/FreshRSS/Docker/env.txt
+		sed </etc/crontab.freshrss.default \
+			-r "s#^[^ ]+ #$CRON_MIN #" | crontab -
+	else
+		sed -r "s#^[^ ]+ #$CRON_MIN #" /etc/crontab.freshrss.default >/run/freshrss/crontab || exit 1
+		supercronic -test /run/freshrss/crontab || exit 1
+	fi
+elif [ "$(id -u)" -eq 0 ]; then
 	# Restore PHP native garbage collection, because without cron daemon,
 	# the Debian cron job (/etc/cron.d/php) that purges PHP session files does not run.
-	# Alpine and Arch already do the same.
+	# Alpine, Arch, and rootless images always use PHP native garbage collection.
 	find /etc/php*/ -type f -name php.ini -exec sed -i -E \
 		-e 's#^;?[[:space:]]*session\.gc_probability[[:space:]]*=.*#session.gc_probability = 1#' {} \;
 fi
 
-./cli/access-permissions.sh --only-userdirs
+./cli/access-permissions.sh --only-userdirs || { [ "$(id -u)" -eq 0 ] || exit 1; }
 
-php -f ./cli/prepare.php >/dev/null
+php -f ./cli/prepare.php >/dev/null || { [ "$(id -u)" -eq 0 ] || exit 1; }
 
 if [ -n "$FRESHRSS_INSTALL" ]; then
 	# shellcheck disable=SC2046
@@ -161,6 +173,6 @@ fi
 
 # Fix permissions of data added by prepare.php as well as a potential
 # installation/user setup
-./cli/access-permissions.sh --only-userdirs
+./cli/access-permissions.sh --only-userdirs || { [ "$(id -u)" -eq 0 ] || exit 1; }
 
 exec "$@"
