@@ -185,6 +185,7 @@ return array(
 				'relative' => 'шлях у крапковій нотації (відносно новини) до:',
 			),
 			'jsonfeed' => 'JSON-стрічка',
+			'plain_text' => 'Звичайний текст (цілий файл)',	// DIRTY - Plain text (show diff)
 			'rss' => 'RSS/Atom (типово)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -266,6 +267,7 @@ return array(
 		'validator' => 'Перевірити коректність стрічки',
 		'website' => 'URL-адреса вебсайту',
 		'websub' => 'Негайні сповіщення за допомогою WebSub',
+		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
 	),
 	'import_export' => array(
 		'export' => array(

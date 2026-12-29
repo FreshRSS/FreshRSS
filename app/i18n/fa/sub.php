@@ -185,6 +185,7 @@ return array(
 				'relative' => 'مسیر با نقطه (نسبت به آیتم) برای:',
 			),
 			'jsonfeed' => 'فید JSON',
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => ' RSS / Atom (پیش‌فرض)',
 			'xml_xpath' => ' XML + XPath',
 		),
@@ -266,6 +267,7 @@ return array(
 		'validator' => ' اعتبار خوراک را بررسی کنید',
 		'website' => 'نشانی وب‌سایت',
 		'websub' => ' اطلاع رسانی فوری با WebSub',
+		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
 	),
 	'import_export' => array(
 		'export' => array(

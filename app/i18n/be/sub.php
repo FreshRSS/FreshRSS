@@ -185,6 +185,7 @@ return array(
 				'relative' => 'шлях у кропкавай натацыі (адносна элемента) для:',
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (прадвызначаны)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -266,6 +267,7 @@ return array(
 		'validator' => 'Праверыць сапраўднасць стужкі',
 		'website' => 'URL-адрас вэб-сайта',
 		'websub' => 'Імгненныя апавяшчэнні праз WebSub',
+		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
 	),
 	'import_export' => array(
 		'export' => array(

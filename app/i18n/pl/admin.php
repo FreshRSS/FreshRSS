@@ -15,7 +15,7 @@ return array(
 		'allow_anonymous' => 'Pozwól na anonimowy odczyt wiadomości domyślnego użytkownika (%s)',
 		'allow_anonymous_refresh' => 'Pozwól na anonimowe odświeżanie wiadomości',
 		'api_enabled' => 'Pozwól na dostęp przez <abbr>API</abbr> <small>(wymagane dla aplikacji na telefon i udostępniania zapytań użytkownika)</small>',
-		'form' => 'Formularz na stronie (tradycyjna, wymagany JavaScript)',
+		'form' => 'Formularz na stronie (tradycyjna)',
 		'http' => 'HTTP (zaawansowane: zarządzane przez serwer WWW, OIDC, SSO…)',
 		'none' => 'Brak (niebezpieczna)',
 		'title' => 'Uwierzytelnianie',
@@ -47,6 +47,7 @@ return array(
 	'stats' => array(
 		'_' => 'Statystyki',
 		'all_feeds' => 'Wszystkie kanały',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Kategoria',
 		'date_published' => 'Data publikacji',
 		'date_received' => 'Data otrzymania',

@@ -306,9 +306,6 @@ class IRI
     {
         $iri = trim($iri, "\x20\x09\x0A\x0C\x0D");
         if (preg_match('/^(?:(?P<scheme>[^:\/?#]+):)?(:?\/\/(?P<authority>[^\/?#]*))?(?P<path>[^?#]*)(?:\?(?P<query>[^#]*))?(?:#(?P<fragment>.*))?$/', $iri, $match, \PREG_UNMATCHED_AS_NULL)) {
-            // TODO: Remove once we require PHP ≥ 7.4.
-            $match['query'] = $match['query'] ?? null;
-            $match['fragment'] = $match['fragment'] ?? null;
             return $match;
         }
 
@@ -374,8 +371,8 @@ class IRI
     protected function replace_invalid_with_pct_encoding(string $string, string $extra_chars, bool $iprivate = false)
     {
         // Normalize as many pct-encoded sections as possible
-        $string = preg_replace_callback('/(?:%[A-Fa-f0-9]{2})+/', [$this, 'remove_iunreserved_percent_encoded'], $string);
-        \assert(\is_string($string), "For PHPStan: Should not occur, the regex is valid");
+        // On very long sequences, PCRE can fail (e.g. JIT stack limit): then keep them as they are
+        $string = preg_replace_callback('/(?:%[A-Fa-f0-9]{2})+/', [$this, 'remove_iunreserved_percent_encoded'], $string) ?? $string;
 
         // Replace invalid percent characters
         $string = preg_replace('/%(?![A-Fa-f0-9]{2})/', '%25', $string);

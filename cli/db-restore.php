@@ -26,15 +26,15 @@ $ok = false;
 try {
 	$error = initDb();
 	if ($error != '') {
-		$_SESSION['bd_error'] = $error;
+		$_SESSION['db_error'] = $error;
 	} else {
 		$ok = true;
 	}
 } catch (Exception $ex) {
-	$_SESSION['bd_error'] = $ex->getMessage();
+	$_SESSION['db_error'] = $ex->getMessage();
 }
 if (!$ok) {
-	fail('FreshRSS database error: ' . (is_string($_SESSION['bd_error'] ?? null) ? $_SESSION['bd_error'] : 'Unknown error'));
+	fail('FreshRSS database error: ' . (is_string($_SESSION['db_error'] ?? null) ? $_SESSION['db_error'] : 'Unknown error'));
 }
 
 foreach (FreshRSS_user_Controller::listUsers() as $username) {
@@ -49,16 +49,16 @@ foreach (FreshRSS_user_Controller::listUsers() as $username) {
 	echo 'FreshRSS restore database from SQLite for user “', $username, "”…\n";
 
 	$databaseDAO = FreshRSS_Factory::createDatabaseDAO($username);
-	$ok &= $databaseDAO->dbCopy($filename, FreshRSS_DatabaseDAO::SQLITE_IMPORT, clearFirst: $cliOptions->forceOverwrite);
-	if ($ok) {
+	if ($databaseDAO->dbCopy($filename, FreshRSS_DatabaseDAO::SQLITE_IMPORT, clearFirst: $cliOptions->forceOverwrite)) {
 		if ($cliOptions->deleteBackup) {
 			unlink($filename);
 		}
 	} else {
+		$ok = false;
 		fwrite(STDERR, "FreshRSS database already exists for user “{$username}”!\n");
 		fwrite(STDERR, "If you would like to clear the user database first, use the option --force-overwrite\n");
 	}
 	invalidateHttpCache($username);
 }
 
-done((bool)$ok);
+done($ok);

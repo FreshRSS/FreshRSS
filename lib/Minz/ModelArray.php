@@ -3,22 +3,19 @@ declare(strict_types=1);
 
 /**
  * MINZ - Copyright 2011 Marien Fressinaud
- * Sous licence AGPL3 <https://www.gnu.org/licenses/>
+ * Licensed under AGPL3 <https://www.gnu.org/licenses/>
 */
 
 /**
  * The Minz_ModelArray class is the model to interact with text files containing a PHP array
  */
 class Minz_ModelArray {
-	/**
-	 * $filename est le nom du fichier
-	 */
 	protected string $filename;
 
 	/**
-	 * Ouvre le fichier indiqué, charge le tableau dans $array et le $filename
-	 * @param string $filename le nom du fichier à ouvrir contenant un tableau
-	 * Remarque : $array sera obligatoirement un tableau
+	 * Opens the specified file and loads the array into $array
+	 * @param string $filename the name of the file containing the array
+	 * Note: $array is always an array
 	 */
 	public function __construct(string $filename) {
 		$this->filename = $filename;
@@ -48,7 +45,7 @@ class Minz_ModelArray {
 	}
 
 	/**
-	 * Sauve le tableau $array dans le fichier $filename
+	 * Saves $array to $filename
 	 * @param array<string,mixed> $array
 	 * @throws Minz_PermissionDeniedException
 	 */

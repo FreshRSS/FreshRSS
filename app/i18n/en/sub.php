@@ -185,6 +185,7 @@ return array(
 				'relative' => 'dot notated path (relative to item) for:',
 			),
 			'jsonfeed' => 'JSON Feed',
+			'plain_text' => 'Plain text (show diff)',
 			'rss' => 'RSS / Atom (default)',
 			'xml_xpath' => 'XML + XPath',
 		),
@@ -266,6 +267,7 @@ return array(
 		'validator' => 'Check the validity of the feed',
 		'website' => 'Website URL',
 		'websub' => 'Instant notifications with WebSub',
+		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',
 	),
 	'import_export' => array(
 		'export' => array(

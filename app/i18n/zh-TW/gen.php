@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => '開啟選單',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => '下篇文章',
 			'prev' => '上篇文章',
@@ -43,12 +44,14 @@ return array(
 		'open_url' => '開啟 URL',
 		'promote' => '升級為管理員',
 		'purge' => '清理',
+		'read_in_freshrss' => '在 FreshRSS 中閱讀',
 		'refresh_opml' => '刷新 OPML',
 		'remove' => '移除',
 		'rename' => '重新命名',
 		'see_website' => '查看網站',
 		'submit' => '提交',
 		'truncate' => '刪除所有文章',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => '更新',
 	),
 	'auth' => array(
@@ -184,6 +187,7 @@ return array(
 		'unsafe_csp_header' => '目前使用的 CSP 標頭不安全，FreshRSS 可能會受到 XSS 攻擊。<a target="_blank" href="https://freshrss.github.io/FreshRSS/en/admins/10_ServerConfig.html#security">請參閱說明文件</a>',
 	),
 	'lang' => array(
+		'ar' => 'العربية',	// IGNORE
 		'az' => 'Azərbaycanca',	// IGNORE
 		'be' => 'Беларуская',	// IGNORE
 		'cs' => 'Čeština',	// IGNORE
@@ -196,6 +200,7 @@ return array(
 		'fi' => 'Suomi',	// IGNORE
 		'fr' => 'Français',	// IGNORE
 		'he' => 'עברית',	// IGNORE
+		'hi' => 'हिन्दी',	// IGNORE
 		'hu' => 'Magyar',	// IGNORE
 		'id' => 'Bahasa Indonesia',	// IGNORE
 		'it' => 'Italiano',	// IGNORE
@@ -208,8 +213,10 @@ return array(
 		'pl' => 'Polski',	// IGNORE
 		'pt-BR' => 'Português (Brasil)',	// IGNORE
 		'pt-PT' => 'Português (Portugal)',	// IGNORE
+		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE
@@ -259,7 +266,7 @@ return array(
 		'content' => '內容',
 		'date_from' => '從',
 		'date_modified' => '伺服器修改日期',
-		'date_past' => 'In the past',	// TODO
+		'date_past' => '過去',
 		'date_published' => '發表日期',
 		'date_range' => '日期範圍',
 		'date_received' => '接收日期',
@@ -281,7 +288,7 @@ return array(
 		'user_queries' => '使用者查詢',
 	),
 	'share' => array(
-		'Known' => '基於已知的站點',
+		'Known' => '基於 Known 的站點',
 		'archiveIS' => 'archive.is',	// IGNORE
 		'archiveORG' => 'archive.org',	// IGNORE
 		'archivePH' => 'archive.ph',	// IGNORE
@@ -289,7 +296,7 @@ return array(
 		'buffer' => 'Buffer',	// IGNORE
 		'clipboard' => '剪貼簿',
 		'diaspora' => 'Diaspora*',	// IGNORE
-		'email' => 'Email',	// IGNORE
+		'email' => '電子郵件',
 		'email-webmail-firefox-fix' => '電子郵件 (webmail - Firefox 專用修正)',
 		'facebook' => 'Facebook',	// IGNORE
 		'gnusocial' => 'GNU social',	// IGNORE
@@ -300,8 +307,9 @@ return array(
 		'linkedin' => 'LinkedIn',	// IGNORE
 		'mastodon' => 'Mastodon',	// IGNORE
 		'movim' => 'Movim',	// IGNORE
-		'nextcloud-bookmarks' => 'Nextcloud 書籤',	// DIRTY
+		'nextcloud-bookmarks' => 'Nextcloud Bookmarks',	// IGNORE
 		'omnivore' => 'Omnivore',	// IGNORE
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => 'Pinboard',	// IGNORE
 		'pinterest' => 'Pinterest',	// IGNORE
 		'print' => '列印',

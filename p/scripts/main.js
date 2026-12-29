@@ -228,6 +228,16 @@ async function send_mark_read_queue(queue, asRead, callback) {
 		}
 		return;
 	}
+	const onError = (reload) => {
+		for (let i = queue.length - 1; i >= 0; i--) {
+			const div = document.getElementById('flux_' + queue[i]);
+			div.querySelectorAll('a.read > .icon').forEach(icon => {
+				icon.outerHTML = div.classList.contains('not_read') ? context.icons.unread : context.icons.read;
+			});
+			delete pending_entries['flux_' + queue[i]];
+		}
+		badAjax(reload);
+	};
 	let json;
 	try {
 		const resp = await fetch('.?c=entry&a=read' + (asRead ? '' : '&is_read=0'), {
@@ -243,21 +253,12 @@ async function send_mark_read_queue(queue, asRead, callback) {
 			keepalive: true
 		});
 		if (!resp.ok) {
-			for (let i = queue.length - 1; i >= 0; i--) {
-				const div = document.getElementById('flux_' + queue[i]);
-				div.querySelectorAll('a.read > .icon').forEach(icon => {
-					icon.outerHTML = div.classList.contains('not_read') ? context.icons.unread : context.icons.read;
-				});
-				delete pending_entries['flux_' + queue[i]];
-			}
-			badAjax(resp.status == 403);
-			return;
+			return onError(resp.status == 403);
 		}
 		json = await resp.json();
 	} catch (e) {
 		console.error(e.message);
-		badAjax();
-		return;
+		return onError(false);
 	}
 	for (let i = queue.length - 1; i >= 0; i--) {
 		const div = document.getElementById('flux_' + queue[i]);
@@ -457,6 +458,11 @@ function loadLazyImages(rootElement) {
 	});
 }
 
+function focusArticleContent(new_active) {
+	// To ease navigation within article contents using the keyboard
+	new_active.querySelector('a.go_website')?.focus({ focusVisible: false, preventScroll: true });
+}
+
 function toggleContent(new_active, old_active, skipping) {
 	// If skipping, move current without activating or marking as read
 	if (!new_active) {
@@ -484,6 +490,7 @@ function toggleContent(new_active, old_active, skipping) {
 	if (old_active !== new_active) {
 		if (!skipping) {
 			new_active.classList.add('active');
+			focusArticleContent(new_active);
 		}
 		new_active.classList.add('current');
 		if (old_active) {
@@ -495,6 +502,9 @@ function toggleContent(new_active, old_active, skipping) {
 		}
 	} else {
 		new_active.classList.toggle('active');
+		if (!skipping && new_active.classList.contains('active')) {
+			focusArticleContent(new_active);	// Restore focus lost when the article was collapsed
+		}
 	}
 
 	const new_offsetTop = new_active.offsetTop;
@@ -1186,7 +1196,7 @@ function init_column_categories() {
 					.innerHTML.replace(/------/g, id);
 				div.insertAdjacentHTML('beforeend', template);
 				dropdownMenu = div.querySelector('.dropdown-menu');
-				dropdownMenu.querySelector('li.website > a').href = feed_web;
+				dropdownMenu.querySelector('li.website > a')?.setAttribute('href', feed_web); // Labels have no website
 				dropdownMenu.style.opacity = '0%'; // Hide initially to prevent dropdown flashing
 				if (feed_web == '') {
 					const website = div.querySelector('.item.link.website');
@@ -1402,6 +1412,17 @@ function init_shortcuts() {
 		if (k === s.toggle_media) { toggle_media(); ev.preventDefault(); }
 		if (k === s.toggle_aside) { toggle_aside_click(); ev.preventDefault(); }
 	});
+
+	// Unfocus the search input if user presses Esc
+	const searchBox = document.getElementById('search');
+	if (searchBox) {
+		searchBox.addEventListener('keydown', ev => {
+			if (ev.key === 'Escape') {
+				searchBox.blur();
+				ev.preventDefault();
+			}
+		});
+	}
 }
 
 function init_stream(stream) {
@@ -1419,8 +1440,8 @@ function init_stream(stream) {
 		}
 
 		el = ev.target.closest('.item a.title');
-		if (el) {	// Allow default control/command-click behaviour such as open in background-tab
-			return ev.ctrlKey || ev.metaKey;
+		if (el) {	// Allow default control/command-click behaviour such as open in background-tab, or opening the original website
+			return context.title_opens_website || ev.ctrlKey || ev.metaKey;
 		}
 
 		el = ev.target.closest('.flux .content .text a');
@@ -1553,7 +1574,7 @@ function init_stream(stream) {
 		if (el && navigator.share) {	// https://developer.mozilla.org/docs/Web/API/Navigator/share
 			const shareData = {
 				url: decodeURIComponent(el.dataset.url),
-				title: decodeURI(el.dataset.title),
+				title: decodeURIComponent(el.dataset.title),
 			};
 			navigator.share(shareData);
 			return false;
@@ -1577,7 +1598,7 @@ function init_stream(stream) {
 
 		el = ev.target.closest('.flux_header, .flux_content');
 		if (el) {	// flux_toggle
-			if (ev.target.closest('.reader, .content, .item.website, .item.link, .dropdown')) {
+			if (ev.target.closest('.reader, .content, .item.website, .item.link > a, .dropdown')) {
 				return true;
 			}
 			if ((!context.sides_close_article && ev.target.matches('.flux_content')) || ev.target.closest('footer')) {
@@ -1604,7 +1625,7 @@ function init_stream(stream) {
 
 		let el = ev.target.closest('.item a.title');
 		if (el) {
-			if (ev.ctrlKey) {	// Control+click
+			if (ev.ctrlKey || context.title_opens_website) {	// Control+click, or normal click opening the original website
 				if (context.auto_mark_site) {
 					mark_read(el.closest('.flux'), true, false);
 				}
@@ -1807,8 +1828,10 @@ async function loadDynamicTags(div) {
 		div.querySelector('.dropdown-menu-scrollable').appendChild(li_item0);
 	}
 
-	let html = '';
-	let datalist = '';
+	const dropdown = div.querySelector('.dropdown-menu-scrollable');
+	const datalistLabels = document.getElementById('datalist-labels');
+	datalistLabels.innerHTML = ''; // clear before add the (updated) labels list
+
 	if (json && json.length) {
 		let nbLabelsChecked = 0;
 		for (let i = 0; i < json.length; i++) {
@@ -1820,25 +1843,42 @@ async function loadDynamicTags(div) {
 			if (tag.checked) {
 				nbLabelsChecked++;
 			}
-			html += '<li class="item"><label><input ' +
-				(context.anonymous ? '' : 'class="checkboxTag" ') +
-				'name="t_' + tag.id + '"type="checkbox" ' +
-				(context.anonymous ? 'disabled="disabled" ' : '') +
-				(tag.checked ? 'checked="checked" ' : '') + '/>' + tag.name + '</label></li>';
-			datalist += '<option value="' + tag.name + '"></option>';
+
+			const liItem = document.createElement('li');
+			liItem.className = 'item';
+			const labelItem = document.createElement('label');
+			const inputCheckbox = document.createElement('input');
+			if (!context.anonymous) {
+				inputCheckbox.className = 'checkboxTag';
+			}
+			inputCheckbox.name = 't_' + tag.id;
+			inputCheckbox.type = 'checkbox';
+			inputCheckbox.disabled = context.anonymous;
+			inputCheckbox.checked = !!tag.checked;
+			labelItem.appendChild(inputCheckbox);
+			labelItem.appendChild(document.createTextNode(tag.name));
+			liItem.appendChild(labelItem);
+			dropdown.appendChild(liItem);
+
+			const optionLabel = document.createElement('option');
+			optionLabel.value = tag.name;
+			datalistLabels.appendChild(optionLabel);
 		}
 		if (context.anonymous && nbLabelsChecked === 0) {
-			html += '<li class="item"><span class="emptyLabels">' + context.i18n.labels_empty + '</span></li>';
+			const emptyItem = document.createElement('li');
+			emptyItem.className = 'item';
+			const spanEmpty = document.createElement('span');
+			spanEmpty.className = 'emptyLabels';
+			spanEmpty.textContent = context.i18n.labels_empty;
+			emptyItem.appendChild(spanEmpty);
+			dropdown.appendChild(emptyItem);
 		}
 	}
-	div.querySelector('.dropdown-menu-scrollable').insertAdjacentHTML('beforeend', html);
-	const datalistLabels = document.getElementById('datalist-labels');
-	datalistLabels.innerHTML = ''; // clear before add the (updated) labels list
-	datalistLabels.insertAdjacentHTML('beforeend', datalist);
 }
 
 // <actualize>
 let feeds_processed = 0;
+let commit_pending = false;	// Refreshed articles not committed yet
 let categories_processed = 0;
 let to_process = 0;
 
@@ -1863,7 +1903,18 @@ function refreshFeed(feeds, feeds_count) {
 			const req2 = new XMLHttpRequest();
 			req2.open('POST', './?c=feed&a=actualize&id=-1&ajax=1', true);
 			req2.onloadend = function (e) {
-				delayedFunction(function () { location.reload(); });
+				if (this.status != 200) {
+					feeds_processed = 0;	// Allow leaving the page, commit_pending keeps the retry
+					context.ajax_loading = false;
+					document.getElementById('actualizeProgress')?.remove();
+					closeNotification();	// An open notification, e.g. of no feeds to refresh, would hide the error
+					refreshUnreads();	// The articles may have been committed anyway, e.g. before a failing extension hook
+					return badAjax(this.status == 403);
+				}
+				delayedFunction(function () {
+					feeds_processed = 0; // New articles were committed, allow exiting the page without confirmation.
+					location.reload();
+				});
 			};
 			req2.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
 			req2.send(JSON.stringify({
@@ -1882,13 +1933,23 @@ function refreshFeed(feeds, feeds_count) {
 }
 
 function refreshFeeds(json) {
-	feeds_processed = 0;
 	if (!json.feeds || json.feeds.length === 0) {
 		// Empty request to commit new articles
 		const req2 = new XMLHttpRequest();
 		req2.open('POST', './?c=feed&a=actualize&id=-1&ajax=1', true);
 		req2.onloadend = function (e) {
 			context.ajax_loading = false;
+			if (this.status != 200) {
+				document.getElementById('actualizeProgress')?.remove();
+				closeNotification();	// An open notification, e.g. of no feeds to refresh, would hide the error
+				refreshUnreads();	// The articles may have been committed anyway, e.g. before a failing extension hook
+				return badAjax(this.status == 403);
+			}
+			if (commit_pending) {
+				delayedFunction(function () {
+					location.reload();
+				});
+			}
 		};
 		req2.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
 		req2.send(JSON.stringify({
@@ -1896,6 +1957,8 @@ function refreshFeeds(json) {
 			noCommit: 0,
 		}));
 	} else {
+		feeds_processed = 0;
+		commit_pending = true;
 		const feeds_count = json.feeds.length;
 		for (let i = context.nb_parallel_refresh; i > 0; i--) {
 			refreshFeed(json.feeds, feeds_count);
@@ -1963,17 +2026,27 @@ function init_actualize() {
 		const req = new XMLHttpRequest();
 		const currentGet = new URLSearchParams(window.location.search).get('get');
 		const scope = currentGet ? '&get=' + encodeURIComponent(currentGet) : '';
+		const refreshFailed = () => {
+			// Start over on the next click, like a fresh manual refresh
+			context.ajax_loading = false;
+			auto = false;
+			skipCategories = false;
+			nbCategoriesFirstRound = 0;
+			categories_processed = 0;
+			document.getElementById('actualizeProgress')?.remove();
+			badAjax(false);
+		};
 		req.open('POST', './?c=javascript&a=actualize' + scope, true);
 		req.responseType = 'json';
-		req.onload = function (e) {
+		req.onloadend = function (e) {
 			if (this.status != 200) {
-				return badAjax(false);
+				return refreshFailed();
 			}
 			const json = xmlHttpRequestJson(this);
 			if (!json) {
-				return badAjax(false);
+				return refreshFailed();
 			}
-			if (auto && json.categories.length < 1 && json.feeds.length < 1) {
+			if (auto && !commit_pending && json.categories.length < 1 && json.feeds.length < 1) {
 				auto = false;
 				context.ajax_loading = false;
 				return false;
@@ -2284,15 +2357,16 @@ function load_more_posts() {
 
 		init_load_more(box_load_more);
 
-		const div_load_more = document.getElementById('load_more');
 		if (bigMarkAsRead) {
 			bigMarkAsRead.removeAttribute('disabled');
 		}
+	};
+	req.onloadend = function (e) {
+		load_more = false;
+		const div_load_more = document.getElementById('load_more');
 		if (div_load_more) {
 			div_load_more.classList.remove('loading');
 		}
-
-		load_more = false;
 	};
 	req.send();
 }
@@ -2323,7 +2397,7 @@ function init_confirm_action() {
 	document.body.onclick = function (ev) {
 		const b = ev.target.closest('.confirm');
 		if (b) {
-			let str_confirmation = this.getAttribute('data-str-confirm');
+			let str_confirmation = b.getAttribute('data-str-confirm');
 			if (!str_confirmation) {
 				str_confirmation = context.i18n.confirmation_default;
 			}
@@ -2405,16 +2479,14 @@ function enforce_referrer_allowlist(stream) {
 	for (const iframe of stream.querySelectorAll('div.content iframe[src], div.content iframe[data-original]')) {
 		let hostname;
 		try {
-			hostname = new URL(context.does_lazyload ? iframe.getAttribute('data-original') : iframe.src).hostname;
+			hostname = new URL(iframe.src).hostname;
 		} catch (_) {
 			continue;
 		}
 		if (context.send_referrer_allowlist.includes(hostname) && !iframe.hasAttribute('referrerpolicy')) {
 			iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-			if (!context.does_lazyload) {
-				// iframe must be reloaded to apply the `referrerpolicy` change
-				iframe.src = iframe.src; // eslint-disable-line no-self-assign
-			}
+			// iframe must be reloaded to apply the `referrerpolicy` change
+			iframe.src = iframe.src; // eslint-disable-line no-self-assign
 		}
 	}
 }
@@ -2465,8 +2537,17 @@ function init_normal() {
 		});
 	}
 
-	document.addEventListener("visibilitychange", () => {
-		if (document.visibilityState === "hidden") {
+	window.addEventListener('beforeunload', (e) => {
+		const feeds_updating = feeds_processed > 0;
+		if (feeds_updating) {
+			// Prevent the user from closing the tab without confirmation.
+			e.preventDefault();
+			return false;
+		}
+	});
+
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'hidden') {
 			if (mark_read_queue && mark_read_queue.length > 0) {
 				clearTimeout(send_mark_read_queue_timeout);
 				send_mark_queue_tick(null);

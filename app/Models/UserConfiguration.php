@@ -69,6 +69,7 @@ declare(strict_types=1);
  * @property bool $sticky_sort To carry the manual sort/order over to the next navigation
  * @property string $theme
  * @property string $darkMode
+ * @property bool $title_opens_website
  * @property string $token
  * @property bool $topline_date
  * @property bool $topline_display_authors
@@ -139,8 +140,6 @@ final class FreshRSS_UserConfiguration extends Minz_Configuration {
 			Minz_Log::warning($e->getMessage(), ADMIN_LOG);
 			return null;
 		}
-
-		$user_conf = FreshRSS_UserConfiguration::get($namespace);
-		return $user_conf;
+		return FreshRSS_UserConfiguration::get($namespace);
 	}
 }

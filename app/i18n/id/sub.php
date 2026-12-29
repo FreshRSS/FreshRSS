@@ -185,6 +185,7 @@ return array(
 				'relative' => 'jalur notasi dot (relatif ke item) untuk:',
 			),
 			'jsonfeed' => 'Umpan JSON',
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (baku)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -266,6 +267,7 @@ return array(
 		'validator' => 'Periksa validitas umpan ini',
 		'website' => 'URL situs',
 		'websub' => 'Notifikasi langsung menggunakan WebSub',
+		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
 	),
 	'import_export' => array(
 		'export' => array(

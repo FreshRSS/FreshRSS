@@ -185,6 +185,7 @@ return array(
 				'relative' => 'dot notated path (relative to item) for:',	// IGNORE
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
+			'plain_text' => 'Plain text (show diff)',	// IGNORE
 			'rss' => 'RSS / Atom (default)',	// IGNORE
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -266,6 +267,7 @@ return array(
 		'validator' => 'Check the validity of the feed',	// IGNORE
 		'website' => 'Website URL',	// IGNORE
 		'websub' => 'Instant notifications with WebSub',	// IGNORE
+		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// IGNORE
 	),
 	'import_export' => array(
 		'export' => array(

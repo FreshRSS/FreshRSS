@@ -48,17 +48,16 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 
 	public static function userExists(string $username): bool {
 		$config_path = USERS_PATH . '/' . $username . '/config.php';
-		if (@file_exists($config_path)) {
+		if (@filesize($config_path) > 0) {
 			return true;
-		} elseif (@file_exists($config_path . '.bak.php')) {
-			Minz_Log::warning('Config for user “' . $username . '” not found. Attempting to restore from backup.', ADMIN_LOG);
+		} elseif (@filesize($config_path . '.bak.php') > 0) {
+			Minz_Log::warning('Config for user “' . $username . '” not found or empty. Attempting to restore from backup.', ADMIN_LOG);
 			if (!copy($config_path . '.bak.php', $config_path)) {
 				@unlink($config_path);
 				return false;
 			}
-			return @file_exists($config_path);
 		}
-		return false;
+		return @file_exists($config_path);
 	}
 
 	/**
@@ -73,7 +72,12 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 		return $limit_registrations > 0 && $number_accounts >= $limit_registrations;
 	}
 
-	/** @param array<string,mixed> $userConfigUpdated */
+	/**
+	 * Update a username’s email, password hash and chosen user configuration attributes.
+	 * If `$passwordPlain` is passed an empty string, the user’s password hash stays unupdated.
+	 *
+	 * @param array<string,mixed> $userConfigUpdated
+	 */
 	public static function updateUser(string $user, ?string $email, #[\SensitiveParameter] string $passwordPlain, array $userConfigUpdated = []): bool {
 		$userConfig = FreshRSS_UserConfiguration::getForUser($user);
 		if ($userConfig === null) {
@@ -91,6 +95,9 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 		}
 
 		if ($passwordPlain != '') {
+			if (!FreshRSS_FormAuth::passwordRequirementsMet($passwordPlain, ['enforceMinLength' => true])) {
+				return false;
+			}
 			$passwordHash = FreshRSS_password_Util::hash($passwordPlain);
 			$userConfig->passwordHash = $passwordHash;
 			if ($user === Minz_User::name()) {
@@ -103,9 +110,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				$userConfig->_attribute($configName, $configValue);
 			}
 		}
-
-		$ok = $userConfig->save();
-		return $ok;
+		return $userConfig->save();
 	}
 
 	public function updateAction(): void {
@@ -119,7 +124,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			}
 
 			$username = Minz_Request::paramString('username');
-			$newPasswordPlain = Minz_User::name() !== $username ? Minz_Request::paramString('newPasswordPlain', true) : '';
+			$newPasswordPlain = Minz_User::name() !== $username ? Minz_Request::paramString('newPasswordPlain', plaintext: true, trim: false) : '';
 
 			$ok = self::updateUser($username, null, $newPasswordPlain, [
 				'token' => Minz_Request::paramString('token') ?: null,
@@ -162,25 +167,31 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 
 		FreshRSS_View::prependTitle(_t('conf.profile.title') . ' · ');
 
-		FreshRSS_View::appendScript(Minz_Url::display('/scripts/vendor/bcrypt.js?' . @filemtime(PUBLIC_PATH . '/scripts/vendor/bcrypt.js')));
-
 		if (Minz_Request::isPost() && Minz_User::name() != null) {
 			$old_email = FreshRSS_Context::userConf()->mail_login;
 
 			$email = Minz_Request::paramString('email');
 
-			$challenge = Minz_Request::paramString('challenge');
+			// Don’t update the user’s password, until the passwordPlain input is
+			// verified to match against the actual current password.
 			$newPasswordPlain = '';
-			if ($challenge !== '') {
+			$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
+			if ($passwordPlain !== '') {
+				$newPasswordPlain = Minz_Request::paramString('newPasswordPlain', plaintext: true, trim: false);
+				$confirmPasswordPlain = Minz_Request::paramString('confirmPasswordPlain', plaintext: true, trim: false);
 				$username = Minz_User::name();
-				$nonce = Minz_Session::paramString('nonce');
 
-				$newPasswordPlain = Minz_Request::paramString('newPasswordPlain', plaintext: true);
-				$confirmPasswordPlain = Minz_Request::paramString('confirmPasswordPlain', plaintext: true);
+				$passwordRequirementsMet = FreshRSS_FormAuth::passwordRequirementsMet(
+					$newPasswordPlain,
+					['enforceMinLength' => true]
+				);
 
-				if (!FreshRSS_FormAuth::checkCredentials(
-					$username, FreshRSS_Context::userConf()->passwordHash, $nonce, $challenge
-					) || strlen($newPasswordPlain) < 7) {
+				// Currently the only requirement is checking whether the password length is within the range of 7-72 bytes.
+				// This limit is enforced in the form using a custom JS validator as well, so no custom error message is needed so far
+				// on the server side.
+				if (!$passwordRequirementsMet || !FreshRSS_FormAuth::checkCredentials(
+					$username, FreshRSS_Context::userConf()->passwordHash, $passwordPlain
+				)) {
 					Minz_Session::_param('open', true); // Auto-expand `change password` section
 					Minz_Request::bad(
 						_t('feedback.auth.login.invalid'),
@@ -189,7 +200,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 					return;
 				}
 
-				if ($newPasswordPlain !== $confirmPasswordPlain) {
+				if ($confirmPasswordPlain !== $newPasswordPlain) {
 					Minz_Session::_param('open', true); // Auto-expand `change password` section
 					Minz_Request::bad(
 						_t('feedback.profile.passwords_dont_match'),
@@ -221,12 +232,18 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				);
 			}
 
+			$token = Minz_Request::paramString('token');
+			if ($token !== FreshRSS_Context::userConf()->token && $newPasswordPlain === '' &&
+				FreshRSS_Auth::requestReauth(['c' => 'user', 'a' => 'profile'])) {
+				return;
+			}
+
 			$ok = self::updateUser(
 				Minz_User::name(),
 				$email,
-				$newPasswordPlain,
+				$newPasswordPlain,	// Empty if passwordPlain didn’t match against the current password.
 				[
-					'token' => Minz_Request::paramString('token'),
+					'token' => $token,
 				]
 			);
 
@@ -376,7 +393,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				$userConfig['language'] = Minz_Translate::DEFAULT_LANGUAGE;
 			}
 
-			$ok &= !in_array(strtoupper($new_user_name), array_map('strtoupper', self::listUsers()), true);	//Not an existing user, case-insensitive
+			$ok &= !in_array(strtoupper($new_user_name), array_map(strtoupper(...), self::listUsers()), true);	//Not an existing user, case-insensitive
 
 			$configPath = join_path($homeDir, 'config.php');
 			$ok &= !file_exists($configPath);
@@ -435,7 +452,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 		if (Minz_Request::isPost()) {
 			$new_user_name = Minz_Request::paramString('new_user_name');
 			$email = Minz_Request::paramString('new_user_email');
-			$passwordPlain = Minz_Request::paramString('new_user_passwordPlain', true);
+			$passwordPlain = Minz_Request::paramString('new_user_passwordPlain', plaintext: true, trim: false);
 			$badRedirectUrl = [
 				'c' => Minz_Request::paramString('originController') ?: 'auth',
 				'a' => Minz_Request::paramString('originAction') ?: 'register',
@@ -455,7 +472,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 				);
 			}
 
-			if (!FreshRSS_password_Util::check($passwordPlain)) {
+			if (!FreshRSS_FormAuth::passwordRequirementsMet($passwordPlain)) {
 				Minz_Request::bad(
 					_t('user.password.invalid'),
 					$badRedirectUrl
@@ -507,6 +524,13 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			if ($ok && !FreshRSS_Auth::hasAccess('admin')) {
 				$user_conf = FreshRSS_UserConfiguration::getForUser($new_user_name);
 				if ($user_conf !== null) {
+					// Rotate the session ID on this unauthenticated->authenticated
+					// transition to prevent session fixation, as on form login.
+					try {
+						Minz_Session::regenerateID('FreshRSS');
+					} catch (RuntimeException $e) {
+						Minz_Log::error('Session could not be regenerated during self-registration auto-login! ' . $e->getMessage());
+					}
 					Minz_Session::_params([
 						Minz_User::CURRENT_USER => $new_user_name,
 						'passwordHash' => $user_conf->passwordHash,
@@ -550,7 +574,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			$ok &= recursive_unlink($user_data);
 			$filenames = glob(PSHB_PATH . '/feeds/*/' . $username . '.txt');
 			if (!empty($filenames)) {
-				array_map('unlink', $filenames);
+				array_map(unlink(...), $filenames);
 			}
 		}
 		return (bool)$ok;
@@ -688,7 +712,7 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 	 */
 	public function deleteAction(): void {
 		$username = Minz_Request::paramString('username');
-		$self_deletion = Minz_User::name() === $username;
+		$self_deletion = FreshRSS_Auth::hasAccess() && Minz_User::name() === $username;
 
 		if (!FreshRSS_Auth::hasAccess('admin') && !$self_deletion) {
 			Minz_Error::error(403);
@@ -700,12 +724,10 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			$ok = true;
 			if ($self_deletion) {
 				// We check the password if it’s a self-destruction
-				$nonce = Minz_Session::paramString('nonce');
-				$challenge = Minz_Request::paramString('challenge');
+				$passwordPlain = Minz_Request::paramString('passwordPlain', plaintext: true, trim: false);
 
 				$ok &= FreshRSS_FormAuth::checkCredentials(
-					$username, FreshRSS_Context::userConf()->passwordHash,
-					$nonce, $challenge
+					$username, FreshRSS_Context::userConf()->passwordHash, $passwordPlain
 				);
 				if (!$ok) {
 					Minz_Request::bad(_t('feedback.auth.login.invalid'), ['c' => 'user', 'a' => 'profile']);

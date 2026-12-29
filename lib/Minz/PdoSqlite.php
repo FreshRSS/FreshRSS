@@ -2,30 +2,16 @@
 declare(strict_types=1);
 
 /**
- * MINZ - Copyright 2011 Marien Fressinaud
- * Sous licence AGPL3 <https://www.gnu.org/licenses/>
+ * Loader for `{@see Minz_PdoSqlite}`:
+ * {@see lib/Minz/PdoSqliteNative.php} for PHP 8.4+
+ * {@see lib/Minz/PdoSqliteCompat.php} for PHP < 8.4
  */
 
-class Minz_PdoSqlite extends Minz_Pdo {
-	/**
-	 * @param array<int,int|string|bool>|null $options
-	 * @throws PDOException
-	 */
-	public function __construct(string $dsn, ?string $username = null, #[\SensitiveParameter] ?string $passwd = null, ?array $options = null) {
-		parent::__construct($dsn, $username, $passwd, $options);
-		$this->exec('PRAGMA foreign_keys = ON;');
-	}
-
-	#[\Override]
-	public function dbType(): string {
-		return 'sqlite';
-	}
-
-	/**
-	 * @throws PDOException if the attribute `PDO::ATTR_ERRMODE` is set to `PDO::ERRMODE_EXCEPTION`
-	 */
-	#[\Override]
-	public function lastInsertId(?string $name = null): string|false {
-		return parent::lastInsertId();	//We discard the name, only used by PostgreSQL
-	}
+if (defined('__PHPSTAN_RUNNING__')) {
+	return;
+}
+if (class_exists(\Pdo\Sqlite::class, false)) {	// PHP 8.4+
+	require_once __DIR__ . '/PdoSqliteNative.php';
+} else {	// PHP < 8.4
+	require_once __DIR__ . '/PdoSqliteCompat.php';
 }
