@@ -679,12 +679,17 @@ class FreshRSS_Entry extends Minz_Model {
 		$this->tags = $value;
 	}
 
+	/** @param list<array{id:int,name:string}> $value */
+	public function _labels(array $value): void {
+		$this->labels = $value;
+	}
+
 	/**
-	 * Require a database query, so not supposed to be used in main cases.
+	 * Require a database query unless set with `_labels()`, so not supposed to be used in main cases.
 	 * Note that incoming articles (the main case of filter actions) do not have labels yet.
 	 * @return list<array{id:int,name:string}>
 	 */
-	private function labels(): array {
+	public function labels(): array {
 		if ($this->labels === false) {
 			$this->labels = [];
 			if ($this->id !== '0') {

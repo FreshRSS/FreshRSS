@@ -184,6 +184,7 @@
 							<th title="<?= _t('conf.display.icon.sharing') ?>"><?= _i('share') ?></th>
 							<th><?= _t('conf.display.icon.summary') ?></th>
 							<th><?= _t('conf.display.icon.display_authors') ?></th>
+							<th><?= _t('index.menu.mylabels') ?></th>
 							<th><?= _t('conf.display.icon.publication_date') ?></th>
 							<th><?= _i('link') ?></th>
 						</tr>
@@ -204,6 +205,8 @@
 								FreshRSS_Context::userConf()->topline_summary ? 'checked="checked"' : '' ?> /></td>
 							<td><input type="checkbox" name="topline_display_authors" value="1"<?=
 								FreshRSS_Context::userConf()->topline_display_authors ? ' checked="checked"' : '' ?> /></td>
+							<td><input type="checkbox" name="topline_display_labels" value="1"<?=
+								FreshRSS_Context::userConf()->topline_display_labels ? ' checked="checked"' : '' ?> /></td>
 							<td><input type="checkbox" name="topline_date" value="1"<?=
 								FreshRSS_Context::userConf()->topline_date ? ' checked="checked"' : '' ?>  /></td>
 							<td><input type="checkbox" name="topline_link" value="1"<?= FreshRSS_Context::userConf()->topline_link ? ' checked="checked"' : '' ?> /></td>
@@ -219,6 +222,7 @@
 								FreshRSS_Context::userConf()->bottomline_tags ? ' checked="checked"' : '' ?> /></td>
 							<td><input type="checkbox" name="bottomline_sharing" value="1"<?=
 								FreshRSS_Context::userConf()->bottomline_sharing ? ' checked="checked"' : '' ?> /></td>
+							<td><input type="checkbox" disabled="disabled" /></td>
 							<td><input type="checkbox" disabled="disabled" /></td>
 							<td><input type="checkbox" disabled="disabled" /></td>
 							<td><input type="checkbox" name="bottomline_date" value="1"<?=

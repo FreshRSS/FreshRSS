@@ -421,6 +421,7 @@ class FreshRSS_TagDAO extends Minz_ModelPdo {
 			$idPlaceholders = str_repeat('?,', count($entries) - 1) . '?';
 			$sql .= "\n" . <<<SQL
 				AND et.id_entry IN ({$idPlaceholders})
+				ORDER BY t.name
 				SQL;
 			foreach ($entries as $entry) {
 				$values[] = is_object($entry) ? $entry->id() : $entry;
