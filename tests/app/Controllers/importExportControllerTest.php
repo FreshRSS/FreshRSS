@@ -88,6 +88,7 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertTrue($zip->open($path, ZipArchive::OVERWRITE));
 		for ($i = 0; $i < 150; $i++) {
 			$item['id'] = 'zip-' . $i;
+			$item['categories'] = ['user/-/label/' . ($i === 0 ? 'First' : 'Shared')];
 			$zip->addFromString('feed_' . $i . '.json', json_encode(['items' => [$item]]) ?: '');
 		}
 		$zip->close();
@@ -97,5 +98,6 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 			unlink($path);
 		}
 		self::assertCount(153, iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll()));
+		self::assertSame(150, iterator_count(FreshRSS_Factory::createTagDao($user)->selectEntryTag()));
 	}
 }
