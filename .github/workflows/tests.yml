@@ -214,6 +214,7 @@ jobs:
           docker load --input /tmp/freshrss-tests-php-$PHP_VERSION-i386.tar.gz
         else
           docker build \
+            --network host \
             --platform linux/i386 \
             --build-arg PHP_VERSION=$PHP_VERSION \
             --tag docker.io/freshrss/tests:php$PHP_VERSION-i386 \
