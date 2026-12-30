@@ -137,7 +137,6 @@ final class Minz_ExtensionManager {
 		}
 
 		// Try to load the class.
-		$extension = null;
 		try {
 			$extension = new $ext_class_name($info);
 		} catch (Exception $e) {
@@ -223,8 +222,6 @@ final class Minz_ExtensionManager {
 	}
 
 	/**
-	 * Return a list of extensions.
-	 *
 	 * @param bool $only_enabled if true returns only the enabled extensions (false by default).
 	 * @return Minz_Extension[] an array of extensions.
 	 */

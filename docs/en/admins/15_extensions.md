@@ -52,5 +52,6 @@ See folder: `./lib/core-extensions`
 
 * `UserCSS`: [User CSS](../users/05_Configuration.md#user-css)
 * `UserJS`: [User JS](../users/05_Configuration.md#user-js)
+* `SyntheticData`: generates fake feeds for tests
 
 Important: do not install your chosen extensions here!

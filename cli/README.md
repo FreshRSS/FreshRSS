@@ -115,17 +115,18 @@ cd /usr/share/FreshRSS
 ./cli/list-users.php
 # Return a list of users, with the default/admin user first.
 
-./cli/user-info.php [ --human-readable --header --json --user username1 --user username2 ... ]
+./cli/user-info.php [ --human-readable --header --json --no-db-size --no-db-counts --user username1 --user username2 ... ]
 # -h, --human-readable display output in a human readable format
-# --header outputs some columns headers.
+# --header prints the column names.
 # --json JSON format (disables --header and --human-readable but uses ISO Zulu format for dates).
 # --no-db-size for faster responses by disabling database size calculation.
 # --no-db-counts for faster responses by disabling counting the different types of articles in database.
 # --user indicates a username, and can be repeated.
-# Returns: 1) a * if the user is admin, 2) the name of the user,
-#  3) the date/time of last user action, 4) the size occupied,
-#  and the number of: 5) categories, 6) feeds, 7) read articles, 8) unread articles, 9) favourites, 10) tags,
-#  11) language, 12) e-mail.
+# Columns separated by | in text output:
+#  1) default user, 2) username, 3) admin, 4) enabled, 5) last user activity, 6) space used,
+#  7) categories, 8) feeds, 9) read articles, 10) unread articles, 11) favourites, 12) tags,
+#  13) language, 14) e-mail.
+# A * marks the default user, admin status and enabled status in their respective columns.
 
 ./cli/import-for-user.php --user username --filename /path/to/file.ext
 # The extension of the file { .json, .opml, .xml, .zip } is used to detect the type of import.
@@ -231,16 +232,16 @@ Example showing user information for all users which username starts with â€˜aâ€
 ./cli/list-users.php | grep '^a' | xargs -n1 ./cli/user-info.php -h --user
 ```
 
-Example showing all users ranked by date of last activity:
+Example showing all users sorted by last activity, most recent first:
 
 ```sh
-./cli/user-info.php -h | sort -k2 -r
+./cli/user-info.php | sort -t '|' -k5,5nr
 ```
 
 Example to get the number of feeds of a given user:
 
 ```sh
-./cli/user-info.php --user alex | cut -f6
+./cli/user-info.php --user alex | awk -F ' *[|] *' '{print $8}'
 #or
 ./cli/user-info.php --user alex --json | jq '.[] | .feeds'
 ```

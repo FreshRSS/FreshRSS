@@ -70,7 +70,7 @@ return array(
 		),
 		'description' => '描述',
 		'empty' => '此源为空。请确认它是否正常更新。',
-		'error' => '此源遇到一些问题。请在确认是否能正常访问后重试。',	// DIRTY - This feed has encountered a problem. If this situation persists, please verify that it is still reachable.
+		'error' => '此订阅源出现问题。如果持续如此，请确认它仍可访问。',
 		'export-as-opml' => array(
 			'download' => '下载',
 			'help' => 'XML 文件（数据子集。<a href="https://freshrss.github.io/FreshRSS/en/developers/OPML.html" target="_blank">查看文档</a>)',
@@ -93,9 +93,9 @@ return array(
 		'kind' => array(
 			'_' => '订阅源类型',
 			'html_json' => array(
-				'_' => 'HTML + XPath + JSON 点表示法（HTML 中的 JSON）',	// DIRTY - HTML + XPath + JSON dot notation (JSON in HTML)
+				'_' => 'HTML + XPath + JSON 点表示法（HTML 内的 JSON）',
 				'xpath' => array(
-					'_' => '用于 HTML 中 JSON 的 XPath',	// DIRTY - XPath for JSON in HTML
+					'_' => 'HTML 内 JSON 的 XPath',
 					'help' => '示例：<code>normalize-space(//script[@type="application/json"])</code>（单个 JSON）<br />或：<code>//script[@type="application/ld+json"]</code>（每篇文章一个 JSON 对象）',
 				),
 			),
@@ -127,6 +127,10 @@ return array(
 					'_' => '自定义日期/时间格式',
 					'help' => '可选项， 格式参见 <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a> 例如 <code>d-m-Y H:i:s</code>',
 				),
+				'item_timeLanguage' => array(
+					'_' => 'Date language',	// TODO
+					'help' => 'Optional. Language code such as <code>de</code>, to parse dates such as <code>12. März 2026</code>. The custom date/time format must then be an <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> with day, month and year such as <code>d. MMMM y</code>, or be left empty to use the long date format of the language.',	// TODO
+				),
 				'item_timestamp' => array(
 					'_' => '文章日期：',
 					'help' => '结果将被 <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a> 解析',
@@ -155,7 +159,7 @@ return array(
 				'help' => 'JSON 点表达式（JSON 路径）在对象之间使用点，在数组中使用中括号 (例如 <code>data.items[0].title</code>)',
 				'item' => array(
 					'_' => '寻找新的 <strong>文章</strong><br /><small>(最重要的参数)</small>',
-					'help' => '包含文章数组的 JSON 路径，例如 <code>$</code> 或 <code>newsItems</code>',	// DIRTY - JSON path to the array containing the items, e.g. <code>$</code> or <code>newsItems</code>
+					'help' => '包含文章数组的 JSON 路径，例如 <code>$</code> 或 <code>newsItems</code>',
 				),
 				'item_author' => '文章作者',
 				'item_categories' => '文章标签',
@@ -185,7 +189,7 @@ return array(
 				'relative' => 'JSON 路径（相对于文章）：',
 			),
 			'jsonfeed' => 'JSON 订阅源',
-			'plain_text' => 'Plain text (show diff)',	// TODO
+			'plain_text' => '纯文本 (显示差异)',
 			'rss' => 'RSS / Atom (默认)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -210,7 +214,7 @@ return array(
 		'moved_category_deleted' => '删除分类时，其中的订阅源会自动归类到 <em>%s</em>',
 		'mute' => array(
 			'_' => '暂停',
-			'state_is_muted' => '此订阅源已静音',	// DIRTY - This feed is muted
+			'state_is_muted' => '此订阅源已静音',
 		),
 		'no_selected' => '未选择订阅源',
 		'number_entries' => '%d 篇文章',
@@ -219,7 +223,7 @@ return array(
 		'priority' => array(
 			'_' => '可见性',
 			'category' => '在分类中显示',
-			'feed' => '在其订阅源中显示',	// DIRTY - Show in its feed
+			'feed' => '在其订阅源中显示',
 			'hidden' => '不显示',
 			'important' => '在“重要的订阅”中显示',
 			'main_stream' => '在首页中显示',

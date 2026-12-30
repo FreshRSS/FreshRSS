@@ -109,6 +109,7 @@ class FreshRSS_Export_Service {
 				$outline['frss:xPathItemAuthor'] = $xPathSettings['itemAuthor'] ?? null;
 				$outline['frss:xPathItemTimestamp'] = $xPathSettings['itemTimestamp'] ?? null;
 				$outline['frss:xPathItemTimeFormat'] = $xPathSettings['itemTimeFormat'] ?? null;
+				$outline['frss:xPathItemTimeLanguage'] = $xPathSettings['itemTimeLanguage'] ?? null;
 				$outline['frss:xPathItemThumbnail'] = $xPathSettings['itemThumbnail'] ?? null;
 				$outline['frss:xPathItemCategories'] = $xPathSettings['itemCategories'] ?? null;
 				$outline['frss:xPathItemUid'] = $xPathSettings['itemUid'] ?? null;
@@ -143,6 +144,10 @@ class FreshRSS_Export_Service {
 				$outline['frss:cssFullContent'] = htmlspecialchars_decode($feed->pathEntries(), ENT_QUOTES);
 			}
 
+			if (in_array($feed->attributeString('content_action'), ['append', 'prepend'], true)) {
+				$outline['frss:cssFullContentAction'] = $feed->attributeString('content_action');
+			}
+
 			if (!empty($feed->attributeArray('path_entries_conditions'))) {
 				$conditions = '';
 				foreach ($feed->attributeArray('path_entries_conditions') as $condition) {
@@ -162,7 +167,7 @@ class FreshRSS_Export_Service {
 			// NB: Only include sensitive cURL parameters for private exports, not for public shares
 			if ($includeSensitiveCurlParams && !empty($curl_params)) {
 				$outline['frss:CURLOPT_COOKIE'] = $curl_params[CURLOPT_COOKIE] ?? null;
-				$outline['frss:CURLOPT_COOKIEFILE'] = $curl_params[CURLOPT_COOKIEFILE] ?? null;
+				$outline['frss:CURLOPT_COOKIEFILE'] = isset($curl_params[CURLOPT_COOKIEFILE]) ? '1' : null;
 				$outline['frss:CURLOPT_FOLLOWLOCATION'] = $curl_params[CURLOPT_FOLLOWLOCATION] ?? null;
 				$outline['frss:CURLOPT_MAXREDIRS'] = $curl_params[CURLOPT_MAXREDIRS] ?? null;
 				$outline['frss:CURLOPT_POST'] = $curl_params[CURLOPT_POST] ?? null;

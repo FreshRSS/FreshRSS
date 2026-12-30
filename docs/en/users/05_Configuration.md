@@ -48,11 +48,12 @@ Available languages are:
 
 ### Theme
 
-There’s no accounting for tastes, which is why FreshRSS offers 13 official themes:
+There’s no accounting for tastes, which is why FreshRSS offers several official themes:
 
 | Theme       | designed by                                   | Notes                                                         |
 |:--------------|:-------------------------------------------------------|:--------------------------------------------------------------|
 | Alternative Dark | Ghost | |
+| Atelier | mbieh | Based on Mapco |
 | Ansum | Thomas Guesnon  | |
 | ~~Blue Lagoon~~     |Mister aiR | Was removed with FreshRSS V1.22.0 |
 | Dark | AD | |
@@ -63,6 +64,8 @@ There’s no accounting for tastes, which is why FreshRSS offers 13 official the
 | Origine | Marien Fressinaud | (default theme) |
 | Origine-compact | Kevin Papst | |
 | Pafat | Plopoyop | |
+| Reed | SiggeMcKvack | |
+| Reed Compact | SiggeMcKvack | |
 | ~~Screwdriver~~ | Mister aiR | Was removed with FreshRSS V1.22.0 |
 | Swage | Patrick Crandol | |
 
@@ -201,7 +204,7 @@ You can change your email address or password here. The authentication token is 
 
 ## Extensions
 
-Extensions can be managed from this menu. Note that while extensions can be removed from the web interface, they cannot be added from it.
+Extensions can be managed from this menu. Note that while third-party extensions can be removed from the web interface, they cannot be added from it.
 
 Each extension that you can manage is listed with a switch to enable or disable it, followed by a gear icon (⚙️ _Manage_) and the name of the extension.
 

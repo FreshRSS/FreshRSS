@@ -84,6 +84,10 @@ return array(
 			'nok' => 'Nepavyksta rasti reikalingo GMP plėtinio 32 bitų PHP (php-gmp paketas).',
 			'ok' => 'Turite GMP plėtinį, reikalingą 32 bitų PHP.',
 		),
+		'intl-data' => array(
+			'nok' => 'The recommended PHP library php-intl is present, but with a reduced locale dataset. Consider installing the package <code>icu-data-full</code> to support more languages.',	// TODO
+			'ok' => 'You have the recommended PHP library php-intl with a complete locale dataset.',	// TODO
+		),
 		'intl' => array(
 			'nok' => 'Nepavyksta rasti rekomenduojamos bibliotekos php-intl internacionalizacijai.',
 			'ok' => 'Turite rekomenduojamą biblioteką php-intl internacionalizacijai.',

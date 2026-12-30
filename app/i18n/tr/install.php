@@ -52,7 +52,7 @@ return array(
 		),
 		'database-connection' => array(
 			'nok' => 'Veritabanı bağlantı hatası.',
-			'ok' => 'Veritabanı bağlantısı sabit.',
+			'ok' => 'Veritabanı bağlantısı sorunsuz.',
 		),
 		'database-table' => array(
 			'nok' => 'Veritabanı tablosu "%s" eksik.',
@@ -84,13 +84,17 @@ return array(
 			'nok' => '32 bit PHP için gerekli GMP eklentisi bulunamadı (php-gmp paketi).',
 			'ok' => '32 bit PHP için gerekli GMP eklentisine sahipsiniz.',
 		),
+		'intl-data' => array(
+			'nok' => 'The recommended PHP library php-intl is present, but with a reduced locale dataset. Consider installing the package <code>icu-data-full</code> to support more languages.',	// TODO
+			'ok' => 'You have the recommended PHP library php-intl with a complete locale dataset.',	// TODO
+		),
 		'intl' => array(
 			'nok' => 'Uluslararasılaştırma için önerilen php-intl kütüphanesi bulunamadı.',
 			'ok' => 'Uluslararasılaştırma için önerilen php-intl kütüphanesine sahipsiniz.',
 		),
 		'json' => array(
-			'nok' => 'JSON ayrıştırmak için önerilen kütüphane bulunamadı.',
-			'ok' => 'JSON ayrıştırmak için önerilen kütüphaneniz var.',
+			'nok' => 'JSON ayrıştırmak için gerekli kütüphane bulunamadı.',
+			'ok' => 'JSON ayrıştırmak için gerekli kütüphaneniz var.',
 		),
 		'mbstring' => array(
 			'nok' => 'Unicode için önerilen mbstring kütüphanesi bulunamadı.',

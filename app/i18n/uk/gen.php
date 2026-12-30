@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'Відкрити меню',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'Наступна стаття',
 			'prev' => 'Попередня стаття',
@@ -50,6 +51,7 @@ return array(
 		'see_website' => 'Переглянути вебсайт',
 		'submit' => 'Надіслати',
 		'truncate' => 'Видалити всі статті',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => 'Оновити',
 	),
 	'auth' => array(
@@ -228,6 +230,7 @@ return array(
 		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE

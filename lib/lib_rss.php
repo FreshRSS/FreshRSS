@@ -6,7 +6,7 @@ declare(strict_types=1);
 require_once LIB_PATH . '/simplepie/simplepie/compat/dom.php';
 
 if (!function_exists('mb_strcut')) {
-	function mb_strcut(string $str, int $start, ?int $length = null, string $encoding = 'UTF-8'): string {
+	function mb_strcut(string $str, int $start, ?int $length = null, string $_encoding = 'UTF-8'): string {
 		return substr($str, $start, $length) ?: '';
 	}
 }
@@ -15,7 +15,7 @@ if (!function_exists('syslog')) {
 	if (COPY_SYSLOG_TO_STDERR && !defined('STDERR')) {
 		define('STDERR', fopen('php://stderr', 'w'));
 	}
-	function syslog(int $priority, string $message): bool {
+	function syslog(int $_priority, string $message): bool {
 		if (COPY_SYSLOG_TO_STDERR && defined('STDERR') && is_resource(STDERR)) {
 			return fwrite(STDERR, $message . "\n") != false;
 		}
@@ -301,6 +301,48 @@ function timeago(int $timestamp, ?int $baseTimestamp = null): string {
 		return Minz_Translate::t('gen.interval.justnow');
 	}
 	return $diff;
+}
+
+/**
+ * List of languages supported by IntlDateFormatter for parsing dates, indexed by locale code, with native display names.
+ * Exclude regional variants whose date formatting (month names, digits, day/month order) is unchanged.
+ * @return array<string,string> Empty list if the recommended PHP intl extension is not available.
+ */
+function date_languages(): array {
+	if (!class_exists(ResourceBundle::class)) {
+		return [];
+	}
+	$locales = ResourceBundle::getLocales('');
+	if ($locales === false) {
+		return [];
+	}
+	$names = [];
+	$months = array_map(static fn(int $month): int => (int)gmmktime(12, 0, 0, $month, 15, 2026), range(1, 12));
+	/** @var array<string,array<string,true>> $formats Formatting signatures of the already-kept locales, per language subtag */
+	$formats = [];
+	$format = static function (string $locale) use ($months): string {
+		$formatter = new IntlDateFormatter($locale, IntlDateFormatter::LONG, IntlDateFormatter::NONE, 'UTC');
+		$formatter->setPattern($formatter->getPattern() . ' MMM');
+		$formatText = '';
+		foreach ($months as $month) {
+			$formatText .= $formatter->format($month) ?: '';
+		}
+		return $formatText;
+	};
+	foreach ($locales as $locale) {
+		if (!is_string($locale)) {
+			continue;
+		}
+		$cut = (int)strpos($locale . '_', '_');
+		$language = substr($locale, 0, $cut);
+		$formatText = $format($locale);
+		if (isset($formats[$language][$formatText])) {
+			continue;
+		}
+		$formats[$language][$formatText] = true;
+		$names[$locale] = Locale::getDisplayName($locale, $locale) ?: $locale;
+	}
+	return $names;
 }
 
 /**

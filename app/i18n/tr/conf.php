@@ -97,7 +97,7 @@ return array(
 			'important_locked' => 'Önemli beslemeler her zaman okunmamış öğe sayılarını gösterir.',
 			'none' => 'Asla',
 		),
-		'sidebar_hidden_by_default' => 'Yan paneli her zaman gizle',
+		'sidebar_hidden_by_default' => 'Yan paneli varsayılan olarak gizle',
 		'theme' => array(
 			'_' => 'Tema',
 			'deprecated' => array(
@@ -203,7 +203,7 @@ return array(
 			'feeds' => 'Beslemeye göre göster',
 			'include_article_tags_label' => 'Beslemelerden gelen makale etiketlerini dahil et',
 			'include_user_labels_label' => 'Kullanıcı etiketlerini şu ön ekle dahil et:',
-			'order' => 'Sort by',	// TODO
+			'order' => 'Sıralama ölçütü',
 			'search' => 'İfade',
 			'shareOpml' => 'İlgili kategori ve beslemelerin OPML ile paylaşımını etkinleştir',
 			'shareRss' => 'HTML ve RSS ile paylaşımı etkinleştir',
@@ -284,7 +284,7 @@ return array(
 			'focus' => 'odaklandığında (önemli beslemeler hariç)',
 			'keep_max_n_unread' => 'Okunmamış olarak tutulacak maksimum makale sayısı',
 			'scroll' => 'kaydırırken (önemli beslemeler hariç)',
-			'upon_gone' => 'artık上游 haber akışında olmadığında',
+			'upon_gone' => 'artık kaynak haber akışında olmadığında',
 			'upon_reception' => 'makale alındığında',
 			'when' => 'Bir makaleyi okundu olarak işaretle…',
 			'when_same_guid_in_category' => 'eğer kategorinin en yeni <i>n</i> makalesi arasında aynı GUID zaten varsa',
@@ -308,10 +308,10 @@ return array(
 			'when' => 'Bir makaleyi favori olarak işaretle…',
 		),
 		'sticky_post' => 'Makale açıldığında üstte sabitle',
-		'sticky_sort' => 'Gezinme sırasında el ile belirlenen sıralama düzenini koru',	// DIRTY - Keep custom sort order during navigation
-		'sticky_sort_help' => 'Son el ile belirlenen sıralama düzeninin etkin kalıp kalmayacağını ya da her kategori veya beslemenin her zaman kendi varsayılan veya genel ayarını kullanacağını belirler.',	// DIRTY - Determines whether the last custom sort order is kept active or whether each category or feed always uses its own default or global setting.
+		'sticky_sort' => 'Gezinme sırasında el ile belirlenen sıralama düzenini koru',
+		'sticky_sort_help' => 'Son el ile belirlenen sıralama düzeninin etkin kalıp kalmayacağını ya da her kategori veya beslemenin her zaman kendi varsayılan veya genel ayarını kullanacağını belirler.',
 		'title' => 'Okuma',
-		'title_opens_website' => 'Clicking on the article title opens it on its original website',	// TODO
+		'title_opens_website' => 'Makale başlığına tıklamak, makaleyi orijinal web sitesinde açar',
 		'view' => array(
 			'default' => 'Varsayılan görünüm',
 			'global' => 'Genel görünüm',
@@ -368,9 +368,9 @@ return array(
 		'see_on_website' => 'Orijinal web sitesinde gör',
 		'shift_for_all_read' => '+ <kbd>Alt ⎇</kbd> önceki makaleleri okundu olarak işaretlemek için<br />+ <kbd>⇧ Shift</kbd> tüm makaleleri okundu olarak işaretlemek için',
 		'skip_next_article' => 'Açmadan sonrakine odaklan',
-		'skip_previous_article' => 'Açmadan öncesine odaklan',
+		'skip_previous_article' => 'Açmadan öncekine odaklan',
 		'title' => 'Kısayollar',
-		'toggle_aside' => 'Yan paneli aç',
+		'toggle_aside' => 'Yan paneli aç/kapat',
 		'toggle_media' => 'Medyayı oynat/duraklat',
 		'user_filter' => 'Kullanıcı sorgularına eriş',
 		'user_filter_help' => 'Eğer yalnızca bir kullanıcı sorgusu varsa, o kullanılır. Aksi takdirde, sorgular numaralarıyla erişilebilir.',

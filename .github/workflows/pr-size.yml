@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
-          IGNORED: '(^|/)(composer\.lock|package-lock\.json)$|^lib/(marienfressinaud|phpgt|phpmailer|simplepie)/'
+          IGNORED: '(^|/)(composer\.lock|package-lock\.json)$|^tests/|^lib/(marienfressinaud|phpgt|phpmailer|simplepie)/'
         run: |
           pr=$(gh api -X GET "repos/$GH_REPO/pulls" -f state=open -f head="$PR_HEAD" --jq '.[].number' | head -n1)
           [ -n "$pr" ] || exit 0

@@ -42,7 +42,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 
 	/**
 	 * Fetch extension list from GitHub
-	 * @phpstan-return list<ExtensionFullMetadata>
+	 * @return list<ExtensionFullMetadata>
 	 */
 	protected function getAvailableExtensionList(): array {
 		$extensionListUrl = 'https://raw.githubusercontent.com/FreshRSS/Extensions/refs/heads/main/extensions.json';
@@ -297,6 +297,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 	 * This action handles deletion of an extension.
 	 *
 	 * Only administrator can remove an extension.
+	 * Core extensions cannot be removed.
 	 * This action must be reached by a POST request.
 	 *
 	 * Parameter is:
@@ -318,7 +319,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 				return;
 			}
 
-			$res = recursive_unlink($ext->getPath());
+			$res = !$ext->isCore() && recursive_unlink($ext->getPath());
 			if ($res) {
 				Minz_Request::good(
 					_t('feedback.extensions.removed', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')),
@@ -350,11 +351,13 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 		$mimeType = pathinfo($filename, PATHINFO_EXTENSION);
 		if ($extensionName === '' || $filename === '' || $mimeType === '' || empty(self::MIME_TYPES[$mimeType])) {
 			header('HTTP/1.1 400 Bad Request');
+			header('Content-Type: text/plain; charset=UTF-8');
 			die('Bad Request!');
 		}
 		$extension = Minz_ExtensionManager::findExtension($extensionName);
 		if ($extension === null || !$extension->isEnabled() || ($mtime = $extension->mtimeFile($filename)) === null) {
 			header('HTTP/1.1 404 Not Found');
+			header('Content-Type: text/plain; charset=UTF-8');
 			die('Not Found!');
 		}
 

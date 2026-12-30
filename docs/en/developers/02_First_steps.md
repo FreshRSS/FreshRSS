@@ -107,7 +107,7 @@ apk add git make npm php-cli php-curl php-ctype php-dom php-mbstring php-openssl
 
 ### Partial fixes & tests
 
-- composer-based: `npm run fix && npm test` or see the [`scripts` section of `composer.json`](https://github.com/FreshRSS/FreshRSS/blob/edge/composer.json) for individual tests or fixes such as `composer phpstan`
+- composer-based: `composer fix && composer test` or see the [`scripts` section of `composer.json`](https://github.com/FreshRSS/FreshRSS/blob/edge/composer.json) for individual tests or fixes such as `composer phpstan`
 - npm-based: `npm run fix && npm test` or see the [`scripts` section of `package.json`](https://github.com/FreshRSS/FreshRSS/blob/edge/package.json) for individual tests or fixes such as `npm run rtlcss`
 
 ### Tests summary
@@ -124,7 +124,7 @@ A short (not complete) summary:
 - translation files (`i18n`) are checked ([more information about i18n files](../internationalization.md)).
 - unit test (`tests`) are run by [PHPunit](https://phpunit.de/).
 - Linter:
-  - [PHP_Codesniffer (phpcs)](https://github.com/squizlabs/PHP_CodeSniffer)
+  - [PHP_CodeSniffer (phpcs)](https://github.com/PHPCSStandards/PHP_CodeSniffer)
   - [PHPstan](https://github.com/phpstan/phpstan)
 
 ### CSS
@@ -132,8 +132,7 @@ A short (not complete) summary:
 > ℹ Check [`css.instructions.md`](https://github.com/FreshRSS/FreshRSS/blob/edge/.github/instructions/css.instructions.md) for detailed coding conventions (both for humans and AI agents).
 
 - Linter:
-  - [PHP_Codesniffer (phpcs)](https://github.com/squizlabs/PHP_CodeSniffer)
-  - via npm `.styleintrc.json`
+  - [stylelint](https://stylelint.io/) via npm `.stylelintrc.json`
   - check that RTL (right-to-left) CSS files match to standard CSS files
 
 ### JavaScript
@@ -141,7 +140,7 @@ A short (not complete) summary:
 > ℹ Check [`javascript.instructions.md`](https://github.com/FreshRSS/FreshRSS/blob/edge/.github/instructions/javascript.instructions.md) for detailed coding conventions (both for humans and AI agents).
 
 - Linter:
-  - via npm `.styleintrc.json` ([ECMAScript 2017](https://en.wikipedia.org/wiki/ECMAScript#8th_Edition_%E2%80%93_ECMAScript_2017))
+  - [ESLint](https://eslint.org/) via npm `eslint.config.js` ([ECMAScript 2020](https://en.wikipedia.org/wiki/ECMAScript_version_history#11th_edition_%E2%80%93_ECMAScript_2020): the scripts use e.g. `?.` and `??`)
 
 ### Markdown
 

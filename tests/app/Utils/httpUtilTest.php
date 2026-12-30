@@ -3,14 +3,11 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
 
-/**
- * Tests for FreshRSS_http_Util
- */
 final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 
 	#[DataProvider('provideUrlsIgnoringHttps')]
 	public function test_compareUrlIgnoringHttps(string $url1, string $url2, bool $expected): void {
-		self::assertEquals($expected, FreshRSS_http_Util::compareUrlIgnoringHttps($url1, $url2) === 0);
+		self::assertSame($expected, FreshRSS_http_Util::compareUrlIgnoringHttps($url1, $url2) === 0);
 	}
 
 	#[DataProvider('provideCurlProxyValues')]
@@ -244,6 +241,42 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	/** @return Traversable<string,array{0:string,1:string,2:string,3?:string}> */
+	public static function provideTextEncoding(): Traversable {
+		$utf8BOM = "\xEF\xBB\xBF";
+		$reference = "PLAIN TEXT\n<?php\n\$html = '<meta charset=\"UTF-8\" />';";	// Example inspired by FreshRSS update server response
+		yield 'ASCII text response with US-ASCII charset' => ['text/plain; charset=US-ASCII', $reference, $reference, 'text'];
+		yield 'ASCII text response with HTTP UTF-8 charset' => ['text/plain; charset=utf-8', $reference, $utf8BOM . $reference, 'text'];
+		yield 'ASCII text response without any HTTP charset' => ['text/plain', $reference, $reference, 'text'];
+		yield 'ISO text response with HTTP ISO charset' => ['text/plain; charset=iso-8859-1', "\xE9t\xE9", $utf8BOM . 'été', 'text'];
+		yield 'ISO text response with HTML ISO charset' => ['text/html', "<meta charset=\"windows-1251\"><p>\xCF\xF0\xE8", $utf8BOM . '<p>При', 'text'];
+		yield 'UTF-8 HTML response with HTTP UTF-8 charset' =>
+			['text/plain; charset=utf-8', 'Cafe 3-2', $utf8BOM . "<pre class=\"text-plain\">Cafe 3-2</pre>", 'html'];
+	}
+
+	#[DataProvider('provideTextEncoding')]
+	public function test_httpGetTextEncoding(string $contentType, string $text, string $expected, string $type = 'text'): void {
+		$serverCode = <<<'PHP'
+			$socket = stream_socket_server('tcp://127.0.0.1:0');
+			echo stream_socket_get_name($socket, false), "\n";
+			$client = stream_socket_accept($socket, 5);
+			fread($client, 8192);
+			fwrite($client, "HTTP/1.1 200 OK\r\nContent-Type: $argv[1]\r\nConnection: close\r\n\r\n$argv[2]");
+		PHP;
+		$server = proc_open([PHP_BINARY, '-r', $serverCode, $contentType, $text], [1 => ['pipe', 'w']], $pipes);
+		self::assertIsResource($server);
+		$address = trim((string)fgets($pipes[1]));
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			self::assertSame($expected, FreshRSS_http_Util::httpGet('http://' . $address . '/', type: $type, attributes: ['timeout' => 2])['body']);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			proc_terminate($server);
+			proc_close($server);
+		}
+	}
+
 	public function test_checkUrl_refusesTooLongUrls(): void {
 		$url = 'https://example.net/?' . str_repeat('a', FreshRSS_http_Util::MAX_URL_LENGTH - 21);
 		self::assertSame($url, FreshRSS_http_Util::checkUrl($url));
@@ -363,6 +396,11 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		yield 'fullwidth markup in host' => ['https://example.net／＂＞＜b＞', false];
 		yield 'fullwidth path and query in host' => ['https://example.net／path？a＝1＆b＝2', false];
 		yield 'fullwidth userinfo in host' => ['https://example.net＠example.org/', false];
+		yield 'non-http scheme ftp' => ['ftp://example.net/feed', false];
+		yield 'non-http scheme feed' => ['feed://example.net/feed', false];
+		yield 'non-http scheme file' => ['file:///etc/passwd', false];
+		yield 'scheme-relative URL' => ['//example.net/feed', 'https://example.net/feed'];
+		yield 'no scheme with port' => ['example.net:8080/feed', 'https://example.net:8080/feed'];
 	}
 
 	#[\Override]
@@ -402,6 +440,13 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		if (str_starts_with($html, "\xEF\xBB\xBF")) {
 			self::assertStringStartsWith("\xEF\xBB\xBF", $result);
 		}
+	}
+
+	public function test_enforceHtmlBase_resolvesRelativeBase(): void {
+		$enforceHtmlBase = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHtmlBase');
+		$result = $enforceHtmlBase->invoke(null, '<base href="../posts/"><p>T</p>', 'https://example.net/news/index.html');
+		self::assertIsString($result);
+		self::assertStringContainsString('<base href="https://example.net/posts/">', $result);
 	}
 
 	/** @return Traversable<string,array{string}> */
@@ -452,7 +497,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		// Extract a fragment the way done when fetching the full content of an article
 		$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
 		$node = $doc->querySelector('div.artikel>p');
-		self::assertNotNull($node);
+		self::assertInstanceOf(\Dom\Element::class, $node);
 		self::assertSame('Gr' . "\xC3\xB6" . 'nemeyer, oft w' . "\xC3\xBC" . 'tend', $node->textContent);
 		$fragment = $doc->saveHTML($node);
 		// The serialised fragment must remain valid UTF-8 and not be corrupted to U+FFFD replacement characters
@@ -522,7 +567,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		// Extract a fragment the way done when fetching the full content of an article
 		$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
 		$node = $doc->querySelector('div#cmsBody>p');
-		self::assertNotNull($node);
+		self::assertInstanceOf(\Dom\Element::class, $node);
 		self::assertSame("\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF" . 'world', $node->textContent);
 		$fragment = $doc->saveHTML($node);
 		// The serialised fragment must remain valid UTF-8 and not be corrupted to U+FFFD replacement characters

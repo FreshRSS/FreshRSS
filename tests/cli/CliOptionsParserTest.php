@@ -93,6 +93,9 @@ class CliOptionsParserTest extends TestCase {
 	public static function testOptionWithValueTypeOfStringSetMultipleTimesWithValidValueReturnsLastValueSetAsString(): void {
 		$result = self::runOptionalOptions('--string=first --string=second');
 		self::assertSame('second', $result->string);
+		$result = self::runOptionalOptions('--string -1 -fs -value');
+		self::assertSame('-value', $result->string);
+		self::assertSame([], $result->errors);
 	}
 
 	public static function testOptionWithValueTypeOfIntSetMultipleTimesWithValidValueReturnsLastValueSetAsInt(): void {

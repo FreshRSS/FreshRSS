@@ -10,9 +10,6 @@ declare(strict_types=1);
  * The Minz_ModelArray class is the model to interact with text files containing a PHP array
  */
 class Minz_ModelArray {
-	/**
-	 * File name
-	 */
 	protected string $filename;
 
 	/**
@@ -57,7 +54,7 @@ class Minz_ModelArray {
 			throw new Minz_PermissionDeniedException($this->filename);
 		}
 		if (function_exists('opcache_invalidate')) {
-			opcache_invalidate($this->filename);	//Clear PHP cache for include
+			opcache_invalidate($this->filename, force: true);
 		}
 		return true;
 	}

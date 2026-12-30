@@ -129,7 +129,7 @@ class FreshRSS_Feed extends Minz_Model {
 	*
 	* @throws FreshRSS_Feed_Exception
 	*/
-	public function resetCustomFavicon(?array &$values = null, bool $updateFeed = true) {
+	public function resetCustomFavicon(?array &$values = null, bool $updateFeed = true): void {
 		if (!$this->customFavicon()) {
 			return;
 		}
@@ -255,7 +255,6 @@ class FreshRSS_Feed extends Minz_Model {
 	public function hashFavicon(bool $skipCache = false): string {
 		if ($this->hashFavicon == '' || $skipCache) {
 			$salt = FreshRSS_Context::systemConf()->salt;
-			$params = '';
 			if ($this->customFavicon()) {
 				$current = $this->id . Minz_User::name();
 				$hookParams = Minz_ExtensionManager::callHook(Minz_HookType::CustomFaviconHash, $this);
@@ -313,14 +312,15 @@ class FreshRSS_Feed extends Minz_Model {
 
 	/**
 	 * @param bool $fallback true to return the URL of the feed if the Web site is blank
+	 * @param bool $includeCredentials true to include credentials in the returned URL, false to remove them
 	 * @return string HTML-encoded URL of the Web site of the feed
 	 */
-	public function website(bool $fallback = false): string {
+	public function website(bool $fallback = false, bool $includeCredentials = true): string {
 		$url = $this->website;
 		if ($fallback && !preg_match('%^https?://.%i', $url)) {
-			$url = $this->url;
+			$url = $this->url(includeCredentials: false);
 		}
-		return $url;
+		return $includeCredentials ? $url : \SimplePie\Misc::url_remove_credentials($url);
 	}
 
 	public function description(): string {
@@ -349,8 +349,7 @@ class FreshRSS_Feed extends Minz_Model {
 		return $this->pathEntries;
 	}
 	/**
-	 * @phpstan-return ($raw is true ? string : array{'username':string,'password':string})
-	 * @return array{'username':string,'password':string}|string
+	 * @return ($raw is true ? string : array{'username':string,'password':string})
 	 */
 	public function httpAuth(bool $raw = true): array|string {
 		if ($raw) {
@@ -880,10 +879,8 @@ class FreshRSS_Feed extends Minz_Model {
 					$text = html_only_entity_decode($category->get_label());
 					//Some feeds use a single category with comma-separated tags
 					$labels = explode(',', $text);
-					if (!empty($labels)) {
-						foreach ($labels as $label) {
-							$tags[] = trim($label);
-						}
+					foreach ($labels as $label) {
+						$tags[] = trim($label);
 					}
 				}
 				$tags = array_unique($tags);
@@ -905,7 +902,7 @@ class FreshRSS_Feed extends Minz_Model {
 					$elink = $enclosure->get_link();
 					if (is_string($elink) && $elink !== '' && \SimplePie\Misc::is_remote_uri($elink)) {
 						$etitle = $enclosure->get_title() ?? '';
-						$credits = $enclosure->get_credits() ?? null;
+						$credits = $enclosure->get_credits();
 						$description = $enclosure->get_description() ?? '';
 						$mime = strtolower($enclosure->get_type() ?? '');
 						$medium = strtolower($enclosure->get_medium() ?? '');
@@ -1117,6 +1114,7 @@ class FreshRSS_Feed extends Minz_Model {
 		$xPathItemAuthor = $xPathSettings['itemAuthor'] ?? '';
 		$xPathItemTimestamp = $xPathSettings['itemTimestamp'] ?? '';
 		$xPathItemTimeFormat = $xPathSettings['itemTimeFormat'] ?? '';
+		$xPathItemTimeLanguage = $xPathSettings['itemTimeLanguage'] ?? '';
 		$xPathItemThumbnail = $xPathSettings['itemThumbnail'] ?? '';
 		$xPathItemCategories = $xPathSettings['itemCategories'] ?? '';
 		$xPathItemUid = $xPathSettings['itemUid'] ?? '';
@@ -1197,13 +1195,23 @@ class FreshRSS_Feed extends Minz_Model {
 				$item['link'] = $xPathItemUri == '' ? '' : $xpathEvaluateString($xPathItemUri, $node);
 				$item['author'] = $xPathItemAuthor == '' ? '' : $xpathEvaluateString($xPathItemAuthor, $node);
 				$item['timestamp'] = $xPathItemTimestamp == '' ? '' : $xpathEvaluateString($xPathItemTimestamp, $node);
-				if ($xPathItemTimeFormat != '') {
+				if ($xPathItemTimeLanguage != '' && class_exists(IntlDateFormatter::class)) {
+					$dateFormatter = new IntlDateFormatter($xPathItemTimeLanguage, IntlDateFormatter::LONG, IntlDateFormatter::NONE, pattern: $xPathItemTimeFormat);
+					$dateFormatter->setLenient(false);
+					$timestamp = $dateFormatter->parse($item['timestamp']);
+					if ($timestamp !== false) {
+						$item['timestamp'] = date(DateTime::ATOM, (int)$timestamp);
+					}
+				} elseif ($xPathItemTimeFormat != '') {
 					if ($xPathItemTimeFormat === 'U' && strlen($item['timestamp']) > 10) {
 						// Compatibility with Unix timestamp in milliseconds
 						$item['timestamp'] = substr($item['timestamp'], 0, -3);
 					}
 					$dateTime = DateTime::createFromFormat($xPathItemTimeFormat, $item['timestamp']);
 					if ($dateTime != false) {
+						if (date_parse_from_format($xPathItemTimeFormat, $item['timestamp'])['hour'] === false) {
+							$dateTime->setTime(0, 0);
+						}
 						$item['timestamp'] = $dateTime->format(DateTime::ATOM);
 					}
 				}
@@ -1319,8 +1327,7 @@ class FreshRSS_Feed extends Minz_Model {
 			return false;
 		}
 		$feedDAO = FreshRSS_Factory::createFeedDao();
-		$affected = $feedDAO->markAsReadMaxUnread($this->id(), $keepMaxUnread);
-		return $affected;
+		return $feedDAO->markAsReadMaxUnread($this->id(), $keepMaxUnread);
 	}
 
 	/**
@@ -1419,7 +1426,6 @@ class FreshRSS_Feed extends Minz_Model {
 		return @unlink($this->cacheFilename());
 	}
 
-	/** @return int|false */
 	public function cacheModifiedTime(): int|false {
 		$filename = $this->cacheFilename();
 		clearstatcache(true, $filename);
