@@ -380,9 +380,6 @@ services:
       # This also impacts external authentication methods;
       # see https://freshrss.github.io/FreshRSS/en/admins/09_AccessControl.html
       TRUSTED_PROXY: 172.16.0.1/12 192.168.0.1/16
-      # Optional parameter, set to 1 to enable OpenID Connect (only available in our Debian image)
-      # Requires more environment variables. See https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html
-      OIDC_ENABLED: 0
       # Optional auto-install parameters (the Web interface install is recommended instead):
       # ⚠️ Parameters below are only used at the very first run (so far).
       # So if changes are made (or in .env file), first delete the service and volumes.
@@ -457,7 +454,7 @@ secrets:
 ### OpenID Connect secret files (`_FILE` variables)
 
 For the [OpenID Connect](https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html) variables
-`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_CLIENT_CRYPTO_KEY`,
+`OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`,
 you can instead provide a `_FILE` suffixed variable pointing to a file containing the value,
 e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret`.
 

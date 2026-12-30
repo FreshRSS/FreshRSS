@@ -8,6 +8,12 @@
 		<p>
 			<?= htmlspecialchars($this->errorMessage, ENT_NOQUOTES, 'UTF-8') ?>
 		</p>
+		<?php if (!FreshRSS_Auth::hasAccess() && FreshRSS_Context::systemConf()->auth_type === 'oidc' && FreshRSS_OpenIDConnect::sessionUser() !== '') { ?>
+		<form method="post" action="<?= _url('auth', 'logout') ?>">
+			<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
+			<button type="submit" class="btn"><?= _t('gen.auth.logout') ?></button>
+		</form>
+		<?php } else { ?>
 		<p>
 			<?php if (FreshRSS_Auth::hasAccess()) {?>
 			<a href="<?= _url('index', 'index') ?>"><?= _t('gen.action.back_to_rss_feeds') ?></a>
@@ -15,5 +21,6 @@
 			<a href="<?= _url('auth', 'login') ?>"><?= _t('gen.auth.login') ?></a>
 			<?php } ?>
 		</p>
+		<?php } ?>
 	</div>
 </main>

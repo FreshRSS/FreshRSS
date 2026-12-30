@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Névtelen felhasználók frissíthetik a cikkeket',
 		'api_enabled' => ' <abbr>API</abbr> elérés engedélyezése <small>(mobilalkalmazásokhoz és felhasználói lekérdezés megosztásához szükséges )</small>',
 		'form' => 'Webes űrlap (hagyományos)',
-		'http' => 'HTTP (haladó: Web szerver kezeli, OIDC, SSO…)',
+		'http' => 'HTTP (haladó: Web szerver kezeli, SSO…)',
 		'none' => 'nincs (veszélyes)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Hitelesítés',
 		'token' => 'Fő hitelesítési token',
 		'token_help' => 'Lehetővé teszi a hozzáférést a felhasználó összes RSS-kimenetéhez, valamint a hírfolyamok frissítéséhez hitelesítés nélkül:',

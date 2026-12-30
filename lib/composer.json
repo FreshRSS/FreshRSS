@@ -19,6 +19,7 @@
 		}
 	],
 	"require": {
+		"firebase/php-jwt": "^7.3",
 		"marienfressinaud/lib_opml": "dev-main#f0e850b6394af90b898daf0e65fcc7363457b844",
 		"phpgt/cssxpath": "dev-master#9d416ccddb048aebd92724c4f8e92f88e3bfc412",
 		"phpmailer/phpmailer": "7.4.1",

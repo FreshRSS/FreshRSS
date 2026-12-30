@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Məqalələrin anonim yenilənməsinə icazə ver',
 		'api_enabled' => '<abbr>API</abbr> girişinə icazə ver <small>(mobil tətbiqlər və istifadəçi sorğularının paylaşılması üçün tələb olunur)</small>',
 		'form' => 'Veb forma (ənənəvi)',
-		'http' => 'HTTP (qabaqcıl: veb server, OIDC, SSO… tərəfindən idarə olunur)',
+		'http' => 'HTTP (qabaqcıl: veb server, SSO… tərəfindən idarə olunur)',
 		'none' => 'Yoxdur (təhlükəlidir)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Kimlik doğrulama',
 		'token' => 'Əsas kimlik doğrulama tokeni',
 		'token_help' => 'İstifadəçinin bütün RSS çıxışlarına girişə və lentlərin kimlik doğrulaması olmadan yenilənməsinə imkan verir:',

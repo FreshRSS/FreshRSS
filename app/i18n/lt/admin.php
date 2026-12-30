@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => 'Leisti anoniminį straipsnių atnaujinimą',
 		'api_enabled' => 'Leisti <abbr>API</abbr> prieigą <small>(reikalinga mobiliosioms programoms ir naudotojo užklausų bendrinimui)</small>',
 		'form' => 'Žiniatinklio forma (tradicinė)',
-		'http' => 'HTTP (pažengusiems: valdo žiniatinklio serveris, OIDC, SSO…)',
+		'http' => 'HTTP (pažengusiems: valdo žiniatinklio serveris, SSO…)',
 		'none' => 'Joks (pavojinga)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => 'Tapatybės nustatymas',
 		'token' => 'Pagrindinis tapatybės prieigos raktas',
 		'token_help' => 'Leidžia pasiekti visus naudotojo RSS kanalus, taip pat atnaujinti kanalus be tapatybės nustatymo:',

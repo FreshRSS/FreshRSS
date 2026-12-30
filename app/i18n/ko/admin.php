@@ -16,8 +16,9 @@ return array(
 		'allow_anonymous_refresh' => '누구나 피드를 갱신할 수 있도록 합니다',
 		'api_enabled' => '<abbr>API</abbr> 접근 허용 <small>(모바일 앱 사용과 사용자 쿼리 공유에 필요)</small>',
 		'form' => '웹폼 (전통적인 방식)',
-		'http' => 'HTTP (고급: 웹 서버, OIDC, SSO 등에서 관리)',
+		'http' => 'HTTP (고급: 웹 서버, SSO 등에서 관리)',
 		'none' => '사용하지 않음 (위험)',
+		'oidc' => 'OpenID Connect (advanced: configured in ./data/config.php)',	// TODO
 		'title' => '인증',
 		'token' => '마스터 인증 토큰',
 		'token_help' => '인증 없이 사용자의 모든 RSS 내용과 피드 새로고침 권한을 허용합니다.:',

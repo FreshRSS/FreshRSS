@@ -27,6 +27,7 @@
 		"**/node_modules/**",
 		"docs/.bundle/**",
 		"extensions/**",
+		"lib/firebase/**",
 		"lib/marienfressinaud/**",
 		"lib/phpgt/**",
 		"lib/phpmailer/**",

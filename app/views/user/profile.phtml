@@ -34,7 +34,7 @@
 			<div class="group-controls">
 				<!-- Workaround for Chrome, related to change password section -->
 				<input id="ignore" class="ignore-auto-complete" type="text" tabindex="-1" aria-hidden="true" data-no-leave-validation="1" />
-				<input id="email" name="email" type="email" value="<?= FreshRSS_Context::userConf()->mail_login ?>" autocomplete="new-password" />
+				<input id="email" name="email" type="email" value="<?= htmlspecialchars(FreshRSS_Context::userConf()->mail_login, ENT_COMPAT, 'UTF-8') ?>" autocomplete="new-password" />
 			</div>
 		</div>
 
@@ -161,6 +161,7 @@
 
 		<p class="alert alert-warn"><span class="alert-head"><?= _t('gen.short.attention') ?></span> <?= _t('conf.profile.delete.warn') ?></p>
 
+		<?php if (FreshRSS_Context::systemConf()->auth_type !== 'oidc') { ?>
 		<div class="form-group">
 			<label class="group-name" for="passwordPlain"><?= _t('gen.auth.password') ?></label>
 			<div class="group-controls">
@@ -171,6 +172,7 @@
 				<br />
 			</div>
 		</div>
+		<?php } ?>
 
 		<div class="form-group form-actions">
 			<div class="group-controls">

@@ -8,6 +8,7 @@
 	<exclude-pattern>/data/users/*</exclude-pattern>
 	<exclude-pattern>/(?-i:extensions)/*</exclude-pattern><!-- Case sensitive to allow our Extensions repo -->
 	<exclude-pattern>/lib/http-conditional.php</exclude-pattern>
+	<exclude-pattern>/lib/firebase/</exclude-pattern>
 	<exclude-pattern>/lib/marienfressinaud/</exclude-pattern>
 	<exclude-pattern>/lib/phpgt/*</exclude-pattern>
 	<exclude-pattern>/lib/phpmailer/*</exclude-pattern>
