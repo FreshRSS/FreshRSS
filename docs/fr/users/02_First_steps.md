@@ -6,7 +6,7 @@ Cette section se propose de vous aider dans la prise en main de l’outil. Il
 ne s’agit que de liens menant vers les autres pages de la documentation mais
 ordonnées dans un ordre spécifique aux nouveaux arrivants.
 
-[Après l’installation](../../en/admins/03_Installation.md), la première
+[Après l’installation](../admins/03_Installation.md), la première
 chose à faire est d’ajouter un ou plusieurs sites à suivre. Pour cela
 plusieurs choix s’offrent à vous :
 
@@ -32,7 +32,7 @@ sur FreshRSS :
 
 * [Rangez vos flux dans des catégories](04_Subscriptions.md#organisation-des-flux)
 * [Configurez votre page d’accueil](05_Configuration.md#personnaliser-la-vue)
-* [Configurez vos options de lecture](05_Configuration.md#reading)
+* [Configurez vos options de lecture](05_Configuration.md#lecture)
 * [Mettez à jour vos flux](03_Main_view.md#rafraîchir-les-flux)
 * [Filtrez les articles](03_Main_view.md#filtrer-les-articles) pour accéder	rapidement à ceux que vous voulez lire en priorité
 * [Retrouvez un article](03_Main_view.md#rechercher-des-articles) qui a été	publié il y a quelques jours ou mois

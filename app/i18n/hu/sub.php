@@ -185,6 +185,7 @@ return array(
 				'relative' => 'pont jelölt útvonal (relatív az elemhez):',
 			),
 			'jsonfeed' => 'JSON Hírforrás',
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (alapértelmezett)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -266,6 +267,7 @@ return array(
 		'validator' => 'Hírforrás helyességének ellenőrzése',
 		'website' => 'Weboldal URL',
 		'websub' => 'Azonnali értesítés WebSub-al',
+		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
 	),
 	'import_export' => array(
 		'export' => array(

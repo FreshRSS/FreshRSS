@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'باز کردن منو',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'مقاله بعدی',
 			'prev' => 'مقاله قبلی',
@@ -43,12 +44,14 @@ return array(
 		'open_url' => ' URL را باز کنید',
 		'promote' => ' ترویج',
 		'purge' => ' پاکسازی',
+		'read_in_freshrss' => 'Read in FreshRSS',	// TODO
 		'refresh_opml' => ' OPML را بازخوانی کنید',
 		'remove' => ' حذف کنید',
 		'rename' => ' تغییر نام',
 		'see_website' => 'به وب‌سایت مراجعه کنید',
 		'submit' => ' ارسال کنید',
 		'truncate' => ' تمام مقالات را حذف کنید',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => ' به روز رسانی',
 	),
 	'auth' => array(
@@ -174,12 +177,12 @@ return array(
 		'confirm_exit_slider' => 'مطمئنید می‌خواهید تنظیمات ذخیره‌نشده را نادیده بگیرید؟',
 		'feedback' => array(
 			'body_new_articles' => array(
-				0 => ' %d مقاله جدید برای خواندن در FreshRSS وجود دارد.',	// DIRTY
-				1 => ' %d مقاله جدید برای خواندن در FreshRSS وجود دارد.',	// DIRTY
+				0 => ' %d مقاله جدید برای خواندن در FreshRSS وجود دارد.',	// DIRTY - There is %d new article to read on FreshRSS.
+				1 => ' %d مقاله جدید برای خواندن در FreshRSS وجود دارد.',	// DIRTY - There are %d new articles to read on FreshRSS.
 			),
 			'body_unread_articles' => array(
-				0 => ' (خوانده نشده: %d)',	// DIRTY
-				1 => ' (خوانده نشده: %d)',	// DIRTY
+				0 => ' (خوانده نشده: %d)',	// DIRTY - (unread: %d)
+				1 => ' (خوانده نشده: %d)',	// DIRTY - (unread: %d)
 			),
 			'request_failed' => ' یک درخواست شکست خورده است',
 			'title_new_articles' => ' FreshRSS: مقالات جدید!',
@@ -190,7 +193,9 @@ return array(
 		'unsafe_csp_header' => 'سرآیند CSP فعلی امن نیست و FreshRSS ممکن است در برابر حملات XSS آسیب‌پذیر باشد. <a target="_blank" href="https://freshrss.github.io/FreshRSS/en/admins/10_ServerConfig.html#security">مستندات را ببینید</a>',
 	),
 	'lang' => array(
+		'ar' => 'العربية',	// IGNORE
 		'az' => 'Azərbaycanca',	// IGNORE
+		'be' => 'Беларуская',	// IGNORE
 		'cs' => 'Čeština',	// IGNORE
 		'de' => 'Deutsch',	// IGNORE
 		'el' => 'Ελληνικά',	// IGNORE
@@ -201,6 +206,7 @@ return array(
 		'fi' => 'Suomi',	// IGNORE
 		'fr' => 'Français',	// IGNORE
 		'he' => 'עברית',	// IGNORE
+		'hi' => 'हिन्दी',	// IGNORE
 		'hu' => 'Magyar',	// IGNORE
 		'id' => 'Bahasa Indonesia',	// IGNORE
 		'it' => 'Italiano',	// IGNORE
@@ -213,8 +219,10 @@ return array(
 		'pl' => 'Polski',	// IGNORE
 		'pt-BR' => 'Português (Brasil)',	// IGNORE
 		'pt-PT' => 'Português (Portugal)',	// IGNORE
+		'ro' => 'Română',	// IGNORE
 		'ru' => 'Русский',	// IGNORE
 		'sk' => 'Slovenčina',	// IGNORE
+		'sv' => 'Svenska',	// IGNORE
 		'tr' => 'Türkçe',	// IGNORE
 		'uk' => 'Українська',	// IGNORE
 		'zh-CN' => '简体中文',	// IGNORE
@@ -305,8 +313,9 @@ return array(
 		'linkedin' => ' لینکدین',
 		'mastodon' => ' ماستودون',
 		'movim' => ' Movim',
-		'nextcloud-bookmarks' => 'Nextcloud نشانک‌ها',	// DIRTY
+		'nextcloud-bookmarks' => 'Nextcloud نشانک‌ها',	// DIRTY - Nextcloud Bookmarks
 		'omnivore' => ' همه چیزخوار',
+		'piefed' => 'PieFed',	// IGNORE
 		'pinboard' => ' پینبرد',
 		'pinterest' => ' پینترست',
 		'print' => ' چاپ',

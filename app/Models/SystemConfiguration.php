@@ -42,6 +42,9 @@ final class FreshRSS_SystemConfiguration extends Minz_Configuration {
 			$conf = parent::get('system');
 			ini_set('pcre.backtrack_limit', $conf->limits['regex_backtrack_limit']);
 			ini_set('pcre.recursion_limit', $conf->limits['regex_recursion_limit']);
+			if (php_sapi_name() !== 'cli') {
+				Minz_FrontController::setReporting();
+			}
 			return $conf;
 		} catch (Minz_ConfigurationNamespaceException $ex) {
 			FreshRSS::killApp($ex->getMessage());

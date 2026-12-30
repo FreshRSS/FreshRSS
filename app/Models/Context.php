@@ -73,6 +73,7 @@ final class FreshRSS_Context {
 
 	/**
 	 * Initialize the context for the global system.
+	 * @throws Minz_FileNotExistException if `data/config.php` is missing or invalid
 	 */
 	public static function initSystem(bool $reload = false): void {
 		if ($reload || FreshRSS_Context::$system_conf === null) {
@@ -100,13 +101,17 @@ final class FreshRSS_Context {
 	 */
 	public static function initUser(string $username = '', bool $userMustExist = true): void {
 		FreshRSS_Context::$user_conf = null;
+		// Per-user caches must not survive a change of user:
+		self::$categories = [];
+		self::$tags = [];
 		if (!isset($_SESSION)) {
 			Minz_Session::init('FreshRSS');
 		}
 
 		Minz_Session::lock();
 		if ($username == '') {
-			$username = Minz_User::name() ?? '';
+			// Do not `Minz_User::change()` until we have verified the user
+			$username = trim(Minz_Session::paramString(Minz_User::CURRENT_USER));
 		}
 		if (($username === Minz_User::INTERNAL_USER || FreshRSS_user_Controller::checkUsername($username)) &&
 			(!$userMustExist || FreshRSS_user_Controller::userExists($username))) {
@@ -122,10 +127,8 @@ final class FreshRSS_Context {
 			}
 		}
 		if (FreshRSS_Context::$user_conf == null) {
-			Minz_Session::_params([
-				'loginOk' => false,
-				Minz_User::CURRENT_USER => false,
-			]);
+			Minz_Session::_param('loginOk', false);
+			Minz_User::change();
 		}
 		Minz_Session::unlock();
 
@@ -303,7 +306,7 @@ final class FreshRSS_Context {
 			}
 		}
 
-		self::$number = Minz_Request::paramInt('nb') ?: FreshRSS_Context::userConf()->posts_per_page;
+		self::$number = max(0, Minz_Request::paramInt('nb')) ?: FreshRSS_Context::userConf()->posts_per_page;
 		if (self::$number > FreshRSS_Context::userConf()->max_posts_per_rss) {
 			self::$number = max(
 				FreshRSS_Context::userConf()->max_posts_per_rss,
@@ -315,6 +318,11 @@ final class FreshRSS_Context {
 		$continuation_id = Minz_Request::paramString('cid', plaintext: true);
 		self::$continuation_id = ctype_digit($continuation_id) ? $continuation_id : '0';
 		self::$sinceHours = Minz_Request::paramInt('hours');
+	}
+
+	/** Return the requested navigation state, or 0 to reapply the reading preference after the action. */
+	public static function getStateForRedirect(): int {
+		return Minz_Request::paramIntNull('stateForRedirect') ?? Minz_Request::paramInt('state');
 	}
 
 	/**
@@ -349,8 +357,7 @@ final class FreshRSS_Context {
 	 * Return the current get as a string or an array.
 	 *
 	 * If $array is true, the first item of the returned value is 'f' or 'c' or 't' and the second is the id.
-	 * @phpstan-return ($asArray is true ? array{'a'|'A'|'c'|'f'|'i'|'s'|'t'|'T'|'Z',bool|int} : string)
-	 * @return string|array{string,bool|int}
+	 * @return ($asArray is true ? array{'a'|'A'|'c'|'f'|'i'|'s'|'t'|'T'|'Z',bool|int} : string)
 	 */
 	public static function currentGet(bool $asArray = false): string|array {
 		if (self::$current_get['all']) {
@@ -487,19 +494,19 @@ final class FreshRSS_Context {
 			case 'A':	// All except PRIORITY_HIDDEN
 				self::$current_get['A'] = true;
 				self::$description = FreshRSS_Context::systemConf()->meta_description;
-				self::$get_unread = self::$total_unread;
+				self::$get_unread = FreshRSS_Category::countUnread(self::categories(), FreshRSS_Feed::PRIORITY_CATEGORY);
 				break;
 			case 'Z':	// All including PRIORITY_HIDDEN
 				self::$current_get['Z'] = true;
 				self::$name = _t('index.feed.title');
 				self::$description = FreshRSS_Context::systemConf()->meta_description;
-				self::$get_unread = self::$total_unread;
+				self::$get_unread = FreshRSS_Category::countUnread(self::categories(), FreshRSS_Feed::PRIORITY_HIDDEN);
 				break;
 			case 'i':	// Priority important feeds
 				self::$current_get['important'] = true;
 				self::$name = _t('index.menu.important');
 				self::$description = FreshRSS_Context::systemConf()->meta_description;
-				self::$get_unread = self::$total_unread;
+				self::$get_unread = self::$total_important_unread;
 				break;
 			case 's':	// Starred. Deprecated: use $state instead
 				self::$current_get['starred'] = true;
@@ -510,8 +517,12 @@ final class FreshRSS_Context {
 				self::$state = self::$state | FreshRSS_Entry::STATE_FAVORITE;
 				break;
 			case 'f':	// Feed
-				// We try to find the corresponding feed. When allowing robots, always retrieve the full feed including description
-				$feed = FreshRSS_Context::systemConf()->allow_robots ? null : FreshRSS_Category::findFeed(self::$categories, $id);
+				// We try to find the corresponding feed.
+				$feed = FreshRSS_Category::findFeed(self::$categories, $id);
+				if ($feed === null || ($feed->description() === '' && FreshRSS_Auth::allowRobots())) {
+					// When robots are allowed, retrieve the full feed including its description when missing from the cache.
+					$feed = FreshRSS_Factory::createFeedDao()->searchById($id);
+				}
 				if ($feed === null) {
 					throw new FreshRSS_Context_Exception('Invalid feed: ' . $id);
 				}

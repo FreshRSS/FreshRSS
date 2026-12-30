@@ -41,6 +41,7 @@ return array(
 	),
 	'password' => array(
 		'invalid' => 'Parola geçersiz.',
+		'provided_password_too_long' => 'Girilen parola çok uzun.',
 	),
 	'tos' => array(
 		'feedback' => array(

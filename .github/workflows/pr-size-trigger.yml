@@ -1,0 +1,22 @@
+# Runs without any permission, only to trigger the privileged "PR size" (workflow_run) workflow.
+# https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/#preventing-pwn-requests
+name: PR size trigger
+
+on:
+  pull_request:
+    types: [ opened, reopened, synchronize ]
+
+permissions: {}
+
+concurrency:
+  group: pr-size-trigger-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  size:
+    name: size trigger
+    # https://github.com/actions/runner-images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger PR size labelling
+        run: exit 0

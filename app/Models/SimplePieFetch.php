@@ -25,10 +25,10 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 			}
 		}
 
-		$redirects = $curl_options[CURLOPT_MAXREDIRS] ?? null;
-		if (!is_int($redirects)) {
-			$redirects = 4;
-		} elseif ($redirects < 0) {
+		if (is_int($curl_options[CURLOPT_MAXREDIRS] ?? null)) {
+			$redirects = $curl_options[CURLOPT_MAXREDIRS];
+		}
+		if ($redirects < 0) {
 			$redirects = -1;	// infinite redirects
 		}
 		if (isset($curl_options[CURLOPT_FOLLOWLOCATION])) {
@@ -45,8 +45,17 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 	}
 
 	#[\Override]
-	protected function get_curl_resolve_info(string $url, bool $for_proxy = false): array|string|null|false {
-		return FreshRSS_http_Util::getCurlResolveInfo($url, $for_proxy);
+	protected function get_curl_resolve_info(string $url): array|null|false {
+		return FreshRSS_http_Util::getCurlResolveInfo($url);
+	}
+
+	/**
+	 * Called by SimplePie with `CURLOPT_PREREQFUNCTION` (PHP 8.4+ with cURL 7.80+), once cURL is connected.
+	 * Only complements `get_curl_resolve_info()`, which refuses an address before connecting (see `FreshRSS_http_Util::isAllowedConnection()`)
+	 */
+	#[\Override]
+	protected function is_curl_connection_allowed(string $url, string $ip, int $port): bool {
+		return FreshRSS_http_Util::isAllowedConnection($url, $ip, $port);
 	}
 
 	#[\Override]

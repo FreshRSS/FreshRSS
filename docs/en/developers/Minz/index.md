@@ -8,9 +8,9 @@ This data sheet should refer to the official FreshRSS and Minz documentation (th
 
 Minz relies on and imposes an MVC architecture on projects using it. This architecture consists of three main components:
 
-* The model: this is the base object that we will manipulate. In FreshRSS, categories, flows and articles are templates. The part of the code that makes it possible to manipulate them in a database is also part of the model but is separated from the base model: we speak of DAO (for "Data Access Object"). The templates are stored in a `Models` folder.
+* The model: this is the base object that we will manipulate. In FreshRSS, categories, feeds and articles are models. The part of the code that makes it possible to manipulate them in a database is also part of the model but is separated from the base model: we speak of DAO (for "Data Access Object"). The models are stored in a `Models` folder.
 * The view: this is what the user sees. The view is therefore simply HTML code mixed with PHP to display dynamic information. The views are stored in a `views` folder.
-* The controller: this is what makes it possible to link models and views. Typically, a controller will load templates from the database (like a list of items) to "pass" them to a view for display. Controllers are stored in a `Controllers` directory.
+* The controller: this is what makes it possible to link models and views. Typically, a controller will load models from the database (like a list of items) to "pass" them to a view for display. Controllers are stored in a `Controllers` directory.
 
 ## Routing
 
@@ -46,7 +46,7 @@ From now on, the `hello/world` naming convention will be used to refer to a cont
 
 ## Views
 
-Each view is associated with a controller and an action. The view associated with `hello/world` will be stored in a very specific file: `views/hello/world. phtml`. This convention is imposed by Minz.
+Each view is associated with a controller and an action. The view associated with `hello/world` will be stored in a very specific file: `views/hello/world.phtml`. This convention is imposed by Minz.
 
 As explained above, the views consist of HTML mixed with PHP. Code example:
 
@@ -57,6 +57,7 @@ As explained above, the views consist of HTML mixed with PHP. Code example:
 ```
 
 The variable `$this->a_variable` is passed by the controller (see previous example). The difference is that in the controller it is necessary to pass `$this->view`, while in the view `$this` suffices.
+In FreshRSS, such a variable is a property declared in `FreshRSS_View` (see [View files](../04_Frontend/01_View_files.md)).
 
 ## Working with GET / POST
 
@@ -116,7 +117,7 @@ $url_array = [
 	],
 ];
 
-// Show something like .?c=hello&amp;a=world&amp;foo=bar
+// Show something like ./?c=hello&amp;a=world&amp;foo=bar
 echo Minz_Url::display($url_array);
 
 ?>
@@ -185,9 +186,3 @@ Minz_Request::bad($feedback_bad, $url_array);
 ## Translation Management
 
 This part [is explained here](../../internationalization.md).
-
-## Migration
-
-Existing documentation includes:
-
-* [How to manage migrations](migrations.md)

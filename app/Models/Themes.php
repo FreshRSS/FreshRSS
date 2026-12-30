@@ -63,8 +63,7 @@ class FreshRSS_Themes extends Minz_Model {
 							'default' => is_string($res['theme-color']['default'] ?? null) ? $res['theme-color']['default'] : '',
 						];
 					}
-					$result = Minz_Helper::htmlspecialchars_utf8($result);
-					return $result;
+					return Minz_Helper::htmlspecialchars_utf8($result);
 				}
 			}
 		}
@@ -165,6 +164,11 @@ class FreshRSS_Themes extends Minz_Model {
 		$alt = self::alt($name);
 		if ($alt == '') {
 			return '';
+		}
+
+		// Not yet loaded when rendering without layout, e.g. AJAX views
+		if (!isset(self::$themeIcons) && FreshRSS_Context::hasUserConf()) {
+			self::load(FreshRSS_Context::userConf()->theme);
 		}
 
 		$url = $name . '.svg';

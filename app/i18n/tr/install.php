@@ -52,7 +52,7 @@ return array(
 		),
 		'database-connection' => array(
 			'nok' => 'Veritabanı bağlantı hatası.',
-			'ok' => 'Veritabanı bağlantısı sabit.',
+			'ok' => 'Veritabanı bağlantısı sorunsuz.',
 		),
 		'database-table' => array(
 			'nok' => 'Veritabanı tablosu "%s" eksik.',
@@ -64,8 +64,8 @@ return array(
 		),
 		'database-title' => 'Veritabanı',
 		'docroot' => array(
-			'nok' => 'Your web server document root does not seem to point to the <code>./p/</code> folder. Other folders such as <code>./data/</code> may be publicly accessible.',	// TODO
-			'ok' => 'Your web server document root correctly points to the <code>./p/</code> folder.',	// TODO
+			'nok' => 'Web sunucunuzun belge kökü <code>./p/</code> klasörüne işaret etmiyor gibi görünüyor. <code>./data/</code> gibi diğer klasörler herkese açık olabilir.',
+			'ok' => 'Web sunucunuzun belge kökü doğru şekilde <code>./p/</code> klasörüne işaret ediyor.',
 		),
 		'dom' => array(
 			'nok' => 'DOM’u taramak için gerekli kütüphane bulunamadı.',
@@ -81,16 +81,16 @@ return array(
 		),
 		'files' => 'Dosya kurulumu',
 		'gmp' => array(
-			'nok' => 'Cannot find the required GMP extension for 32-bit PHP (php-gmp package).',	// TODO
-			'ok' => 'You have the GMP extension required for 32-bit PHP.',	// TODO
+			'nok' => '32 bit PHP için gerekli GMP eklentisi bulunamadı (php-gmp paketi).',
+			'ok' => '32 bit PHP için gerekli GMP eklentisine sahipsiniz.',
 		),
 		'intl' => array(
 			'nok' => 'Uluslararasılaştırma için önerilen php-intl kütüphanesi bulunamadı.',
 			'ok' => 'Uluslararasılaştırma için önerilen php-intl kütüphanesine sahipsiniz.',
 		),
 		'json' => array(
-			'nok' => 'JSON ayrıştırmak için önerilen kütüphane bulunamadı.',
-			'ok' => 'JSON ayrıştırmak için önerilen kütüphaneniz var.',
+			'nok' => 'JSON ayrıştırmak için gerekli kütüphane bulunamadı.',
+			'ok' => 'JSON ayrıştırmak için gerekli kütüphaneniz var.',
 		),
 		'mbstring' => array(
 			'nok' => 'Unicode için önerilen mbstring kütüphanesi bulunamadı.',
@@ -149,7 +149,7 @@ return array(
 	'congratulations' => 'Tebrikler!',
 	'default_user' => array(
 		'_' => 'Varsayılan kullanıcının kullanıcı adı',
-		'max_char' => '1-39 characters: letters, digits, and <code>. _ @ -</code>',	// TODO
+		'max_char' => '1-39 karakter: harfler, rakamlar ve <code>. _ @ -</code>',
 	),
 	'fix_errors_before' => 'Lütfen bir sonraki adıma geçmeden önce hataları düzeltin.',
 	'javascript_is_better' => 'FreshRSS, JavaScript etkinleştirildiğinde daha keyifli',

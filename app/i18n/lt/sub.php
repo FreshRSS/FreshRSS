@@ -185,6 +185,7 @@ return array(
 				'relative' => 'taškinės notacijos kelias (santykinis elementui), skirtas:',
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (numatytasis)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -266,6 +267,7 @@ return array(
 		'validator' => 'Patikrinti kanalo tinkamumą',
 		'website' => 'Svetainės URL',
 		'websub' => 'Momentiniai pranešimai su WebSub',
+		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
 	),
 	'import_export' => array(
 		'export' => array(

@@ -31,8 +31,8 @@ Cette documentation est divisée en plusieurs parties :
 
 * La [documentation utilisateurs](./users/02_First_steps.md) pour découvrir
 	les fonctionnalités de FreshRSS.
-* La [documentation administrateurs](../en/admins/01_Index.md) (en
-	anglais) pour l’installation et la maintenance de FreshRSS.
+* La [documentation administrateurs](./admins/01_Index.md) pour
+	l’installation et la maintenance de FreshRSS.
 * La [documentation développeurs](./developers/01_First_steps.md) pour
 	savoir comment contribuer et mieux comprendre le code source de FreshRSS.
 * Le [guide de contribution](./contributing.md) pour nous aider à développer FreshRSS.

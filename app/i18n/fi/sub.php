@@ -185,6 +185,7 @@ return array(
 				'relative' => 'pistemerkitty polku (suhteessa tekstiin) kohteelle:',
 			),
 			'jsonfeed' => 'JSON-syöte',
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS/Atom (oletus)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -266,6 +267,7 @@ return array(
 		'validator' => 'Tarkista syötteen kelpoisuus',
 		'website' => 'Sivuston URL-osoite',
 		'websub' => 'Välittömät ilmoitukset WebSubin avulla',
+		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
 	),
 	'import_export' => array(
 		'export' => array(

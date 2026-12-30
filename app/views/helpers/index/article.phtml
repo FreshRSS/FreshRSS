@@ -72,7 +72,8 @@
 					<?php } ?>
 					<div class="item">
 						<?php if (FreshRSS_Context::userConf()->show_feed_name === 'a') { ?>
-							<span class="website"><a href="<?= $this->internal_rendering ? $feed->website() : _url('index', 'reader', 'get', 'f_' . $feed->id()) ?>" title="<?= _t('gen.action.filter') ?>">
+							<span class="website"><a href="<?= $this->internal_rendering ? $feed->website(includeCredentials: false) :
+								_url('index', 'reader', 'get', 'f_' . $feed->id()) ?>" title="<?= _t('gen.action.filter') ?>">
 								<?php if (FreshRSS_Context::userConf()->show_favicons): ?>
 									<img class="favicon" src="<?= $feed->favicon() ?>" alt="✇" loading="lazy" /><?php
 								endif; ?><span><?= $feed->name() ?></span></a></span>
@@ -99,7 +100,7 @@
 		</header>
 
 		<div class="text">
-			<?= $entry->content($feed->attributeBoolean('display_enclosures') ?? true) ?>
+			<?= $entry->attributeString('diff') ?? $entry->content($feed->attributeBoolean('display_enclosures') ?? true) ?>
 		</div>
 		<?php
 		$display_authors_date = in_array(FreshRSS_Context::userConf()->show_author_date, ['b', 'f'], true);

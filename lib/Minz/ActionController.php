@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * MINZ - Copyright 2011 Marien Fressinaud
- * Sous licence AGPL3 <https://www.gnu.org/licenses/>
+ * Licensed under AGPL3 <https://www.gnu.org/licenses/>
 */
 
 /**
@@ -33,8 +33,7 @@ abstract class Minz_ActionController {
 	public static string $defaultViewType = Minz_View::class;
 
 	/**
-	 * @phpstan-param class-string|'' $viewType
-	 * @param string $viewType Name of the class (inheriting from Minz_View) to use for the view model
+	 * @param class-string|'' $viewType Name of the class (inheriting from Minz_View) to use for the view model
 	 */
 	public function __construct(string $viewType = '') {
 		$this->csp_policies = self::$csp_default;
@@ -58,7 +57,7 @@ abstract class Minz_ActionController {
 	}
 
 	/**
-	 * Getteur
+	 * Getter
 	 */
 	public function view(): Minz_View {
 		return $this->view;
@@ -100,6 +99,7 @@ abstract class Minz_ActionController {
 
 	/**
 	 * Send HTTP Content-Security-Policy header based on declared policies.
+	 * Also sends Cross-Origin-Opener-Policy.
 	 */
 	public function declareCspHeader(): void {
 		$policies = [];
@@ -110,12 +110,13 @@ abstract class Minz_ActionController {
 			$policies[] = $directive . ' ' . $sources;
 		}
 		header('Content-Security-Policy: ' . implode('; ', $policies));
+		header('Cross-Origin-Opener-Policy: same-origin');
 	}
 
 	/**
-	 * Méthodes à redéfinir (ou non) par héritage
-	 * firstAction est la première méthode exécutée par le Dispatcher
-	 * lastAction est la dernière
+	 * Methods that may be overridden by subclasses
+	 * firstAction is the first method executed by the Dispatcher
+	 * lastAction is the last method executed by the Dispatcher
 	 */
 	public function init(): void { }
 	public function firstAction(): void { }

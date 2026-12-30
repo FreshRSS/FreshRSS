@@ -10,7 +10,7 @@ class FreshRSS_api_Controller extends FreshRSS_ActionController {
 	 * Update the user API password.
 	 * Return an error message, or `false` if no error.
 	 */
-	public static function updatePassword(string $apiPasswordPlain): string|false {
+	public static function updatePassword(#[\SensitiveParameter] string $apiPasswordPlain): string|false {
 		$username = Minz_User::name();
 		if ($username == null) {
 			return _t('feedback.api.password.failed');
@@ -49,9 +49,17 @@ class FreshRSS_api_Controller extends FreshRSS_ActionController {
 			Minz_Request::forward($return_url, true);
 		}
 
+		if (FreshRSS_Auth::requestReauth($return_url)) {
+			return;
+		}
+
 		$apiPasswordPlain = Minz_Request::paramString('apiPasswordPlain', true);
 		if ($apiPasswordPlain == '') {
 			Minz_Request::forward($return_url, true);
+		}
+
+		if (!FreshRSS_FormAuth::passwordRequirementsMet($apiPasswordPlain, ['enforceMinLength' => true])) {
+			Minz_Request::bad(_t('gen.auth.password.format'), $return_url);
 		}
 
 		$error = self::updatePassword($apiPasswordPlain);

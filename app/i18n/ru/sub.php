@@ -185,6 +185,7 @@ return array(
 				'relative' => 'JSON-путь (относительный до элемента) для:',
 			),
 			'jsonfeed' => 'JSON Лента',
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (по умолчанию)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -266,6 +267,7 @@ return array(
 		'validator' => 'Проверить валидность ленты',
 		'website' => 'URL сайта',
 		'websub' => 'Моментальные оповещения посредством WebSub',
+		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
 	),
 	'import_export' => array(
 		'export' => array(

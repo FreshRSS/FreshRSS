@@ -22,6 +22,17 @@ class FreshRSS_Auth {
 			Minz_Session::_param('csrf', false);
 		}
 
+		if (FreshRSS_Context::systemConf()->auth_type === 'none' && !self::$login_ok &&
+			Minz_User::name() !== FreshRSS_Context::systemConf()->default_user) {
+			// Without authentication, everyone is the default user, also in a session from before a change of `auth_type` or `default_user`.
+			// Not when access was already given in this process: `actualize_script.php` does it for each user.
+			Minz_Session::_params([
+				Minz_User::CURRENT_USER => FreshRSS_Context::systemConf()->default_user,
+				'csrf' => false,
+				'lastReauth' => false,
+			]);
+		}
+
 		self::$login_ok = Minz_Session::paramBoolean('loginOk');
 		$current_user = Minz_User::name();
 		if ($current_user === null) {
@@ -34,9 +45,20 @@ class FreshRSS_Auth {
 		if (self::$login_ok && self::giveAccess()) {
 			return self::$login_ok;
 		}
-		if (self::accessControl() && self::giveAccess()) {
-			FreshRSS_UserDAO::touch();
-			return self::$login_ok;
+		if (self::accessControl()) {
+			// Rotate the PHP session ID on the unauthenticated->authenticated transition.
+			// Keep the old session (not authenticated) to not break concurrent in-flight requests.
+			if (FreshRSS_Context::systemConf()->auth_type !== 'none') {
+				try {
+					Minz_Session::regenerateID('FreshRSS', delete_old_session: false);
+				} catch (RuntimeException $e) {
+					Minz_Log::error('Session could not be regenerated during access restoration: ' . $e->getMessage());
+				}
+			}
+			if (self::giveAccess()) {
+				FreshRSS_UserDAO::touch();
+				return self::$login_ok;
+			}
 		}
 		// Be sure all accesses are removed!
 		self::removeAccess();
@@ -106,12 +128,14 @@ class FreshRSS_Auth {
 		FreshRSS_Context::initUser();
 		if (!FreshRSS_Context::hasUserConf() || !FreshRSS_Context::userConf()->enabled) {
 			self::$login_ok = false;
+			Minz_Session::_param('loginOk', false);
 			return false;
 		}
 
 		switch (FreshRSS_Context::systemConf()->auth_type) {
 			case 'form':
-				self::$login_ok = Minz_Session::paramString('passwordHash') === FreshRSS_Context::userConf()->passwordHash;
+				$passwordHash = FreshRSS_Context::userConf()->passwordHash;
+				self::$login_ok = Minz_Session::paramString('passwordHash') === $passwordHash && $passwordHash !== '';
 				break;
 			case 'http_auth':
 				$current_user = Minz_User::name() ?? '';
@@ -166,6 +190,7 @@ class FreshRSS_Auth {
 		Minz_Session::_params([
 			'loginOk' => false,
 			'lastReauth' => false,
+			'lastReauthUser' => false,
 			// 'csrf' => false, // Must be refreshed separately
 			'REMOTE_USER' => false,
 		]);
@@ -174,7 +199,8 @@ class FreshRSS_Auth {
 		if (!Minz_Request::tokenIsOk()) {
 			$username = FreshRSS_Context::systemConf()->default_user;
 		}
-		Minz_User::change($username);
+		// Do not keep the configuration loaded by giveAccess() for the user who has just been refused
+		FreshRSS_Context::initUser($username);
 
 		switch (FreshRSS_Context::systemConf()->auth_type) {
 			case 'form':
@@ -215,9 +241,7 @@ class FreshRSS_Auth {
 
 	public static function isCsrfOk(?string $token = null): bool {
 		$csrf = Minz_Session::paramString('csrf');
-		if ($token === null) {
-			$token = is_string($_POST['_csrf'] ?? null) ? $_POST['_csrf'] : '';
-		}
+		$token ??= is_string($_POST['_csrf'] ?? null) ? $_POST['_csrf'] : '';
 		return $token != '' && hash_equals($csrf, $token);
 	}
 
@@ -231,6 +255,10 @@ class FreshRSS_Auth {
 		}
 
 		$last_reauth = Minz_Session::paramInt('lastReauth');
+		if (Minz_Session::paramString('lastReauthUser') !== Minz_User::name()) {
+			// A reauthentication is only valid for the user who performed it, not for whoever the session belongs to now
+			$last_reauth = 0;
+		}
 
 		if ($auth_type !== 'none' && time() - $last_reauth > $reauth_time) {
 			if ($auth_type === 'http_auth') {
@@ -279,7 +307,14 @@ class FreshRSS_Auth {
 			($requestedUser === '' || $requestedUser === $defaultUser);
 	}
 
+	/** Whether the current page may be indexed by robots, i.e. public view of the default user. */
+	public static function allowRobots(): bool {
+		$systemConf = FreshRSS_Context::systemConf();
+		return $systemConf->allow_robots &&
+			($systemConf->auth_type === 'none' || self::allowAnonymous());
+	}
+
 	public static function allowAnonymousRefresh(): bool {
-		return FreshRSS_Context::systemConf()->allow_anonymous_refresh && self::allowAnonymous();
+		return FreshRSS_Context::systemConf()->allow_anonymous_refresh;
 	}
 }
