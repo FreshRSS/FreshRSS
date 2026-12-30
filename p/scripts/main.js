@@ -2348,7 +2348,9 @@ function load_more_posts() {
 		const readAll = document.querySelector('.nav_menu_read_all .read_all');
 		if (readAll && bigMarkAsRead && bigMarkAsRead.formAction) {
 			if (context.display_order === 'ASC') {
-				readAll.formAction = bigMarkAsRead.formAction;
+				document.querySelectorAll('.nav_menu_read_all .read_all, #nav_menu_read li:first-child button').forEach(function (button) {
+					button.formAction = bigMarkAsRead.formAction;
+				});
 			} else {
 				bigMarkAsRead.formAction = readAll.formAction;
 			}
