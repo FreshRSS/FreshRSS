@@ -2,6 +2,30 @@
 declare(strict_types=1);
 
 final class FormAuthTest extends \PHPUnit\Framework\TestCase {
+	public function testGetAutofilledField(): void {
+		Minz_ExtensionManager::addHook(Minz_HookType::AutofillField, static fn(string $field): ?string => match ($field) {
+			'test_email' => 'a&b"c@example.net',
+			'test_number' => '42',
+			default => null,
+		});
+		self::assertSame('a&b"c@example.net', FreshRSS_FormAuth::getAutofilledField('test_email'), 'Not escaped');
+		self::assertSame('42', FreshRSS_FormAuth::getAutofilledField('test_number'));
+		self::assertSame('', FreshRSS_FormAuth::getAutofilledField('test_unknown'), 'No extension answering');
+	}
+
+	public function testGetAutofilledFieldOfSeveralExtensions(): void {
+		Minz_ExtensionManager::addHook(Minz_HookType::AutofillField, static fn(string $field): ?string => match ($field) {
+			'test_empty_first' => '',
+			default => null,
+		});
+		Minz_ExtensionManager::addHook(Minz_HookType::AutofillField, static fn(string $field): ?string => match ($field) {
+			'test_second_only', 'test_empty_first' => 'second',
+			default => null,
+		});
+		self::assertSame('second', FreshRSS_FormAuth::getAutofilledField('test_second_only'), 'null lets the next extension answer');
+		self::assertSame('', FreshRSS_FormAuth::getAutofilledField('test_empty_first'), 'The first value other than null is used, even empty');
+	}
+
 	public function testCheck(): void {
 		$password = '1234567';
 		$ok = FreshRSS_FormAuth::passwordRequirementsMet($password);

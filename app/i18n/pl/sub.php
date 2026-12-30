@@ -125,6 +125,10 @@ return array(
 					'_' => 'Własny format daty/czasu',
 					'help' => 'Opcjonalne. Format wspierany przez <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a>, przykładowo <code>d-m-Y H:i:s</code>',
 				),
+				'item_timeLanguage' => array(
+					'_' => 'Date language',	// TODO
+					'help' => 'Optional. Language code such as <code>de</code>, to parse dates such as <code>12. März 2026</code>. The custom date/time format must then be an <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> with day, month and year such as <code>d. MMMM y</code>, or be left empty to use the long date format of the language.',	// TODO
+				),
 				'item_timestamp' => array(
 					'_' => 'daty',
 					'help' => 'Wynik zostanie przetworzony za pomocą funkcji <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a>',
@@ -183,6 +187,7 @@ return array(
 				'relative' => 'ścieżka do (względem wiadomości):',
 			),
 			'jsonfeed' => 'Kanał JSON',
+			'plain_text' => 'Zwykły tekst (pokaż różnice)',
 			'rss' => 'RSS / Atom (domyślne)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),

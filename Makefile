@@ -10,6 +10,10 @@ NETWORK ?= freshrss-network
 # PHP versions tested by test-all-php-versions
 PHP_VERSIONS ?= 8.2 8.3 8.4 8.5 8.6
 
+# 32-bit x86 versions tested by test-all-php-versions (PHPUnit only)
+# Runs natively on x86_64 hosts (IA32 Linux execution, no QEMU)
+PHP_VERSIONS_I386 ?= 8.4
+
 # PostgreSQL database used by test-all-php-versions
 TESTS_PGSQL_IMAGE ?= postgres:19-alpine
 
@@ -179,13 +183,21 @@ test-all-php-versions: ## Run the test suite with every supported PHP version (D
 	@set -eu; \
 	i=0; \
 	pg_password=$$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'); \
-	$(DOCKER) rm --force freshrss-tests-db >/dev/null 2>&1 || true; \
+	$(DOCKER) rm --force --volumes freshrss-tests-db >/dev/null 2>&1 || true; \
 	$(DOCKER) network create freshrss-tests-db-network >/dev/null 2>&1 || true; \
-	cleanup() { $(DOCKER) rm --force freshrss-tests-db >/dev/null 2>&1 || true; $(DOCKER) network rm freshrss-tests-db-network >/dev/null 2>&1 || true; }; \
+	cleanup() { \
+		$(DOCKER) rm --force --volumes freshrss-tests-db >/dev/null 2>&1 || true; \
+		$(DOCKER) network rm freshrss-tests-db-network >/dev/null 2>&1 || true; \
+		for v in $(PHP_VERSIONS_I386); do \
+			$(DOCKER) pull --quiet php:$$v-cli >/dev/null 2>&1 \
+				|| { $(DOCKER) rmi php:$$v-cli >/dev/null 2>&1 || true; }; \
+		done; \
+	}; \
 	trap cleanup EXIT INT TERM; \
 	$(DOCKER) run --detach --rm \
 		--name freshrss-tests-db \
 		--network freshrss-tests-db-network \
+		--tmpfs /var/lib/postgresql \
 		--env POSTGRES_PASSWORD=$$pg_password \
 		$(TESTS_PGSQL_IMAGE) >/dev/null; \
 	until $(DOCKER) exec freshrss-tests-db pg_isready -U postgres >/dev/null 2>&1; do \
@@ -194,6 +206,7 @@ test-all-php-versions: ## Run the test suite with every supported PHP version (D
 	done; \
 	for v in $(PHP_VERSIONS); do \
 		echo "===== PHP $$v ====="; \
+		$(DOCKER) pull --quiet php:$$v-cli ; \
 		$(DOCKER) build --quiet \
 			--build-arg PHP_VERSION=$$v \
 			--tag docker.io/freshrss/tests:php$$v \
@@ -205,6 +218,23 @@ test-all-php-versions: ## Run the test suite with every supported PHP version (D
 			--workdir /var/www/FreshRSS \
 			docker.io/freshrss/tests:php$$v \
 			sh -c "php --version | head -1 ; bin/composer test" ; \
+	done; \
+	for v in $(PHP_VERSIONS_I386); do \
+		echo "===== PHP $$v i386 (32-bit) ====="; \
+		$(DOCKER) pull --quiet --platform linux/i386 php:$$v-cli ; \
+		$(DOCKER) build --quiet \
+			--platform linux/i386 \
+			--build-arg PHP_VERSION=$$v \
+			--tag docker.io/freshrss/tests:php$$v-i386 \
+			--file Docker/Dockerfile-tests . ; \
+		$(DOCKER) run --rm \
+			--platform linux/i386 \
+			--network freshrss-tests-db-network \
+			--env FRESHRSS_TEST_PGSQL_DSN="pgsql:host=freshrss-tests-db;dbname=postgres;user=postgres;password=$$pg_password" \
+			--volume $(shell pwd):/var/www/FreshRSS:z \
+			--workdir /var/www/FreshRSS \
+			docker.io/freshrss/tests:php$$v-i386 \
+			sh -c "php --version | head -1 ; bin/composer run-script phpunit" ; \
 	done
 
 .PHONY: fix-all

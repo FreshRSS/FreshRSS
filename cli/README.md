@@ -41,7 +41,7 @@ cd /usr/share/FreshRSS
 # --base-url should be a public (routable) URL if possible, and is used for push (WebSub), for some API functions (e.g. favicons), and external URLs in FreshRSS.
 # --language can be: 'en' (default), 'fr', or one of the [supported languages](../app/i18n/).
 # --title web user interface title for this FreshRSS instance.
-# --allow-anonymous sets whether non logged-in visitors are permitted to see the default user's feeds.
+# --allow-anonymous sets whether non logged-in visitors are permitted to see the default user’s feeds.
 # --allow-anonymous-refresh sets whether to permit anonymous users to start the refresh process.
 # --api-enabled sets whether the API may be used for mobile apps. API passwords must be set for individual users.
 # --allow-robots sets whether web robots (e.g. search engines) are allowed, in the HTML headers.
@@ -50,6 +50,7 @@ cd /usr/share/FreshRSS
 # --db-host URL of the database server. Default is 'localhost'.
 # --db-user sets database user.
 # --db-password sets database password.
+# --db-password-file reads the database password from the given file (use '-' for standard input). Trailing line breaks are ignored.
 # --db-base sets database name.
 # --db-prefix is an optional prefix in front of the names of the tables. We suggest using 'freshrss_' (default).
 # This command does not create the default user. Do that with ./cli/create-user.php.
@@ -67,11 +68,13 @@ cd /usr/share/FreshRSS
 
 ./cli/create-user.php --user username [ --password 'password' --api-password 'api_password' --language en --email user@example.net --token 'longRandomString' --no-default-feeds --purge-after-months 3 --feed-min-articles-default 50 --feed-ttl-default 3600 --since-hours-posts-per-rss 168 --max-posts-per-rss 400 ]
 # --user must be alphanumeric, not longer than 38 characters. The name of the user to be created/updated.
-# --password sets the user's password.
-# --api-password sets the user's api password.
+# --password sets the user’s password.
+# --password-file reads the user’s password from the given file (use '-' for standard input). Trailing line breaks are ignored.
+# --api-password sets the user’s API password.
+# --api-password-file reads the user’s API password from the given file (use '-' for standard input). Trailing line breaks are ignored.
 # --language can be: 'en' (default), 'fr', or one of the [supported languages](../app/i18n/).
 # --email sets an email for the user which will be used email validation if it forced email validation is enabled.
-# --no-default-feeds do not add this FreshRSS instance's default feeds to the user during creation.
+# --no-default-feeds do not add this FreshRSS instance’s default feeds to the user during creation.
 # --purge-after-months max age an article can reach before being archived. Default is '3'.
 # --feed-min-articles-default number of articles in a feed at which archiving will pause. Default is '50'.
 # --feed-ttl-default minimum number of seconds to elapse between feed refreshes. Default is '3600'.
@@ -96,10 +99,10 @@ cd /usr/share/FreshRSS
 # Fails if the key does not exist; use --force to create a new key (e.g. for extension-specific config).
 
 ./cli/reconfigure-user.php --user username --key attribute --set --value-stdin
-# Read the new value from stdin instead of --value (recommended for secrets to avoid leaking in shell history / ps).
+# Read the new value from stdin instead of --value (recommended for secrets).
 
 ./cli/reconfigure-user.php --user username --key attribute --unset
-# Remove the attribute from the user's configuration. Exit code 2 if the key does not exist.
+# Remove the attribute from the user’s configuration. Exit code 2 if the key does not exist.
 ```
 
 ```sh
@@ -112,17 +115,18 @@ cd /usr/share/FreshRSS
 ./cli/list-users.php
 # Return a list of users, with the default/admin user first.
 
-./cli/user-info.php [ --human-readable --header --json --user username1 --user username2 ... ]
+./cli/user-info.php [ --human-readable --header --json --no-db-size --no-db-counts --user username1 --user username2 ... ]
 # -h, --human-readable display output in a human readable format
-# --header outputs some columns headers.
+# --header prints the column names.
 # --json JSON format (disables --header and --human-readable but uses ISO Zulu format for dates).
 # --no-db-size for faster responses by disabling database size calculation.
 # --no-db-counts for faster responses by disabling counting the different types of articles in database.
 # --user indicates a username, and can be repeated.
-# Returns: 1) a * if the user is admin, 2) the name of the user,
-#  3) the date/time of last user action, 4) the size occupied,
-#  and the number of: 5) categories, 6) feeds, 7) read articles, 8) unread articles, 9) favourites, 10) tags,
-#  11) language, 12) e-mail.
+# Columns separated by | in text output:
+#  1) default user, 2) username, 3) admin, 4) enabled, 5) last user activity, 6) space used,
+#  7) categories, 8) feeds, 9) read articles, 10) unread articles, 11) favourites, 12) tags,
+#  13) language, 14) e-mail.
+# A * marks the default user, admin status and enabled status in their respective columns.
 
 ./cli/import-for-user.php --user username --filename /path/to/file.ext
 # The extension of the file { .json, .opml, .xml, .zip } is used to detect the type of import.
@@ -228,16 +232,16 @@ Example showing user information for all users which username starts with ‘a�
 ./cli/list-users.php | grep '^a' | xargs -n1 ./cli/user-info.php -h --user
 ```
 
-Example showing all users ranked by date of last activity:
+Example showing all users sorted by last activity, most recent first:
 
 ```sh
-./cli/user-info.php -h | sort -k2 -r
+./cli/user-info.php | sort -t '|' -k5,5nr
 ```
 
 Example to get the number of feeds of a given user:
 
 ```sh
-./cli/user-info.php --user alex | cut -f6
+./cli/user-info.php --user alex | awk -F ' *[|] *' '{print $8}'
 #or
 ./cli/user-info.php --user alex --json | jq '.[] | .feeds'
 ```

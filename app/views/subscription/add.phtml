@@ -57,6 +57,7 @@
 						<option value="<?= FreshRSS_Feed::KIND_JSONFEED ?>" data-json-feed="1"><?= _t('sub.feed.kind.jsonfeed') ?></option>
 						<option value="<?= FreshRSS_Feed::KIND_JSON_DOTNOTATION ?>" data-show="json_dotnotation"><?= _t('sub.feed.kind.json_dotnotation') ?></option>
 						<option value="<?= FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION ?>" data-show="json_dotnotation xPathToJsonGroup"><?= _t('sub.feed.kind.html_json') ?></option>
+						<option value="<?= FreshRSS_Feed::KIND_PLAIN_TEXT ?>"><?= _t('sub.feed.kind.plain_text') ?></option>
 					</select>
 				</div>
 			</div>
@@ -133,6 +134,19 @@
 					<div class="group-controls">
 						<textarea name="xPathItemTimeFormat" id="xPathItemTimeFormat" rows="2" cols="64" spellcheck="false"></textarea>
 						<p class="help"><?= _i('help') ?> <?= _t('sub.feed.kind.html_xpath.item_timeFormat.help') ?></p>
+					</div>
+				</div>
+				<div class="form-group">
+					<label class="group-name" for="xPathItemTimeLanguage">
+						<?= _t('sub.feed.kind.html_xpath.item_timeLanguage') ?></label>
+					<div class="group-controls">
+					<select name="xPathItemTimeLanguage" id="xPathItemTimeLanguage">
+						<option value=""><?= _t('gen.short.by_default') ?></option>
+						<?php foreach (date_languages() as $lang => $label) { ?>
+						<option value="<?= $lang ?>"><?= $label ?></option>
+						<?php } ?>
+					</select>
+						<p class="help"><?= _i('help') ?> <?= _t('sub.feed.kind.html_xpath.item_timeLanguage.help') ?></p>
 					</div>
 				</div>
 				<div class="form-group">

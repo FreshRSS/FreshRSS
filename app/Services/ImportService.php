@@ -11,7 +11,7 @@ class FreshRSS_Import_Service {
 	private readonly FreshRSS_FeedDAO $feedDAO;
 
 	/** true if success, false otherwise */
-	private bool $lastStatus;
+	private bool $lastStatus = false;
 
 	/**
 	 * Initialize the service for the given user.
@@ -41,7 +41,6 @@ class FreshRSS_Import_Service {
 			@set_time_limit(300);
 		}
 		$this->lastStatus = true;
-		$opml_array = [];
 		try {
 			$libopml = new \marienfressinaud\LibOpml\LibOpml(strict: false);
 			/** @var array{body:array<array<mixed>>} $opml_array */
@@ -116,11 +115,9 @@ class FreshRSS_Import_Service {
 				}
 			}
 
-			if ($category === null) {
-				// Category can be null if the feeds weren't in a category
-				// outline, or if we weren't able to create the category.
-				$category = $default_category;
-			}
+			// Category can be null if the feeds weren't in a category
+			// outline, or if we weren't able to create the category.
+			$category ??= $default_category;
 
 			// Then, create the feeds one by one and attach them to the
 			// category we just got.
@@ -186,6 +183,9 @@ class FreshRSS_Import_Service {
 				case strtolower(FreshRSS_Export_Service::TYPE_HTML_XPATH_JSON_DOTNOTATION):
 					$feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION);
 					break;
+				case strtolower(FreshRSS_Export_Service::TYPE_PLAIN_TEXT):
+					$feed->_kind(FreshRSS_Feed::KIND_PLAIN_TEXT);
+					break;
 				default:
 					$feed->_kind(FreshRSS_Feed::KIND_RSS);
 					break;
@@ -201,7 +201,7 @@ class FreshRSS_Import_Service {
 			});
 
 			if (isset($feed_elt['frss:unicityCriteria']) && $feed_elt['frss:unicityCriteria'] !== 'id'
-				&& preg_match('/^[a-z:_-]{2,64}$/', $feed_elt['frss:unicityCriteria'])) {
+				&& preg_match('/^[a-z0-9:_-]{2,64}$/', $feed_elt['frss:unicityCriteria'])) {
 				$feed->_attribute('unicityCriteria', $feed_elt['frss:unicityCriteria']);
 			}
 
@@ -216,6 +216,10 @@ class FreshRSS_Import_Service {
 
 			if (isset($feed_elt['frss:cssFullContent'])) {
 				$feed->_pathEntries(Minz_Helper::htmlspecialchars_utf8($feed_elt['frss:cssFullContent']));
+			}
+
+			if (in_array($feed_elt['frss:cssFullContentAction'] ?? '', ['append', 'prepend'], true)) {
+				$feed->_attribute('content_action', $feed_elt['frss:cssFullContentAction']);
 			}
 
 			if (isset($feed_elt['frss:cssFullContentConditions'])) {
@@ -257,6 +261,9 @@ class FreshRSS_Import_Service {
 			}
 			if (isset($feed_elt['frss:xPathItemTimeFormat'])) {
 				$xPathSettings['itemTimeFormat'] = $feed_elt['frss:xPathItemTimeFormat'];
+			}
+			if (isset($feed_elt['frss:xPathItemTimeLanguage'])) {
+				$xPathSettings['itemTimeLanguage'] = $feed_elt['frss:xPathItemTimeLanguage'];
 			}
 			if (isset($feed_elt['frss:xPathItemThumbnail'])) {
 				$xPathSettings['itemThumbnail'] = $feed_elt['frss:xPathItemThumbnail'];
@@ -381,8 +388,6 @@ class FreshRSS_Import_Service {
 	}
 
 	/**
-	 * Create and return a category.
-	 *
 	 * @param array<string,string> $category_element An OPML element (must be a category element).
 	 * @param bool $dry_run true to not create the category in database.
 	 * @param bool $trusted_source false to ignore security-relevant attributes (dynamic OPML); see {@see FreshRSS_Import_Service::importOpml()}.
@@ -445,9 +450,7 @@ class FreshRSS_Import_Service {
 			$categories_elements = $categories_elements + $outline_categories;
 
 			foreach ($outline_categories_to_feeds as $category_name => $feeds) {
-				if (!isset($categories_to_feeds[$category_name])) {
-					$categories_to_feeds[$category_name] = [];
-				}
+				$categories_to_feeds[$category_name] ??= [];
 				$categories_to_feeds[$category_name] = array_merge(
 					$categories_to_feeds[$category_name],
 					$feeds
@@ -481,11 +484,16 @@ class FreshRSS_Import_Service {
 			// attribute is set, so we use it as the category name.
 			// lib_opml parses this attribute as an array of strings, so we
 			// rebuild a string here.
-			$category_names = array_filter($outline['category'], 'is_string');
+			$category_names = array_filter($outline['category'], is_string(...));
 			$parent_category_name = implode(', ', $category_names);
 			$categories_elements[$parent_category_name] = [
 				'text' => $parent_category_name,
 			];
+		}
+
+		if (!empty($outline['frss:opmlUrl'])) {
+			// A dynamic OPML is a category, even without any feed yet
+			$outline['@outlines'] ??= [];
 		}
 
 		if (is_array($outline['@outlines'] ?? null)) {
@@ -498,8 +506,12 @@ class FreshRSS_Import_Service {
 				$category_name = $parent_category_name;
 			}
 
-			$children = array_filter($outline['@outlines'], 'is_array');
+			$children = array_filter($outline['@outlines'], is_array(...));
 			[$categories_elements, $categories_to_feeds] = $this->loadFromOutlines($children, $category_name);
+
+			if (!empty($outline['frss:opmlUrl'])) {
+				$categories_to_feeds[$category_name] ??= [];
+			}
 
 			unset($outline['@outlines']);
 			$categories_elements[$category_name] = array_filter($outline, static fn($value, $key) => is_string($key) && is_string($value), ARRAY_FILTER_USE_BOTH);
@@ -507,9 +519,7 @@ class FreshRSS_Import_Service {
 
 		// The xmlUrl means it’s a feed URL: add the outline to the array if it exists.
 		if (isset($outline['xmlUrl'])) {
-			if (!isset($categories_to_feeds[$parent_category_name])) {
-				$categories_to_feeds[$parent_category_name] = [];
-			}
+			$categories_to_feeds[$parent_category_name] ??= [];
 			$feed = array_filter($outline, static fn($value, $key) => is_string($key) && is_string($value), ARRAY_FILTER_USE_BOTH);
 			$categories_to_feeds[$parent_category_name][] = $feed;
 		}

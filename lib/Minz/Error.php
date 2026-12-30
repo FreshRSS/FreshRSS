@@ -19,7 +19,8 @@ class Minz_Error {
 	*      > $logs['error']
 	*      > $logs['warning']
 	*      > $logs['notice']
-	* @param bool $redirect If true, uses an HTTP redirection, and if false (default), performs an internal dispatcher redirection.
+	* @param bool $redirect If true (default), replies with the HTTP status code `$code` and an HTML redirection to the error page
+	*  (also for `fetch()` and scripts, which see the status code instead of a 302), and if false, performs an internal dispatcher redirection.
 	*/
 	public static function error(int $code = 404, string|array $logs = [], bool $redirect = true): void {
 		$logs = self::processLogs($logs);
@@ -30,7 +31,7 @@ class Minz_Error {
 		]);
 
 		// Also pass the error code by URL, in case the session is lost (session ID rotation)
-		Minz_Request::forward(['c' => 'error', 'params' => ['code' => $code]], $redirect);
+		Minz_Request::forward(['c' => 'error', 'params' => ['code' => $code]], $redirect, httpCode: $code);
 	}
 
 	/**

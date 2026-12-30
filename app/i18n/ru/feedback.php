@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'Вы вышли',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => 'Во время сохранения конфигурации возникла ошибка',
@@ -80,12 +81,14 @@ return array(
 			'deleted' => 'Категория удалена.',
 			'emptied' => 'Категория очищена',
 			'error' => 'Категория не может быть изменена',
+			'muted' => 'Feeds of the category have been muted',	// TODO
 			'name_exists' => 'Категория с таким названием уже существует.',
 			'no_id' => 'Вы должны задать id категории.',
 			'no_name' => 'Название категории не может быть пустым.',
 			'not_delete_default' => 'Вы не можете удалить стандартную категорию!',
 			'not_exist' => 'Категории не существует!',
 			'over_max' => 'Вы достигли вашего лимита категорий (%d)',
+			'unmuted' => 'Feeds of the category have been unmuted',	// TODO
 			'updated' => 'Категория изменена.',
 		),
 		'feed' => array(

@@ -93,9 +93,7 @@ class FreshRSS_UserQuery {
 		} else {
 			$this->url = $query['url'];
 		}
-		if (!isset($query['search'])) {
-			$query['search'] = '';
-		}
+		$query['search'] ??= '';
 		if (!empty($query['token'])) {
 			$this->token = $query['token'];
 		}
@@ -420,9 +418,9 @@ class FreshRSS_UserQuery {
 	 */
 	public static function remove_query_by_get(string $get, array $queries): array {
 		$final_queries = [];
-		foreach ($queries as $query) {
+		foreach ($queries as $key => $query) {
 			if (empty($query['get']) || $query['get'] !== $get) {
-				$final_queries[] = $query;
+				$final_queries[$key] = $query;
 			}
 		}
 		return $final_queries;

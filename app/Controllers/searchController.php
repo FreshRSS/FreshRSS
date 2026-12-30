@@ -52,7 +52,7 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 			if ($line === '') {
 				continue;
 			}
-			$quoted = str_contains($line, ' ') && !str_starts_with($line, '/') ? "'$line'" : $line;
+			$quoted = str_contains($line, ' ') && !str_starts_with($line, '/') ? FreshRSS_Search::quote($line) : $line;
 			$terms[] = $prefix . $quoted;
 		}
 
@@ -77,32 +77,32 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 		// Build the search query from form parameters
 		$searchTerms = [];
 
-		$freeTextClause = self::buildOrClause(Minz_Request::paramString('free_text'));
+		$freeTextClause = self::buildOrClause(Minz_Request::paramString('free_text', plaintext: true));
 		if ($freeTextClause !== '') {
 			$searchTerms[] = $freeTextClause;
 		}
 
-		$titleClause = self::buildOrClause(Minz_Request::paramString('title'), 'intitle:');
+		$titleClause = self::buildOrClause(Minz_Request::paramString('title', plaintext: true), 'intitle:');
 		if ($titleClause !== '') {
 			$searchTerms[] = $titleClause;
 		}
 
-		$contentClause = self::buildOrClause(Minz_Request::paramString('content'), 'intext:');
+		$contentClause = self::buildOrClause(Minz_Request::paramString('content', plaintext: true), 'intext:');
 		if ($contentClause !== '') {
 			$searchTerms[] = $contentClause;
 		}
 
-		$urlClause = self::buildOrClause(Minz_Request::paramString('url'), 'inurl:');
+		$urlClause = self::buildOrClause(Minz_Request::paramString('url', plaintext: true), 'inurl:');
 		if ($urlClause !== '') {
 			$searchTerms[] = $urlClause;
 		}
 
-		$authorClause = self::buildOrClause(Minz_Request::paramString('authors'), 'author:');
+		$authorClause = self::buildOrClause(Minz_Request::paramString('authors', plaintext: true), 'author:');
 		if ($authorClause !== '') {
 			$searchTerms[] = $authorClause;
 		}
 
-		$tagsClause = self::buildOrClause(Minz_Request::paramString('tags'), '#');
+		$tagsClause = self::buildOrClause(Minz_Request::paramString('tags', plaintext: true), '#');
 		if ($tagsClause !== '') {
 			$searchTerms[] = $tagsClause;
 		}
@@ -115,8 +115,8 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 
 		if ($dateNumber > 0 && $dateUnit !== '') {
 			// Convert to ISO 8601 duration format: P1D, P1W, P1M, PT1H, etc.
-			// Time units (H, M, S) require a T separator
-			$prefix = ($dateUnit === 'H' || $dateUnit === 'M' || $dateUnit === 'S') ? 'PT' : 'P';
+			// Hours require a T separator
+			$prefix = $dateUnit === 'H' ? 'PT' : 'P';
 			$searchTerms[] = "date:{$prefix}{$dateNumber}{$dateUnit}";
 		} elseif ($dateFrom !== '' || $dateTo !== '') {
 			if ($dateFrom !== '' && $dateTo !== '') {
@@ -135,7 +135,7 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 		$pubDateUnit = trim(Minz_Request::paramString('pubdate_unit'));
 
 		if ($pubDateNumber > 0 && $pubDateUnit !== '') {
-			$prefix = ($pubDateUnit === 'H' || $pubDateUnit === 'M' || $pubDateUnit === 'S') ? 'PT' : 'P';
+			$prefix = $pubDateUnit === 'H' ? 'PT' : 'P';
 			$searchTerms[] = "pubdate:{$prefix}{$pubDateNumber}{$pubDateUnit}";
 		} elseif ($pubDateFrom !== '' || $pubDateTo !== '') {
 			if ($pubDateFrom !== '' && $pubDateTo !== '') {
@@ -154,7 +154,7 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 		$mDateUnit = trim(Minz_Request::paramString('mdate_unit'));
 
 		if ($mDateNumber > 0 && $mDateUnit !== '') {
-			$prefix = ($mDateUnit === 'H' || $mDateUnit === 'M' || $mDateUnit === 'S') ? 'PT' : 'P';
+			$prefix = $mDateUnit === 'H' ? 'PT' : 'P';
 			$searchTerms[] = "mdate:{$prefix}{$mDateNumber}{$mDateUnit}";
 		} elseif ($mDateFrom !== '' || $mDateTo !== '') {
 			if ($mDateFrom !== '' && $mDateTo !== '') {
@@ -173,7 +173,7 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 		$userDateUnit = trim(Minz_Request::paramString('userdate_unit'));
 
 		if ($userDateNumber > 0 && $userDateUnit !== '') {
-			$prefix = ($userDateUnit === 'H' || $userDateUnit === 'M' || $userDateUnit === 'S') ? 'PT' : 'P';
+			$prefix = $userDateUnit === 'H' ? 'PT' : 'P';
 			$searchTerms[] = "userdate:{$prefix}{$userDateNumber}{$userDateUnit}";
 		} elseif ($userDateFrom !== '' || $userDateTo !== '') {
 			if ($userDateFrom !== '' && $userDateTo !== '') {

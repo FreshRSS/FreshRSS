@@ -23,17 +23,19 @@
 			<select name="new_user_timezone" id="new_user_timezone">
 			<?php $timezones = array_merge([''], DateTimeZone::listIdentifiers()); ?>
 			<?php foreach ($timezones as $timezone): ?>
-			<option value="<?= $timezone ?>"<?= $timezone === '' ? ' selected="selected"' : '' ?>>
+			<option value="<?= $timezone ?>"<?= $timezone === $this->register_autofills['timezone'] ? ' selected="selected"' : '' ?>>
 				<?= $timezone == '' ? _t('gen.short.by_default') . ' (' . FreshRSS_Context::defaultTimeZone() . ')' : $timezone ?>
 			</option>
 			<?php endforeach; ?>
 			</select>
 		</div>
 
+		<?= Minz_ExtensionManager::callHookString(Minz_HookType::BeforeLoginFields) ?>
+
 		<div class="form-group">
 			<label for="new_user_name"><?= _t('gen.auth.username') ?></label>
 			<input id="new_user_name" name="new_user_name" type="text"<?= $this->auth_autofills['username'] !== '' ? ' value="' . $this->auth_autofills['username'] . '"' : '' ?>
-				size="16" required="required" autocomplete="off"
+				size="16" required="required" autocomplete="username"
 				pattern="<?= FreshRSS_user_Controller::USERNAME_PATTERN ?>" autocapitalize="off" />
 			<p class="help"><?= _i('help') ?> <?= _t('gen.auth.username.format') ?></p>
 		</div>
@@ -43,7 +45,8 @@
 				<label for="new_user_email">
 					<?= _t('gen.auth.email') ?>
 				</label>
-				<input id="new_user_email" name="new_user_email" type="email" required="required" />
+				<input id="new_user_email" name="new_user_email" type="email" required="required"<?=
+					$this->register_autofills['email'] !== '' ? ' value="' . htmlspecialchars($this->register_autofills['email'], ENT_COMPAT, 'UTF-8') . '"' : '' ?> />
 			</div>
 		<?php } ?>
 
@@ -65,7 +68,7 @@
 		<?php if ($this->show_tos_checkbox) { ?>
 			<div class="form-group">
 				<label class="checkbox" for="accept-tos">
-					<input type="checkbox" name="accept_tos" id="accept-tos" value="1" required="required" />
+					<input type="checkbox" name="accept_tos" id="accept-tos" value="1" required="required"<?= $this->register_autofills['accept_tos'] ? ' checked="checked"' : '' ?> />
 					<?= _t('gen.auth.accept_tos', _url('index', 'tos')) ?>
 				</label>
 			</div>

@@ -132,9 +132,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 		$stm = $this->pdo->prepare($sql);
 
 		$valuesTmp['name'] = mb_strcut(trim($valuesTmp['name']), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
-		if (!isset($valuesTmp['attributes'])) {
-			$valuesTmp['attributes'] = [];
-		}
+		$valuesTmp['attributes'] ??= [];
 
 		if ($stm !== false &&
 			(empty($valuesTmp['id']) || $stm->bindValue(':id', $valuesTmp['id'], PDO::PARAM_INT)) &&
@@ -143,7 +141,10 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$stm->bindValue(':attributes', is_string($valuesTmp['attributes']) ? $valuesTmp['attributes'] :
 				json_encode($valuesTmp['attributes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), PDO::PARAM_STR) &&
 			$stm->bindValue(':name2', $valuesTmp['name'], PDO::PARAM_STR) &&
-			$stm->execute() && $stm->rowCount() > 0) {
+			$stm->execute()) {
+			if ($stm->rowCount() === 0) {
+				return false;
+			}
 			if (empty($valuesTmp['id'])) {
 				// Auto-generated ID
 				$catId = $this->pdo->lastInsertId('`_category_id_seq`');
@@ -200,7 +201,11 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			$stm->bindValue(':id', $id, PDO::PARAM_INT) &&
 			$stm->bindValue(':name2', $valuesTmp['name'], PDO::PARAM_STR) &&
 			$stm->execute()) {
-			return $stm->rowCount();
+			$count = $stm->rowCount();
+			if ($count === 0 && $this->fetchInt('SELECT 1 FROM `_tag` WHERE name=:name', [':name' => $valuesTmp['name']]) === 1) {
+				return false;
+			}
+			return $count;
 		} else {
 			$info = $stm === false ? $this->pdo->errorInfo() : $stm->errorInfo();
 			/** @var array{0:string,1:int,2:string} $info */
@@ -310,7 +315,7 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 	public function listSortedCategories(bool $prePopulateFeeds = true, bool $details = false): array {
 		$categories = $this->listCategories($prePopulateFeeds, $details);
 
-		uasort($categories, static function (FreshRSS_Category $a, FreshRSS_Category $b) {
+		uasort($categories, static function (FreshRSS_Category $a, FreshRSS_Category $b): int {
 			$aPosition = $a->attributeInt('position');
 			$bPosition = $b->attributeInt('position');
 			if ($aPosition === $bPosition) {
@@ -337,7 +342,6 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 					{$feedFields}
 				FROM `_category` c
 				LEFT OUTER JOIN `_feed` f ON f.category=c.id
-				GROUP BY f.id, c_id
 				ORDER BY c.name, f.name
 				SQL;
 			$stm = $this->pdo->prepare($sql);

@@ -240,7 +240,10 @@ class MySQL extends DB
         $query = $this->mysql->prepare('SELECT `items`, `data` FROM `' . $this->options['extras']['prefix'] . 'cache_data` WHERE `id` = :id');
         $query->bindValue(':id', $this->id);
         if ($query->execute() && ($row = $query->fetch())) {
-            $data = unserialize($row[1]);
+            $data = unserialize($row[1], ['allowed_classes' => false]);
+            if (!is_array($data)) {
+                return false;
+            }
 
             if (isset($this->options['items'][0])) {
                 $items = (int) $this->options['items'][0];
@@ -271,7 +274,7 @@ class MySQL extends DB
                     $query->bindValue(':feed', $this->id);
                     if ($query->execute()) {
                         while ($row = $query->fetchColumn()) {
-                            $feed['child'][\SimplePie\SimplePie::NAMESPACE_ATOM_10]['entry'][] = unserialize((string) $row);
+                            $feed['child'][\SimplePie\SimplePie::NAMESPACE_ATOM_10]['entry'][] = unserialize((string) $row, ['allowed_classes' => false]);
                         }
                     } else {
                         return false;

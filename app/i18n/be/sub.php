@@ -125,6 +125,10 @@ return array(
 					'_' => 'Карыстальніцкі фармат даты і часу',
 					'help' => 'Неабавязкова. Фармат, што падтрымліваецца <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a>, напрыклад <code>d-m-Y H:i:s</code>',
 				),
+				'item_timeLanguage' => array(
+					'_' => 'Date language',	// TODO
+					'help' => 'Optional. Language code such as <code>de</code>, to parse dates such as <code>12. März 2026</code>. The custom date/time format must then be an <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> with day, month and year such as <code>d. MMMM y</code>, or be left empty to use the long date format of the language.',	// TODO
+				),
 				'item_timestamp' => array(
 					'_' => 'Дата элемента',
 					'help' => 'Вынік будзе разабраны з дапамогай <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a>',
@@ -183,6 +187,7 @@ return array(
 				'relative' => 'шлях у кропкавай натацыі (адносна элемента) для:',
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (прадвызначаны)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),

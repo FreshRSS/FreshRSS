@@ -63,8 +63,7 @@ class FreshRSS_Themes extends Minz_Model {
 							'default' => is_string($res['theme-color']['default'] ?? null) ? $res['theme-color']['default'] : '',
 						];
 					}
-					$result = Minz_Helper::htmlspecialchars_utf8($result);
-					return $result;
+					return Minz_Helper::htmlspecialchars_utf8($result);
 				}
 			}
 		}

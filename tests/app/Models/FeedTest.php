@@ -119,6 +119,15 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('example.org/feed.xml', $feed->name());
 	}
 
+	/** The raw getter, e.g. for SQL comparisons during keyset paging, must return the name as it is in the database */
+	public function test_name_credentialsRemovedForDisplayButKeptRaw(): void {
+		$url = 'https://alice:SYNTHSECRET@example.org/feed.xml';
+		$feed = new FreshRSS_Feed($url, validate: false);
+		$feed->_name($url);
+		self::assertSame('https://example.org/feed.xml', $feed->name());
+		self::assertSame($url, $feed->name(raw: true));
+	}
+
 	/** The charset of the page is only declared in its HTML, not over HTTP (issue #9678) */
 	public function test_loadHtmlXpath_returnsUtf8ForLegacyCharsetDeclaredInHtml(): void {
 		Minz_Translate::init('en');
@@ -175,13 +184,14 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		Minz_Translate::init('en');
 		$feed = new FreshRSS_Feed('https://example.net/news.xml', validate: false);
 		$feed->_kind(FreshRSS_Feed::KIND_XML_XPATH);
-		$feed->_attribute('xpath', ['item' => '//item', 'itemTitle' => './title', 'itemContent' => './description']);
+		$feed->_attribute('xpath', ['item' => '//item', 'itemTitle' => './title', 'itemContent' => './description',
+			'itemTimestamp' => './day', 'itemTimeFormat' => 'd/m/Y']);
 
 		// Feed as cached after download, with “Día” in ISO-8859-1
 		$cacheFile = $feed->cacheFilename();
 		self::assertNotFalse(file_put_contents($cacheFile, '<?xml version="1.0" encoding="ISO-8859-1"?>' .
 			'<rss version="2.0"><channel><item><title>D' . "\xED" . 'a</title>' .
-			'<description>D' . "\xED" . 'a</description></item></channel></rss>'));
+			'<description>D' . "\xED" . 'a</description><day>03/11/2026</day></item></channel></rss>'));
 		try {
 			$simplePie = $feed->loadHtmlXpath();
 		} finally {
@@ -192,5 +202,37 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertNotNull($item);
 		self::assertSame('Día', $item->get_title());
 		self::assertStringContainsString('Día', $item->get_content() ?? '');
+		self::assertSame('2026-11-03 00:00:00', $item->get_date('Y-m-d H:i:s'));
+	}
+
+	#[DataProvider('provideLocalisedDates')]
+	public function test_loadHtmlXpath_parsesDateInLanguage(string $language, string $format, string $date, string $expected): void {
+		if (!class_exists(ResourceBundle::class) || !in_array($language, ResourceBundle::getLocales('') ?: [], true)) {
+			self::markTestSkipped('The intl extension with the data of the language is required');
+		}
+		Minz_Translate::init('en');
+		$feed = new FreshRSS_Feed('https://example.net/dates.html', validate: false);
+		$feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH);
+		$feed->_attribute('xpath', ['item' => '//article', 'itemTitle' => './h2', 'itemTimestamp' => './time',
+			'itemTimeFormat' => $format, 'itemTimeLanguage' => $language]);
+
+		$cacheFile = $feed->cacheFilename();
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head><meta charset="utf-8" /><title>T</title></head>' .
+			'<body><article><h2>Test</h2><time>' . $date . '</time></article></body></html>'));
+		try {
+			$simplePie = $feed->loadHtmlXpath();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertSame($expected, $simplePie?->get_item(0)?->get_date('Y-m-d H:i:s'));
+	}
+
+	/** @return array<string,array{string,string,string,string}> */
+	public static function provideLocalisedDates(): array {
+		return [
+			'default format' => ['de', '', '12. März 2026', '2026-03-12 00:00:00'],
+			'custom format' => ['fr', "d MMMM y 'à' HH:mm", '3 février 2026 à 14:05', '2026-02-03 14:05:00'],
+			'fallback when the format does not match' => ['de', '', '2026-03-12', '2026-03-12 00:00:00'],
+		];
 	}
 }

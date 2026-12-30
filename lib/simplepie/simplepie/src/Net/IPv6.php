@@ -63,17 +63,17 @@ class IPv6
             }
             // ::xxx
             elseif ($c1 === -1) {
-                $fill = str_repeat('0:', 7 - $c2);
+                $fill = str_repeat('0:', max(0, 7 - $c2));
                 $ip = str_replace('::', $fill, $ip);
             }
             // xxx::
             elseif ($c2 === -1) {
-                $fill = str_repeat(':0', 7 - $c1);
+                $fill = str_repeat(':0', max(0, 7 - $c1));
                 $ip = str_replace('::', $fill, $ip);
             }
             // xxx::xxx
             else {
-                $fill = ':' . str_repeat('0:', 6 - $c2 - $c1);
+                $fill = ':' . str_repeat('0:', max(0, 6 - $c2 - $c1));
                 $ip = str_replace('::', $fill, $ip);
             }
         }
@@ -141,7 +141,10 @@ class IPv6
     {
         if (strpos($ip, '.') !== false) {
             $pos = strrpos($ip, ':');
-            assert($pos !== false, 'For PHPStan: IPv6 address must contain colon, since split_v6_v4 is only ever called after uncompress.');
+            if ($pos === false) {
+                // Not an IPv6 address (e.g. `[1.2]` in a URL), which check_ipv6() rejects
+                return [$ip, ''];
+            }
             $ipv6_part = substr($ip, 0, $pos);
             $ipv4_part = substr($ip, $pos + 1);
             return [$ipv6_part, $ipv4_part];

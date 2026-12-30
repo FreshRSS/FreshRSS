@@ -47,6 +47,7 @@ return array(
 	'stats' => array(
 		'_' => 'Estadísticas',
 		'all_feeds' => 'Todas las fuentes',
+		'average' => 'Average (%.2f)',	// TODO
 		'category' => 'Categoría',
 		'date_published' => 'Fecha de publicación',
 		'date_received' => 'Fecha de recepción',
@@ -137,7 +138,7 @@ return array(
 		'releaseChannel' => array(
 			'_' => 'Canal de publicación',
 			'edge' => 'Versión de pruebas (“edge”)',
-			'latest' => 'Versión estable (“latest”)',	// DIRTY - Versioned release (“latest”)
+			'latest' => 'Versión numerada (“latest”)',
 		),
 		'title' => 'Actualizar sistema',
 		'viaGit' => 'Actualización comenzada vía git y GitHub',

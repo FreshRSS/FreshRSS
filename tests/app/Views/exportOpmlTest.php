@@ -22,9 +22,9 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 		$view = new FreshRSS_View();
 		$view->_path('helpers/export/opml.phtml');
 		$view->categories = $category === null ? [] : [$category];
-		$view->feeds = [
-			new FreshRSS_Feed('https://user:' . self::SECRET . '@example.org/feed.xml', validate: false),
-		];
+		$feed = new FreshRSS_Feed('https://user:' . self::SECRET . '@example.org/feed.xml', validate: false);
+		$feed->_attribute('curl_params', [CURLOPT_COOKIEFILE => '']);
+		$view->feeds = [$feed];
 		$view->excludeMutedFeeds = false;
 		$view->includeSensitiveCurlParams = $includeSensitiveCurlParams;
 		/** @var string */
@@ -41,6 +41,7 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 		$opml = self::renderOpml(includeSensitiveCurlParams: true);
 		// The private export remains mutual: full URL with credentials
 		self::assertStringContainsString('https://user:' . self::SECRET . '@example.org/feed.xml', $opml);
+		self::assertStringContainsString('frss:CURLOPT_COOKIEFILE="1"', $opml);
 	}
 
 	/** A feed with a stored name that is a credential-bearing URL, as produced by a title-less feed or an OPML import. */

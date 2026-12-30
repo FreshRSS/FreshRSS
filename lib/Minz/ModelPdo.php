@@ -21,13 +21,14 @@ class Minz_ModelPdo {
 	 */
 	public static bool $dummyConnection = false;
 
-	private static ?Minz_Pdo $sharedPdo = null;
+	private static (PDO&Minz_PdoInterface)|null $sharedPdo = null;
 
 	private static string $sharedCurrentUser = '';
 
-	protected Minz_Pdo $pdo;
+	// @phpstan-ignore property.uninitialized
+	protected PDO&Minz_PdoInterface $pdo;
 
-	protected ?string $current_user;
+	protected ?string $current_user = null;
 
 	/**
 	 * @throws Minz_ConfigurationNamespaceException
@@ -59,9 +60,9 @@ class Minz_ModelPdo {
 				}
 				if (class_exists('Pdo\Mysql')) {
 					assert(is_int(Pdo\Mysql::ATTR_INIT_COMMAND));	// For PHPStan with PHP 8.4+
-					$driver_options[Pdo\Mysql::ATTR_INIT_COMMAND] = 'SET NAMES utf8mb4';
+					$driver_options[Pdo\Mysql::ATTR_INIT_COMMAND] = "SET NAMES utf8mb4, time_zone = '+00:00'";
 				} else {
-					$driver_options[PDO::MYSQL_ATTR_INIT_COMMAND] = 'SET NAMES utf8mb4';	// PHP < 8.4
+					$driver_options[PDO::MYSQL_ATTR_INIT_COMMAND] = "SET NAMES utf8mb4, time_zone = '+00:00'";	// PHP < 8.4
 				}
 				$this->pdo = new Minz_PdoMysql($dsn . $dsnParams, $db['user'], $db['password'], $driver_options);
 				$this->pdo->setPrefix($db['prefix'] . $this->current_user . '_');
@@ -100,10 +101,8 @@ class Minz_ModelPdo {
 	 * @throws Minz_ConfigurationException
 	 * @throws Minz_PDOConnectionException
 	 */
-	public function __construct(?string $currentUser = null, ?Minz_Pdo $currentPdo = null) {
-		if ($currentUser === null) {
-			$currentUser = Minz_User::name();
-		}
+	public function __construct(?string $currentUser = null, (PDO&Minz_PdoInterface)|null $currentPdo = null) {
+		$currentUser ??= Minz_User::name();
 		if ($currentPdo !== null) {
 			$this->pdo = $currentPdo;
 			return;
@@ -183,8 +182,7 @@ class Minz_ModelPdo {
 	/**
 	 * If $values is not empty, will use a prepared statement, otherwise will execute the query directly.
 	 * @param array<string,int|string|null> $values
-	 * @phpstan-return ($mode is PDO::FETCH_ASSOC ? list<array<string,int|string|null>>|null : list<int|string|null>|null)
-	 * @return list<array<string,int|string|null>>|list<int|string|null>|null
+	 * @return ($mode is PDO::FETCH_ASSOC ? list<array<string,int|string|null>>|null : list<int|string|null>|null)
 	 */
 	private function fetchAny(string $sql, array $values, int $mode, int $column = 0): ?array {
 		$ok = true;

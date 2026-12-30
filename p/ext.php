@@ -63,11 +63,13 @@ function is_valid_path(string $path): bool {
 
 function sendBadRequestResponse(?string $message = null): never {
 	header('HTTP/1.1 400 Bad Request');
+	header('Content-Type: text/plain; charset=UTF-8');
 	die($message ?? 'Bad Request!');
 }
 
 function sendNotFoundResponse(): never {
 	header('HTTP/1.1 404 Not Found');
+	header('Content-Type: text/plain; charset=UTF-8');
 	die('Not Found!');
 }
 
@@ -94,6 +96,7 @@ if (!is_valid_path($absolute_filename)) {
 FreshRSS_Context::initSystem();
 if (!FreshRSS_Context::hasSystemConf()) {
 	header('HTTP/1.1 500 Internal Server Error');
+	header('Content-Type: text/plain; charset=UTF-8');
 	die('Invalid system init!');
 }
 

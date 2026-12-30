@@ -29,7 +29,7 @@ return array(
 			'help' => 'Bu kategoriyi beslemelerle dinamik olarak doldurmak için bir <a href="https://opml.org/" target="_blank">OPML dosyası</a> URL’si sağlayın.',
 		),
 		'empty' => 'Boş kategori',
-		'error' => 'Bu dinamik OPML kategorisi bir sorunla karşılaştı. OPML URLsinin hâlâ erişilebilir olduğunu ve kullanıcı başına düşen maksimum besleme sayısının aşılmadığını kontrol edin.',
+		'error' => 'Bu dinamik OPML kategorisi bir sorunla karşılaştı. OPML URL’sinin hâlâ erişilebilir olduğunu ve kullanıcı başına düşen maksimum besleme sayısının aşılmadığını kontrol edin.',
 		'expand' => 'Kategoriyi genişlet',
 		'information' => 'Bilgi',
 		'open' => 'Kategoriyi aç',
@@ -67,8 +67,8 @@ return array(
 			'help' => 'CSS seçicisi bir liste olabilir, örneğin: <kbd>footer, aside, p[data-sanitized-class~="menu"]</kbd>',
 		),
 		'description' => 'Açıklama',
-		'empty' => 'Bu besleme boş. Lütfen hala güncel olup olmadığını kontrol edin.',
-		'error' => 'Bu beslemede bir sorun oluştu. Eğer bu durum devam ederse, lütfen hala erişilebilir olup olmadığını kontrol edin.',
+		'empty' => 'Bu besleme boş. Lütfen hâlâ güncel olup olmadığını kontrol edin.',
+		'error' => 'Bu beslemede bir sorun oluştu. Eğer bu durum devam ederse, lütfen hâlâ erişilebilir olup olmadığını kontrol edin.',
 		'export-as-opml' => array(
 			'download' => 'İndir',
 			'help' => 'XML dosyası (veri alt kümesi. <a href="https://freshrss.github.io/FreshRSS/en/developers/OPML.html" target="_blank">Belgelere bakın</a>)',
@@ -81,7 +81,7 @@ return array(
 			'help' => 'Her satıra bir arama filtresi yazın. Operatörler için <a href="https://freshrss.github.io/FreshRSS/en/users/10_filter.html#with-the-search-field" target="_blank">belgelere bakın</a>.',
 			'view_filter' => 'Mevcut makalelerdeki filtreleri önizle (yeni pencere)',
 		),
-		'global_hint' => 'Her beslemede bir duruma veya arama ifadesine kaç makalenin eşleştiğini görmek için <a href="%s">genel görünümü</a> kullanın',
+		'global_hint' => 'Her beslemede bir durumla veya arama ifadesiyle kaç makalenin eşleştiğini görmek için <a href="%s">genel görünümü</a> kullanın',
 		'http_headers' => 'HTTP Başlıkları',
 		'http_headers_help' => 'Başlıklar yeni bir satırla ayrılır ve bir başlığın adı ile değeri iki nokta üst üste ile ayrılır (örneğin: <kbd><code>Accept: application/atom+xml<br />Authorization: Bearer some-token</code></kbd>).',
 		'icon' => 'Simge',
@@ -125,6 +125,10 @@ return array(
 					'_' => 'Özel tarih/saat biçimi',
 					'help' => 'İsteğe bağlı. <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a> tarafından desteklenen bir biçim, örneğin <code>d-m-Y H:i:s</code>',
 				),
+				'item_timeLanguage' => array(
+					'_' => 'Date language',	// TODO
+					'help' => 'Optional. Language code such as <code>de</code>, to parse dates such as <code>12. März 2026</code>. The custom date/time format must then be an <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> with day, month and year such as <code>d. MMMM y</code>, or be left empty to use the long date format of the language.',	// TODO
+				),
 				'item_timestamp' => array(
 					'_' => 'öğe tarihi',
 					'help' => 'Sonuç, <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a> tarafından ayrıştırılacaktır.',
@@ -141,7 +145,7 @@ return array(
 					'_' => 'öğe bağlantısı (URL)',
 					'help' => 'Örnek: <code>descendant::a/@href</code>',
 				),
-				'relative' => 'Öğe ile ilgili XPath:',
+				'relative' => 'Şunun için XPath (öğeye göre):',
 				'xpath' => 'Şunun için XPath:',
 			),
 			'json_dotnotation' => array(
@@ -180,9 +184,10 @@ return array(
 					'help' => 'Örnek: <code>permalink</code>',
 				),
 				'json' => 'Şunun için nokta notasyonu:',
-				'relative' => 'Öğe ile ilgili nokta notasyon yolu:',
+				'relative' => 'Şunun için nokta notasyonlu yol (öğeye göre):',
 			),
 			'jsonfeed' => 'JSON Besleme',
+			'plain_text' => 'Düz metin (farkları göster)',
 			'rss' => 'RSS / Atom (varsayılan)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -274,7 +279,7 @@ return array(
 		'export_labelled' => 'Etiketlenmiş makalelerinizi dışa aktarın',
 		'export_opml' => 'Besleme listesini dışa aktar (OPML)',
 		'export_starred' => 'Favorilerinizi dışa aktarın',
-		'feed_list' => '%s makalenin listesi',
+		'feed_list' => '%s makalelerinin listesi',
 		'file_to_import' => 'İçe aktarılacak dosya<br />(OPML, JSON veya ZIP)',
 		'file_to_import_no_zip' => 'İçe aktarılacak dosya<br />(OPML veya JSON)',
 		'import' => 'İçe Aktar',

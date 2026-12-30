@@ -114,7 +114,6 @@ switch ($cliOptions->action) {
 		break;
 	default:
 		manipulateHelp();
-		exit;
 }
 
 $data->dump($i18nData->getData());
@@ -134,7 +133,7 @@ ERROR;
 /**
  * Output help message.
  */
-function manipulateHelp(): void {
+function manipulateHelp(): never {
 	$file = str_replace(__DIR__ . '/', '', __FILE__);
 
 	echo <<<HELP

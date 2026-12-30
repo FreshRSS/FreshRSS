@@ -219,14 +219,37 @@ final class HelloWorldExtension extends Minz_Extension
 }
 ```
 
-The following events are available:
+Les évènements suivants sont disponibles :
 
+* `action_execute` (`function(Minz_ActionController $controller): bool`) : appelé avant l’exécution d’une action dans `Minz_Dispatcher::launchAction()`.
+	En renvoyant `true`, l’action continue normalement ; `false` arrête son exécution.
+	Utile pour ajouter une fonctionnalité à une action existante. Voir aussi : `Minz_Request::is()`, `Minz_Request::controllerName()`, `Minz_Request::actionName()`.
 * `api_misc` (`function(): void`) : permet aux extensions d’avoir leur propre point d’accès API
 	sur `/api/misc.php/Nom%20Extension/` ou `/api/misc.php?ext=Nom%20Extension`.
+* `autofill_field` (`function(string $field_name): string | null`) : pour pré-remplir un champ d’un formulaire, par exemple dans les vues d’authentification.
+	S’il est appelé avec `username`, il peut renvoyer `demo` pour pré-remplir le nom d’utilisateur.
+	Champs pris en charge :
+	* `username` - dans `register/formLogin/reauth`
+	* `password` - dans `register/formLogin/reauth`
+* `before_login_btn` (`function(): string`) : permet d’insérer du HTML avant le bouton de connexion.
+	S’applique aussi au bouton de création de la page d’inscription. Exemple d’utilisation : insérer un captcha.
+* `before_login_fields` (`function(): string`) : permet d’insérer du HTML dans le formulaire de connexion, avant le champ du nom d’utilisateur.
+	S’applique aussi à la page d’inscription (après les champs de la langue et du fuseau horaire).
+	Exemple d’utilisation : proposer de remplir le nom d’utilisateur et le mot de passe.
 * `check_url_before_add` (`function($url) -> Url | null`): will be executed
 	every time a URL is added. The URL itself will be passed as
 	parameter. This way a website known to have feeds which doesn’t advertise
 	it in the header can still be automatically supported.
+* `custom_favicon_btn_url` (`function(FreshRSS_Feed $feed): string | null`) : permet aux extensions de proposer un bouton pour définir le favicon d’un flux, en fournissant une URL.
+	Cette URL recevra une requête POST avec le champ `extAction` valant `query_icon_info` ou `update_icon`, et un champ `id` contenant l’identifiant du flux.
+	Exemple de réponse à une requête `query_icon_info` :
+
+	```json
+	{"extName":"YouTube Video Feed","iconUrl":"../f.php?h=7fYbyMvIWCI"}
+	```
+
+* `custom_favicon_hash` (`function(FreshRSS_Feed $feed): string | null`) : permet de modifier le hash des favicons personnalisés en renvoyant des paramètres.
+	Le *hook* doit vérifier que l’attribut `customFaviconExt` du flux contient le nom de l’extension avant de renvoyer une valeur ; sinon, il doit renvoyer `null`.
 * `entry_auto_read` (`function(FreshRSS_Entry $entry, string $why): void`):
 	Appelé lorsqu’une entrée est automatiquement marquée comme lue. Le paramètre *why* supporte les règles {`filter`, `upon_reception`, `same_title_in_feed`, `same_guid_in_category`}.
 * `entry_auto_unread` (`function(FreshRSS_Entry $entry, string $why): void`):
@@ -248,18 +271,28 @@ The following events are available:
 	The updated entry (instance of FreshRSS\_Entry) will be passed as parameter.
 * `entries_favorite` (`function(array $ids, bool $is_favorite): void`):
 	will be executed when some entries are marked or unmarked as favorites (starred)
+* `entries_read` (`function(array $ids, bool $is_read): void`) :
+	exécuté quand des articles sont marqués comme lus ou non lus
 * `feed_before_actualize` (`function($feed) -> Feed | null`): will be
 	executed when a feed is updated. The feed (instance of `FreshRSS_Feed`)
 	will be passed as parameter.
 * `feed_before_insert` (`function($feed) -> Feed | null`): will be executed
 	when a new feed is imported into the database. The new feed (instance of
 	FreshRSS\_Feed) will be passed as parameter.
+* `feeds_after_actualize` (`function(array $feeds, int $nbNewArticles): void`) :
+	exécuté à la fin d’une actualisation (cron, interface web, API, CLI, WebSub), une fois les nouveaux articles enregistrés,
+	et donc visibles par les requêtes et l’API. `$feeds` liste les flux actualisés dont les articles ont changé,
+	`$nbNewArticles` compte les nouveaux articles. `$feeds` est vide quand l’interface web enregistre les articles de flux
+	actualisés lors de requêtes précédentes. Utile pour les extensions qui traitent les nouveaux articles en bloc.
 * `feeds_list_before_actualize` (`function(array<FreshRSS_Feed> $feedList) -> array | null`) : exécuté avant que FreshRSS actualise les flux.
 	La liste des flux (tableau 	de `FreshRSS_Feed`) à actualiser sera passé comme le paramètre.
 	Utile pour modifier l’ordre dans lequel les flux seront mis à jour
 * `freshrss_init` (`function() -> none`): will be executed at the end of the
 	initialization of FreshRSS, useful to initialize components or to do
 	additional access checks
+* `freshrss_user_maintenance` (`function() -> none`) : exécuté pour chaque utilisateur pendant `actualize_script`,
+	utile pour des tâches de maintenance sur l’utilisateur
+* `js_vars` (`function($vars = array) -> array | null`) : exécuté si les `jsonVars` de l’en-tête sont générées
 * `menu_admin_entry` (`function() -> string`): add an entry at the end of
 	the "Administration" menu, the returned string must be valid HTML
 	(e.g. `<li class="item active"><a href="url">New entry</a></li>`)

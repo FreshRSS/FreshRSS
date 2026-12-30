@@ -24,6 +24,7 @@ We also need some information:
 * Your server configuration: the type of hosting and the PHP version
 * Your storage system (SQLite, MySQL, MariaDB, PostgreSQL)
 * If possible, the related logs (PHP logs and FreshRSS logs under `data/users/your_user/log.txt`)
+* [How the bug was found](#how-a-bug-was-found), and whether it was reproduced on a real FreshRSS instance
 
 For a more detailed guide on writing bug reports, please refer to [the in-depth guide on reporting bugs](./developers/06_Reporting_Bugs.md).
 
@@ -75,6 +76,30 @@ This checklist is designed to ensure high-quality system themes while minimizing
 * Implement a dark mode that aligns with the `.darkMode` CSS class.
 * To streamline maintenance, avoid using CSS preprocessors; instead, employ well-structured plain CSS.
 
+## How a bug was found
+
+When you report or fix a bug, please state in the issue or pull request how it was found:
+
+* By a user of FreshRSS (no AI assistance)
+* By a user of FreshRSS (with AI assistance)
+* Not by a user of FreshRSS (e.g. by looking for bugs with an AI agent or in the code)
+
+Choose the last option if the bug was found by looking for bugs, even if an AI agent was using FreshRSS for that, or if it was reproduced on a running instance afterwards.
+This helps us prioritize the bugs that people encounter.
+
+Please also state whether it was reproduced on a real FreshRSS instance:
+
+* Yes, on a running FreshRSS instance
+* No, only from reading the code
+
+Both are welcome in [security reports](https://github.com/FreshRSS/FreshRSS/blob/edge/SECURITY.md) too, but not required there.
+
+## Automated accounts
+
+New issues and pull requests from outside contributors are scanned with [AgentScan](https://github.com/MatteoGabriele/agentscan-action), which may add an `agentscan:` label when the public GitHub activity of the author looks automated.
+It is a guess about the account, not a judgment of the issue or pull request.
+
 ## AI-assisted pull requests
 
-**Note:** Please limit AI-assisted pull requests to **10 open at a time** per contributor.
+**Note:** Please limit AI-assisted pull requests to **10 open at a time** per contributor,
+and send them directly without filing an issue first, to reduce noise.

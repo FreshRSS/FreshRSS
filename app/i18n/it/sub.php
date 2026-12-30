@@ -125,6 +125,10 @@ return array(
 					'_' => 'Formato personalizzato di data/ora',
 					'help' => 'Opzionale. Un formato supportato da <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a>, ad esempio <code>d-m-Y H:i:s</code>',
 				),
+				'item_timeLanguage' => array(
+					'_' => 'Date language',	// TODO
+					'help' => 'Optional. Language code such as <code>de</code>, to parse dates such as <code>12. März 2026</code>. The custom date/time format must then be an <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> with day, month and year such as <code>d. MMMM y</code>, or be left empty to use the long date format of the language.',	// TODO
+				),
 				'item_timestamp' => array(
 					'_' => 'oggetto data',
 					'help' => 'Il risultato verrà analizzato da <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a>',
@@ -183,6 +187,7 @@ return array(
 				'relative' => 'path con notazione a punti (relativo all’elemento) per:',
 			),
 			'jsonfeed' => 'Feed JSON',
+			'plain_text' => 'Testo semplice (mostra le differenze)',
 			'rss' => 'RSS / Atom (predefinito)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -264,7 +269,7 @@ return array(
 		'validator' => 'Controlla la validita del feed ',
 		'website' => 'URL del sito',
 		'websub' => 'Notifica istantanea con WebSub',
-		'websub_pending' => 'Subscribed to WebSub. Waiting for the first notification.',	// TODO
+		'websub_pending' => 'Iscritto a WebSub. In attesa della prima notifica.',
 	),
 	'import_export' => array(
 		'export' => array(

@@ -125,6 +125,10 @@ return array(
 					'_' => 'Vlastní formát data a času',
 					'help' => 'Volitelně. Formát podporovaný funkcí <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a> jako např.: <code>d-m-Y H:i:s</code>',
 				),
+				'item_timeLanguage' => array(
+					'_' => 'Date language',	// TODO
+					'help' => 'Optional. Language code such as <code>de</code>, to parse dates such as <code>12. März 2026</code>. The custom date/time format must then be an <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> with day, month and year such as <code>d. MMMM y</code>, or be left empty to use the long date format of the language.',	// TODO
+				),
 				'item_timestamp' => array(
 					'_' => 'datum položky',
 					'help' => 'Výsledek bude zpracován pomocí <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a>',
@@ -183,6 +187,7 @@ return array(
 				'relative' => 'cesta s tečkovým zápisem (relativní k položce) pro:',
 			),
 			'jsonfeed' => 'Zdroj JSON',
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (výchozí)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),

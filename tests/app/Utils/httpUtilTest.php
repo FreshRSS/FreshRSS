@@ -3,14 +3,11 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
 
-/**
- * Tests for FreshRSS_http_Util
- */
 final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 
 	#[DataProvider('provideUrlsIgnoringHttps')]
 	public function test_compareUrlIgnoringHttps(string $url1, string $url2, bool $expected): void {
-		self::assertEquals($expected, FreshRSS_http_Util::compareUrlIgnoringHttps($url1, $url2) === 0);
+		self::assertSame($expected, FreshRSS_http_Util::compareUrlIgnoringHttps($url1, $url2) === 0);
 	}
 
 	#[DataProvider('provideCurlProxyValues')]
@@ -53,6 +50,237 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			'accepts host:port with credentials' => ['user:pass@203.0.113.5:1080', true],
 			'accepts an IPv6 proxy' => ['[::1]:8080', true],
 		];
+	}
+
+	public function test_sanitizeCurlParamsRejectsTooLongProxy(): void {
+		$proxy = str_repeat('a', FreshRSS_http_Util::PROXY_MAX_LENGTH - strlen('@203.0.113.5:3128')) . '@203.0.113.5:3128';
+		self::assertSame($proxy, FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_PROXY => $proxy])[CURLOPT_PROXY] ?? null);
+		self::assertSame([], FreshRSS_http_Util::sanitizeCurlParams([CURLOPT_PROXY => 'a' . $proxy, CURLOPT_PROXYTYPE => CURLPROXY_HTTP]));
+	}
+
+	/** A proxy refused by cURL (here too long for libcurl) must cancel the request, instead of connecting directly to the URL. */
+	public function test_httpGetFailsWhenCurlRefusesTheProxy(): void {
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);	// The URL itself would be allowed, to detect a direct connection
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			$result = FreshRSS_http_Util::httpGet('http://' . $address . '/feed.xml', attributes: ['timeout' => 2],
+				curl_options: [CURLOPT_PROXY => str_repeat('a', 8_000_001) . '@1.1.1.1:3128']);
+			self::assertSame(-500, $result['status']);
+			self::assertSame('cURL refused an option', $result['error']);
+			self::assertFalse(@stream_socket_accept($server, 0), 'Direct connection to the URL');
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			fclose($server);
+		}
+	}
+
+	/** @return list<array{int}> */
+	public static function provideDisabledProxyTypes(): array {
+		return [[-1], [3]];	// NONE, and its legacy value
+	}
+
+	/**
+	 * A proxy disabled for a feed (a type that cURL refuses) must not cancel the request,
+	 * nor drop the other options of the feed: the request goes without proxy.
+	 */
+	#[DataProvider('provideDisabledProxyTypes')]
+	public function test_httpGetWithProxyDisabledForTheFeed(int $proxyType): void {
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			$result = FreshRSS_http_Util::httpGet('http://' . $address . '/feed.xml', attributes: ['timeout' => 1, 'curl_params' => [
+				CURLOPT_PROXYTYPE => $proxyType, CURLOPT_PROXY => '192.0.2.1:3128', CURLOPT_USERAGENT => 'Test agent',
+			]]);
+			self::assertNotSame('cURL refused an option', $result['error']);
+			$client = @stream_socket_accept($server, 0);
+			self::assertNotFalse($client, 'No direct connection to the URL');
+			$request = (string)fread($client, 8192);
+			fclose($client);
+			self::assertStringContainsString("GET /feed.xml HTTP/1.1\r\n", $request);
+			self::assertStringContainsString("\r\nUser-Agent: Test agent\r\n", $request);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			fclose($server);
+		}
+	}
+
+	/**
+	 * When cURL connects to another address than the one checked and pinned (here because of an option of the system),
+	 * the request must not be sent, unless that address is in the allowlist.
+	 */
+	public function test_httpGetChecksTheConnectedAddress(): void {
+		if (!defined('CURLOPT_PREREQFUNCTION')) {
+			self::markTestSkipped('PHP 8.4+ with cURL 7.80+ is required');
+		}
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		$resolveOk = new ReflectionProperty(FreshRSS_http_Util::class, 'resolve_ok');
+		try {
+			foreach (['' => false, $address => true] as $allowlist => $requestExpected) {
+				putenv('INTERNAL_HOST_ALLOWLIST=' . $allowlist);
+				FreshRSS_Context::initSystem(reload: true);
+				FreshRSS_Context::systemConf()->_attribute('curl_options', [CURLOPT_CONNECT_TO => ['example.test:80:' . $address]]);
+				$resolveOk->setValue(null, ['example.test' => ['192.0.66.96']]);
+				$result = FreshRSS_http_Util::httpGet('http://example.test/feed.xml', attributes: ['timeout' => 1]);
+				self::assertTrue($result['fail']);
+				$client = @stream_socket_accept($server, 0);
+				self::assertNotFalse($client, 'No connection to the other address');
+				stream_set_timeout($client, 0, 100_000);
+				self::assertSame($requestExpected, str_starts_with((string)fread($client, 8192), 'GET /feed.xml '));
+				fclose($client);
+			}
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			FreshRSS_Context::initSystem(reload: true);
+			fclose($server);
+		}
+	}
+
+	/** A Unix socket of the system configuration is allowed: cURL gives its path instead of an IP address */
+	public function test_httpGetAllowsTheUnixSocketOfTheSystem(): void {
+		if (!defined('CURLOPT_PREREQFUNCTION')) {
+			self::markTestSkipped('PHP 8.4+ with cURL 7.80+ is required');
+		}
+		$path = tempnam(sys_get_temp_dir(), 'freshrss-test-');
+		self::assertIsString($path);
+		unlink($path);
+		$server = stream_socket_server('unix://' . $path);
+		self::assertIsResource($server);
+		$resolveOk = new ReflectionProperty(FreshRSS_http_Util::class, 'resolve_ok');
+		try {
+			FreshRSS_Context::initSystem(reload: true);
+			FreshRSS_Context::systemConf()->_attribute('curl_options', [CURLOPT_UNIX_SOCKET_PATH => $path]);
+			$resolveOk->setValue(null, ['example.test' => ['192.0.66.96']]);
+			FreshRSS_http_Util::httpGet('http://example.test/feed.xml', attributes: ['timeout' => 1]);
+			$client = @stream_socket_accept($server, 0);
+			self::assertNotFalse($client, 'No connection to the Unix socket');
+			stream_set_timeout($client, 0, 100_000);
+			self::assertStringStartsWith('GET /feed.xml ', (string)fread($client, 8192));
+			fclose($client);
+		} finally {
+			FreshRSS_Context::initSystem(reload: true);
+			fclose($server);
+			unlink($path);
+		}
+	}
+
+	/** @return list<array{string}> */
+	public static function provideInternationalizedHosts(): array {
+		return [['bücher.example'], ['b%C3%BCcher.example']];	// The second form is the one of the links given by SimplePie
+	}
+
+	/** An internationalized host must be converted to Punycode before it is checked and pinned, instead of being refused. */
+	#[DataProvider('provideInternationalizedHosts')]
+	public function test_httpGetConvertsInternationalizedHost(string $host): void {
+		if (!function_exists('idn_to_ascii')) {
+			self::markTestSkipped('The intl extension is required');
+		}
+		$server = stream_socket_server('tcp://127.0.0.1:0');
+		self::assertIsResource($server);
+		$address = stream_socket_get_name($server, false);
+		self::assertIsString($address);
+		$port = substr($address, strlen('127.0.0.1:'));
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		$resolveOk = new ReflectionProperty(FreshRSS_http_Util::class, 'resolve_ok');
+		$resolveOk->setValue(null, ['xn--bcher-kva.example' => ['127.0.0.1']]);
+		try {
+			FreshRSS_http_Util::httpGet("http://$host:$port/feed.xml", attributes: ['timeout' => 1]);
+			$client = @stream_socket_accept($server, 0);
+			self::assertNotFalse($client, 'No connection to the pinned address');
+			self::assertStringContainsString("\r\nHost: xn--bcher-kva.example:$port\r\n", (string)fread($client, 8192));
+			fclose($client);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			fclose($server);
+		}
+	}
+
+	/** @return array<string,array{string}> */
+	public static function provideFailingRedirects(): array {
+		return [
+			'redirect loop' => ["Location: /feed.xml\r\n"],
+			'not a remote URL' => ["Location: file:///etc/passwd\r\n"],
+			'no location' => [''],
+		];
+	}
+
+	/** A redirect that is not followed must be a failure, instead of returning the body of the redirect response as content. */
+	#[DataProvider('provideFailingRedirects')]
+	public function test_httpGetFailsWhenRedirectIsNotFollowed(string $locationHeader): void {
+		$server = proc_open([PHP_BINARY, '-r', '$server = stream_socket_server("tcp://127.0.0.1:0");
+			echo stream_socket_get_name($server, false), "\n";
+			while ($client = @stream_socket_accept($server, 5)) {
+				fread($client, 8192);
+				fwrite($client, "HTTP/1.1 302 Found\r\n" . $argv[1] . "Content-Length: 5\r\nConnection: close\r\n\r\nMoved");
+				fclose($client);
+			}', $locationHeader], [1 => ['pipe', 'w']], $pipes);
+		self::assertIsResource($server);
+		$address = trim((string)fgets($pipes[1]));
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			$result = FreshRSS_http_Util::httpGet('http://' . $address . '/feed.xml', attributes: ['timeout' => 2]);
+			self::assertSame(302, $result['status']);
+			self::assertTrue($result['fail']);
+			self::assertSame('', $result['body']);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			proc_terminate($server);
+			proc_close($server);
+		}
+	}
+
+	/** @return Traversable<string,array{0:string,1:string,2:string,3?:string}> */
+	public static function provideTextEncoding(): Traversable {
+		$utf8BOM = "\xEF\xBB\xBF";
+		$reference = "PLAIN TEXT\n<?php\n\$html = '<meta charset=\"UTF-8\" />';";	// Example inspired by FreshRSS update server response
+		yield 'ASCII text response with US-ASCII charset' => ['text/plain; charset=US-ASCII', $reference, $reference, 'text'];
+		yield 'ASCII text response with HTTP UTF-8 charset' => ['text/plain; charset=utf-8', $reference, $utf8BOM . $reference, 'text'];
+		yield 'ASCII text response without any HTTP charset' => ['text/plain', $reference, $reference, 'text'];
+		yield 'ISO text response with HTTP ISO charset' => ['text/plain; charset=iso-8859-1', "\xE9t\xE9", $utf8BOM . 'été', 'text'];
+		yield 'ISO text response with HTML ISO charset' => ['text/html', "<meta charset=\"windows-1251\"><p>\xCF\xF0\xE8", $utf8BOM . '<p>При', 'text'];
+		yield 'UTF-8 HTML response with HTTP UTF-8 charset' =>
+			['text/plain; charset=utf-8', 'Cafe 3-2', $utf8BOM . "<pre class=\"text-plain\">Cafe 3-2</pre>", 'html'];
+	}
+
+	#[DataProvider('provideTextEncoding')]
+	public function test_httpGetTextEncoding(string $contentType, string $text, string $expected, string $type = 'text'): void {
+		$serverCode = <<<'PHP'
+			$socket = stream_socket_server('tcp://127.0.0.1:0');
+			echo stream_socket_get_name($socket, false), "\n";
+			$client = stream_socket_accept($socket, 5);
+			fread($client, 8192);
+			fwrite($client, "HTTP/1.1 200 OK\r\nContent-Type: $argv[1]\r\nConnection: close\r\n\r\n$argv[2]");
+		PHP;
+		$server = proc_open([PHP_BINARY, '-r', $serverCode, $contentType, $text], [1 => ['pipe', 'w']], $pipes);
+		self::assertIsResource($server);
+		$address = trim((string)fgets($pipes[1]));
+		putenv('INTERNAL_HOST_ALLOWLIST=' . $address);
+		FreshRSS_Context::initSystem(reload: true);
+		try {
+			self::assertSame($expected, FreshRSS_http_Util::httpGet('http://' . $address . '/', type: $type, attributes: ['timeout' => 2])['body']);
+		} finally {
+			putenv('INTERNAL_HOST_ALLOWLIST');
+			proc_terminate($server);
+			proc_close($server);
+		}
+	}
+
+	public function test_checkUrl_refusesTooLongUrls(): void {
+		$url = 'https://example.net/?' . str_repeat('a', FreshRSS_http_Util::MAX_URL_LENGTH - 21);
+		self::assertSame($url, FreshRSS_http_Util::checkUrl($url));
+		self::assertFalse(FreshRSS_http_Util::checkUrl($url . 'a'));
 	}
 
 	/**
@@ -161,12 +389,18 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		yield 'IPv6' => ['https://[2001:db8::1]/feed', 'https://[2001:db8::1]/feed'];
 		if (function_exists('idn_to_ascii')) {
 			yield 'IDN' => ['https://bücher.example/feed', 'https://xn--bcher-kva.example/feed'];
+			yield 'percent-encoded IDN' => ['https://b%C3%BCcher.example/feed', 'https://xn--bcher-kva.example/feed'];
 			yield 'IDN with ideographic full stop' => ['https://日本語。example/', 'https://xn--wgv71a119e.example/'];
 		}
 		// IDNA (UTS #46) maps fullwidth punctuation to ASCII: must not produce characters absent from the (possibly HTML-encoded) input
 		yield 'fullwidth markup in host' => ['https://example.net／＂＞＜b＞', false];
 		yield 'fullwidth path and query in host' => ['https://example.net／path？a＝1＆b＝2', false];
 		yield 'fullwidth userinfo in host' => ['https://example.net＠example.org/', false];
+		yield 'non-http scheme ftp' => ['ftp://example.net/feed', false];
+		yield 'non-http scheme feed' => ['feed://example.net/feed', false];
+		yield 'non-http scheme file' => ['file:///etc/passwd', false];
+		yield 'scheme-relative URL' => ['//example.net/feed', 'https://example.net/feed'];
+		yield 'no scheme with port' => ['example.net:8080/feed', 'https://example.net:8080/feed'];
 	}
 
 	#[\Override]
@@ -206,6 +440,13 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		if (str_starts_with($html, "\xEF\xBB\xBF")) {
 			self::assertStringStartsWith("\xEF\xBB\xBF", $result);
 		}
+	}
+
+	public function test_enforceHtmlBase_resolvesRelativeBase(): void {
+		$enforceHtmlBase = new ReflectionMethod(FreshRSS_http_Util::class, 'enforceHtmlBase');
+		$result = $enforceHtmlBase->invoke(null, '<base href="../posts/"><p>T</p>', 'https://example.net/news/index.html');
+		self::assertIsString($result);
+		self::assertStringContainsString('<base href="https://example.net/posts/">', $result);
 	}
 
 	/** @return Traversable<string,array{string}> */
@@ -256,7 +497,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		// Extract a fragment the way done when fetching the full content of an article
 		$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
 		$node = $doc->querySelector('div.artikel>p');
-		self::assertNotNull($node);
+		self::assertInstanceOf(\Dom\Element::class, $node);
 		self::assertSame('Gr' . "\xC3\xB6" . 'nemeyer, oft w' . "\xC3\xBC" . 'tend', $node->textContent);
 		$fragment = $doc->saveHTML($node);
 		// The serialised fragment must remain valid UTF-8 and not be corrupted to U+FFFD replacement characters
@@ -326,7 +567,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 		// Extract a fragment the way done when fetching the full content of an article
 		$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
 		$node = $doc->querySelector('div#cmsBody>p');
-		self::assertNotNull($node);
+		self::assertInstanceOf(\Dom\Element::class, $node);
 		self::assertSame("\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF" . 'world', $node->textContent);
 		$fragment = $doc->saveHTML($node);
 		// The serialised fragment must remain valid UTF-8 and not be corrupted to U+FFFD replacement characters
@@ -467,6 +708,7 @@ final class httpUtilTest extends \PHPUnit\Framework\TestCase {
 			'2002::/16 upper' => ['2002:ffff:ffff:ffff:ffff:ffff:ffff:ffff'],
 			'::/128' => ['::'],	// Unspecified address
 			'::1/128' => ['::1'],	// Loopback
+			'::/96' => ['::7f00:1'],	// RFC4291 (deprecated IPv4-compatible addresses)
 			'::ffff:0:0/96' => ['::ffff:10.0.0.5'],	// IPv4 translations
 			'fc00::/7' => ['fc00::5'],	// Unique Local Address
 			'fe80::/10' => ['fe80::5'],	// Link Local Address

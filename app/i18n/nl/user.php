@@ -27,7 +27,7 @@ return array(
 				'unnecessary' => 'Het emailadres is al eerder gevalideerd.',
 				'wrong_token' => 'Het emailadres kon niet worden gevalideerd vanwege een fout token.',
 			),
-			'need_to' => 'Het emailadres %1 moet worden gevalideerd voordat het kan worden gebruikt.',
+			'need_to' => 'Het emailadres moet worden gevalideerd voordat %s kan worden gebruikt.',
 			'resend_email' => 'Email opnieuw sturen',
 			'title' => 'Emailadresvalidatie',
 		),
@@ -41,7 +41,7 @@ return array(
 	),
 	'password' => array(
 		'invalid' => 'Het wachtwoord is ongeldig.',
-		'provided_password_too_long' => 'The provided password is too long.',	// TODO
+		'provided_password_too_long' => 'Het opgegeven wachtwoord is te lang.',
 	),
 	'tos' => array(
 		'feedback' => array(

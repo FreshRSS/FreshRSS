@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 if (isset($_SESSION) || basename(is_string($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '') !== 'index.php') {
 	header('HTTP/1.1 403 Forbidden');
+	header('Content-Type: text/plain; charset=UTF-8');
 	exit('Forbidden');
 }
 
@@ -12,6 +13,7 @@ if (function_exists('opcache_reset')) {
 header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'");
 header('Referrer-Policy: same-origin');
 header('Cross-Origin-Opener-Policy: same-origin');
+header('Content-Type: text/html; charset=UTF-8');
 
 require LIB_PATH . '/lib_install.php';
 
@@ -158,7 +160,7 @@ function saveStep2(): void {
 			$customConfig = include $customConfigPath;
 			if (is_array($customConfig)) {
 				$config_array = array_merge($customConfig, $config_array);
-				if (!is_string($config_array['default_user'] ?? null)) {
+				if (!is_string($config_array['default_user'])) {
 					$config_array['default_user'] = '_';
 				}
 			}
@@ -188,7 +190,6 @@ function saveStep2(): void {
 			}
 		} catch (Exception $ex) {
 			Minz_Session::_param('db_error', $ex->getMessage());
-			$ok = false;
 		}
 		if (!$ok) {
 			@unlink(join_path(DATA_PATH, 'config.php'));
@@ -268,7 +269,6 @@ function saveStep3(): bool {
 			);
 		} catch (Exception $e) {
 			Minz_Session::_param('db_error', $e->getMessage());
-			$ok = false;
 		}
 		if (!$ok) {
 			checkStep();
@@ -320,7 +320,6 @@ function freshrss_already_installed(): bool {
 	}
 
 	// A configuration file already exists, we try to load it.
-	$system_conf = null;
 	try {
 		$system_conf = FreshRSS_SystemConfiguration::init($conf_path);
 	} catch (Minz_FileNotExistException $e) {
@@ -497,6 +496,9 @@ function printStep1(): void {
 	printStep1Template('xml', $res['xml']);
 	printStep1Template('mbstring', $res['mbstring']);
 	printStep1Template('intl', $res['intl']);
+	if (isset($res['intl-data'])) {
+		printStep1Template('intl-data', $res['intl-data']);
+	}
 	printStep1Template('fileinfo', $res['fileinfo']);
 	printStep1Template('zip', $res['zip']);
 	if (isset($res['gmp'])) {
@@ -742,7 +744,7 @@ function printStep5(): void {
 ?>
 	<p class="alert alert-error">
 		<span class="alert-head"><?= _t('gen.short.damn') ?></span>
-		<?= _t('install.missing_applied_migrations', DATA_PATH . '/applied_migrations.txt') ?>
+		<?= _t('install.missing_applied_migrations', INSTALLED_FILENAME) ?>
 	</p>
 <?php
 }
@@ -768,7 +770,7 @@ case 3:
 case 4:
 	break;
 case 5:
-	if (setupMigrations()) {
+	if (markInstalled()) {
 		header('Location: index.php');
 	}
 	break;

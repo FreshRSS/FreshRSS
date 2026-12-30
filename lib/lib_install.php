@@ -64,6 +64,8 @@ function checkRequirements(string $dbType = '', bool $checkPhp = true, bool $che
 	$xml = function_exists('xml_parser_create');
 	$json = function_exists('json_encode');
 	$intl = extension_loaded('intl');
+	//Alpine Linux and its containers may come with a minimal locale dataset, e.g. only English, unless installing e.g. icu-data-full
+	$intlLocales = $intl && class_exists(ResourceBundle::class) ? ResourceBundle::getLocales('') : false;
 	$mbstring = extension_loaded('mbstring');
 	$zip = extension_loaded('zip');
 	$gmp = gmpRequirementStatus();
@@ -95,6 +97,7 @@ function checkRequirements(string $dbType = '', bool $checkPhp = true, bool $che
 			'json' => $json ? 'ok' : 'ko',
 			'mbstring' => $mbstring ? 'ok' : 'warn',
 			'intl' => $intl ? 'ok' : 'warn',
+			'intl-data' => is_array($intlLocales) && in_array('fr', $intlLocales, true) && in_array('de', $intlLocales, true) ? 'ok' : ($intl ? 'warn' : null),
 			'zip' => $zip ? 'ok' : 'warn',
 			'fileinfo' => $fileinfo ? 'ok' : 'warn',
 			'gmp' => $gmp,
@@ -117,9 +120,7 @@ function checkRequirements(string $dbType = '', bool $checkPhp = true, bool $che
 		$result['all'] = $php && $curl && $json && $pdo && $pcre && $ctype && $dom && $xml && $gmp !== 'ko' &&
 			$data && $cache && $tmp && $users && $favicons && $tokens ? 'ok' : 'ko';
 	}
-
-	$result = array_filter($result, static fn($v) => $v !== null);
-	return $result;
+	return array_filter($result, static fn($v): bool => $v !== null);
 }
 
 function generateSalt(): string {
@@ -169,11 +170,7 @@ function initDb(): string {
 	return $databaseDAO->testConnection();
 }
 
-function setupMigrations(): bool {
-	$migrations_path = APP_PATH . '/migrations';
-	$migrations_version_path = DATA_PATH . '/applied_migrations.txt';
-
-	$migrator = new Minz_Migrator($migrations_path);
-	$versions = implode("\n", $migrator->versions());
-	return @file_put_contents($migrations_version_path, $versions) !== false;
+/** Marks the installation as done, see `INSTALLED_FILENAME` */
+function markInstalled(): bool {
+	return @file_put_contents(INSTALLED_FILENAME, '') !== false;
 }

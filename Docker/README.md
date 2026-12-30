@@ -387,6 +387,7 @@ services:
       # ⚠️ Parameters below are only used at the very first run (so far).
       # So if changes are made (or in .env file), first delete the service and volumes.
       # ℹ️ All the --db-* parameters can be omitted if using built-in SQLite database.
+	  # ℹ️ See also alternative below using safer Docker secrets.
       FRESHRSS_INSTALL: |-
         --api-enabled
         --base-url ${BASE_URL}
@@ -412,6 +413,53 @@ services:
       interval: 75s
       retries: 3
 ```
+
+### Docker secrets
+
+Instead of passwords in plain text in `.env` or `docker-compose.yml`, it is safer to use [Docker secrets](https://docs.docker.com/compose/how-tos/use-secrets/):
+the passwords are stored in separate files, which are mounted under `/run/secrets/` and only their paths appear in the Docker Compose configuration.
+
+Starting from the example above, replace the password parameters as follows:
+
+```yaml
+      FRESHRSS_INSTALL: |-
+        --api-enabled
+        --base-url ${BASE_URL}
+        --db-base ${DB_BASE}
+        --db-host ${DB_HOST}
+        --db-password-file /run/secrets/freshrss_db_pass
+        --db-type pgsql
+        --db-user ${DB_USER}
+        --default-user admin
+        --language en
+      FRESHRSS_USER: |-
+        --api-password-file /run/secrets/freshrss_admin_api_pass
+        --email ${ADMIN_EMAIL}
+        --language en
+        --password-file /run/secrets/freshrss_admin_pass
+        --user admin
+    secrets:
+      - freshrss_db_pass
+      - freshrss_admin_pass
+      - freshrss_admin_api_pass
+
+secrets:
+  freshrss_db_pass:
+    file: ./secrets/freshrss_db_pass.txt
+  freshrss_admin_pass:
+    file: ./secrets/freshrss_admin_pass.txt
+  freshrss_admin_api_pass:
+    file: ./secrets/freshrss_admin_api_pass.txt
+```
+
+ℹ️ Trailing line breaks are ignored in secret files; see the [CLI reference](../cli/README.md).
+
+### OpenID Connect secret files (`_FILE` variables)
+
+For the [OpenID Connect](https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html) variables
+`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_CLIENT_CRYPTO_KEY`,
+you can instead provide a `_FILE` suffixed variable pointing to a file containing the value,
+e.g. `OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret`.
 
 ### Docker Compose with PostgreSQL
 
@@ -633,7 +681,8 @@ Easiest, built-in solution, also used already in the examples above
 (but your Docker instance will have a second process in the background, without monitoring).
 Just pass the environment variable `CRON_MIN` to your `docker run` command,
 containing a valid cron minute definition such as `13,43` (recommended) or `*/20`.
-Not passing the `CRON_MIN` environment variable – or setting it to empty string – will disable the cron daemon.
+Not passing the `CRON_MIN` environment variable – or setting it to empty string – will disable the cron daemon,
+in which case PHP garbage collection of session files is enabled instead of the Debian cron-based one.
 
 ```sh
 docker run -d ... \

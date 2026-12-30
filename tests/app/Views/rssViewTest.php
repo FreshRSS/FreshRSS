@@ -9,11 +9,7 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 		Minz_Configuration::register('system', FRESHRSS_PATH . '/config.default.php', FRESHRSS_PATH . '/config.default.php');
 	}
 
-	/** @param array<string,mixed> $enclosure */
-	private static function renderEntryWithEnclosure(array $enclosure): string {
-		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Content', 'https://example.net/article', 1700000000);
-		$entry->_attribute('enclosures', [$enclosure]);
-
+	private static function renderEntry(FreshRSS_Entry $entry): string {
 		$view = new FreshRSS_View();
 		$view->_path('index/rss.phtml');
 		$view->internal_rendering = true;
@@ -24,6 +20,19 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 		$view->entries = [$entry];
 
 		return $view->renderToString();
+	}
+
+	/** @param array<string,mixed> $enclosure */
+	private static function renderEntryWithEnclosure(array $enclosure): string {
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Content', 'https://example.net/article', 1700000000);
+		$entry->_attribute('enclosures', [$enclosure]);
+		return self::renderEntry($entry);
+	}
+
+	/** The channel has a `<pubDate>` too */
+	public function test_rss_noPubDateWithoutExplicitDate(): void {
+		self::assertSame(1, substr_count(self::renderEntry(new FreshRSS_Entry(1, 'guid', 'Title')), '<pubDate>'));
+		self::assertSame(2, substr_count(self::renderEntry(new FreshRSS_Entry(1, 'guid', 'Title', pubdate: 1700000000)), '<pubDate>'));
 	}
 
 	/** An enclosure with several `<media:credit>` must keep them all, see https://github.com/FreshRSS/FreshRSS/issues/5066 */
@@ -75,5 +84,58 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 			'medium' => 'image',
 		]);
 		self::assertStringNotContainsString('<enclosure', $rss);
+	}
+
+	/**
+	 * Media RSS attribute values arriving from feeds must not be able to inject XML markup */
+	public function test_rss_maliciousMediaAttributesAreEscaped(): void {
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Content', 'https://example.net/article', 1700000000);
+		$entry->_attribute('thumbnail', [
+			// Thumbnail URLs are HTML-encoded at storage time (by SimplePie)
+			'url' => 'https://attacker.example/pic.jpg?a=1&amp;b=2',
+			'width' => '100"/><wqg6injected attr="MARKER',
+			'height' => '50',
+			'time' => '01:02:03',
+		]);
+		$entry->_attribute('enclosures', [
+			[
+				'url' => 'https://attacker.example/audio.mp3?a=1&amp;b=2',
+				'type' => 'audio/mpeg&amp;x=y',
+				'medium' => 'audio"/><wqg6injected attr="MARKER',
+				// Title and credit are HTML-encoded at storage time (by SimplePie)
+				'title' => '"Quad" &amp; Rock &lt;Roll&gt;',
+				'credit' => ['Bob &amp; Carol'],
+				'width' => 800,
+				'height' => 600, // Integers are legit storage values for enclosure dimensions.
+			],
+		]);
+
+		$rss = self::renderEntry($entry);
+
+		$doc = new DOMDocument();
+		self::assertTrue($doc->loadXML($rss, LIBXML_NONET), print_r(libxml_get_errors(), true));
+		self::assertStringNotContainsString('<wqg6injected', $rss);
+		self::assertStringContainsString('&lt;wqg6injected', $rss);
+		self::assertStringContainsString('url="https://attacker.example/pic.jpg?a=1&amp;b=2"', $rss);
+		self::assertStringContainsString('url="https://attacker.example/audio.mp3?a=1&amp;b=2"', $rss);
+		self::assertStringContainsString('<media:title type="html">"Quad" &amp; Rock &lt;Roll&gt;</media:title>', $rss);
+		self::assertStringContainsString('<media:credit>Bob &amp; Carol</media:credit>', $rss);
+	}
+
+	/**
+	 * URL and enclosure texts (title, credit) are HTML-encoded at storage time and printed raw.
+	 */
+	public function test_rss_storedEncodingIsPreserved(): void {
+		$rss = self::renderEntryWithEnclosure([
+			'url' => 'https://example.net/audio.mp3?a=1&amp;b=2',
+			'type' => 'audio/mpeg',
+			'title' => 'Rock &amp; Roll',
+			'credit' => ['AT&amp;T Records'],
+		]);
+		$doc = new DOMDocument();
+		self::assertTrue($doc->loadXML($rss, LIBXML_NONET), print_r(libxml_get_errors(), true));
+		self::assertStringContainsString('url="https://example.net/audio.mp3?a=1&amp;b=2"', $rss);
+		self::assertStringContainsString('<media:title type="html">Rock &amp; Roll</media:title>', $rss);
+		self::assertStringContainsString('<media:credit>AT&amp;T Records</media:credit>', $rss);
 	}
 }

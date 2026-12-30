@@ -84,6 +84,10 @@ return array(
 			'nok' => 'Cannot find the required GMP extension for 32-bit PHP (php-gmp package).',	// IGNORE
 			'ok' => 'You have the GMP extension required for 32-bit PHP.',	// IGNORE
 		),
+		'intl-data' => array(
+			'nok' => 'The recommended PHP library php-intl is present, but with a reduced locale dataset. Consider installing the package <code>icu-data-full</code> to support more languages.',	// IGNORE
+			'ok' => 'You have the recommended PHP library php-intl with a complete locale dataset.',	// IGNORE
+		),
 		'intl' => array(
 			'nok' => 'Cannot find the recommended library php-intl for internationalization.',
 			'ok' => 'You have the recommended library php-intl for internationalization.',

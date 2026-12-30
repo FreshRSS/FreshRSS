@@ -93,6 +93,9 @@ class CliOptionsParserTest extends TestCase {
 	public static function testOptionWithValueTypeOfStringSetMultipleTimesWithValidValueReturnsLastValueSetAsString(): void {
 		$result = self::runOptionalOptions('--string=first --string=second');
 		self::assertSame('second', $result->string);
+		$result = self::runOptionalOptions('--string -1 -fs -value');
+		self::assertSame('-value', $result->string);
+		self::assertSame([], $result->errors);
 	}
 
 	public static function testOptionWithValueTypeOfIntSetMultipleTimesWithValidValueReturnsLastValueSetAsInt(): void {
@@ -150,6 +153,13 @@ class CliOptionsParserTest extends TestCase {
 	public static function testOptionWithOptionalValueDefaultSetWithoutValueReturnsOptionalValueDefault(): void {
 		$result = self::runOptionalOptions('--optional-value-with-default');
 		self::assertTrue($result->optionalValueWithDefault);
+	}
+
+	public static function testOptionWithOptionalValueDefaultSetMultipleTimesWithoutValueReturnsOptionalValueDefault(): void {
+		$result = self::runOptionalOptions('--optional-value-with-default=false --optional-value-with-default');
+		self::assertTrue($result->optionalValueWithDefault);
+		$result = self::runOptionalOptions('-e -e');
+		self::assertSame('optional', $result->defaultInputAndOptionalValueWithDefault);
 	}
 
 	public static function testNotSetOptionWithOptionalValueDefaultAndDefaultInputReturnsDefaultInput(): void {
