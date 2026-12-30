@@ -84,6 +84,10 @@ return array(
 			'nok' => '無法找到 32 位元 PHP 所需的 GMP 擴充功能 (php-gmp 套件)。',
 			'ok' => '您擁有 32 位元 PHP 所需的 GMP 擴充功能。',
 		),
+		'intl-data' => array(
+			'nok' => 'The recommended PHP library php-intl is present, but with a reduced locale dataset. Consider installing the package <code>icu-data-full</code> to support more languages.',	// TODO
+			'ok' => 'You have the recommended PHP library php-intl with a complete locale dataset.',	// TODO
+		),
 		'intl' => array(
 			'nok' => '無法找到推薦用於國際化的 php-intl 函式庫。',
 			'ok' => '您擁有推薦用於國際化的 php-intl 函式庫。',

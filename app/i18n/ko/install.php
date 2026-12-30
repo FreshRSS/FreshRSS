@@ -84,6 +84,10 @@ return array(
 			'nok' => '32비트 PHP에 필요한 GMP 확장(php-gmp 패키지)을 찾을 수 없습니다.',
 			'ok' => '32비트 PHP에 필요한 GMP 확장이 있습니다.',
 		),
+		'intl-data' => array(
+			'nok' => 'The recommended PHP library php-intl is present, but with a reduced locale dataset. Consider installing the package <code>icu-data-full</code> to support more languages.',	// TODO
+			'ok' => 'You have the recommended PHP library php-intl with a complete locale dataset.',	// TODO
+		),
 		'intl' => array(
 			'nok' => '국제화에 권장되는 php-intl 라이브러리를 찾을 수 없습니다.',
 			'ok' => '국제화에 권장되는 php-intl 라이브러리가 있습니다.',
