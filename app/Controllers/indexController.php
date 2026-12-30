@@ -40,8 +40,8 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		if (!is_int($today)) {
 			$requestTime = $_SERVER['REQUEST_TIME'] ?? null;
 			$today = strtotime('today', is_int($requestTime) ? $requestTime : null) ?: 0;
-			$yesterday = strtotime('yesterday', $today) ?: 0;
-			$tomorrow = strtotime('tomorrow', $today) ?: 0;
+			$yesterday = strtotime('yesterday', $today) ?: $today - 86400;
+			$tomorrow = strtotime('tomorrow', $today) ?: $today + 86400;
 		}
 		if ($today <= 0) {
 			return '';
