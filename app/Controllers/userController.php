@@ -408,6 +408,9 @@ class FreshRSS_user_Controller extends FreshRSS_ActionController {
 			$ok = mkdir($homeDir, 0770, true);
 			if ($ok) {
 				$ok &= (file_put_contents($configPath, "<?php\n return " . var_export($userConfig, true) . ';') !== false);
+				if (function_exists('opcache_invalidate')) {
+					opcache_invalidate($configPath, force: true);
+				}
 			}
 		}
 		if ($ok) {

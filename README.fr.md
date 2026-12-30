@@ -87,13 +87,23 @@ et la [liste des versions](https://github.com/FreshRSS/FreshRSS/releases).
 | | |
 |-|-|
 | [<img src="https://www.docker.com/wp-content/uploads/2022/03/horizontal-logo-monochromatic-white.png" width="160" alt="Docker" />](./Docker/) | [<img src="https://install-app.yunohost.org/install-with-yunohost.png" width="160" alt="YunoHost" />](https://install-app.yunohost.org/?app=freshrss) |
+| [<img src="https://raw.githubusercontent.com/NixOS/nixos-artwork/master/logo/nixos.svg" width="160" alt="NixOS" />](https://search.nixos.org/packages?channel=unstable&query=FreshRSS#show=freshrss) | |
 
 Pour un hébergement cloud dédié ou mutualisé, consultez la [liste des fournisseurs cloud](https://freshrss.org/cloud-providers.html) ou [Chatons](https://www.chatons.org/search/by-service?field_software_target_id=269) (un annuaire de fournisseurs d’hébergement éthiques).
 
 
+## Paquets Linux
+
+Ces paquets nécessitent de configurer un serveur Web.
+
+| | |
+|-|-|
+| [<img src="https://alpinelinux.org/alpinelinux-logo.svg" width="120" alt="Alpine Linux" />](https://pkgs.alpinelinux.org/package/edge/testing/x86_64/freshrss) | [<img src="https://archlinux.org/static/logos/archlinux-logo-dark-90dpi.png" width="90" alt="Arch Linux (AUR)" />](https://aur.archlinux.org/packages/freshrss) |
+
 ## Installation manuelle
 
 1. Récupérez l’application FreshRSS via la commande git ou [en téléchargeant l’archive](https://github.com/FreshRSS/FreshRSS/releases)
+	* Si vous ne pouvez pas accéder à GitHub (par exemple depuis un serveur uniquement en IPv6), utilisez notre [miroir sur Framagit](https://framagit.org/FreshRSS/FreshRSS) ou [son archive](https://framagit.org/FreshRSS/FreshRSS/-/archive/latest/FreshRSS-latest.zip)
 2. Placez l’application sur votre serveur (la partie à exposer au Web est le répertoire `./p/`)
 3. Le serveur Web doit avoir les droits d’écriture dans le répertoire `./data/`
 4. Accédez à FreshRSS à travers votre navigateur Web et suivez les instructions d’installation
