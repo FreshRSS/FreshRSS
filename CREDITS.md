@@ -305,6 +305,7 @@ People are sorted by name so please keep this order.
 * [MSZ](https://github.com/mszkb): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mszkb)
 * [mtalexan](https://github.com/mtalexan): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mtalexan)
 * [Mubarak Harran Alketbi](https://github.com/ghost): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:MHketbi)
+* [Muhammad Ayaz](https://github.com/AyazAI): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:AyazAI)
 * [Myuki](https://github.com/Myuki): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Myuki)
 * [NaeiKinDus](https://github.com/NaeiKinDus): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:NaeiKinDus)
 * [Nainor](https://github.com/Nainor): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Nainor)
