@@ -72,6 +72,7 @@ propose plusieurs thèmes officiels :
 | Pafat | Plopoyop | |
 | Reed | SiggeMcKvack | |
 | Reed Compact | SiggeMcKvack | |
+| Space | notarobot63 | |
 | Swage | Patrick Crandol | |
 
 Si aucun de ceux proposés ne convient, il est toujours possible de [créer

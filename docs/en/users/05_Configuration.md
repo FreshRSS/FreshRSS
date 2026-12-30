@@ -67,6 +67,7 @@ There’s no accounting for tastes, which is why FreshRSS offers several officia
 | Reed | SiggeMcKvack | |
 | Reed Compact | SiggeMcKvack | |
 | ~~Screwdriver~~ | Mister aiR | Was removed with FreshRSS V1.22.0 |
+| Space | notarobot63 | |
 | Swage | Patrick Crandol | |
 
 To select a theme, simply scroll through the themes and select one that strikes your fancy. After confirmation, the theme will be applied to the interface.

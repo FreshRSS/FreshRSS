@@ -324,6 +324,7 @@ People are sorted by name so please keep this order.
 * [Nicolas Pereira](https://github.com/NicolasPereira): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:NicolasPereira)
 * [Nikolai Shcheglov](https://github.com/shcheglovnd): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:shcheglovnd)
 * [No Name Pro](https://github.com/NoNamePro0): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:NoNamePro0)
+* [notarobot63](https://github.com/notarobot63): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:notarobot63)
 * [OctopusET](https://github.com/OctopusET): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:OctopusET)
 * [Offerel](https://github.com/Offerel): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Offerel)
 * [Olivier Brencklé](https://github.com/obrenckle): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:obrenckle)
