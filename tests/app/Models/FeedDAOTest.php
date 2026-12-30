@@ -9,6 +9,24 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 		self::assertTrue($feed->mute());
 	}
 
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	#[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+	public function testReimportMutedFeed(): void {
+		FreshRSS_Context::setUserConf(FreshRSS_UserConfiguration::default());
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		require APP_PATH . '/SQL/install.sql.sqlite.php';
+		self::assertIsString($GLOBALS['SQL_CREATE_TABLES']);
+		$pdo->exec($GLOBALS['SQL_CREATE_TABLES']);
+		$dao = new FreshRSS_FeedDAOSQLite(currentPdo: $pdo);
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml');
+		$feed->_categoryId(FreshRSS_CategoryDAO::DEFAULTCATEGORYID);
+		$feed->_ttl(-7200);
+		$id = $dao->addFeedObject($feed);
+		self::assertIsInt($id);
+		self::assertSame($id, $dao->addFeedObject($feed));
+		self::assertSame(-7200, $dao->searchByUrl($feed->url())?->ttl(raw: true));
+	}
+
 	public static function test_muteFeedByCategory(): void {
 		$pdo = new Minz_PdoSqlite('sqlite::memory:');
 		$pdo->exec('CREATE TABLE feed (id INTEGER PRIMARY KEY, category INTEGER, ttl INTEGER)');

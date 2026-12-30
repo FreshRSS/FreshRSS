@@ -47,7 +47,7 @@ return array(
 	'stats' => array(
 		'_' => '통계',
 		'all_feeds' => '모든 피드',
-		'average' => 'Average (%.2f)',	// TODO
+		'average' => '평균 (%.2f)',
 		'category' => '카테고리',
 		'date_published' => '발행일',
 		'date_received' => '수신일',

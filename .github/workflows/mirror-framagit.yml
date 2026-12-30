@@ -1,0 +1,37 @@
+name: Mirror to Framagit
+
+on:
+  push:
+    branches: [ edge, latest ]
+    tags: [ '*' ]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mirror-framagit-${{ github.ref }}
+  cancel-in-progress: false # Never interrupt a push
+
+jobs:
+  mirror-framagit:
+    name: mirror-framagit
+    if: github.repository_owner == 'FreshRSS'
+    # https://github.com/actions/runner-images
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - name: Git clone without working tree
+        # The push needs all commits since the last one on the mirror.
+        # Blobs are fetched on demand. Trees are needed to push a range of commits.
+        run: git clone --bare --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" mirror.git
+
+      - name: Push to https://framagit.org/${{ github.repository }}
+        env:
+          DEPLOY_KEY: ${{ secrets.FRAMAGIT_DEPLOY_KEY }}
+          HOST_KEY: framagit.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFSgY54eVXNl+dIlpjkSiIXNaj+V734R9DAw3uUY2YFD
+        run: |
+          mkdir -p -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/framagit)
+          printf '%s\n' "$HOST_KEY" >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND='ssh -i ~/.ssh/framagit -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes'
+          git --git-dir=mirror.git push "git@framagit.org:$GITHUB_REPOSITORY.git" "$GITHUB_REF" # Only the branch or tag which started this run
