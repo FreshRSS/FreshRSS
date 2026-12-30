@@ -113,6 +113,7 @@ class FreshRSS_Export_Service {
 				$outline['frss:xPathItemAuthor'] = $xPathSettings['itemAuthor'] ?? null;
 				$outline['frss:xPathItemTimestamp'] = $xPathSettings['itemTimestamp'] ?? null;
 				$outline['frss:xPathItemTimeFormat'] = $xPathSettings['itemTimeFormat'] ?? null;
+				$outline['frss:xPathItemTimeLanguage'] = $xPathSettings['itemTimeLanguage'] ?? null;
 				$outline['frss:xPathItemThumbnail'] = $xPathSettings['itemThumbnail'] ?? null;
 				$outline['frss:xPathItemCategories'] = $xPathSettings['itemCategories'] ?? null;
 				$outline['frss:xPathItemUid'] = $xPathSettings['itemUid'] ?? null;
@@ -145,6 +146,10 @@ class FreshRSS_Export_Service {
 
 			if ($feed->pathEntries() != '') {
 				$outline['frss:cssFullContent'] = htmlspecialchars_decode($feed->pathEntries(), ENT_QUOTES);
+			}
+
+			if (in_array($feed->attributeString('content_action'), ['append', 'prepend'], true)) {
+				$outline['frss:cssFullContentAction'] = $feed->attributeString('content_action');
 			}
 
 			if (!empty($feed->attributeArray('path_entries_conditions'))) {

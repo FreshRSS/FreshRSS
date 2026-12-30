@@ -127,6 +127,10 @@ return array(
 					'_' => 'Format personnalisé pour interpréter la date',
 					'help' => 'Optionnel. Un format supporté par <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a> comme <code>d-m-Y H:i:s</code>',
 				),
+				'item_timeLanguage' => array(
+					'_' => 'Langue de la date',
+					'help' => 'Optionnel. Code de langue tel que <code>fr</code>, pour analyser des dates telles que <code>14 juillet 2026</code>. Le format de date/heure personnalisé doit alors être un <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">modèle ICU</a> avec jour, mois et année tel que <code>d MMMM y</code>, ou être laissé vide pour utiliser le format de date long de la langue.',
+				),
 				'item_timestamp' => array(
 					'_' => 'date de l’article',
 					'help' => 'Le résultat sera passé à la fonction <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a>',

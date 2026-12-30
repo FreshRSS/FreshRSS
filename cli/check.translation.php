@@ -117,7 +117,7 @@ function writeToReadme(string $readmePath, string $markdownTable): void {
 		echo 'Error: Fail while matching translation placeholders', PHP_EOL;
 		exit(1);
 	}
-	foreach (array_unique($placeholders[0]) as $_ => $placeholder) {
+	foreach (array_unique($placeholders[0]) as $placeholder) {
 		$markdownTable = str_replace($placeholder, _t('gen.readme.' . substr($placeholder, 2, -2)), $markdownTable);
 	}
 

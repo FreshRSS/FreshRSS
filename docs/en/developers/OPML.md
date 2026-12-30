@@ -39,6 +39,11 @@ The following attributes are using similar naming conventions than [RSS-Bridge](
 	* Example: `"Anonymous"`
 * `frss:xPathItemTimestamp`: XPath expression for extracting an item timestamp from the item context. The result will be parsed by [`strtotime()`](https://php.net/strtotime).
 * `frss:xPathItemTimeFormat`: Date/Time format to parse the timestamp, according to [`DateTime::createFromFormat()`](https://php.net/datetime.createfromformat).
+* `frss:xPathItemTimeLanguage`: Language code of the timestamp, such as `de`.
+	If set, the timestamp is parsed by [`IntlDateFormatter`](https://php.net/intldateformatter.parse) in this language,
+	and `frss:xPathItemTimeFormat` is an [ICU pattern](https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table) with day, month and year such as `d. MMMM y`,
+	or empty to use the long date format of the language.
+	Requires the recommended PHP `intl` extension. Requires `icu-data-full` on Alpine Linux.
 * `frss:xPathItemThumbnail`: XPath expression for extracting an item’s thumbnail (image) URL from the item context.
 	* Example: `descendant::img/@src`
 * `frss:xPathItemCategories`: XPath expression for extracting a list of categories (tags) from the item context.
@@ -95,6 +100,7 @@ A number of [cURL options](https://curl.se/libcurl/c/curl_easy_setopt.html) are 
 * `frss:ttl`: Refresh interval of the feed, in seconds. A negative value indicates a muted feed (automatic refresh disabled). When absent, the importing instance’s default refresh interval is used.
 * `frss:cssFullContent`: [CSS Selector](https://developer.mozilla.org/docs/Web/CSS/Guides/Selectors) to enable the download and extraction of the matching HTML section of each articles’ Web address.
 	* Example: `div.main, .summary`
+* `frss:cssFullContentAction`: Where to add the content retrieved by `frss:cssFullContent`. Can be: `replace` (default), `append` (after the existing content), `prepend` (before the existing content).
 * `frss:cssContentFilter`: [CSS Selector](https://developer.mozilla.org/docs/Web/CSS/Guides/Selectors) to remove the matching HTML elements from the article content or from the full content retrieved by `frss:cssFullContent`.
 	* Example: `.footer, .aside`
 . `frss:cssFullContentConditions`: List (separated by a new line) of search queries to trigger a full content retrieval as defined by `frss:cssFullContent`.

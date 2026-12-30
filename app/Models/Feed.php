@@ -916,10 +916,8 @@ class FreshRSS_Feed extends Minz_Model {
 					$text = html_only_entity_decode($category->get_label());
 					//Some feeds use a single category with comma-separated tags
 					$labels = explode(',', $text);
-					if (!empty($labels)) {
-						foreach ($labels as $label) {
-							$tags[] = trim($label);
-						}
+					foreach ($labels as $label) {
+						$tags[] = trim($label);
 					}
 				}
 				$tags = array_unique($tags);
@@ -1153,6 +1151,7 @@ class FreshRSS_Feed extends Minz_Model {
 		$xPathItemAuthor = $xPathSettings['itemAuthor'] ?? '';
 		$xPathItemTimestamp = $xPathSettings['itemTimestamp'] ?? '';
 		$xPathItemTimeFormat = $xPathSettings['itemTimeFormat'] ?? '';
+		$xPathItemTimeLanguage = $xPathSettings['itemTimeLanguage'] ?? '';
 		$xPathItemThumbnail = $xPathSettings['itemThumbnail'] ?? '';
 		$xPathItemCategories = $xPathSettings['itemCategories'] ?? '';
 		$xPathItemUid = $xPathSettings['itemUid'] ?? '';
@@ -1233,7 +1232,14 @@ class FreshRSS_Feed extends Minz_Model {
 				$item['link'] = $xPathItemUri == '' ? '' : $xpathEvaluateString($xPathItemUri, $node);
 				$item['author'] = $xPathItemAuthor == '' ? '' : $xpathEvaluateString($xPathItemAuthor, $node);
 				$item['timestamp'] = $xPathItemTimestamp == '' ? '' : $xpathEvaluateString($xPathItemTimestamp, $node);
-				if ($xPathItemTimeFormat != '') {
+				if ($xPathItemTimeLanguage != '' && class_exists(IntlDateFormatter::class)) {
+					$dateFormatter = new IntlDateFormatter($xPathItemTimeLanguage, IntlDateFormatter::LONG, IntlDateFormatter::NONE, pattern: $xPathItemTimeFormat);
+					$dateFormatter->setLenient(false);
+					$timestamp = $dateFormatter->parse($item['timestamp']);
+					if ($timestamp !== false) {
+						$item['timestamp'] = date(DateTime::ATOM, (int)$timestamp);
+					}
+				} elseif ($xPathItemTimeFormat != '') {
 					if ($xPathItemTimeFormat === 'U' && strlen($item['timestamp']) > 10) {
 						// Compatibility with Unix timestamp in milliseconds
 						$item['timestamp'] = substr($item['timestamp'], 0, -3);

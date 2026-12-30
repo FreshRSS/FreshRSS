@@ -94,10 +94,10 @@ final class StatsDAOTest extends TestCase {
 			$feedId = $i + 1;
 			$pdo->exec("INSERT INTO feed(id, cache_priority) VALUES ($feedId, $priority)");
 			// Entry id is in microseconds, as in the real schema.
-			$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . ($noon * 1000000 + $feedId) . ", $feedId, $noon, 0)");
+			$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . sprintf('%d%06d', $noon, $feedId) . ", $feedId, $noon, 0)");
 		}
 		// A read entry must not be counted.
-		$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . ($noon * 1000000 + 99) . ", 1, $noon, 1)");
+		$pdo->exec('INSERT INTO entry(id, id_feed, date, is_read) VALUES (' . sprintf('%d%06d', $noon, 99) . ", 1, $noon, 1)");
 
 		// Relaxing the minimum priority admits one more feed per level.
 		$n = 0;

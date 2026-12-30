@@ -219,9 +219,9 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 
 			return $id;
 		} else {
-			// The feed already exists so make sure it is not muted
-			$feed->_ttl($feed_search->ttl());
-			$feed->_mute(false);
+			if (!$feed->mute()) {
+				$feed->_ttl($feed_search->ttl());
+			}
 
 			// Merge existing and import attributes
 			$existingAttributes = $feed_search->attributes();

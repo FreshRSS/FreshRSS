@@ -4,9 +4,6 @@ declare(strict_types=1);
 class FreshRSS_Category extends Minz_Model {
 	use FreshRSS_AttributesTrait, FreshRSS_FilterActionsTrait;
 
-	/**
-	 * Normal
-	 */
 	public const KIND_NORMAL = 0;
 
 	/**
@@ -238,13 +235,16 @@ class FreshRSS_Category extends Minz_Model {
 		return CACHE_PATH . '/' . $filename . '.opml.xml';
 	}
 
-	public function refreshDynamicOpml(): bool {
+	public function refreshDynamicOpml(bool $noCache = false): bool {
 		$url = $this->attributeString('opml_url');
 		if ($url == null) {
 			return false;
 		}
 		$ok = true;
 		$cachePath = $this->cacheFilename($url);
+		if ($noCache) {
+			@unlink($cachePath);
+		}
 		$opml = FreshRSS_http_Util::httpGet($url, $cachePath, 'opml', $this->attributes(), $this->curlOptions())['body'];
 		if ($opml == '') {
 			Minz_Log::warning('Error getting dynamic OPML for category ' . $this->id() . '! ' .
