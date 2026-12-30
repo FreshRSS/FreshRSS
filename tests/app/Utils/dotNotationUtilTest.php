@@ -27,13 +27,13 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		json;
 		$array = json_decode($json, true);
 
-		yield [$array['items'], '[1].meta.title', 'second'];
 		yield [$array, 'hello', 'world'];
 		yield [$array, 'deeper.hello', 'again'];
 		yield [$array, 'items.0.meta.title', 'first'];
 		yield [$array, 'items[0].meta.title', 'first'];
 		yield [$array, 'items.1.meta.title', 'second'];
 		yield [$array, 'items[1].meta.title', 'second'];
+		yield [$array['items'], '[1].meta.title', 'second'];
 		yield [$array, '"Hello " & hello & \'!\'', 'Hello world!'];
 		yield [$array, '"Hello & goodbye " & hello & \'!\'', 'Hello & goodbye world!'];
 		yield [$array, '"Hello & goodbye"', 'Hello & goodbye'];
