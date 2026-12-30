@@ -342,7 +342,8 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		$serverLog = tempnam(sys_get_temp_dir(), 'freshrss-server') ?: self::fail('Cannot create the server log');
 		$this->serverLog = $serverLog;
 		$process = proc_open(
-			'exec php -S 127.0.0.1:' . $port . ' -t ' . escapeshellarg(FRESHRSS_PATH) . ' ' . escapeshellarg($router),
+			// NB: opcache.enable=0 because opcache_invalidate() only affects the current process
+			'exec php -d opcache.enable=0 -S 127.0.0.1:' . $port . ' -t ' . escapeshellarg(FRESHRSS_PATH) . ' ' . escapeshellarg($router),
 			[1 => ['file', $this->serverLog, 'w'], 2 => ['file', $this->serverLog, 'a']],
 			$pipes,
 			FRESHRSS_PATH,
