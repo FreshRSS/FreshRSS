@@ -23,18 +23,16 @@ trait Minz_PdoTrait {
 		return str_replace('`_', '`' . $this->prefix, $sql);
 	}
 
+	/**
+	 * Applied after {@see Minz_PdoTrait::autoPrefix()}.
+	 */
+	abstract protected function preSqlReplace(string $statement): string;
+
 	protected function preSql(string $statement): string {
 		if (preg_match('/^(?:UPDATE|INSERT|DELETE)/i', $statement) === 1) {
 			invalidateHttpCache();
 		}
 		return $this->preSqlReplace($this->autoPrefix($statement));
-	}
-
-	/**
-	 * Applied after {@see Minz_PdoTrait::autoPrefix()}.
-	 */
-	protected function preSqlReplace(string $statement): string {
-		return $statement;
 	}
 
 	/**

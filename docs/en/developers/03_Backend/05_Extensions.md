@@ -438,6 +438,15 @@ Writing attributes of the configuration directly also works
 (`FreshRSS_Context::userConf()->_attribute($key, $value)` or `FreshRSS_Context::systemConf()->_attribute($key, $value)`, followed by `->save()`),
 and many existing extensions do so, but the methods of `Minz_Extension` above are recommended.
 
+To replace a setting of FreshRSS for the current request only (e.g. in the `init` of a *user* extension), use `_temporaryAttribute($key, $value)` instead of `_attribute()` (since FreshRSS 1.31.2):
+
+```php
+FreshRSS_Context::userConf()->_temporaryAttribute('theme', 'Nord');
+```
+
+FreshRSS then uses this value, but it is never saved, even when something else saves the configuration during the same request, so the user gets their own setting back when your extension is disabled.
+Setting the value normally afterwards saves it as usual. This includes the settings pages of FreshRSS: their forms show the temporary value, and submitting them saves it.
+
 After `handleConfigureAction`, FreshRSS shows the response itself, in the same request:
 the extensions page with the form in the slider when the form was submitted from the slider (forms loaded in the slider get a hidden `slider` field),
 and the configuration page of the extension otherwise.

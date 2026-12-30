@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'Zostałeś wylogowany',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 		'reauth' => array(
 			'exited' => 'Sesja ponownego logowania została zakończona: przy wrażliwych operacjach ponownie zostaniesz poproszony o hasło.',
 			'not_saved' => 'Zmiany nie zostały zapisane, ponieważ wymagane jest ponowne logowanie. Prześlij je ponownie po zalogowaniu.',

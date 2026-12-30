@@ -84,6 +84,10 @@ return array(
 			'nok' => 'De vereiste GMP-uitbreiding voor 32-bits PHP (php-gmp-pakket) kan niet worden gevonden.',
 			'ok' => 'U beschikt over de vereiste GMP-uitbreiding voor 32-bits PHP.',
 		),
+		'intl-data' => array(
+			'nok' => 'The recommended PHP library php-intl is present, but with a reduced locale dataset. Consider installing the package <code>icu-data-full</code> to support more languages.',	// TODO
+			'ok' => 'You have the recommended PHP library php-intl with a complete locale dataset.',	// TODO
+		),
 		'intl' => array(
 			'nok' => 'De aanbevolen bibliotheek php-intl voor internationalisering kan niet worden gevonden.',
 			'ok' => 'U beschikt over de aanbevolen bibliotheek php-intl voor internationalisering.',

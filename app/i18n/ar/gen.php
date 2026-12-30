@@ -35,7 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'فتح القائمة',
 		),
-		'mute_all_feeds' => 'Mute all feeds',	// TODO
+		'mute_all_feeds' => 'كتم جميع الخلاصات',
 		'nav_buttons' => array(
 			'next' => 'المقال التالي',
 			'prev' => 'المقال السابق',
@@ -51,7 +51,7 @@ return array(
 		'see_website' => 'زيارة الموقع',
 		'submit' => 'إرسال',
 		'truncate' => 'حذف كل المقالات',
-		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
+		'unmute_all_feeds' => 'إلغاء كتم جميع الخلاصات',
 		'update' => 'تحديث',
 	),
 	'auth' => array(
