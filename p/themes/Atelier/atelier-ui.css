@@ -275,7 +275,7 @@ textarea[readonly] {
 	opacity: 0.7;
 }
 
-input:user-invalid,
+input:user-invalid:not([data-autofill-undone]),
 select:user-invalid,
 textarea:user-invalid {
 	border-color: var(--destructive);
@@ -1271,6 +1271,7 @@ main.prompt {
 }
 
 main.prompt h1,
+.reauth-dialog h2,
 .post h1,
 .post h2 {
 	font-weight: 650;
@@ -2093,6 +2094,7 @@ main.prompt h1,
 /* Settings menus carry no icons in FreshRSS's markup, so they are keyed off each entry's target URL. Drawing them as masks tinted with currentColor keeps them in step with the hover, active and dark-theme foreground, which a bundled <img> could not do. The header dropdown and the settings sidebar link to the same targets, so one selector list serves both. The entries are matched anywhere inside .item rather than as its children, because FreshRSS 1.30 wraps the logout button in a form of its own. */
 :is(.dropdown-menu, .aside.nav-list) .item :is(
 	button.signout,
+	.reauth-exit button,
 	a[href*="c=user"][href*="a=profile"],
 	a[href*="c=configure"][href*="a=display"],
 	a[href*="c=configure"][href*="a=reading"],
@@ -2316,8 +2318,19 @@ button.read_all::before {
 	mask-image: url("icons/unread.svg");
 }
 
-/* The logout button already ends with FreshRSS's own icon; drop it so the new leading glyph does not duplicate it and every label keeps the same indent. */
-:is(.dropdown-menu, .aside.nav-list) .item button.signout .icon {
+/* Exit reauthentication */
+:is(.dropdown-menu, .aside.nav-list) .item.reauth-exit button::before {
+	mask-image: url("icons/key.svg");
+}
+
+/* Its label may take two lines in the sidebar: the second one starts below the first, not below the glyph. */
+.aside.nav-list .item.reauth-exit .as-link {
+	padding-inline-start: 2.625rem;
+	text-indent: -1.625rem;
+}
+
+/* The logout and exit reauthentication buttons already end with FreshRSS's own icon; drop it so the new leading glyph does not duplicate it and every label keeps the same indent. */
+:is(.dropdown-menu, .aside.nav-list) .item :is(button.signout, .reauth-exit-end) .icon {
 	display: none;
 }
 
@@ -2658,6 +2671,23 @@ a.dropdown-toggle {
 	z-index: 1;
 }
 
+/* A password field and its show/hide button take the focus ring as one control. */
+.stick > input:has(+ .toggle-password) {
+	border-start-start-radius: var(--at-radius-inner);
+	border-end-start-radius: var(--at-radius-inner);
+}
+
+.stick:has(> input:focus:not(:user-invalid) + .toggle-password) {
+	border-color: var(--ring);
+	box-shadow: var(--at-ring);
+}
+
+.stick > input:focus:not(:user-invalid):has(+ .toggle-password) {
+	border-color: transparent;
+	border-inline-end-color: var(--ring);
+	box-shadow: none;
+}
+
 /*=== 10. Disclosures ===============================================*/
 
 /* FreshRSS opens two things with <details>: the environment block on About and the advanced sections when adding a feed. They read as different components -- a card holding a second framed box, and a pair of hairlines that barely registered. One header component for both: a tinted row with a chevron that turns when the section opens. What the header sits on still differs, because the contents do: the environment block is a list and takes a card, while the advanced sections hold form rows that have to keep the form's label axis. */
@@ -2848,6 +2878,15 @@ a.dropdown-toggle {
 	gap: 0.5rem;
 }
 
+/* Side by side, and as wide as the fields together: above, the row is a grid like the others. */
+.prompt .form-group.form-group-actions {
+	display: flex;
+}
+
+.prompt .form-group-actions > .btn {
+	flex: 1;
+}
+
 /*=== 12. Settings and administration forms =========================*/
 
 /* FreshRSS composes settings, administration, subscription, and slider forms from the same .post/.form-group primitives, but nests those rows in varying combinations of forms, fieldsets, and details. Make each row own the grid so every view shares one label track regardless of that nesting. */
@@ -2881,7 +2920,8 @@ main.post.content.centered {
 	margin-inline: auto;
 }
 
-.post form {
+.post form,
+.post form.no-box > .form-box {
 	box-sizing: border-box;
 	inline-size: min(100%, var(--at-form-layout-width));
 	max-inline-size: 100%;
@@ -3609,6 +3649,26 @@ tbody tr:hover {
 	border: 1px solid var(--border);
 	border-radius: var(--at-radius-l);
 	box-shadow: var(--at-shadow-pop);
+}
+
+.reauth-dialog {
+	padding: 1.5rem;
+	border-color: var(--border);
+	border-radius: var(--at-radius-l);
+	box-shadow: var(--at-shadow-pop);
+}
+
+/* The gap of the form alone spaces its rows. */
+.reauth-dialog form,
+.reauth-dialog form > :is(h2, p) {
+	margin-block: 0;
+}
+
+.reauth-dialog::backdrop {
+	background: rgba(9, 11, 12, 0.4);
+	/* stylelint-disable-next-line property-no-vendor-prefix */
+	-webkit-backdrop-filter: blur(3px);
+	backdrop-filter: blur(3px);  /* stylelint-disable-line property-no-vendor-prefix */
 }
 
 #popup-close,
