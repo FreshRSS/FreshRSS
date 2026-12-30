@@ -58,7 +58,7 @@ foreach ($this->entries as $item) {
 					}
 				}
 
-				$enclosures = iterator_to_array($item->enclosures(false), preserve_keys: false);	// TODO: Optimise: avoid iterator_to_array if possible
+				$enclosures = $item->enclosures(false);
 				$thumbnail = $item->thumbnail(false);
 				if (!empty($thumbnail['url'])) {
 					// https://www.rssboard.org/media-rss#media-thumbnails
@@ -69,7 +69,10 @@ foreach ($this->entries as $item) {
 						. '" />', "\n";
 					// Mostly for MailChimp + Feedbro which do not support <media:thumbnail> https://mailchimp.com/help/rss-merge-tags/
 					$thumbnail['medium'] ??= 'image';
-					array_unshift($enclosures, $thumbnail);
+					$enclosures = (static function () use ($thumbnail, $enclosures): Generator {
+						yield $thumbnail;
+						yield from $enclosures;
+					})();
 				}
 
 				$urls = [];

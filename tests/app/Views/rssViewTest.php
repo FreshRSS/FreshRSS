@@ -35,6 +35,20 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame(2, substr_count(self::renderEntry(new FreshRSS_Entry(1, 'guid', 'Title', pubdate: 1700000000)), '<pubDate>'));
 	}
 
+	public function test_rss_thumbnailPrecedesEnclosuresWithoutDuplicatingItsUrl(): void {
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title');
+		$entry->_attribute('thumbnail', ['url' => 'https://example.net/cover.jpg']);
+		$entry->_attribute('enclosures', [
+			['url' => 'https://example.net/audio.mp3'],
+			['url' => 'https://example.net/cover.jpg'],
+		]);
+
+		$rss = self::renderEntry($entry);
+		self::assertStringContainsString('<media:thumbnail url="https://example.net/cover.jpg" />', $rss);
+		preg_match_all('/<media:content url="([^"]+)"/', $rss, $matches);
+		self::assertSame(['https://example.net/cover.jpg', 'https://example.net/audio.mp3'], $matches[1]);
+	}
+
 	/** An enclosure with several `<media:credit>` must keep them all, see https://github.com/FreshRSS/FreshRSS/issues/5066 */
 	public function test_rss_multipleEnclosureCredits(): void {
 		$rss = self::renderEntryWithEnclosure([
