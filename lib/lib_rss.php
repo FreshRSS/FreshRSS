@@ -322,6 +322,7 @@ function date_languages(): array {
 	$formats = [];
 	$format = static function (string $locale) use ($months): string {
 		$formatter = new IntlDateFormatter($locale, IntlDateFormatter::LONG, IntlDateFormatter::NONE, 'UTC');
+		$formatter->setPattern($formatter->getPattern() . ' MMM');
 		$formatText = '';
 		foreach ($months as $month) {
 			$formatText .= $formatter->format($month) ?: '';
