@@ -264,6 +264,7 @@ People are sorted by name so please keep this order.
 * [Marcus Rohrmoser](https://github.com/mro): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mro), [Web](https://marcus.rohrmoser.name/de/)
 * [Marek Pavelka](https://github.com/marapavelka): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:marapavelka)
 * [Marien Fressinaud](https://github.com/marienfressinaud): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:marienfressinaud), [Web](https://marienfressinaud.fr/)
+* [Mario Bieh](https://github.com/mbieh): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mbieh)
 * [Mark Isidore Nicholas Alexander](https://github.com/mark-alexander-hub): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mark-alexander-hub)
 * [Mark Monteiro](https://github.com/mark-monteiro): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:mark-monteiro), [Web](https://markmonteiro.info/)
 * [Martín González Gómez](https://github.com/martgnz): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:martgnz), [Web](https://martingonzalez.net/)
