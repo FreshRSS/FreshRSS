@@ -144,6 +144,7 @@ People are sorted by name so please keep this order.
 * [Fatih Uzuntaş](https://github.com/fatihuzuntas): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:fatihuzuntas)
 * [Federico Scodelaro](https://github.com/pudymody): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:pudymody), [Web](https://federicoscodelaro.com/)
 * [FireFingers21](https://github.com/firefingers21): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:firefingers21)
+* [fireheartjerry](https://github.com/fireheartjerry): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:fireheartjerry)
 * [flo0627](https://github.com/flo0627): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:flo0627)
 * [FollowTheWizard](https://github.com/FollowTheWizard): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:FollowTheWizard)
 * [François-Xavier Payet](https://github.com/foux): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:foux)
