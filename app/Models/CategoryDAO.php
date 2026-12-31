@@ -188,6 +188,9 @@ class FreshRSS_CategoryDAO extends Minz_ModelPdo {
 			SQL;
 		$stm = $this->pdo->prepare($sql);
 
+		if ($id === self::DEFAULTCATEGORYID) {
+			$valuesTmp['name'] = self::DEFAULT_CATEGORY_NAME;	// Only translated for display
+		}
 		$valuesTmp['name'] = mb_strcut(trim($valuesTmp['name']), 0, FreshRSS_DatabaseDAO::LENGTH_INDEX_UNICODE, 'UTF-8');
 		if (empty($valuesTmp['attributes'])) {
 			$valuesTmp['attributes'] = [];
