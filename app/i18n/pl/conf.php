@@ -118,6 +118,7 @@ return array(
 				'pafat' => 'Motyw dla FreshRSS',
 				'reed' => 'Spokojny motyw w ciepłych barwach z automatycznym trybem ciemnym',
 				'reed_compact' => 'Reed z artykułami w pojedynczych wierszach',
+				'space' => 'Light and dark theme based on space',	// TODO
 				'swage' => 'Świeże spojrzenie na interfejs, inspirowane motywem Flat.',
 			),
 		),
