@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'आप डिस्कनेक्ट हो गए हैं',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => 'कॉन्फ़िगरेशन सहेजते समय एक त्रुटि हुई',
@@ -80,12 +81,14 @@ return array(
 			'deleted' => 'श्रेणी हटा दी गई है।',
 			'emptied' => 'श्रेणी खाली कर दी गई है',
 			'error' => 'श्रेणी अपडेट नहीं हो सकती',
+			'muted' => 'Feeds of the category have been muted',	// TODO
 			'name_exists' => 'इस नाम की श्रेणी पहले से मौजूद है।',
 			'no_id' => 'आपको श्रेणी की id बतानी होगी।',
 			'no_name' => 'श्रेणी का नाम खाली नहीं हो सकता।',
 			'not_delete_default' => 'आप डिफ़ॉल्ट श्रेणी नहीं हटा सकते!',
 			'not_exist' => 'यह श्रेणी मौजूद नहीं है!',
 			'over_max' => 'आप श्रेणियों की अपनी सीमा (%d) तक पहुंच गए हैं',
+			'unmuted' => 'Feeds of the category have been unmuted',	// TODO
 			'updated' => 'श्रेणी अपडेट कर दी गई है।',
 		),
 		'feed' => array(

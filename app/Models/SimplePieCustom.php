@@ -168,7 +168,7 @@ final class FreshRSS_SimplePieCustom extends \SimplePie\SimplePie
 			'samp' => [],
 			'search' => [],
 			'section' => [],
-			'select' => ['disabled', 'multiple', 'size'],
+			// 'select' => [], // Older browsers ignore most tags inside it, so text there could become markup. Its options are still displayed
 			'small' => [],
 			'source' => ['type', 'src', 'srcset', 'sizes', 'media', 'height', 'width'],
 			'span' => [],

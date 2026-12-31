@@ -17,8 +17,7 @@ function isImgMime(string $content): bool {
 		return true;
 	}
 	$content = finfo_buffer($fInfo, $content);
-	$isImage = str_contains($content ?: '', 'image');
-	return $isImage;
+	return str_contains($content ?: '', 'image');
 }
 
 function faviconCachePath(string $url): string {

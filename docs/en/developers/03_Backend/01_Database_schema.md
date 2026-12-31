@@ -54,10 +54,10 @@ SQLite enforces foreign keys only when enabled for the connection, which `Minz_P
 
 ### Character sets, collations, and case sensitivity
 
-* MySQL / MariaDB: the tables use `utf8mb4` with the collation `utf8mb4_unicode_ci` (also used when FreshRSS creates the database), and the connection uses `SET NAMES utf8mb4`.
+* MySQL / MariaDB: the tables use `utf8mb4` with the collation `utf8mb4_unicode_ci` (also used when FreshRSS creates the database), and the connection uses `SET NAMES utf8mb4` and sets the session time zone to UTC.
 	* Comparisons, `LIKE`, and `UNIQUE` keys ignore the case and the accents: e.g. the categories `Café` and `cafe` have the same name.
 	* The columns that only hold ASCII (`entry.guid`, `entry.link`, `feed.url`, `feed.website`, `feed.httpAuth`) use `latin1` with the binary collation `latin1_bin`: they are case-sensitive.
-* PostgreSQL: the connection uses UTF-8 (and so does the database when FreshRSS creates it). Comparisons and `UNIQUE` keys are case-sensitive, but `LIKE` is replaced by the case-insensitive `ILIKE` (accents still matter).
+* PostgreSQL: the connection uses UTF-8 (and so does the database when FreshRSS creates it) and sets the session time zone to UTC. Comparisons and `UNIQUE` keys are case-sensitive, but `LIKE` is replaced by the case-insensitive `ILIKE` (accents still matter).
 * SQLite: comparisons and `UNIQUE` keys are case-sensitive, and `LIKE` ignores the case of ASCII letters only.
 * `FreshRSS_DatabaseDAO::strilike()` and its variants emulate these rules in PHP, e.g. for filters applied to new articles before they reach the database.
 

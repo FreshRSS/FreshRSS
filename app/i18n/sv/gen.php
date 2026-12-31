@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'Öppna meny',
 		),
+		'mute_all_feeds' => 'Mute all feeds',	// TODO
 		'nav_buttons' => array(
 			'next' => 'Nästa artikel',
 			'prev' => 'Föregående artikel',
@@ -50,6 +51,7 @@ return array(
 		'see_website' => 'Visa webbplats',
 		'submit' => 'Bekräfta',
 		'truncate' => 'Ta bort alla artiklar',
+		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
 		'update' => 'Uppdatera',
 	),
 	'auth' => array(

@@ -11,9 +11,7 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 
 	#[\Override]
 	public function setUp(): void {
-		$this->value = $this->getMockBuilder(I18nValue::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$this->value = $this->createMock(I18nValue::class);
 
 		$this->referenceData = [
 			'en' => [
@@ -295,9 +293,7 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	public function testConstructorWhenValueIsIdenticalAndIsMarkedAsIgnore(): void {
-		$value = $this->getMockBuilder(I18nValue::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$value = $this->createMock(I18nValue::class);
 		$value->expects(self::exactly(2))
 			->method('isIgnore')
 			->willReturn(true);
@@ -320,9 +316,7 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	public function testConstructorWhenValueIsIdenticalAndIsNotMarkedAsIgnore(): void {
-		$value = $this->getMockBuilder(I18nValue::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$value = $this->createMock(I18nValue::class);
 		$value->expects(self::exactly(2))
 			->method('isIgnore')
 			->willReturn(false);
@@ -345,9 +339,7 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	public function testConstructorWhenValueIsDifferentAndIsMarkedAsToDo(): void {
-		$value = $this->getMockBuilder(I18nValue::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$value = $this->createMock(I18nValue::class);
 		$value->expects(self::once())
 			->method('isTodo')
 			->willReturn(true);
@@ -365,9 +357,7 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	public function testConstructorWhenValueIsDifferentAndIsNotMarkedAsTodo(): void {
-		$value = $this->getMockBuilder(I18nValue::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$value = $this->createMock(I18nValue::class);
 		$value->expects(self::once())
 			->method('isTodo')
 			->willReturn(false);
@@ -669,9 +659,7 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 			->with($this->value)
 			->willReturn(true);
 
-		$value = $this->getMockBuilder(I18nValue::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$value = $this->createMock(I18nValue::class);
 
 		$rawData = array_merge($this->referenceData, [
 			'fr' => [
@@ -805,9 +793,7 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	public function testIgnore(): void {
-		$value = $this->getMockBuilder(I18nValue::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$value = $this->createMock(I18nValue::class);
 		$value->expects(self::once())
 			->method('unmarkAsIgnore');
 		$value->expects(self::exactly(2))
@@ -848,9 +834,7 @@ final class I18nDataTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	public function testIgnoreUnmodified(): void {
-		$value = $this->getMockBuilder(I18nValue::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$value = $this->createMock(I18nValue::class);
 		$value->expects(self::once())
 			->method('unmarkAsIgnore');
 			$value->expects(self::exactly(2))

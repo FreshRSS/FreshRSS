@@ -26,10 +26,17 @@ The monthly pull requests of [Dependabot](https://github.com/FreshRSS/FreshRSS/b
 FreshRSS uses [a fork of SimplePie](https://github.com/FreshRSS/simplepie), whose `freshrss` branch contains fixes that are not (yet) merged in [the main repository](https://github.com/simplepie/simplepie).
 See [its read-me](https://github.com/FreshRSS/simplepie/blob/freshrss/.github/README.md) and [the differences](https://github.com/simplepie/simplepie/compare/master...FreshRSS:simplepie:freshrss).
 
-Don’t change `lib/simplepie/` directly: the next update would undo it. To change SimplePie:
+Don’t change `lib/simplepie/` only in FreshRSS: the next update would undo it. To change SimplePie, open two pull requests at the same time, with a link to each other:
 
-1. Open a pull request on the `freshrss` branch of [FreshRSS/simplepie](https://github.com/FreshRSS/simplepie), and if possible one on [simplepie/simplepie](https://github.com/simplepie/simplepie) too.
-1. Once it is merged, open a pull request in FreshRSS that changes the commit of `simplepie/simplepie` in `lib/composer.json` (`dev-freshrss#<commit>`) and runs the update, with a link to the SimplePie pull request.
+1. One on the `freshrss` branch of [FreshRSS/simplepie](https://github.com/FreshRSS/simplepie), with the tests of SimplePie itself (`tests/`, not included in FreshRSS), and if possible one on [simplepie/simplepie](https://github.com/simplepie/simplepie) too.
+1. One in FreshRSS, with the same changes of `src/` (and `compat/`) already copied to `lib/simplepie/simplepie/`, so that they are tested with FreshRSS.
+	What else is needed in FreshRSS (e.g. in `app/Models/SimplePieCustom.php`) and its tests (`tests/app/`) are part of it. If the SimplePie pull request changes, copy the changes again.
+
+Once the SimplePie pull request is merged, the new commit of the `freshrss` branch is set in `lib/composer.json` (`dev-freshrss#<commit>`),
+and `composer update --no-autoloader` is run in `lib/`, so that both repositories are identical. It depends when:
+
+* usually in the FreshRSS pull request, right before merging it;
+* or later, for several pull requests that change SimplePie at once, but before updating another library: the command would put back the old version of SimplePie.
 
 ## JavaScript libraries
 

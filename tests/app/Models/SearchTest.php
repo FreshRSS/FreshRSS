@@ -163,6 +163,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['inurl:word1 inurl:word10', ['word1', 'word10'], null],
 			["inurl:word1 'word2 word3' word4", ['word1'], ['word2 word3', 'word4']],
 			['inurl:word1+word2', ['word1+word2'], null],
+			['inurl:https://example.com:8080/feed', ['https://example.com:8080/feed'], null],
 		];
 	}
 
@@ -269,6 +270,8 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['#word1 #word10', ['word1', 'word10'], null],
 			['#word10 #word1', ['word10', 'word1'], null],
 			["#word1 'word2 word3' word4", ['word1'], ['word2 word3', 'word4']],
+			['#"word1+word2"', ['word1+word2'], null],
+			['#C++ #Disney+', ['C++', 'Disney+'], null],
 			['#word1+word2', ['word1 word2'], null]
 		];
 	}
@@ -922,6 +925,11 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				[strtotime('2007-03-01T00:00:00Z') . '000000', strtotime('2008-05-11T23:59:59Z')],
 			],
 			[
+				'pubdate:/2007-03-01 OR date:/2008-05-11',
+				'(e.date <= ?) OR (e.id <= ?)',
+				[strtotime('2007-03-01T23:59:59Z'), strtotime('2008-05-11T23:59:59Z') . '000000'],
+			],
+			[
 				'pubdate:2007-03-01/ userdate:/2008-05-11',
 				'(e.date >= ? AND (e.`lastUserModified` IS NULL OR e.`lastUserModified` <= ?))',
 				[strtotime('2007-03-01T00:00:00Z'), strtotime('2008-05-11T23:59:59Z')],
@@ -1000,7 +1008,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'author:/^ab$/',
-				"(REPLACE(e.author, ';', '\n') ~ ?)",
+				"(REPLACE(REPLACE(CASE WHEN e.author LIKE ';%' THEN SUBSTR(e.author, 2) ELSE e.author END, '; ', ';'), ';', '\n') ~ ?)",
 				['^ab$']
 			],
 			[
@@ -1202,6 +1210,36 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	/** @param list<string> $expected the authors of the matching articles, as stored */
+	#[DataProvider('provideAuthorRegex')]
+	public static function test_authorRegex_matchesStoredAuthors(string $input, array $expected): void {
+		[$values, $search] = FreshRSS_EntryDAOSQLite::sqlBooleanSearch('e.', new FreshRSS_BooleanSearch($input));
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		$dao = new FreshRSS_EntryDAOSQLite(currentPdo: $pdo);
+		(new ReflectionMethod($dao, 'registerSqlFunctions'))->invoke($dao, $search);
+		$pdo->exec('CREATE TABLE entry (author TEXT)');
+		$insert = $pdo->prepare('INSERT INTO entry (author) VALUES (?)');
+		self::assertNotFalse($insert);
+		foreach (['', 'ab', 'ab;cd', 'cd;ab'] as $authors) {
+			$insert->execute([(new FreshRSS_Entry(authors: $authors))->authors(true)]);
+		}
+		$select = $pdo->prepare("SELECT author FROM entry e WHERE {$search}");
+		self::assertNotFalse($select);
+		$select->execute($values);
+		self::assertSame($expected, $select->fetchAll(PDO::FETCH_COLUMN));
+	}
+
+	/** @return list<array{string,list<string>}> */
+	public static function provideAuthorRegex(): array {
+		return [
+			['author:/^ab$/', [';ab']],
+			['author:/^ab$/m', [';ab', ';ab; cd', ';cd; ab']],
+			['author:/^cd$/m', [';ab; cd', ';cd; ab']],
+			['author:/^$/m', ['']],
+			['!author:/^ab$/m', ['']],
+		];
+	}
+
 	#[DataProvider('provideToString')]
 	public static function test__toString(string $input): void {
 		$search = new FreshRSS_Search($input);
@@ -1311,8 +1349,32 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'"x.OR.y"',
 			],
 			[
+				'señor (-inurl:example.or.jp) OR (d\'Or)',
+				'"señor" (-inurl:"example.or.jp") OR "d\'Or"',
+			],
+			[
 				'intitle:\'5" screen\'',
 				'intitle:\'5" screen\'',
+			],
+			[
+				'#"A+B" -#C++',
+				'#"A+B" -#"C++"',
+			],
+			[
+				'#' . FreshRSS_tag_Controller::escapeForSearch('R&amp;B + Soul or Funk'),
+				'#"R&B + Soul or Funk"',
+			],
+			[
+				'"-50%" OR "!important"',
+				'"-50%" OR "!important"',
+			],
+			[
+				'"#foo" -"a #b" /c #d/ #"e"',
+				'#e /c #d/ "#foo" -"a #b"',
+			],
+			[
+				'-"the \'best\' deal" -\'say "hi"\' -"and / or / maybe"',
+				'-"the \'best\' deal" -\'say "hi"\' -"and / or / maybe"',
 			],
 		];
 	}
@@ -1337,12 +1399,14 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			['intitle:\'the "best" screen\' OR author:Alice'],
 			['intitle:"O\'Neil" author:"a OR b"'],
 			['#"25\' egg" intitle:\'17" screen\''],
+			['"!important" "-50%"'],
+			['intitle:"search:News" -"S:1"'],
 		];
 	}
 
 
 	/**
-	 * @param list<array{search:string,name?:string}> $queries
+	 * @param array<int,array{search:string,name?:string}> $queries
 	 */
 	#[DataProvider('provideBooleanSearchToStringExpansion')]
 	public static function testBooleanSearchToStringExpansion(array $queries, string $input,
@@ -1362,7 +1426,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * @return array<string,array{0:list<array{search:string,name?:string}>,1:string,2:string,3:string}>
+	 * @return array<string,array{0:array<int,array{search:string,name?:string}>,1:string,2:string,3:string}>
 	 */
 	public static function provideBooleanSearchToStringExpansion(): array {
 		$overlappingQueries = array_fill(0, 11, ['search' => 'author:Unused']);
@@ -1370,6 +1434,12 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		$overlappingQueries[10] = ['name' => 'Newsletter', 'search' => 'author:Bob'];
 
 		return [
+			'Quoted references stay literal' => [
+				$overlappingQueries,
+				'"S:1" OR "search:News"',
+				'"S:1" OR "search:News"',
+				'"S:1" OR "search:News"',
+			],
 			'Not found ID' => [
 				[
 					['search' => 'author:Alice'],
@@ -1396,6 +1466,15 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'S:0,1 ',
 				'S:0,1',
 				'author:Alice OR intitle:World',
+			],
+			'Found IDs after a deleted query' => [
+				[
+					1 => ['search' => 'author:Alice'],
+					2 => ['search' => 'intitle:World'],
+				],
+				'S:1 S:2 ',
+				'S:1 S:2',
+				'author:Alice intitle:World',
 			],
 			'Found names' => [
 				[

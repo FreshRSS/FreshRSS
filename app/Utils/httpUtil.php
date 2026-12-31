@@ -226,6 +226,9 @@ final class FreshRSS_http_Util {
 			return '';
 		}
 		if ($fixScheme && preg_match('#^https?://#i', $url) !== 1) {
+			if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $url) === 1) {
+				return false;
+			}
 			$url = 'https://' . ltrim($url, '/');
 		}
 
@@ -256,7 +259,7 @@ final class FreshRSS_http_Util {
 	 * Fall back to the charset declared in the HTML itself when none is given by HTTP.
 	 * @param string $html the raw downloaded HTML content
 	 * @param string $contentType an HTTP Content-Type such as 'text/html; charset=utf-8'
-	 * @return string an HTML string with Unicode BOM encoding information
+	 * @return string an HTML string with Unicode BOM encoding information, except no BOM for text received as US-ASCII
 	 */
 	private static function enforceHttpEncoding(string $html, string $contentType = ''): string {
 		if (str_starts_with($html, "\xEF\xBB\xBF") ||	// UTF-8 BOM
@@ -267,6 +270,7 @@ final class FreshRSS_http_Util {
 			return $html;
 		}
 		$httpCharset = preg_match('/\bcharset=([0-9a-z_-]{2,12})$/i', $contentType, $matches) === 1 ? $matches[1] : '';
+		$charsetDeclaredInHttp = $httpCharset !== '';
 		if ($httpCharset == '') {
 			// No charset defined by HTTP
 			if (preg_match('/<meta\s[^>]*charset\s*=[\s\'"]*([0-9a-z_-]{2,12})/i', substr($html, 0, 2048), $matches) === 1) {
@@ -295,15 +299,15 @@ final class FreshRSS_http_Util {
 			}
 		}
 		if ($httpCharsetNormalized === 'UTF-8') {
-			// Save encoding information as Unicode BOM
-			return "\xEF\xBB\xBF" . $html;
+			// Save encoding information as Unicode BOM, except for US-ASCII plain-text (that was sent without explicit charset)
+			return ($charsetDeclaredInHttp || preg_match('/[\x80-\xFF]/', $html) === 1 ? "\xEF\xBB\xBF" : '') . $html;
 		}
 		// Give up
 		return $html;
 	}
 
 	/**
-	 * Set an HTML base URL to the HTML content if there is none.
+	 * Set an HTML base URL to the HTML content if there is none, or make the existing one absolute.
 	 * @param string $html the raw downloaded HTML content
 	 * @param string $href the HTML base URL
 	 * @return string an HTML string
@@ -314,7 +318,8 @@ final class FreshRSS_http_Util {
 		if ($documentElement === null) {
 			return '';
 		}
-		if ($doc->querySelector('base') === null) {
+		$base = $doc->querySelector('base[href]');
+		if ($base === null) {
 			$base = $doc->createElement('base');
 			$base->setAttribute('href', $href);
 			$head = $doc->querySelector('head');
@@ -323,6 +328,8 @@ final class FreshRSS_http_Util {
 			} else {
 				$documentElement->insertBefore($base, $documentElement->firstChild);
 			}
+		} else {
+			$base->setAttribute('href', \SimplePie\Misc::absolutize_url(trim($base->getAttribute('href') ?? ''), $href) ?: $href);
 		}
 
 		$saved = $doc->saveHTML();
@@ -774,6 +781,10 @@ final class FreshRSS_http_Util {
 					$body = '';
 					break;
 				}
+				// Intended: like cURL, whose redirects are only replaced here to check each address before the request, and not like browsers.
+				// The cookies and the authentication are not sent to another origin, but the other custom HTTP headers are (e.g. `X-Api-Key`),
+				// while a browser would ask that origin first (CORS). The body of a POST is also sent for 307 and 308 (see below).
+				// Removing them could break feeds.
 				if (!self::compareURLOrigins($url, $location)) {
 					unset($curl_options[CURLOPT_COOKIE]);
 					unset($curl_options[CURLOPT_USERPWD]);
@@ -828,7 +839,7 @@ final class FreshRSS_http_Util {
 						$errorMessage = 'HTTP 503 Service Unavailable! [' . \SimplePie\Misc::url_remove_credentials($url) . ']';
 					}
 					if ($retryAfter > 0) {
-						$errorMessage .= ' We may retry after ' . date('c', $retryAfter);
+						Minz_Log::warning($errorMessage . ' We may retry after ' . date('c', $retryAfter));
 					}
 				}
 			} elseif (!is_string($body) || strlen($body) === 0) { // TODO: Implement HTTP 410 Gone
@@ -843,6 +854,9 @@ final class FreshRSS_http_Util {
 				if (in_array($type, ['html'], true)) {
 					if (stripos($c_content_type, 'text/plain') !== false) {
 						// Plain text to be displayed as preformatted text. Prefixed with UTF-8 BOM
+						if (str_starts_with($body, "\xEF\xBB\xBF")) {
+							$body = substr($body, 3);
+						}
 						$body = "\xEF\xBB\xBF" . '<pre class="text-plain">' . htmlspecialchars($body, ENT_NOQUOTES, 'UTF-8') . '</pre>';
 					} else {
 						$body = self::enforceHtmlBase($body, $c_effective_url);

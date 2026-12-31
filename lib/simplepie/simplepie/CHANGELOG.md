@@ -12,12 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New method `SimplePie\SimplePie::get_icon_url()` for the feed favicon, taken from `atom:icon` or a square RSS 2.0 `image` (by @Alkarex in [#974](https://github.com/simplepie/simplepie/pull/974))
 - Publish [security policy](SECURITY.md) (by @jgalea in [#1013](https://github.com/simplepie/simplepie/pull/1013))
 - Feeds that incorrectly declare the namespace as `https://www.w3.org/2005/Atom` are now parsed as Atom (by @jgalea in [#1010](https://github.com/simplepie/simplepie/pull/1010))
+- New methods `SimplePie\Item::get_datetime()` and `SimplePie\Item::get_date_raw()` as replacements for `get_local_date()` (by @jgalea in [#996](https://github.com/simplepie/simplepie/pull/996))
 
 ### Changed
 
 - Minimum supported PHP version is now 7.4 (by @jgalea)
 - `SimplePie\Item::get_date()` now returns `null` for a date that cannot be parsed, instead of the Unix epoch on PHP < 8.0 or the current time on PHP 8.0+ (by @arraintxo in [#964](https://github.com/simplepie/simplepie/pull/964))
 - Exclude more development files from the Composer package (by @johnbillion in [#955](https://github.com/simplepie/simplepie/pull/955))
+- `SimplePie\Item::get_date()` falls back to `<dc:created>` and `<dc:modified>` when the item has no other date or the date it finds can't be parsed, and `SimplePie\Item::get_updated_date()` falls back to `<dc:modified>` when there is no `<atom:updated>` (by @jgalea in [#1014](https://github.com/simplepie/simplepie/pull/1014))
 
 ### Fixed
 
@@ -35,10 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SimplePie\Content\Type\Sniffer::__construct()` expects `File` as parameter instead of `mixed` again. This reverts accidental BC break from 1.9.0. (by @jtojnar in [#938](https://github.com/simplepie/simplepie/pull/938))
 - Feeds with whitespace before the XML declaration are parsed instead of being rejected as invalid XML (by @jgalea in [#1005](https://github.com/simplepie/simplepie/pull/1005))
 - `Psr18Client` resolves relative `Location` redirect headers against the current URL (by @ziegenberg in [#1018](https://github.com/simplepie/simplepie/pull/1018))
+- `SimplePie\Misc::fix_protocol()` no longer mangles feed URLs without a scheme (such as `example.com/feed`) or with a `feed:http://` prefix, and no longer appends an empty `?#` to rewritten URLs (by @jgalea in [#1008](https://github.com/simplepie/simplepie/pull/1008))
 
 ### Deprecated
 
 - `SimplePie\SimplePie::set_item_limit()` is deprecated since it only affects multi-feed mode, which has been deprecated in SimplePie 1.9 (by @jtojnar in [#954](https://github.com/simplepie/simplepie/pull/954))
+- `SimplePie\Item::get_local_date()` is deprecated since it relies on `strftime()`, which is deprecated in PHP 8.1 and will be removed in PHP 9 (by @jgalea in [#996](https://github.com/simplepie/simplepie/pull/996))
 
 ### Removed
 

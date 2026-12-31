@@ -58,6 +58,8 @@ cd /var/www/
 git clone https://github.com/FreshRSS/FreshRSS.git
 ```
 
+> ℹ️ If you cannot access GitHub (e.g. from an IPv6-only server), use our mirror instead: `https://framagit.org/FreshRSS/FreshRSS.git`
+
 Change to the new FreshRSS directory, and set the permissions so that your Web server can access the files
 
 ```sh

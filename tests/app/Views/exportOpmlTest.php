@@ -22,9 +22,9 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 		$view = new FreshRSS_View();
 		$view->_path('helpers/export/opml.phtml');
 		$view->categories = $category === null ? [] : [$category];
-		$view->feeds = [
-			new FreshRSS_Feed('https://user:' . self::SECRET . '@example.org/feed.xml', validate: false),
-		];
+		$feed = new FreshRSS_Feed('https://user:' . self::SECRET . '@example.org/feed.xml', validate: false);
+		$feed->_attribute('curl_params', [CURLOPT_COOKIEFILE => '']);
+		$view->feeds = [$feed];
 		$view->excludeMutedFeeds = false;
 		$view->includeSensitiveCurlParams = $includeSensitiveCurlParams;
 		/** @var string */
@@ -41,6 +41,7 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 		$opml = self::renderOpml(includeSensitiveCurlParams: true);
 		// The private export remains mutual: full URL with credentials
 		self::assertStringContainsString('https://user:' . self::SECRET . '@example.org/feed.xml', $opml);
+		self::assertStringContainsString('frss:CURLOPT_COOKIEFILE="1"', $opml);
 	}
 
 	/** A feed with a stored name that is a credential-bearing URL, as produced by a title-less feed or an OPML import. */
@@ -72,5 +73,33 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 
 		$private = self::renderOpml(includeSensitiveCurlParams: true, category: $category);
 		self::assertStringContainsString('frss:opmlUrl', $private);
+	}
+
+	/** Characters that XML 1.0 does not allow, even escaped, can come from feeds, e.g. in Base64-encoded titles */
+	public function testOpmlIsWellFormedWithControlCharacters(): void {
+		self::initContext();
+		$feed = new FreshRSS_Feed('https://example.org/feed.xml', validate: false);
+		$feed->_name("The bell \x07 rings\u{FFFE}");
+		$feed->_description("Description \x1B with escape");
+		$category = new FreshRSS_Category("Category \x08", 2, []);
+		$category->_feeds([$feed]);
+		$view = new FreshRSS_View();
+		$view->_path('helpers/export/opml.phtml');
+		$view->categories = [$category];
+		$view->feeds = [];
+		$view->excludeMutedFeeds = false;
+		$view->includeSensitiveCurlParams = false;
+		$opml = $view->renderToString();
+
+		$previous = libxml_use_internal_errors(true);
+		$dom = new DOMDocument();
+		self::assertTrue($dom->loadXML($opml, LIBXML_NONET), $opml);
+		libxml_clear_errors();
+		libxml_use_internal_errors($previous);
+
+		$xpath = new DOMXPath($dom);
+		self::assertSame('Category ', $xpath->evaluate('string(/opml/body/outline/@text)'));
+		self::assertSame('The bell  rings', $xpath->evaluate('string(/opml/body/outline/outline/@text)'));
+		self::assertSame('Description  with escape', $xpath->evaluate('string(/opml/body/outline/outline/@description)'));
 	}
 }

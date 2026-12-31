@@ -10,7 +10,7 @@ Thus promoting one user to *admin* demotes the current *admin* user.
 The recommended way of promoting a user is with the help of the CLI tool.
 You only have to do is to run the following command:
 ```sh
-./cli/reconfigure.php --default_user <username>
+./cli/reconfigure.php --default-user <username>
 ```
 
 Alternatively, you can edit configuration files manually.

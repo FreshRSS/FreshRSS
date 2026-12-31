@@ -42,7 +42,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 
 	/**
 	 * Fetch extension list from GitHub
-	 * @phpstan-return list<ExtensionFullMetadata>
+	 * @return list<ExtensionFullMetadata>
 	 */
 	protected function getAvailableExtensionList(): array {
 		$extensionListUrl = 'https://raw.githubusercontent.com/FreshRSS/Extensions/refs/heads/main/extensions.json';
@@ -351,11 +351,13 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 		$mimeType = pathinfo($filename, PATHINFO_EXTENSION);
 		if ($extensionName === '' || $filename === '' || $mimeType === '' || empty(self::MIME_TYPES[$mimeType])) {
 			header('HTTP/1.1 400 Bad Request');
+			header('Content-Type: text/plain; charset=UTF-8');
 			die('Bad Request!');
 		}
 		$extension = Minz_ExtensionManager::findExtension($extensionName);
 		if ($extension === null || !$extension->isEnabled() || ($mtime = $extension->mtimeFile($filename)) === null) {
 			header('HTTP/1.1 404 Not Found');
+			header('Content-Type: text/plain; charset=UTF-8');
 			die('Not Found!');
 		}
 

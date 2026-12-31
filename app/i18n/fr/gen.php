@@ -35,6 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'Ouvrir le menu',
 		),
+		'mute_all_feeds' => 'Désactiver tous les flux',
 		'nav_buttons' => array(
 			'next' => 'Article suivant',
 			'prev' => 'Article précédent',
@@ -50,6 +51,7 @@ return array(
 		'see_website' => 'Voir le site',
 		'submit' => 'Valider',
 		'truncate' => 'Supprimer tous les articles',
+		'unmute_all_feeds' => 'Activer tous les flux',
 		'update' => 'Mettre à jour',
 	),
 	'auth' => array(

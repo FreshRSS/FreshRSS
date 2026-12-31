@@ -2,6 +2,7 @@
 	"name": "Dark",
 	"author": "AD",
 	"description": "The dark side of the “Origine” theme with low contrast colors.",
+	"description-i18n": "conf.display.theme.description.dark",
 	"version": 0.2,
 	"files": ["_frss.css", "../Origine/origine.css", "dark.css"],
 	"theme-color": "#111111"

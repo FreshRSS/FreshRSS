@@ -265,6 +265,9 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				if (Minz_Request::paramString('xPathItemTimeFormat') !== '') {
 					$xPathSettings['itemTimeFormat'] = Minz_Request::paramString('xPathItemTimeFormat', true);
 				}
+				if (Minz_Request::paramString('xPathItemTimeLanguage') !== '') {
+					$xPathSettings['itemTimeLanguage'] = Minz_Request::paramString('xPathItemTimeLanguage', true);
+				}
 				if (Minz_Request::paramString('xPathItemThumbnail') !== '') {
 					$xPathSettings['itemThumbnail'] = Minz_Request::paramString('xPathItemThumbnail', true);
 				}
@@ -612,11 +615,13 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 					$feedIsUnchanged = false;
 				}
 				$mtime = $feed->cacheModifiedTime() ?: time();
-			} catch (FreshRSS_Feed_Exception $e) {
-				Minz_Log::warning($e->getMessage());
+			} catch (Throwable $e) {
+				Minz_Log::warning($e instanceof FreshRSS_Feed_Exception ? $e->getMessage() :
+					get_class($e) . ' while actualizing ' . $feed->url(false) . ': ' . $e->getMessage() .
+					' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
 				$feedDAO->updateLastError($feed->id());
 				$feed->_error(time());
-				if ($e->getCode() === 410) {
+				if ($e instanceof FreshRSS_Feed_Exception && $e->getCode() === 410) {
 					// HTTP 410 Gone
 					Minz_Log::warning('Muting gone feed: ' . $feed->url(false));
 					$feed->_mute(true);
@@ -711,9 +716,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 								$categoriesEntriesGuid[$feed->categoryId()][$entry->guid()] = true;
 							}
 
-							if (!$entry->isRead()) {
-								$needFeedCacheRefresh = true;	//Maybe
-							}
+							$needFeedCacheRefresh = true;	// Maybe
 
 							// If the entry has changed, there is a good chance for the full content to have changed as well.
 							$entry->loadCompleteContent(true);
@@ -1000,6 +1003,11 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			$feed = null;
 			$nbNewArticles = FreshRSS_feed_Controller::commitNewEntries();
 			$feedDAO = FreshRSS_Factory::createFeedDao();
+			if ($nbNewArticles > 0) {
+				$feedDAO->beginTransaction();
+				self::keepMaxUnreads();
+				$feedDAO->commit();
+			}
 			$feedDAO->updateCachedValues();
 			// The refreshed feeds are not known here: the web interface refreshed them in earlier requests without commit
 			Minz_ExtensionManager::callHook(Minz_HookType::FeedsAfterActualize, [], $nbNewArticles);

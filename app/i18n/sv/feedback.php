@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'Du har loggat ut',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => 'Ett fel inträffade när konfigurationen skulle sparas',
@@ -80,12 +81,14 @@ return array(
 			'deleted' => 'Kategorin har tagits bort.',
 			'emptied' => 'Kategorin har tömts',
 			'error' => 'Kategorin kunde inte uppdateras',
+			'muted' => 'Feeds of the category have been muted',	// TODO
 			'name_exists' => 'Kategorinamnet finns redan.',
 			'no_id' => 'Du måste ange kategorins ID.',
 			'no_name' => 'Kategorinamnet får inte vara tomt.',
 			'not_delete_default' => 'Du kan inte ta bort standardkategorin!',
 			'not_exist' => 'Kategorin finns inte!',
 			'over_max' => 'Du har nått gränsen för antal kategorier (%d)',
+			'unmuted' => 'Feeds of the category have been unmuted',	// TODO
 			'updated' => 'Kategorin har uppdaterats.',
 		),
 		'feed' => array(
