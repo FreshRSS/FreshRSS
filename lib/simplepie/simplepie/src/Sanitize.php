@@ -253,6 +253,7 @@ class Sanitize implements RegistryAware
     /**
      * @param array<string,string[]> $tags Set array of allowed HTML elements with their allowed attributes.
      * Note that `<html>`, `<head>`, `<body>`, `<div>` are always allowed.
+     * When allowing `<tr>` or `<col>`, also allow `<tbody>` or `<colgroup>`, which HTML5 parsers insert implicitly.
      * Preferred over {@see Sanitize::strip_htmltags()}.
      */
     public function allowed_html_elements_with_attributes(array $tags = []): void
@@ -490,6 +491,7 @@ class Sanitize implements RegistryAware
 
             if ($type & (\SimplePie\SimplePie::CONSTRUCT_HTML | \SimplePie\SimplePie::CONSTRUCT_XHTML)) {
                 $nativeHtml5 = Parser::has_native_html5();
+                $this->base = $base;
                 for ($pass = 0; ; $pass++) {
                     /** @var int-mask-of<SimplePie::CONSTRUCT_*> $type */
                     // Retry without a synthetic div: repairing mis-nesting can close it before the last sibling.
@@ -530,10 +532,7 @@ class Sanitize implements RegistryAware
                         }
                     }
 
-                    // Set the base before processing allowed nodes so `srcset` URLs
-                    // can be absolutised, and keep only allowed HTML elements and
-                    // attributes (this also rewrites `<img>`/`<source>` `srcset`).
-                    $this->base = $base;
+                    // Keep only allowed HTML elements and attributes (this also rewrites `<img>`/`<source>` `srcset`).
                     if (!empty($this->allowed_html_elements_with_attributes)) {
                         $this->enforce_allowed_html_nodes($document, $this->allow_data_attr, $this->allow_aria_attr);
                     }
@@ -559,6 +558,19 @@ class Sanitize implements RegistryAware
                         }
                     }
 
+                    // Replace relative URLs and blocks disallowed URI schemes (protocols)
+                    foreach ($this->replace_url_attributes as $element => $attributes) {
+                        $this->replace_urls($document, $element, $attributes);
+                    }
+
+                    // MathML and SVG allow href on arbitrary descendants,
+                    // so require a walk of the DOM
+                    if ($this->disallowed_uri_schemes !== []
+                        && ($document->getElementsByTagName('math')->length > 0
+                            || $document->getElementsByTagName('svg')->length > 0)) {
+                        $this->block_disallowed_schemes_in_descendants($document);
+                    }
+
                     // Unwrapped XHTML can have several siblings. Check the same fragment we will serialize.
                     $body = $document->getElementsByTagName('body')->item(0);
                     $content = $body;
@@ -569,34 +581,19 @@ class Sanitize implements RegistryAware
                             $content = $first;
                         }
                     }
-                    if (!$nativeHtml5 || $content === null) {
-                        break;
-                    }
-                    $data = $content->innerHTML;
-                    if ($this->parses_back($data)) {
+                    $data = $content !== null ? $content->innerHTML : '';
+                    if ($content === null || !$nativeHtml5 || $this->parses_back($data)) {
                         break;
                     }
                     if ($pass === self::MAX_PASSES) {
-                        $content->replaceChildren($document->createTextNode($content->textContent ?? ''));
+                        $data = htmlspecialchars($content->textContent ?? '', ENT_NOQUOTES, 'UTF-8');
+                        $content = null;
                         break;
                     }
                 }
 
-                // Replace relative URLs and blocks disallowed URI schemes (protocols)
-                foreach ($this->replace_url_attributes as $element => $attributes) {
-                    $this->replace_urls($document, $element, $attributes);
-                }
-
-                // MathML and SVG allow href on arbitrary descendants,
-                // so require a walk of the DOM
-                if ($this->disallowed_uri_schemes !== []
-                    && ($document->getElementsByTagName('math')->length > 0
-                        || $document->getElementsByTagName('svg')->length > 0)) {
-                    $this->block_disallowed_schemes_in_descendants($document);
-                }
-
                 // If image handling (caching, etc.) is enabled, cache and rewrite all the image tags.
-                if ($this->image_handler !== '' && $this->enable_cache) {
+                if ($content !== null && $this->image_handler !== '' && $this->enable_cache) {
                     $images = $document->getElementsByTagName('img');
 
                     foreach ($images as $img) {
@@ -628,9 +625,10 @@ class Sanitize implements RegistryAware
                             }
                         }
                     }
+
+                    $data = $content->innerHTML;
                 }
 
-                $data = $content !== null ? $content->innerHTML : '';
                 if ($wrapped && !$this->remove_div) {
                     $data = '<div>' . $data . '</div>';
                 }
@@ -666,15 +664,18 @@ class Sanitize implements RegistryAware
      */
     private function parses_back(string $html): bool
     {
+        if (strpos($html, '<') === false) {
+            return true;
+        }
         // As a Web browser would read the markup in the middle of the Web page: UTF-8, rather than trusting a `<meta charset>`
         $document = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><html><head></head><body><div>' . $html . '</div></body></html>', \LIBXML_NOERROR, 'UTF-8');
-        $body = $document->getElementsByTagName('body')->item(0);
-        $div = $body !== null ? $body->firstElementChild : null;
+        $div = $document->body !== null ? $document->body->firstElementChild : null;
         if (!$div instanceof \Dom\Element) {
             return false;
         }
+        $parsed = $div->innerHTML;
         // `saveHtml()` puts line feeds around e.g. the content of `<pre>`, which serialization of the read-back tree keeps
-        return str_replace(["\r", "\n"], '', $div->innerHTML) === str_replace(["\r", "\n"], '', $html);
+        return $parsed === $html || str_replace(["\r", "\n"], '', $parsed) === str_replace(["\r", "\n"], '', $html);
     }
 
     /**
@@ -739,10 +740,8 @@ class Sanitize implements RegistryAware
                 $element->removeChild($child);
             }
             if ($text !== '') {
-                $ownerDocument = $element->ownerDocument;
-                assert($ownerDocument !== null, 'For PHPStan, element must have an owner document');
                 // Not `new \Dom\Text($text)`, which the `Dom\` polyfill (PHP < 8.4) does not implement
-                $element->appendChild($ownerDocument->createTextNode($text));
+                $element->appendChild($document->createTextNode($text));
             }
         }
     }
@@ -960,16 +959,14 @@ class Sanitize implements RegistryAware
                 if ($root === null && in_array($node->localName, ['math', 'svg'], true)) {
                     $root = $node;
                 }
-                if ($root !== null && $node->hasAttribute('href')) {
-                    $href = $node->getAttribute('href') ?? '';
-                    if (!$this->is_allowed_scheme($href)) {
-                        $node->setAttribute('href', 'unsafe:' . $href);
-                    }
-                }
-                if ($root !== null && $node->hasAttribute('xlink:href')) {
-                    $href = $node->getAttribute('xlink:href') ?? '';
-                    if (!$this->is_allowed_scheme($href)) {
-                        $node->setAttribute('xlink:href', 'unsafe:' . $href);
+                if ($root !== null) {
+                    foreach (['href', 'xlink:href'] as $attr) {
+                        if ($node->hasAttribute($attr)) {
+                            $href = $node->getAttribute($attr) ?? '';
+                            if (!$this->is_allowed_scheme($href)) {
+                                $node->setAttribute($attr, 'unsafe:' . $href);
+                            }
+                        }
                     }
                 }
             }

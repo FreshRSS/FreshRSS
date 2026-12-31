@@ -22,7 +22,7 @@
 		"marienfressinaud/lib_opml": "dev-main#f0e850b6394af90b898daf0e65fcc7363457b844",
 		"phpgt/cssxpath": "dev-master#9d416ccddb048aebd92724c4f8e92f88e3bfc412",
 		"phpmailer/phpmailer": "7.4.1",
-		"simplepie/simplepie": "dev-freshrss#f065ae54cef8781483c6650f97b64a21090ef20b"
+		"simplepie/simplepie": "dev-freshrss#dccfc44c56d65d732f3209808b774303606d6aa4"
 	},
 	"config": {
 		"sort-packages": true,

@@ -630,76 +630,37 @@ class Parser implements RegistryAware
 
     private static function set_doctype(string $data): string
     {
-        // Strip DOCTYPE except if containing an [internal subset]
-        $data = preg_replace('/^\\s*<!DOCTYPE\\s[^>\\[\\]]*>\s*/', '', $data) ?? $data;
-        if (preg_match('/^\\s*<!DOCTYPE\\s/', $data)) {
+        if (preg_match('/^\\s*<!DOCTYPE\\s/', $data) === 1) {
             if (self::is_safe_doctype($data)) {
                 return $data;
             }
-            // Strip as well a DOCTYPE whose [internal subset] might let the XML parser grow the document without bound
+            // Strip any DOCTYPE (with or without an [internal subset] that could expand entities without bound)
             $doctype = '<!DOCTYPE\\s(?:[^"\'>\\[\\]]++|"[^"]*+"|\'[^\']*+\')*+(?:\\[[^\\]]*+(?:\\](?!\\s*>)[^\\]]*+)*+\\]\\s*)?>';
             $data = preg_replace('/^\\s*' . $doctype . '\\s*/', '', $data) ?? $data;
         }
-        // No DOCTYPE is left at this point, so declare the HTML entities.
-        // A DOCTYPE that could not be stripped would then be a second one, which the XML parser rejects
+        // Declare HTML entities; any unstripped DOCTYPE becomes a second one, which the XML parser rejects.
         return self::declare_html_entities() . $data;
     }
 
     /**
-     * Tell whether the [internal subset] of the DOCTYPE at the start of the document is unable to make the XML parser
-     * need much more memory than the document itself takes (as a "billion laughs" attack does),
-     * something the XML parser does not reliably prevent on its own (and even less with `XML_OPTION_PARSE_HUGE`).
-     * Only plain entities are allowed, because the size of their expansion can be computed before parsing:
-     * no entity referring to another one, no parameter entity, no external entity, no default attribute.
+     * Allow only a simple DOCTYPE [internal subset] declaring plain, non-nested entities whose total expansion is bounded
+     * (preventing "billion laughs" and quadratic entity expansion, which `XML_OPTION_PARSE_HUGE` does not block).
      */
     private static function is_safe_doctype(string $data): bool
     {
-        // Read as the XML parser reads (any character may appear in a quoted literal), so that no declaration goes unseen
-        $space = '[\\x09\\x0A\\x0D\\x20]';
-        $literal = '"[^"]*+"|\'[^\']*+\'';
-        $comment = '<!--[^-]*+(?:-[^-]++)*+-->';
-        $entity = '<!ENTITY' . $space . '++([^\\s%&;"\'<>]++)' . $space . '++(' . $literal . ')' . $space . '*+>';
-        // Element declarations, and attribute declarations that give no default value
-        $other = '<!(?:ELEMENT|ATTLIST)' . $space . '[^%"\'<>]*+>';
-        // Root element name, optionally followed by an external identifier
-        $doctype = '<!DOCTYPE' . $space . '++[^\\s"\'<>\\[\\]]++' .
-            '(?:' . $space . '++(?:SYSTEM|PUBLIC' . $space . '++(?:' . $literal . '))' . $space . '++(?:' . $literal . '))?+' . $space . '*+';
-        if (preg_match('/^' . $space . '*+' . $doctype . '\\[/', $data, $matches) !== 1) {
+        $s = '[\\x09\\x0A\\x0D\\x20]';
+        $ref = '(?!&#(?:0*+38|[xX]0*+26);)&(?:#\\w++|amp|lt|gt|quot|apos);';
+        $val = '"(?:[^"%&]++|' . $ref . ')*+"|\'(?:[^\'%&]++|' . $ref . ')*+\'';
+        $entity = '<!ENTITY' . $s . '++[^\\s%&;"\'<>]++' . $s . '++(?:' . $val . ')' . $s . '*+>';
+        if (preg_match('/^' . $s . '*+<!DOCTYPE' . $s . '++[^\\s"\'<>\\[\\]]++' . $s . '*+\\[((?:' . $s . '++|' . $entity . ')*+)\\]' . $s . '*+>/', $data, $m) !== 1) {
             return false;
         }
-        // Each declaration is matched in turn, and the end of the DOCTYPE must come right after the last one
-        $offset = strlen($matches[0]);
-        $declaration = '/\\G(?:' . $space . '++|' . $comment . '|' . $entity . '|' . $other . ')/';
-        $lengths = [];
-        while (preg_match($declaration, $data, $matches, 0, $offset) === 1) {
-            $offset += strlen($matches[0]);
-            if (!isset($matches[2])) {
-                continue;
-            }
-            $value = $matches[2];
-            // An entity may refer neither to a parameter entity nor to any entity but the predefined ones,
-            // not even with its & written as a character reference (the standard `&#38;#38;` and `&#38;#60;` excepted)
-            if (preg_match('/%|&(?!(?:#\\w++|amp|lt|gt|quot|apos);)|&#(?:0*38|[xX]0*26);(?!#)/', $value) !== 0) {
-                return false;
-            }
-            $name = $matches[1];
-            $lengths[$name] = max($lengths[$name] ?? 0, strlen($value));
+        $offset = strlen($m[0]);
+        $references = substr_count($data, '&', $offset) - substr_count($data, '&#', $offset);
+        foreach (['&amp;', '&lt;', '&gt;', '&quot;', '&apos;'] as $predefined) {
+            $references -= substr_count($data, $predefined, $offset);
         }
-        if (preg_match('/\\G\\]' . $space . '*+>/', $data, $matches, 0, $offset) !== 1) {
-            return false;
-        }
-
-        // The fixed allowance and the amplification factor are those of recent libxml2 versions
-        $remaining = max(1000000, 5 * strlen($data));
-        // Charge each reference for its own declaration, not the longest (possibly unused) one.
-        while (($found = preg_match('/&([^&;\\s<>]++);/', $data, $matches, PREG_OFFSET_CAPTURE, $offset)) === 1) {
-            $offset = $matches[0][1] + strlen($matches[0][0]);
-            $remaining -= $lengths[$matches[1][0]] ?? 0;
-            if ($remaining < 0) {
-                return false;
-            }
-        }
-        return $found === 0;
+        return strlen($m[1]) * $references <= max(1000000, 5 * strlen($data));
     }
 
     private static function declare_html_entities(): string
