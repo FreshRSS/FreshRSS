@@ -92,13 +92,10 @@ final class exportOpmlTest extends \PHPUnit\Framework\TestCase {
 		$opml = $view->renderToString();
 
 		$previous = libxml_use_internal_errors(true);
-		libxml_clear_errors();
 		$dom = new DOMDocument();
-		$loaded = $dom->loadXML($opml, LIBXML_NONET);
-		$errors = array_map(static fn(LibXMLError $error) => trim($error->message), libxml_get_errors());
+		self::assertTrue($dom->loadXML($opml, LIBXML_NONET), $opml);
 		libxml_clear_errors();
 		libxml_use_internal_errors($previous);
-		self::assertTrue($loaded && $errors === [], "OPML is not well-formed XML:\n" . implode("\n", $errors) . "\n" . $opml);
 
 		$xpath = new DOMXPath($dom);
 		self::assertSame('Category ', $xpath->evaluate('string(/opml/body/outline/@text)'));

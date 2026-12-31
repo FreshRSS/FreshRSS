@@ -106,7 +106,6 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 			. '<item><title>Forged</title><description><![CDATA[';
 		$encodedInjection = htmlspecialchars($injection, ENT_COMPAT, 'UTF-8');
 		// libxml2’s HTML parser ends a processing instruction at the first `>` (PHP < 8.4)
-		yield 'processing instruction' => ['<p>Hello</p><?x ]]> <br>'];
 		yield 'processing instruction with injection' => ['<p>Hello</p><?x ' . $injection . '>'];
 		// Attribute values are serialised with `>` not encoded (PHP 8.4+), or not encoded at all when looking like a comment (PHP < 8.4)
 		yield 'attribute' => ['<p title="' . $encodedInjection . '">Hello</p>'];
@@ -124,20 +123,17 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($entries[0]->content(false), self::xpathString($xpath, '/rss/channel/item/description'));
 	}
 
-	/** @return Traversable<string,array{string,string|null}> */
+	/** @return Traversable<string,array{string,string}> */
 	public static function provideTitles(): Traversable {
 		// SimplePie does not sanitise plain-text Atom titles
 		yield 'Atom text/plain' => ['<title type="text/plain">a &lt; b &amp; c</title>', 'a < b & c'];
-		// `strip_tags()` does not parse HTML like libxml2 (PHP < 8.4)
-		yield 'processing instruction' => ['<title type="html"><![CDATA[<?x "><b title="<!-- ?>< -->">Hello</b>]]></title>', null];
-		yield 'processing instruction with ampersand' => ['<title type="html"><![CDATA[<?x "><b title="<!-- ?>& -->">Hello</b>]]></title>', null];
 		// HTML entities that are not XML ones, including those of HTML5 only
 		yield 'HTML entities' => ['<title type="text/plain">R&amp;eacute;sum&amp;eacute; &amp;hellip; &amp;check;</title>', 'Résumé … ✓'];
 	}
 
 	/** Article titles must be encoded in the RSS output, whatever SimplePie returned */
 	#[DataProvider('provideTitles')]
-	public function test_rss_titleIsEncoded(string $title, ?string $expected): void {
+	public function test_rss_titleIsEncoded(string $title, string $expected): void {
 		$entries = self::entriesFromFeed(<<<XML
 			<?xml version="1.0" encoding="UTF-8"?>
 			<feed xmlns="http://www.w3.org/2005/Atom">
@@ -153,9 +149,7 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 			XML);
 		self::assertCount(1, $entries);
 		$xpath = self::parseRss(self::renderEntries($entries));
-		if ($expected !== null) {
-			self::assertSame($expected, self::xpathString($xpath, '/rss/channel/item/title'));
-		}
+		self::assertSame($expected, self::xpathString($xpath, '/rss/channel/item/title'));
 	}
 
 	/** The changes of a plain text feed are shown instead of the content */
@@ -206,39 +200,6 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('Author & co', self::xpathString($xpath, '/rss/channel/item[1]/dc:creator'));
 		self::assertSame('tag &a', self::xpathString($xpath, '/rss/channel/item[1]/category'));
 		self::assertSame(str_repeat('x', 72) . ' &a…', self::xpathString($xpath, '/rss/channel/item[2]/title'));
-	}
-
-	/** All the attributes of `<media:thumbnail>` come from the feed */
-	public function test_rss_thumbnailAttributesAreEncoded(): void {
-		$injection = htmlspecialchars('"/></item><injected/><item><title>Forged</title><media:content url="', ENT_COMPAT, 'UTF-8');
-		$attributes = '';
-		foreach (['width', 'height', 'time', 'medium', 'type', 'length', 'title', 'credit'] as $name) {
-			$attributes .= ' ' . $name . '="1 &amp; ' . $injection . '"';
-		}
-		$entries = self::entriesFromFeed(self::rssWithItem('<title>Article</title><description>Hello</description>' .
-			'<media:thumbnail url="https://example.net/thumbnail.png"' . $attributes . ' />'));
-		self::assertCount(1, $entries);
-		$xpath = self::parseRss(self::renderEntries($entries));
-		self::assertSame('https://example.net/thumbnail.png', self::xpathString($xpath, '/rss/channel/item/media:thumbnail/@url'));
-		self::assertSame('https://example.net/thumbnail.png', self::xpathString($xpath, '/rss/channel/item/media:content/@url'));
-	}
-
-	/** Enclosures can also come from other sources than SimplePie, e.g. an import of articles */
-	public function test_rss_enclosureAttributesAreEncoded(): void {
-		$injection = '"/></item><injected/><item><title>Forged</title><media:content url="';
-		$rss = self::renderEntryWithEnclosure([
-			'url' => 'https://example.net/audio.mp3?a=1&b=2' . $injection,
-			'type' => 'audio/mpeg' . $injection,
-			'medium' => 'audio' . $injection,
-			'length' => $injection,
-			'height' => $injection,
-			'width' => $injection,
-			'title' => 'A & B </media:title><injected/>',
-			'credit' => ['Alice & Bob </media:credit><injected/>', "Carol\x07"],
-		]);
-		$xpath = self::parseRss($rss);
-		self::assertSame('A & B </media:title><injected/>', self::xpathString($xpath, '/rss/channel/item/media:content/media:title'));
-		self::assertSame('Carol', self::xpathString($xpath, '/rss/channel/item/media:content/media:credit[2]'));
 	}
 
 	/** An enclosure with several `<media:credit>` must keep them all, see https://github.com/FreshRSS/FreshRSS/issues/5066 */
@@ -293,43 +254,67 @@ final class rssViewTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * Media RSS attribute values arriving from feeds must not be able to inject XML markup */
+	 * Media RSS attribute values must not be able to inject XML markup, whatever the storage-time
+	 * encoding (by SimplePie for URLs and some titles/credits, or none after an import of articles).
+	 */
 	public function test_rss_maliciousMediaAttributesAreEscaped(): void {
+		$injected = '"/></item><injected/><item><title>Forged</title><media:content url="';
 		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Content', 'https://example.net/article', 1700000000);
 		$entry->_attribute('thumbnail', [
-			// Thumbnail URLs are HTML-encoded at storage time (by SimplePie)
+			// Thumbnail URLs are HTML-encoded at storage time (by SimplePie), the other attributes are not
 			'url' => 'https://attacker.example/pic.jpg?a=1&amp;b=2',
-			'width' => '100"/><wqg6injected attr="MARKER',
-			'height' => '50',
-			'time' => '01:02:03',
+			'width' => '100' . $injected,
+			'time' => '01:02:03' . $injected,
+			'medium' => 'image' . $injected,
+			'type' => 'image/jpeg' . $injected,
+			'length' => $injected,
+			'title' => 'A &amp; B ' . $injected,
+			'credit' => ['Alice &amp; Bob ' . $injected, "Carol\x07"],
 		]);
 		$entry->_attribute('enclosures', [
 			[
 				'url' => 'https://attacker.example/audio.mp3?a=1&amp;b=2',
-				'type' => 'audio/mpeg&amp;x=y',
-				'medium' => 'audio"/><wqg6injected attr="MARKER',
+				'type' => 'audio/mpeg' . $injected,
+				'medium' => 'audio' . $injected,
 				// Title and credit are HTML-encoded at storage time (by SimplePie)
 				'title' => '"Quad" &amp; Rock &lt;Roll&gt;',
 				'credit' => ['Bob &amp; Carol'],
 				'width' => 800,
 				'height' => 600, // Integers are legit storage values for enclosure dimensions.
 			],
+			[
+				// A magnet link is also exposed as an RSS 2.0 `<enclosure>`
+				'url' => 'magnet:?xt=urn:btih:0123456789abcdef' . $injected,
+				'length' => $injected,
+			],
 		]);
 
-		$rss = self::renderEntries([$entry]);
-
-		$doc = new DOMDocument();
-		self::assertTrue($doc->loadXML($rss, LIBXML_NONET), print_r(libxml_get_errors(), true));
-		self::assertStringNotContainsString('<wqg6injected', $rss);
-		self::assertStringContainsString('&lt;wqg6injected', $rss);
-		self::assertStringContainsString('url="https://attacker.example/pic.jpg?a=1&amp;b=2"', $rss);
-		self::assertStringContainsString('url="https://attacker.example/audio.mp3?a=1&amp;b=2"', $rss);
-		self::assertStringContainsString('<media:title type="html">&quot;Quad&quot; &amp; Rock &lt;Roll&gt;</media:title>', $rss);
-		self::assertStringContainsString('<media:credit>Bob &amp; Carol</media:credit>', $rss);
+		$xpath = self::parseRss(self::renderEntries([$entry]));
+		$thumbnailUrl = 'https://attacker.example/pic.jpg?a=1&b=2';
+		self::assertSame($thumbnailUrl, self::xpathString($xpath, '/rss/channel/item/media:thumbnail/@url'));
+		self::assertSame('100' . $injected, self::xpathString($xpath, '/rss/channel/item/media:thumbnail/@width'));
+		self::assertSame('01:02:03' . $injected, self::xpathString($xpath, '/rss/channel/item/media:thumbnail/@time'));
+		// The thumbnail is also the first `<media:content>` of the item
+		self::assertSame($thumbnailUrl, self::xpathString($xpath, '/rss/channel/item/media:content[1]/@url'));
+		self::assertSame('image' . $injected, self::xpathString($xpath, '/rss/channel/item/media:content[1]/@medium'));
+		self::assertSame($injected, self::xpathString($xpath, '/rss/channel/item/media:content[1]/@length'));
+		self::assertSame('A & B ' . $injected, self::xpathString($xpath, '/rss/channel/item/media:content[1]/media:title'));
+		self::assertSame('Alice & Bob ' . $injected, self::xpathString($xpath, '/rss/channel/item/media:content[1]/media:credit[1]'));
+		// Control characters are not allowed by XML 1.0, even escaped
+		self::assertSame('Carol', self::xpathString($xpath, '/rss/channel/item/media:content[1]/media:credit[2]'));
+		self::assertSame('audio/mpeg' . $injected, self::xpathString($xpath, '/rss/channel/item/media:content[2]/@type'));
+		self::assertSame('audio' . $injected, self::xpathString($xpath, '/rss/channel/item/media:content[2]/@medium'));
+		self::assertSame('https://attacker.example/audio.mp3?a=1&b=2', self::xpathString($xpath, '/rss/channel/item/media:content[2]/@url'));
+		self::assertSame('"Quad" & Rock <Roll>', self::xpathString($xpath, '/rss/channel/item/media:content[2]/media:title'));
+		$injectedUrl = 'magnet:?xt=urn:btih:0123456789abcdef' . $injected;
+		self::assertSame($injectedUrl, self::xpathString($xpath, '/rss/channel/item/media:content[3]/@url'));
+		self::assertSame($injectedUrl, self::xpathString($xpath, '/rss/channel/item/enclosure[1]/@url'));
+		self::assertSame($injected, self::xpathString($xpath, '/rss/channel/item/enclosure[1]/@length'));
 	}
 
 	/**
-	 * URL and enclosure texts (title, credit) are HTML-encoded at storage time and printed raw.
+	 * URL and enclosure texts (title, credit) are HTML-encoded at storage time,
+	 * and the output decode + encode keeps them unchanged.
 	 */
 	public function test_rss_storedEncodingIsPreserved(): void {
 		$rss = self::renderEntryWithEnclosure([

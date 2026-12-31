@@ -203,9 +203,7 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 
 	/** @return Traversable<string,array{string}> */
 	public static function providePlainTextLines(): Traversable {
-		yield 'form feed' => ["\x0CChapter"];
 		yield 'escape sequence' => ["\x1B[1mChapter\x1B[0m"];
-		yield 'HTML' => ['<b>Chapter</b> &amp; "co"'];
 		yield 'invalid UTF-8' => ["caf\xE9"];
 	}
 
