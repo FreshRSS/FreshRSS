@@ -2,6 +2,7 @@
 	"name": "Swage",
 	"author": "Patrick Crandol",
 	"description": "A Fresh take on the interface, inspired by the Flat Theme.",
+	"description-i18n": "conf.display.theme.description.swage",
 	"version": 1.0,
 	"files": ["_frss.css", "swage.css"],
 	"theme-color": "#22303d"
