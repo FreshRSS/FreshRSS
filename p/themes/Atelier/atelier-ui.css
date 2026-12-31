@@ -53,12 +53,14 @@
 	--at-form-wide-control-width: 36rem;
 	--at-dashboard-width: 96rem;
 	--at-reading-page-width: 72rem;
-	/* One step greyer than --muted-foreground, for a label whose state is already carried by a control beside it. 94% is where it stops across the nine palettes: the mix holds 4.62:1 at its worst, on the dark accent surface of Slate, and 90% -- enough on a cool grey alone -- drops four of the nine below the 4.5:1 of WCAG 1.4.3. */
+	/* One step greyer than --muted-foreground, for a label whose state is already carried by a control beside it. It is only used on a tile and on that tile's --at-row-hover. 94% holds 4.66:1 there at its worst, on the dark row of Slate; 90% drops three of the nine palettes below the 4.5:1 of WCAG 1.4.3. */
 	--at-quiet-foreground: color-mix(in srgb, var(--muted-foreground) 94%, var(--card));
 	/* Secondary text on a solid --primary plate, where the surface is dark and the foreground is the light one that belongs to it. 80% keeps a step below the title without approaching the plate: 6.74:1 at worst across the nine palettes, against 9.42:1 for the undimmed foreground. */
 	--at-plate-foreground: color-mix(in srgb, var(--primary-foreground) 80%, var(--primary));
 	--at-row-hover: color-mix(in srgb, var(--accent) 45%, var(--card));
 	--at-row-current: color-mix(in srgb, var(--accent) 70%, var(--card));
+	/* Hover for a control that already rests on --secondary, or that sits on a row which is itself tinted under the pointer. There --accent would be the surface it has or the one around it, or stand too close to it to be seen. */
+	--at-accent-strong: color-mix(in srgb, var(--accent) 88%, var(--foreground));
 	--at-shadow-xs: 0 1px 2px rgba(9, 11, 12, 0.05);
 	--at-shadow-md: 0 1px 2px rgba(9, 11, 12, 0.05), 0 8px 24px rgba(9, 11, 12, 0.06);
 	--at-shadow-pop: 0 4px 12px rgba(9, 11, 12, 0.1), 0 12px 32px rgba(9, 11, 12, 0.08);
@@ -138,6 +140,15 @@ body {
 /* Hover moves the fill, not the boundary. Darkening the border as well made the button jump a weight on hover once the resting state became a hairline. */
 .btn:hover {
 	background-color: var(--accent);
+}
+
+/* A pressed button, such as the one that shows a password. Mapco fills it with --main-first and brightens the icon, which is a light icon on a light surface in the dark scheme. */
+.btn.active {
+	background-color: var(--accent);
+}
+
+.btn.active .icon {
+	filter: none;
 }
 
 /* FreshRSS renders an icon control as a single .icon child, and its hit area should be square. The square is a minimum rather than a fixed width, because `:only-child` counts elements and not text: a button pairing an icon with a label -- "Show only feeds in error" above the subscription list, "Manage" on the statistics toolbar -- matches this selector too, and a fixed width cut it to 40px with the label clipped to whatever spilled out of the middle. The padding is small enough that an icon-only button still lands at exactly the square, since a 1rem icon between two 0.5rem flanks measures 2rem against a 2.5rem floor. */
@@ -540,6 +551,14 @@ input[type="file"]::file-selector-button {
 	text-align: start;
 }
 
+.header .item.title a {
+	transition: opacity 0.15s ease-out;
+}
+
+.header .item.title a:hover {
+	opacity: 0.75;
+}
+
 .header > .item.title a {
 	padding-inline: 0.5rem;
 }
@@ -567,6 +586,10 @@ input[type="file"]::file-selector-button {
 	inline-size: var(--at-control-size);
 	block-size: var(--at-control-size);
 	min-block-size: var(--at-control-size);
+}
+
+.header .item.configure .btn:hover {
+	background: var(--accent);
 }
 
 .header .item.configure .signin {
@@ -1122,7 +1145,7 @@ a.dropdown-toggle::before {
 }
 
 .aside .stick .btn:hover {
-	background: var(--sidebar-accent);
+	background: var(--at-accent-strong);
 	color: var(--sidebar-accent-foreground);
 	transform: none;
 	box-shadow: none;
@@ -1371,23 +1394,6 @@ main.prompt h1,
 		justify-content: flex-start;
 		padding-inline: 1rem;
 	}
-
-	/* Mapco paints these close bars with --main-first, so their icons sit on a primary surface and need the primary foreground, not the sidebar's filter reset. The bundled SVG stroke is step 700 of the folder's ramp — the exact light-theme --primary — so the icon rendered invisibly against its own bar. */
-	.aside .toggle_aside img.icon,
-	.dropdown-menu .toggle_aside img.icon,
-	#slider .toggle_aside img.icon {
-		filter: brightness(0) invert(1) !important;
-	}
-}
-
-/* Dark mode inverts the primary surface to a light tone, so the icon keeps its native stroke instead — the same exemption .btn.btn-important already uses. */
-
-@media (max-width: 840px) and (prefers-color-scheme: dark) {
-	:where(.darkMode_auto) .aside .toggle_aside img.icon,
-	:where(.darkMode_auto) .dropdown-menu .toggle_aside img.icon,
-	:where(.darkMode_auto) #slider .toggle_aside img.icon {
-		filter: none !important;
-	}
 }
 
 /*=== 7. List view ===================================================*/
@@ -1619,13 +1625,21 @@ main.prompt h1,
 		box-sizing: border-box;
 		inline-size: 2rem;
 		block-size: 2rem;
-		transition: color 0.12s ease-in-out;
+		transition: color 0.12s ease-in-out, background-color 0.12s ease-in-out;
 	}
 
 	.flux_header > .item.manage > .item-element:hover,
 	.flux_header > :is(.item.labels, .item.share) .dropdown-toggle:hover,
 	.flux_header > .item.link > .item-element:hover {
+		/* The icons are external SVGs and do not follow the color, so the surface has to answer the pointer. */
+		background-color: var(--at-accent-strong);
 		color: var(--foreground);
+	}
+
+	/* The gold of a set star is fixed in its SVG and falls below 3:1 on that surface. It is outlined on the card instead, where its contrast is checked. */
+	.flux_header > .item.manage > .item-element:has(> img[src$="/starred.svg"]):hover {
+		background-color: var(--card);
+		box-shadow: inset 0 0 0 1px var(--border);
 	}
 
 	.flux_header > .item.manage > .item-element:focus-visible,
@@ -3291,6 +3305,21 @@ legend {
 	border-bottom: 1px solid var(--border);
 }
 
+/* Mapco fills the gear of a category or feed with --main-first under the pointer and brightens its icon: light on light in the dark scheme. The row beneath is already tinted, so the gear takes the stronger step. */
+.box :is(.box-title, .box-content .item) .configure {
+	border-radius: var(--at-radius-s);
+	transition: background-color 0.12s ease-out;
+}
+
+.box :is(.box-title, .box-content .item) .configure:hover {
+	background-color: var(--at-accent-strong);
+}
+
+.box .box-title:hover .configure:hover .icon,
+.box .box-content .item .configure:hover .icon {
+	filter: none;
+}
+
 .box .box-title h1,
 .box .box-title h2,
 .box .box-title h3 {
@@ -3782,6 +3811,31 @@ tbody tr:hover {
 #popup-close:hover,
 #slider .toggle_aside:hover {
 	background: var(--accent);
+}
+
+@media (max-width: 840px) {
+	/* The bars that close a panel. Mapco painted them with --main-first, which is the lightest surface on the page in the dark scheme, but closing a panel is not its primary action: they take the secondary surface, and their icons the same stroke as every other icon. */
+	.aside .toggle_aside,
+	#overlay .close,
+	.dropdown-menu .toggle_aside,
+	#slider .toggle_aside {
+		background: var(--secondary);
+		border-radius: 0;
+	}
+
+	.aside .toggle_aside:hover,
+	#overlay .close:hover,
+	.dropdown-menu .toggle_aside:hover,
+	#slider .toggle_aside:hover {
+		background: var(--at-accent-strong);
+	}
+
+	.aside .toggle_aside .icon,
+	#overlay .close .icon,
+	.dropdown-menu .toggle_aside .icon,
+	#slider .toggle_aside .icon {
+		filter: none;
+	}
 }
 
 /* The slider's motion and shadow are set in the layout section; this is its resting surface. */

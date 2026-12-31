@@ -23,7 +23,7 @@
 	/* Light surfaces sit above the ramp; white is white in every scheme. */
 	--at-scale-white: #fff;
 
-	/* A rung the published ramp does not have. Dark raised surfaces -- row hover, active sidebar entries -- sit between the card at step 800 and step 700, which is already light enough to push secondary text below WCAG AA. Deriving it keeps the relationship identical in every scheme instead of asking each one for a hand-picked value. */
+	/* A rung the published ramp does not have. The dark --secondary and --muted surfaces sit between the card at step 800 and step 700, which is already light enough to push secondary text below WCAG AA. Deriving it keeps the relationship identical in every scheme instead of asking each one for a hand-picked value. */
 	--at-scale-750: color-mix(in srgb, var(--at-scale-700) 30%, var(--at-scale-800));
 
 	color-scheme: light;
@@ -202,7 +202,8 @@
 		--secondary-foreground: var(--at-scale-50);
 		--muted: var(--at-scale-750);
 		--muted-foreground: var(--at-scale-400);
-		--accent: var(--at-scale-750);
+		/* Hover and selection need the same distance from the card as in the light scheme, about 1.25:1. Step 750 stops at 1.1:1, which a pointer passes over without a visible answer; step 700 pushes secondary text below 4.5:1. */
+		--accent: color-mix(in srgb, var(--at-scale-700) 60%, var(--at-scale-800));
 		--accent-foreground: var(--at-scale-50);
 		/* A shade lighter than the light scheme's red would suggest, and lighter than it used to be: the dark card is step 800, and Olive's is the lightest of the nine, where the old value read at 4.48:1. */
 		--destructive: #e87365;
@@ -229,7 +230,7 @@
 		--sidebar-foreground: var(--at-scale-200);
 		--sidebar-primary: var(--at-scale-200);
 		--sidebar-primary-foreground: var(--at-scale-800);
-		--sidebar-accent: var(--at-scale-750);
+		--sidebar-accent: var(--accent);
 		--sidebar-accent-foreground: var(--at-scale-50);
 		--sidebar-border: var(--at-scale-700);
 		--sidebar-ring: var(--at-scale-400);
@@ -1394,8 +1395,7 @@ main.prompt {
 
 	.website {
 		a {
-			color: var(--main-font-color);
-			opacity: 0.75;
+			color: var(--muted-foreground);
 		}
 	}
 
@@ -1599,21 +1599,7 @@ main.prompt {
 		}
 	}
 
-	.aside .toggle_aside,
-	#overlay .close,
-	.dropdown-menu .toggle_aside,
-	#slider .toggle_aside {
-		background-color: var(--main-first);
-
-		&:hover {
-			background-color: var(--main-first-alt);
-		}
-
-		.icon {
-			filter: grayscale(100%) brightness(2.5);
-		}
-	}
-
+	/* Atelier UI styles the bars that close a panel and all of their states; nothing structural is needed here. */
 	.header {
 		.item {
 			&.search {
