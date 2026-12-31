@@ -59,6 +59,31 @@ class ConfigurationTest extends TestCase {
 		self::assertSame(['title' => 'Recovered'], include $this->files['config']);
 	}
 
+	public function testSaveReplacesTheFilesInsteadOfWritingIntoThem(): void {
+		$previous = "<?php\nreturn ['title' => 'Previous'];\n";
+		$previousBackup = "<?php\nreturn ['title' => 'Previous backup'];\n";
+		file_put_contents($this->files['config'], $previous);
+		file_put_contents($this->files['backup'], $previousBackup);
+		$this->files['tmp'] = $this->files['config'] . '.tmp.php';
+		file_put_contents($this->files['tmp'], 'other save in progress');
+		$config = fopen($this->files['config'], 'rb');
+		$backup = fopen($this->files['backup'], 'rb');
+		self::assertIsResource($config);
+		self::assertIsResource($backup);
+
+		$configuration = $this->configuration();
+		$configuration->title = 'Current';
+		self::assertTrue($configuration->save());
+
+		// Handles opened before the save still read the previous files, as these were replaced and not rewritten
+		self::assertSame($previous, stream_get_contents($config));
+		self::assertSame($previousBackup, stream_get_contents($backup));
+		fclose($config);
+		fclose($backup);
+		self::assertSame($previous, file_get_contents($this->files['backup']));
+		self::assertSame('other save in progress', file_get_contents($this->files['tmp']));
+	}
+
 	public function testSaveDoesNotWriteTemporaryValues(): void {
 		file_put_contents($this->files['config'], "<?php\nreturn ['auth_type' => 'form'];\n");
 		$configuration = $this->configuration();
