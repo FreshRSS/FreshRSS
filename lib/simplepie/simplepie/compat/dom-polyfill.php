@@ -411,8 +411,9 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
         }
 
         /**
-         * Normalise to `attr=""` for parity.
-         * It also emits end tags for void elements (e.g. `</source>`).
+         * Removes the end tags that the legacy serialiser writes for void elements (e.g. `</source>`).
+         * Boolean attributes are left in the short form of libxml2 (e.g. `<details open>` and not `<details open="">`):
+         * inserting text in the serialised string is not reliable, as libxml2 writes raw `<`, `>`, `"` in some attribute values.
          *
          * Returns `''` instead of `false` in case of error, for parity with the
          * native `Dom\HTMLDocument::saveHTML()`, which always returns a string.
@@ -461,24 +462,7 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
                 '$1',
                 $html
             ) ?? $html;
-            return (string) preg_replace_callback('#<[\w:-]+[^>]*?>#', static function (array $match): string {
-                $bools = 'allowfullscreen|async|autofocus|autoplay|checked|controls|default|defer|disabled|formnovalidate|hidden|' .
-                    'inert|ismap|itemscope|loop|multiple|muted|nomodule|novalidate|open|playsinline|readonly|required|reversed|selected';
-                // Only scan outside quoted attribute values, which have no raw `"`:
-                $parts = preg_split('#(="[^"]*")#', $match[0], -1, PREG_SPLIT_DELIM_CAPTURE);
-                if ($parts === false) {
-                    return $match[0];
-                }
-                foreach ($parts as $i => $part) {
-                    if ($i % 2 === 0) {
-                        $replaced = preg_replace('#\s(' . $bools . ')(?=[\s/>])#i', ' $1=""', $part);
-                        if ($replaced !== null) {
-                            $parts[$i] = $replaced;
-                        }
-                    }
-                }
-                return implode('', $parts);
-            }, $html) ?: $html;
+            return $html;
         }
     }
 
