@@ -240,7 +240,8 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 			$unpairedStart = "<!-- FULLCONTENT{$separator} start //-->Full";
 			$cases = $cases + [
 				"none $label" => [$cleanOriginal, $cleanOriginal, $delimiter],
-				"prepend $label" => [$full . $original, $original, $delimiter],
+				// The rest of a cut at the legacy markers goes through the sanitizer again, which serialises attributes with double quotes
+				"prepend $label" => [$full . $original, $delimiter === null ? strtr($original, "'", '"') : $original, $delimiter],
 				"append $label" => [$cleanOriginal . $full, $cleanOriginal, $delimiter],
 				"replace $label" => [$full, '', $delimiter],
 				// A lone start marker must not trigger an unsafe cut
@@ -293,6 +294,49 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 
 		// The legacy markers echoed in attribute values are still detected and cut at ingest
 		self::assertStringNotContainsString('<!-- FULLCONTENT', $entries[0]->content(withEnclosures: false));
+	}
+
+	/**
+	 * Test security of the legacy full-content markers, of which a feed can forge copies that look the same as the genuine ones,
+	 * e.g. in raw text elements such as `<xmp>` or in attribute values: cutting between them may join an attribute value with markup.
+	 * Only the native `Dom\HTMLDocument` parser of PHP 8.4+ is certain to read the content of `<xmp>` as raw text; legacy `DOMDocument` may parse it as HTML.
+	 */
+	public function test_originalContent_withForgedLegacyMarkersInRawText(): void {
+		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
+			self::markTestSkipped('Requires the HTML5 parser of a native `Dom\HTMLDocument` (PHP 8.4+)');
+		}
+		$html = "<p>Hello</p><xmp><!-- FULLCONTENT start //--></xmp><p title=\"<!-- FULLCONTENT end //--></xmp>" .
+			"<iframe src='./?c=index' srcdoc='<p>x</p>'></iframe><form action='./?c=user'><input name='x'></form>\">x</p>";
+		$rss = <<<XML
+			<?xml version="1.0" encoding="UTF-8"?>
+			<rss version="2.0">
+				<channel>
+					<title>Feed</title>
+					<link>https://example.net/</link>
+					<item>
+						<title>Article</title>
+						<link>https://example.net/article</link>
+						<guid isPermaLink="false">fullcontent-002</guid>
+						<description><![CDATA[{$html}]]></description>
+					</item>
+				</channel>
+			</rss>
+			XML;
+
+		// Entry as received from a feed
+		$entries = self::entriesFromRss($rss);
+		self::assertCount(1, $entries);
+		// Entry as found in database, its content sanitized when it was received, e.g. when the articles of the feed are reloaded
+		$stored = new FreshRSS_Entry(1, 'fullcontent-002', 'Article', '', FreshRSS_SimplePieCustom::sanitizeHTML($html), 'https://example.net/article');
+		self::assertStringContainsString('<!-- FULLCONTENT start //-->', $stored->content(withEnclosures: false));
+
+		foreach ([$entries[0]->content(withEnclosures: false), $stored->originalContent()] as $content) {
+			self::assertStringNotContainsString('<!-- FULLCONTENT', $content);
+			// Anything that the cut at the forged legacy markers brings out must be as sanitized as the rest of the content of a feed
+			$doc = \Dom\HTMLDocument::createFromString('<body>' . $content, LIBXML_NOERROR);
+			self::assertCount(0, $doc->querySelectorAll('[srcdoc], form, input'));
+			self::assertSame('https://example.net/?c=index', $doc->querySelector('iframe')?->getAttribute('src'));
+		}
 	}
 
 	/**
