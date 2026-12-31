@@ -2,6 +2,7 @@
 	"name": "Alternative Dark",
 	"author": "Ghost",
 	"description": "Save my eyes!!!",
+	"description-i18n": "conf.display.theme.description.alternative_dark",
 	"version": 0.1,
 	"files": ["_frss.css", "adark.css"],
 	"theme-color": "#171717"

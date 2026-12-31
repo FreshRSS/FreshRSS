@@ -34,6 +34,17 @@ To replace the default icons, add an `icons` folder to your theme’s folder. Us
 }
 ```
 
+The description can be translated with the optional `description-i18n`, a translation key for `_t()`:
+
+```json
+	"description": "The default theme for FreshRSS",
+	"description-i18n": "conf.display.theme.description.origine",
+```
+
+`description` is shown when `description-i18n` is missing or its key does not exist, so keep both, with the same text as in English.
+The themes included in FreshRSS have their keys in `conf.display.theme.description` (see [Contributing to internationalization](../../internationalization.md)).
+When you copy one of them, remove its `description-i18n`, otherwise the description of the original theme is shown.
+
 An example of a CSS theme file can be found at [/p/themes/base-theme/base.css](https://github.com/FreshRSS/FreshRSS/blob/edge/p/themes/base-theme/base.css)
 
 ## Installation
