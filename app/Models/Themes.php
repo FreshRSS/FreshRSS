@@ -21,7 +21,7 @@ class FreshRSS_Themes extends Minz_Model {
 			&& file_exists($theme_dir . '/metadata.json');
 	}
 
-	/** @return array<string,array{id:string,name:string,author:string,description:string,version:float|string,files:array<string>,theme-color?:string|array{dark?:string,light?:string,default?:string}}> */
+	/** @return array<string,array{id:string,name:string,author:string,description:string,description-i18n:string,version:float|string,files:array<string>,theme-color?:string|array{dark?:string,light?:string,default?:string}}> */
 	public static function get(): array {
 		$themes_list = self::getList();
 		$list = [];
@@ -29,6 +29,11 @@ class FreshRSS_Themes extends Minz_Model {
 			$theme_id = rawurlencode($theme_dir);
 			$theme = self::get_infos($theme_id);
 			if (is_array($theme) && trim($theme['name']) !== '') {
+				$key = $theme['description-i18n'];
+				$translation = $key === '' ? '' : _t($key);
+				if ($translation !== $key) {	// _t() returns the key when it does not exist
+					$theme['description'] = $translation;
+				}
 				$list[$theme_id] = $theme;
 			}
 		}
@@ -37,7 +42,7 @@ class FreshRSS_Themes extends Minz_Model {
 
 	/**
 	 * @param string $theme_id is the rawurlencode'd theme directory name
-	 * @return false|array{id:string,name:string,author:string,description:string,version:float|string,files:array<string>,theme-color?:string|array{dark?:string,light?:string,default?:string}}
+	 * @return false|array{id:string,name:string,author:string,description:string,description-i18n:string,version:float|string,files:array<string>,theme-color?:string|array{dark?:string,light?:string,default?:string}}
 	 */
 	public static function get_infos(string $theme_id): array|false {
 		$theme_dir = PUBLIC_PATH . self::$themesUrl . rawurldecode($theme_id);
@@ -52,6 +57,7 @@ class FreshRSS_Themes extends Minz_Model {
 						'name' => is_string($res['name'] ?? null) ? $res['name'] : '',
 						'author' => is_string($res['author'] ?? null) ? $res['author'] : '',
 						'description' => is_string($res['description'] ?? null) ? $res['description'] : '',
+						'description-i18n' => is_string($res['description-i18n'] ?? null) ? $res['description-i18n'] : '',
 						'version' => is_string($res['version'] ?? null) || is_numeric($res['version'] ?? null) ? $res['version'] : '0',
 						'files' => is_array($res['files']) && is_array_values_string($res['files']) ? array_values($res['files']) : [],
 						'theme-color' => is_string($res['theme-color'] ?? null) ? $res['theme-color'] : '',
@@ -75,7 +81,7 @@ class FreshRSS_Themes extends Minz_Model {
 	private static array $themeIcons;
 
 	/**
-	 * @return false|array{id:string,name:string,author:string,description:string,version:float|string,files:array<string>,theme-color?:string|array{dark?:string,light?:string,default?:string}}
+	 * @return false|array{id:string,name:string,author:string,description:string,description-i18n:string,version:float|string,files:array<string>,theme-color?:string|array{dark?:string,light?:string,default?:string}}
 	 */
 	public static function load(string $theme_id): array|false {
 		$infos = self::get_infos($theme_id);
