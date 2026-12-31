@@ -239,7 +239,13 @@ class FreshRSS_Entry extends Minz_Model {
 		if ($endPos === false) {
 			return $html;	// Could not find the end boundary, so return the HTML as-is
 		}
-		return substr($html, 0, $startPos) . substr($html, $endPos + strlen($endMarker));
+		$html = substr($html, 0, $startPos) . substr($html, $endPos + strlen($endMarker));
+		if ($delimiter === null || $delimiter === '') {
+			// Legacy unsafe markers: The remainder is not sanitized HTML until sanitized again
+			$base = $this->link() ?: ($this->feed()?->url(includeCredentials: false) ?? '');
+			$html = FreshRSS_SimplePieCustom::sanitizeHTML($html, htmlspecialchars_decode($base, ENT_QUOTES));
+		}
+		return $html;
 	}
 
 	/**

@@ -34,7 +34,7 @@ const invalidConfiguration = function (output) {
 };
 
 const unknownError = function (output, message) {
-	output.innerHTML = output.dataset.i18nUnknownError + message;
+	output.textContent = output.dataset.i18nUnknownError + message;
 };
 
 const checkGReaderAPI = function () {
