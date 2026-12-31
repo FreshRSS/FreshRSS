@@ -907,6 +907,28 @@ a.dropdown-toggle::before {
 	scrollbar-color: var(--input) transparent;
 }
 
+/* FreshRSS lets the list of feeds grow to 99vh, although it starts below the header, and ends it with 18em of invisible room so that the last entries and their menus can be reached. It then scrolled while there was still space left below the last entry. Here the list reaches from where it starts to the bottom of the window, which leaves the menus the same space, and scrolls only when its entries do not fit. 6rem + 22px is what stands above it: the header, or the closing bar on a phone, and the two subscription buttons with their margins. */
+.aside_feed #sidebar {
+	--at-below-feeds: 10px;
+
+	margin-block-end: 0;
+	box-sizing: border-box;
+	block-size: calc(100vh - 6rem - 22px - var(--at-below-feeds));
+	block-size: calc(100dvh - 6rem - 22px - var(--at-below-feeds));
+	max-block-size: none;
+}
+
+@media (min-width: 841px) {
+	/* The previous and next buttons are fixed over the end of the sidebar. On a phone, the open sidebar covers them instead. */
+	.aside_feed:has(~ #nav_entries) #sidebar {
+		--at-below-feeds: calc(3rem + 4px + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+.aside_feed .tree-bottom {
+	margin-block-end: 0;
+}
+
 /* Cancel icon filters inherited from Mapco's dark sidebar. */
 .aside .icon,
 .aside_feed .icon,
