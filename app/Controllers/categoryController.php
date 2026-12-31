@@ -295,10 +295,13 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 			$feeds = $feedDAO->listByCategory($id, $muted, $errored);
 
 			if ($feedDAO->deleteFeedByCategory($id, $muted, $errored) !== false) {
-				// TODO: Delete old favicons
+				// TODO: Delete old favicons (non-custom)
 
-				// Remove related queries
+				// Remove custom favicons and related queries
 				foreach ($feeds as $feed) {
+					if ($feed->customFavicon() && !$feed->attributeBoolean('customFaviconDisallowDel')) {
+						FreshRSS_Feed::faviconDelete($feed->hashFavicon());
+					}
 					$queries = FreshRSS_UserQuery::remove_query_by_get('f_' . $feed->id(), FreshRSS_Context::userConf()->queries);
 					FreshRSS_Context::userConf()->queries = $queries;
 				}
@@ -376,7 +379,7 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 
 			invalidateHttpCache();
 
-			$ok = $category->refreshDynamicOpml();
+			$ok = $category->refreshDynamicOpml(noCache: !Minz_Request::paramBoolean('ajax'));
 
 			if (Minz_Request::paramBoolean('ajax')) {
 				Minz_Request::setGoodNotification(_t('feedback.sub.category.updated'));
@@ -403,7 +406,15 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 		$catDAO = FreshRSS_Factory::createCategoryDao();
 		$categories = $catDAO->listCategoriesOrderUpdate(FreshRSS_Context::userConf()->dynamic_opml_ttl_default ?? 86400);
 		foreach ($categories as $category) {
-			if ($category->refreshDynamicOpml()) {
+			try {
+				$ok = $category->refreshDynamicOpml();
+			} catch (Throwable $e) {	// @phpstan-ignore catch.neverThrown (e.g. a TypeError from SimplePie)
+				Minz_Log::error('Error while refreshing dynamic OPML of category ' . $category->id() . ': ' . get_class($e) . ': ' . $e->getMessage() .
+					' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
+				$catDAO->updateLastError($category->id());
+				$ok = false;
+			}
+			if ($ok) {
 				$successes++;
 			} else {
 				$errors++;

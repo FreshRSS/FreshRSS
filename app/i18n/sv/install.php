@@ -84,6 +84,10 @@ return array(
 			'nok' => 'Hittar inte det obligatoriska GMP-tillägget för 32-bitars PHP (paketet php-gmp).',
 			'ok' => 'Du har det GMP-tillägg som krävs för 32-bitars PHP.',
 		),
+		'intl-data' => array(
+			'nok' => 'The recommended PHP library php-intl is present, but with a reduced locale dataset. Consider installing the package <code>icu-data-full</code> to support more languages.',	// TODO
+			'ok' => 'You have the recommended PHP library php-intl with a complete locale dataset.',	// TODO
+		),
 		'intl' => array(
 			'nok' => 'Hittar inte det rekommenderade biblioteket php-intl för internationalisering.',
 			'ok' => 'Du har det rekommenderade biblioteket php-intl för internationalisering.',

@@ -24,4 +24,16 @@ final class CliInitUserTest extends TestCase {
 		self::assertIsString($output);
 		self::assertStringContainsString('+05:45', $output);
 	}
+
+	public function testCreateUserWithSimilarName(): void {
+		$username = str_replace('-', '.', self::USER);
+		try {
+			$output = shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__, 2) . '/cli/create-user.php') .
+				' --user ' . $username . ' --no-default-feeds 2>&1');
+			self::assertIsString($output);
+			self::assertFileExists(USERS_PATH . '/' . $username . '/config.php', $output);
+		} finally {
+			recursive_unlink(USERS_PATH . '/' . $username);
+		}
+	}
 }

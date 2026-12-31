@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => '您已斷線',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => '儲存配置時發生錯誤',

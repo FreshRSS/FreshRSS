@@ -30,7 +30,6 @@ class Minz_FrontController {
 	protected Minz_Dispatcher $dispatcher;
 
 	/**
-	 * Constructor
 	 * Initializes the dispatcher and updates the request
 	 */
 	public function __construct() {
@@ -58,13 +57,20 @@ class Minz_FrontController {
 
 	/**
 	 * Starts the application (runs the dispatcher and sends the response)
+	 * @throws Minz_Exception
 	 */
 	public function run(): void {
 		try {
 			$this->dispatcher->run();
 		} catch (Minz_BadRequestException $e) {
+			if (PHP_SAPI === 'cli') {
+				throw $e;
+			}
 			Minz_Error::error(400, ['error' => [$e->getMessage()]], redirect: true);
 		} catch (Minz_Exception $e) {
+			if (PHP_SAPI === 'cli') {
+				throw $e;
+			}
 			try {
 				Minz_Log::error($e->getMessage());
 			} catch (Minz_PermissionDeniedException $e) {

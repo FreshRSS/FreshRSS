@@ -41,6 +41,7 @@ if (!FreshRSS_Context::hasSystemConf() || !FreshRSS_Context::systemConf()->api_e
 if (Minz_Request::pathInfo() !== '') {
 	// Do not allow trailing slashes
 	header('HTTP/1.1 400 Bad Request');
+	header('Content-Type: text/plain; charset=UTF-8');
 	die('Invalid path!');
 }
 
@@ -209,7 +210,7 @@ if ($view->includeUserLabels && in_array($format, ['rss', 'atom'], true)) {
 if ($query->getName() != '') {
 	FreshRSS_View::_title($query->getName());
 }
-FreshRSS_Context::systemConf()->allow_anonymous = true;
+FreshRSS_Context::systemConf()->_temporaryAttribute('allow_anonymous', true);
 
 header('Access-Control-Allow-Methods: GET');
 header('Access-Control-Allow-Origin: *');

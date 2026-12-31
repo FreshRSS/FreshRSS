@@ -35,16 +35,21 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 	 */
 	private static function dayRelative(int $timestamp, bool $mayBeFuture): string {
 		static $today = null;
+		static $yesterday = 0;
+		static $tomorrow = 0;
 		if (!is_int($today)) {
-			$today = strtotime('today') ?: 0;
+			$requestTime = $_SERVER['REQUEST_TIME'] ?? null;
+			$today = strtotime('today', is_int($requestTime) ? $requestTime : null) ?: 0;
+			$yesterday = strtotime('yesterday', $today) ?: $today - 86400;
+			$tomorrow = strtotime('tomorrow', $today) ?: $today + 86400;
 		}
 		if ($today <= 0) {
 			return '';
-		} elseif ($mayBeFuture && ($timestamp >= $today + 86400)) {
+		} elseif ($mayBeFuture && ($timestamp >= $tomorrow)) {
 			return '.future';
 		} elseif ($timestamp >= $today) {
 			return '.today';
-		} elseif ($timestamp >= $today - 86400) {
+		} elseif ($timestamp >= $yesterday) {
 			return '.yesterday';
 		}
 		return '';

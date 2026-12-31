@@ -35,6 +35,11 @@ class Minz_PdoMysql extends PDO implements Minz_PdoInterface {
 		return 'mysql';
 	}
 
+	#[\Override]
+	protected function preSqlReplace(string $statement): string {
+		return $statement;
+	}
+
 	/**
 	 * @throws PDOException if the attribute `PDO::ATTR_ERRMODE` is set to `PDO::ERRMODE_EXCEPTION`
 	 */
