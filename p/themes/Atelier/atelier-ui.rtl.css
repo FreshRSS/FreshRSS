@@ -1397,8 +1397,9 @@ main.prompt h1,
 		overflow: hidden;
 	}
 
-	.flux_header:is(.websitename, .websitefull) > .item.website {
-		align-self: end;
+	.flux .flux_header:is(.websitename, .websitefull) > .item.website {
+		place-self: end start;
+		width: auto;
 	}
 
 	.flux .flux_header.websiteicon > .item.website {
