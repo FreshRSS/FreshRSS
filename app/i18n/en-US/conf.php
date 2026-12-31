@@ -71,7 +71,7 @@ return array(
 		),
 		'date_format' => array(
 			'_' => 'Date format',	// IGNORE
-			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// IGNORE
+			'help' => 'An <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> such as <kbd>yyyy-MM-dd HH:mm</kbd>, or leave blank for the default of the language. Requires the PHP <code>intl</code> extension.',	// IGNORE
 		),
 		'display_enclosures' => 'Show enclosures',	// IGNORE
 		'headline' => array(
@@ -107,6 +107,22 @@ return array(
 			'deprecated' => array(
 				'_' => 'Deprecated',	// IGNORE
 				'description' => 'This theme is no longer supported and will be not available anymore in a <a href="https://freshrss.github.io/FreshRSS/en/users/05_Configuration.html#theme" target="_blank">future release of FreshRSS</a>',	// IGNORE
+			),
+			'description' => array(
+				'alternative_dark' => 'Save my eyes!!!',	// IGNORE
+				'ansum' => 'Sandy theme',	// IGNORE
+				'atelier' => 'Modern light and dark theme in neutral colors',	// IGNORE
+				'dark' => 'The dark side of the “Origine” theme with low contrast colors.',	// IGNORE
+				'dark_pink' => 'Nice dawk pink theme. &gt;_&lt; UwU',	// IGNORE
+				'flat' => 'Flat theme for FreshRSS',	// IGNORE
+				'mapco' => 'Theme for FreshRSS',	// IGNORE
+				'nord' => 'A simple theme based on Nord’s color scheme',	// IGNORE
+				'origine' => 'The default theme for FreshRSS',	// IGNORE
+				'origine_compact' => 'A theme that tries to use the screen size more efficiently, based on Origine',	// IGNORE
+				'pafat' => 'A theme for FreshRSS',	// IGNORE
+				'reed' => 'Calm, warm theme with automatic dark mode',	// IGNORE
+				'reed_compact' => 'Reed with one-line article rows',	// IGNORE
+				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// IGNORE
 			),
 		),
 		'theme_not_available' => 'The “%s” theme is not available anymore. Please choose another theme.',	// IGNORE

@@ -71,7 +71,7 @@ return array(
 		),
 		'date_format' => array(
 			'_' => 'Date format',	// TODO
-			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// TODO
+			'help' => 'An <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> such as <kbd>yyyy-MM-dd HH:mm</kbd>, or leave blank for the default of the language. Requires the PHP <code>intl</code> extension.',	// TODO
 		),
 		'display_enclosures' => 'Pokaż załączniki',
 		'headline' => array(
@@ -107,6 +107,22 @@ return array(
 			'deprecated' => array(
 				'_' => 'Przestarzały',
 				'description' => 'Ten motyw nie jest już wspierany i zostanie usunięty w <a href="https://freshrss.github.io/FreshRSS/en/users/05_Configuration.html#theme" target="_blank">przyszłej wersji FreshRSS</a>',
+			),
+			'description' => array(
+				'alternative_dark' => 'Ratujcie moje oczy!!!',
+				'ansum' => 'Motyw w piaskowych barwach',
+				'atelier' => 'Nowoczesny jasny i ciemny motyw w neutralnych barwach',
+				'dark' => 'Ciemna strona motywu „Origine” o niskim kontraście kolorów.',
+				'dark_pink' => 'Ładny ciemnolóżowy motyw. &gt;_&lt; UwU',
+				'flat' => 'Płaski motyw dla FreshRSS',
+				'mapco' => 'Motyw dla FreshRSS',
+				'nord' => 'Prosty motyw oparty na palecie kolorów Nord',
+				'origine' => 'Domyślny motyw FreshRSS',
+				'origine_compact' => 'Motyw oparty na Origine, który stara się lepiej wykorzystać miejsce na ekranie',
+				'pafat' => 'Motyw dla FreshRSS',
+				'reed' => 'Spokojny motyw w ciepłych barwach z automatycznym trybem ciemnym',
+				'reed_compact' => 'Reed z artykułami w pojedynczych wierszach',
+				'swage' => 'Świeże spojrzenie na interfejs, inspirowane motywem Flat.',
 			),
 		),
 		'theme_not_available' => 'Motyw “%s” nie jest już dostępny. Wybierz inny motyw.',

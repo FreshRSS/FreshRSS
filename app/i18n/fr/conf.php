@@ -71,7 +71,7 @@ return array(
 		),
 		'date_format' => array(
 			'_' => 'Date format',	// TODO
-			'help' => 'PHP date format such as <kbd>Y-m-d H:i</kbd>, or leave blank for the default of the language',	// TODO
+			'help' => 'An <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> such as <kbd>yyyy-MM-dd HH:mm</kbd>, or leave blank for the default of the language. Requires the PHP <code>intl</code> extension.',	// TODO
 		),
 		'display_enclosures' => 'Afficher les pièces jointes',
 		'headline' => array(
@@ -107,6 +107,22 @@ return array(
 			'deprecated' => array(
 				'_' => 'Obsolète',
 				'description' => 'Ce thème est obsolète et sera supprimé dans une <a href="https://freshrss.github.io/FreshRSS/fr/users/05_Configuration.html#th%C3%A8me" target="_blank">future version de FreshRSS</a>',
+			),
+			'description' => array(
+				'alternative_dark' => 'Sauvez mes yeux !!!',
+				'ansum' => 'Thème sable',
+				'atelier' => 'Thème moderne clair et sombre aux couleurs neutres',
+				'dark' => 'Le côté obscur du thème « Origine », avec des couleurs à faible contraste.',
+				'dark_pink' => 'Joli thème rose « dawk ». &gt;_&lt; UwU',
+				'flat' => 'Thème plat pour FreshRSS',
+				'mapco' => 'Thème pour FreshRSS',
+				'nord' => 'Un thème simple basé sur la palette de couleurs Nord',
+				'origine' => 'Le thème par défaut de FreshRSS',
+				'origine_compact' => 'Un thème basé sur Origine qui essaie d’exploiter au mieux la taille de l’écran',
+				'pafat' => 'Un thème pour FreshRSS',
+				'reed' => 'Thème calme et chaleureux avec mode sombre automatique',
+				'reed_compact' => 'Reed avec des articles sur une seule ligne',
+				'swage' => 'Une approche Fresh de l’interface, inspirée du thème Flat.',
 			),
 		),
 		'theme_not_available' => 'Le thème <em>%s</em> n’est plus disponible. Veuillez choisir un autre thème.',

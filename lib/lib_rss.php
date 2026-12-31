@@ -259,8 +259,13 @@ function format_bytes(int $bytes, int $precision = 2, string $system = 'IEC'): s
 }
 
 function timestamptodate(int $t, bool $hour = true): string {
-	if ($hour && FreshRSS_Context::hasUserConf() && FreshRSS_Context::userConf()->date_format !== '') {
-		return htmlspecialchars(date(FreshRSS_Context::userConf()->date_format, $t), ENT_COMPAT, 'UTF-8');
+	if ($hour && FreshRSS_Context::hasUserConf() && FreshRSS_Context::userConf()->date_format !== '' && class_exists(IntlDateFormatter::class)) {
+		$formatter = new IntlDateFormatter(FreshRSS_Context::userConf()->language, IntlDateFormatter::NONE, IntlDateFormatter::NONE,
+			pattern: FreshRSS_Context::userConf()->date_format);
+		$formatted = $formatter->format($t) ?: '';
+		if ($formatted !== '') {
+			return htmlspecialchars($formatted, ENT_COMPAT, 'UTF-8');
+		}
 	}
 	$month = _t('gen.date.' . date('M', $t));
 	if ($hour) {
@@ -307,6 +312,48 @@ function timeago(int $timestamp, ?int $baseTimestamp = null): string {
 }
 
 /**
+ * List of languages supported by IntlDateFormatter for parsing dates, indexed by locale code, with native display names.
+ * Exclude regional variants whose date formatting (month names, digits, day/month order) is unchanged.
+ * @return array<string,string> Empty list if the recommended PHP intl extension is not available.
+ */
+function date_languages(): array {
+	if (!class_exists(ResourceBundle::class)) {
+		return [];
+	}
+	$locales = ResourceBundle::getLocales('');
+	if ($locales === false) {
+		return [];
+	}
+	$names = [];
+	$months = array_map(static fn(int $month): int => (int)gmmktime(12, 0, 0, $month, 15, 2026), range(1, 12));
+	/** @var array<string,array<string,true>> $formats Formatting signatures of the already-kept locales, per language subtag */
+	$formats = [];
+	$format = static function (string $locale) use ($months): string {
+		$formatter = new IntlDateFormatter($locale, IntlDateFormatter::LONG, IntlDateFormatter::NONE, 'UTC');
+		$formatter->setPattern($formatter->getPattern() . ' MMM');
+		$formatText = '';
+		foreach ($months as $month) {
+			$formatText .= $formatter->format($month) ?: '';
+		}
+		return $formatText;
+	};
+	foreach ($locales as $locale) {
+		if (!is_string($locale)) {
+			continue;
+		}
+		$cut = (int)strpos($locale . '_', '_');
+		$language = substr($locale, 0, $cut);
+		$formatText = $format($locale);
+		if (isset($formats[$language][$formatText])) {
+			continue;
+		}
+		$formats[$language][$formatText] = true;
+		$names[$locale] = Locale::getDisplayName($locale, $locale) ?: $locale;
+	}
+	return $names;
+}
+
+/**
  * Decode HTML entities but preserve XML entities.
  */
 function html_only_entity_decode(?string $text): string {
@@ -317,6 +364,26 @@ function html_only_entity_decode(?string $text): string {
 		get_html_translation_table(HTML_SPECIALCHARS, ENT_NOQUOTES, 'UTF-8')	//Preserve XML entities
 	));
 	return $text == null ? '' : strtr($text, $htmlEntitiesOnly);
+}
+
+/**
+ * Remove the characters that XML 1.0 does not allow, not even escaped, such as most control characters.
+ * https://www.w3.org/TR/xml/#charsets
+ */
+function xml_strip_invalid_chars(string $text): string {
+	$invalidChars = '/[^\x{09}\x{0A}\x{0D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+/u';
+	return preg_replace($invalidChars, '', $text) ?? preg_replace($invalidChars, '', safe_utf8($text)) ?? '';
+}
+
+/**
+ * Encode a text that is normally already HTML-encoded (as FreshRSS stores titles, links, tags…),
+ * as a text node or an attribute value of an XML document.
+ * Decoding it first ensures a well-formed result also with unencoded `<` or `&`, entities that only HTML knows,
+ * or entities cut by a length limit, without encoding twice the texts that were correctly encoded.
+ */
+function xml_encode_html_text(string|int|float|bool|null $text): string {
+	$text = html_entity_decode((string)$text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+	return htmlspecialchars(xml_strip_invalid_chars($text), ENT_COMPAT | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 /**

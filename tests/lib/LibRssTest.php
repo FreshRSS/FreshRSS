@@ -2,8 +2,18 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 final class LibRssTest extends \PHPUnit\Framework\TestCase {
+
+	public function test_date_languages_keeps_distinct_short_month_names(): void {
+		if (!class_exists(ResourceBundle::class) || !in_array('fr_CA', ResourceBundle::getLocales('') ?: [], true)) {
+			self::markTestSkipped('The intl extension with French Canadian data is required');
+		}
+		$languages = date_languages();
+		self::assertArrayHasKey('fr', $languages);
+		self::assertArrayHasKey('fr_CA', $languages);
+	}
 
 	#[DataProvider('provideLazyimg')]
 	public function test_lazyimg(string $content, string $expected): void {
@@ -103,15 +113,59 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('＆＜＞’＂＾？＼／，；', escapeToUnicodeAlternative('&<>\'"^?\\/,;', true));
 	}
 
-	public function test_timestamptodateUsesDateFormatOfUser(): void {
+	/** @return Traversable<string,array{string,string}> */
+	public static function provideDateFormats(): Traversable {
+		yield 'numeric' => ['yyyy-MM-dd HH:mm', '2026-09-16 18:01'];
+		yield 'names in the language of the user' => ["EEEE d MMMM '<'", 'mercredi 16 septembre &lt;'];
+		yield 'invalid' => ['f', '16 septembre 2026 à 18:01'];
+		yield 'blank' => ['', '16 septembre 2026 à 18:01'];
+	}
+
+	#[RequiresPhpExtension('intl')]
+	#[DataProvider('provideDateFormats')]
+	public function test_timestamptodateUsesDateFormatOfUser(string $dateFormat, string $expected): void {
 		$previousUserConf = FreshRSS_Context::hasUserConf() ? FreshRSS_Context::userConf() : null;
 		$userConf = clone FreshRSS_UserConfiguration::default();
-		$userConf->date_format = 'Y-m-d \\<';
+		$userConf->language = 'fr';
+		$userConf->date_format = $dateFormat;
 		FreshRSS_Context::setUserConf($userConf);
+		Minz_Translate::init('fr');
 		try {
-			self::assertSame(date('Y-m-d', 86400) . ' &lt;', timestamptodate(86400));
+			self::assertSame($expected, timestamptodate((int)mktime(18, 1, 0, 9, 16, 2026)));
 		} finally {
 			FreshRSS_Context::setUserConf($previousUserConf);
+			Minz_Translate::init();
 		}
+	}
+
+	public function test_xml_strip_invalid_chars(): void {
+		self::assertSame("Tab\t, LF\n, CR\r, é, \u{D7FF}\u{E000}\u{FFFD}\u{10000}\u{10FFFF}",
+			xml_strip_invalid_chars("Tab\t, LF\n, CR\r, é, \u{D7FF}\u{E000}\u{FFFD}\u{10000}\u{10FFFF}"));
+		self::assertSame('NUL, BEL, ESC, U+FFFE, U+FFFF', xml_strip_invalid_chars("NUL\x00, BEL\x07, ESC\x1B, U+FFFE\u{FFFE}, U+FFFF\u{FFFF}"));
+		// Allowed although discouraged
+		self::assertSame("DEL\x7F", xml_strip_invalid_chars("DEL\x7F"));
+		// Invalid UTF-8 does not make it fail
+		$stripped = xml_strip_invalid_chars("a\xC3b\x07");
+		self::assertSame(1, preg_match('/^a.?b$/u', $stripped));
+	}
+
+	/** @return Traversable<string,array{string|int|float|bool|null,string}> */
+	public static function provideXmlEncodeHtmlText(): Traversable {
+		yield 'encoded' => ['1 &lt; 2 &amp; 3 &gt; 2 &quot;x&quot; &#039;y&#039;', '1 &lt; 2 &amp; 3 &gt; 2 &quot;x&quot; \'y\''];
+		yield 'not encoded' => ['1 < 2 & 3 > 2 "x" \'y\'', '1 &lt; 2 &amp; 3 &gt; 2 &quot;x&quot; \'y\''];
+		yield 'encoded twice' => ['&amp;lt;', '&amp;lt;'];
+		yield 'HTML entities' => ['&eacute;&nbsp;&check;', "é\u{A0}✓"];
+		yield 'cut entity' => ['a &am', 'a &amp;am'];
+		yield 'end of CDATA' => [']]>', ']]&gt;'];
+		yield 'control character' => ["a\x07b", 'ab'];
+		yield 'integer' => [42, '42'];
+		yield 'float' => [1.5, '1.5'];
+		yield 'boolean' => [true, '1'];
+		yield 'null' => [null, ''];
+	}
+
+	#[DataProvider('provideXmlEncodeHtmlText')]
+	public function test_xml_encode_html_text(string|int|float|bool|null $text, string $expected): void {
+		self::assertSame($expected, xml_encode_html_text($text));
 	}
 }

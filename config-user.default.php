@@ -9,7 +9,8 @@ return array (
 	'language' => 'en',
 	// A timezone identifier such as 'Europe/Paris' https://www.php.net/timezones or blank for server default
 	'timezone' => '',
-	// A PHP date format such as 'Y-m-d H:i' https://www.php.net/datetime.format or blank for the default of the language
+	// An ICU pattern such as 'yyyy-MM-dd HH:mm' https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table
+	// or blank for the default of the language. Requires the PHP intl extension.
 	'date_format' => '',
 	'archiving' => [
 		'keep_period' => 'P3M',
