@@ -63,6 +63,21 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		return $entry;
 	}
 
+	public function testArticlesAddedInTheSameMicrosecondAreAllKept(): void {
+		$entryDAO = FreshRSS_Factory::createEntryDao();
+		$id = uTimeString();	// Two refreshes in parallel can get the same one
+		foreach (['first', 'second'] as $guid) {
+			$entry = new FreshRSS_Entry($this->feedId, $guid, $guid);
+			$entry->_id($id);
+			$entry->_lastSeen(time());
+			self::assertTrue($entryDAO->addEntry($entry->toArray()));
+		}
+		self::assertSame(2, $entryDAO->countNewEntries());
+		self::assertSame(2, FreshRSS_feed_Controller::commitNewEntries());
+		self::assertNotNull($entryDAO->searchByGuid($this->feedId, 'first'));
+		self::assertNotNull($entryDAO->searchByGuid($this->feedId, 'second'));
+	}
+
 	public function testRefreshContainsAnUnexpectedErrorToTheFeed(): void {
 		$simplePie = new FreshRSS_SimplePieCustom();
 		$simplePie->enable_cache(false);

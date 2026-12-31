@@ -84,21 +84,19 @@ class FreshRSS_EntryDAOPGSQL extends FreshRSS_EntryDAOSQLite {
 
 	#[\Override]
 	public function commitNewEntries(): bool {
+		// A single statement, so that an article added by another refresh in the meantime is not deleted without having been copied
 		$sql = <<<'SQL'
-			DO $$
-			DECLARE
-			maxrank bigint := (SELECT MAX(id) FROM `_entrytmp`);
-			rank bigint := (SELECT maxrank - COUNT(*) FROM `_entrytmp`);
-			BEGIN
-				INSERT INTO `_entry`
-					(id, guid, title, author, content, link, date, `lastSeen`, hash, is_read, is_favorite, id_feed, tags, attributes)
-					(SELECT rank + row_number() OVER(ORDER BY etmp.date, etmp.id) AS id, guid, title, author, content,
-						link, date, `lastSeen`, hash, is_read, is_favorite, id_feed, tags, attributes
-						FROM `_entrytmp` AS etmp
-						ORDER BY etmp.date, etmp.id)
-					ON CONFLICT DO NOTHING;
-				DELETE FROM `_entrytmp` WHERE id <= maxrank;
-			END $$;
+			WITH etmp AS (
+				DELETE FROM `_entrytmp`
+				RETURNING id, guid, title, author, content, link, date, `lastSeen`, hash, is_read, is_favorite, id_feed, tags, attributes
+			)
+			INSERT INTO `_entry`
+				(id, guid, title, author, content, link, date, `lastSeen`, hash, is_read, is_favorite, id_feed, tags, attributes)
+				SELECT MAX(id) OVER() - COUNT(*) OVER() + ROW_NUMBER() OVER(ORDER BY date, id) AS id, guid, title, author, content,
+					link, date, `lastSeen`, hash, is_read, is_favorite, id_feed, tags, attributes
+				FROM etmp
+				ORDER BY etmp.date, etmp.id
+				ON CONFLICT DO NOTHING;
 			SQL;
 		$hadTransaction = $this->pdo->inTransaction();
 		if (!$hadTransaction) {

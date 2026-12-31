@@ -255,7 +255,13 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				$this->addEntryPrepared->bindValue(':hash', $valuesTmp['hashBin']);
 			}
 		}
-		if ($this->addEntryPrepared != false && $this->addEntryPrepared->execute()) {
+		$added = $this->addEntryPrepared != false && $this->addEntryPrepared->execute();
+		if ($added && $useTmpTable && $this->addEntryPrepared->rowCount() === 0) {
+			// The ID is a time in microseconds, which another refresh may have used as well, so try once more with a new one
+			$this->addEntryPrepared->bindValue(':id', uTimeString());
+			$added = $this->addEntryPrepared->execute();
+		}
+		if ($added) {
 			return true;
 		} else {
 			$info = $this->addEntryPrepared == false ? $this->pdo->errorInfo() : $this->addEntryPrepared->errorInfo();
