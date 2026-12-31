@@ -205,6 +205,14 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('2026-11-03 00:00:00', $item->get_date('Y-m-d H:i:s'));
 	}
 
+	public function test_ttl_extremeValuesFromOpml(): void {
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml');
+		$feed->_ttl(PHP_INT_MIN);
+		self::assertSame(-100_000_000, $feed->ttl(raw: true));
+		$feed->_ttl(PHP_INT_MAX);
+		self::assertSame(100_000_000, $feed->ttl(raw: true));
+	}
+
 	#[DataProvider('provideLocalisedDates')]
 	public function test_loadHtmlXpath_parsesDateInLanguage(string $language, string $format, string $date, string $expected): void {
 		if (!class_exists(ResourceBundle::class) || !in_array($language, ResourceBundle::getLocales('') ?: [], true)) {
