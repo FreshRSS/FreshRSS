@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -60,6 +61,22 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		$entry = FreshRSS_Factory::createEntryDao()->searchByGuid($this->feedId, 'video-001');
 		self::assertNotNull($entry);
 		return $entry;
+	}
+
+	public function testRefreshContainsAnUnexpectedErrorToTheFeed(): void {
+		$simplePie = new FreshRSS_SimplePieCustom();
+		$simplePie->enable_cache(false);
+		$simplePie->set_raw_data('<feed xmlns="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><title>Videos</title>' .
+			'<entry><title>A</title><link rel="enclosure" href="https://example.net/a.mp3"/>' .
+			'<itunes:duration>9223372036854775807:00</itunes:duration></entry></feed>');
+		self::assertTrue($simplePie->init());
+
+		[$nbUpdatedFeeds, $feed] = FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId, simplePiePush: $simplePie);
+		self::assertSame(0, $nbUpdatedFeeds);
+		self::assertInstanceOf(FreshRSS_Feed::class, $feed);
+		self::assertTrue(FreshRSS_Factory::createFeedDao()->searchById($this->feedId)?->inError());
+		self::assertTrue($feed->lock(), 'The lock of the feed must be released');
+		$feed->unlock();
 	}
 
 	public function testRefreshAppliesChangedPublicationDateForSameGuid(): void {
@@ -182,5 +199,32 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		$feed = $feedDAO->searchById($this->feedId);
 		self::assertNotNull($feed);
 		self::assertSame('', $feed->description());
+	}
+
+	/** @return Traversable<string,array{string}> */
+	public static function providePlainTextLines(): Traversable {
+		yield 'escape sequence' => ["\x1B[1mChapter\x1B[0m"];
+		yield 'invalid UTF-8' => ["caf\xE9"];
+	}
+
+	/** The unchanged lines must not be in the diff, although some characters are changed before storing the content */
+	#[DataProvider('providePlainTextLines')]
+	public function testPlainTextDiffOnlyHasChangedLines(string $line): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['kind' => FreshRSS_Feed::KIND_PLAIN_TEXT]));
+		$feed = $feedDAO->searchById($this->feedId);
+		self::assertNotNull($feed);
+		$cacheFile = $feed->cacheFilename();
+		try {
+			foreach (["Intro\n$line", "Intro\n$line\nNew"] as $text) {
+				self::assertNotFalse(file_put_contents($cacheFile, $text));
+				self::assertTrue($feedDAO->updateFeed($this->feedId, ['lastUpdate' => 0]));
+				FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId);
+			}
+		} finally {
+			unlink($cacheFile);
+		}
+		$entry = FreshRSS_Factory::createEntryDao()->latestExceptGuid($this->feedId, '');
+		self::assertSame("<pre class=\"text-plain\">➕\nNew</pre>", $entry?->attributeString('diff'));
 	}
 }
