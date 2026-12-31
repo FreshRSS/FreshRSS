@@ -950,12 +950,18 @@ a.dropdown-toggle::before {
 	content: none;
 }
 
-.aside_feed .tree-folder .tree-folder-title[data-unread]:not([data-unread="0"])::after {
-	grid-column: 3;
+/* The fixed entries at the top draw their count from the title, the only one of their data-unread attributes FreshRSS's script keeps current: a count read from the link or the list item stood still until the next page load. It floats ahead of the text, so a long translation ends in an ellipsis before it. */
+.aside_feed .category:is(.all, .important, .favorites, .tags) > .tree-folder-title > .title {
+	display: block;
+	overflow: hidden;
+	grid-column: 2 / -1;
+	text-overflow: ellipsis;
+}
+
+.aside_feed .category:is(.all, .important, .favorites, .tags) > .tree-folder-title > .title:not([data-unread="0"])::before {
+	margin-inline-start: 0.375rem;
 	content: attr(data-unread);
-	position: static;
-	inset: auto;
-	margin: 0;
+	float: inline-end;
 }
 
 /* Named categories expose their count on the list item rather than the link. Keep the nested feed list on its own row and reserve a real counter column. */
@@ -970,16 +976,28 @@ a.dropdown-toggle::before {
 	grid-row: 1;
 }
 
+/* The labels' count sits in the title, so their heading takes the counter's column as well. */
+.aside_feed .tree-folder.category.tags[data-unread] > .tree-folder-title {
+	grid-column: 1 / -1;
+}
+
 .aside_feed .tree-folder.category[data-unread] > .tree-folder-items {
 	grid-column: 1 / -1;
 }
 
-.aside_feed .tree-folder.category[data-unread]:not([data-unread="0"])::after {
+.aside_feed .tree-folder.category[data-unread]:not(.tags, [data-unread="0"])::after {
 	grid-column: 2;
 	grid-row: 1;
 	justify-self: end;
 	content: attr(data-unread);
 	margin-inline-end: 0.75rem;
+}
+
+/* "Hide categories and feeds with no unread articles" is a display: none in the base layer, which the grids of the category rows here and of the feed rows in the global view would override. The labels are asked for the count in their title, which is the current one. */
+.aside_feed.state_unread .tree-folder.category:not(.active, .tags)[data-unread="0"],
+.aside_feed.state_unread .tree-folder.tags:not(.active):has(> .tree-folder-title > .title[data-unread="0"]),
+#stream.global.state_unread .box-content > .item.feed:not(.active)[data-unread="0"] {
+	display: none;
 }
 
 /* Feed entries use lightweight ghost rows. */
@@ -1014,9 +1032,11 @@ a.dropdown-toggle::before {
 	grid-column: 1;
 }
 
+/* The width is reset because the base layer's ".category .title:not([data-unread="0"])" means the category heading but also matches a feed's title, which carries no data-unread at all, and took 75px off a track that is already exact. */
 .aside_feed .tree-folder-items .item > .item-title > .title {
 	grid-column: 2;
 	min-inline-size: 0;
+	width: auto;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
@@ -1026,6 +1046,24 @@ a.dropdown-toggle::before {
 	position: static;
 	inset: auto;
 	margin: 0;
+}
+
+/* FreshRSS prints a label's name as bare text in the link, and only a block container can cut its own text short. The row is a block here, with the counter floated ahead of the name so that the ellipsis falls in front of it at any number of digits. */
+.aside_feed .tags .tree-folder-items .item > .item-title {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.aside_feed .tags .tree-folder-items .item > .item-title:not([data-unread="0"])::before {
+	margin-inline-start: 0.375rem;
+	content: attr(data-unread);
+	float: inline-end;
+}
+
+.aside_feed .category.tags .tree-folder-items .item > .item-title:not([data-unread="0"])::after {
+	content: none;
 }
 
 .aside_feed .tree-folder-items .item a {
@@ -1104,8 +1142,9 @@ a.dropdown-toggle::before {
 }
 
 /* Unread counters use pill shapes. */
-.aside_feed .tree-folder-title[data-unread]:not([data-unread="0"])::after,
-.aside_feed .tree-folder.category[data-unread]:not([data-unread="0"])::after,
+.aside_feed .category:is(.all, .important, .favorites, .tags) > .tree-folder-title > .title:not([data-unread="0"])::before,
+.aside_feed .tree-folder.category[data-unread]:not(.tags, [data-unread="0"])::after,
+.aside_feed .tags .tree-folder-items .item > .item-title:not([data-unread="0"])::before,
 .aside_feed .feed .item-title:not([data-unread="0"])::after {
 	padding: 0.25rem 0.5rem;
 	background: var(--sidebar-accent);
@@ -1123,8 +1162,9 @@ a.dropdown-toggle::before {
 }
 
 /* FreshRSS 1.30 can hide the unread count of a feed, a category or the whole tree; it marks those [data-unread-hide] and shows a faint dot instead of the number. Here the dot is drawn as a solid disc at full strength, centred in the 2rem a pill takes, so it lines up with the counts in the rows around it. */
-.aside_feed .tree-folder .tree-folder-title[data-unread-hide]:not([data-unread="0"])::after,
-.aside_feed .tree-folder.category[data-unread-hide]:not([data-unread="0"])::after,
+.aside_feed .category:is(.all, .important, .favorites, .tags) > .tree-folder-title > .title[data-unread-hide]:not([data-unread="0"])::before,
+.aside_feed .tree-folder.category[data-unread-hide]:not(.tags, [data-unread="0"])::after,
+.aside_feed .tags .tree-folder-items .item > .item-title[data-unread-hide]:not([data-unread="0"])::before,
 .aside_feed .tree-folder-items .item > .item-title[data-unread-hide]:not([data-unread="0"])::after {
 	margin-inline: 0.75rem;
 	padding: 0;
@@ -1136,8 +1176,14 @@ a.dropdown-toggle::before {
 	opacity: 1;
 }
 
+/* A float hangs from the top of the line, so these discs are lowered to the middle of the 1.4rem a pill takes. */
+.aside_feed .category:is(.all, .important, .favorites, .tags) > .tree-folder-title > .title[data-unread-hide]:not([data-unread="0"])::before,
+.aside_feed .category.tags .tree-folder-items .item > .item-title[data-unread-hide]:not([data-unread="0"])::before {
+	margin-block-start: 0.45rem;
+}
+
 /* A category's counter sits 0.75rem in from the edge; the disc keeps that inset on top of its own. */
-.aside_feed .tree-folder.category[data-unread-hide]:not([data-unread="0"])::after {
+.aside_feed .tree-folder.category[data-unread-hide]:not(.tags, [data-unread="0"])::after {
 	margin-inline-end: 1.5rem;
 }
 
@@ -1195,7 +1241,8 @@ a.dropdown-toggle::before {
 		grid-row: 2;
 	}
 
-	/* FreshRSS restores the persisted state from sessionStorage after parsing. The resting states therefore remain transition-free. A transition is enabled only while an actual sidebar control owns focus, which preserves atomic restoration on reload while keeping explicit toggles animated. */
+	/* FreshRSS restores the persisted state from sessionStorage after parsing. The resting states therefore remain transition-free. A transition is enabled only while an actual sidebar control owns focus, which preserves atomic restoration on reload while keeping explicit toggles animated. The reader view starts without the sidebar: FreshRSS leaves it unmarked there until the toolbar toggle adds .visible, so the resting state is the absence of that class rather than .is-hidden. */
+	.reader #global > .aside:not(.visible),
 	#global > .aside.is-hidden {
 		display: block;
 		width: 0;
@@ -1207,6 +1254,7 @@ a.dropdown-toggle::before {
 		pointer-events: none;
 	}
 
+	:dir(rtl) .reader #global > .aside:not(.visible),
 	:dir(rtl) #global > .aside.is-hidden {
 		transform: translateX(0.75rem);
 	}
@@ -1299,6 +1347,23 @@ main.prompt h1,
 		text-align: start;
 	}
 
+	/* FreshRSS folds "Mark as read" into its menu on a small screen, where the same action is the first entry, and marks the trigger with a check. The id is the 1.29 name of the group. */
+	.nav_menu .group:is(.nav_menu_read_all, #nav_menu_read_all) .read_all.btn {
+		display: none;
+	}
+
+	.nav_menu .group:is(.nav_menu_read_all, #nav_menu_read_all) > form > .dropdown {
+		border-inline-start: 0;
+	}
+
+	.nav_menu .group:is(.nav_menu_read_all, #nav_menu_read_all) > form > .dropdown > a.dropdown-toggle {
+		border-radius: var(--at-radius-inner);
+	}
+
+	.nav_menu .group:is(.nav_menu_read_all, #nav_menu_read_all) > form > .dropdown > a.dropdown-toggle::before {
+		mask-image: url("icons/tick-color.svg");
+	}
+
 	/* The configuration and subscription views emit their own bar holding one sidebar button. The base layer keeps it display:block, so it never followed the centred toolbar and sat on no axis at all. Put it on the page's text axis, where the heading below it starts. */
 	.nav_menu.nav_mobile {
 		display: flex;
@@ -1337,6 +1402,11 @@ main.prompt h1,
 
 .flux .flux_header > .item:first-child {
 	padding-inline-start: 0;
+}
+
+/* With favicons switched off FreshRSS still emits the icon-only cell, empty but for whitespace. */
+.flux .flux_header.websiteicon > .item.website:not(:has(.favicon)) {
+	display: none;
 }
 
 @media (min-width: 841px) {
@@ -1397,8 +1467,9 @@ main.prompt h1,
 		overflow: hidden;
 	}
 
-	.flux_header:is(.websitename, .websitefull) > .item.website {
-		align-self: end;
+	.flux .flux_header:is(.websitename, .websitefull) > .item.website {
+		place-self: end start;
+		width: auto;
 	}
 
 	.flux .flux_header.websiteicon > .item.website {
@@ -1626,8 +1697,10 @@ main.prompt h1,
 		padding-block: 0.125rem 0;
 	}
 
+	/* Without a summary the date is centred across both rows, so the title ends where the date's column begins. */
 	.flux .flux_header:is(.websitename, .websitefull):not(.has-summary) >
 	.item.titleAuthorSummaryDate > .title {
+		grid-column: 1;
 		padding-block-end: 0.625rem;
 	}
 
@@ -1643,6 +1716,88 @@ main.prompt h1,
 	.item.titleAuthorSummaryDate > .date {
 		grid-row: 1;
 		align-self: end;
+	}
+
+	/* The date never shrinks, so beside a narrow stream it would leave the title next to nothing, down to zero width with a larger font. There the row is laid out as one with a summary is: the date moves up beside the feed name and the title takes the full line. The limit is in rem so that it grows with the reader's font size; "main" is the container FreshRSS declares on the stream. */
+
+	@container main (max-width: 52rem) {
+		.flux .flux_header:is(.websitename, .websitefull):not(.has-summary) >
+		.item.titleAuthorSummaryDate > .title {
+			grid-column: 1 / -1;
+		}
+
+		.flux .flux_header:is(.websitename, .websitefull):not(.has-summary) >
+		.item.titleAuthorSummaryDate > .date {
+			grid-row: 1;
+			align-self: end;
+		}
+
+		/* The feed name keeps a minimum, and a date in a long-winded language wraps rather than pushing it out. */
+		.flux_header:is(.websitename, .websitefull) {
+			grid-template-columns: auto auto auto minmax(3.5rem, 1fr) auto auto auto auto;
+		}
+
+		.flux_header:is(.websitename, .websitefull):not(.has-thumbnail) {
+			grid-template-columns: auto auto var(--frss-padding-flux-items, 0.75rem)
+				minmax(3.5rem, 1fr) auto auto auto auto;
+		}
+
+		/* Without a feed name there is no line to share, so the date takes one of its own above the title. */
+		.flux .flux_header:not(.websitename, .websitefull) > .item.titleAuthorSummaryDate {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: "date" "title" "summary";
+		}
+
+		/* A block rather than a flex row, so the text wraps inside the padding instead of being clipped by it. A month's name is broken only where the line cannot hold it at all. */
+		.flux .flux_header .item.titleAuthorSummaryDate > .date {
+			display: block;
+			inline-size: auto;
+			padding-inline-start: 0.5rem;
+			overflow-wrap: break-word;
+			text-align: end;
+			white-space: normal;
+		}
+	}
+
+	/* On the narrowest desktop streams the feed name and the date do not fit side by side either. The date takes a last row of its own there, and a landscape preview the footprint of a square one. */
+
+	@container main (max-width: 46rem) {
+		.flux_header:is(.websitename, .websitefull).has-date {
+			--at-article-row-end: 5;
+			grid-template-rows: repeat(4, auto);
+		}
+
+		.flux_header:is(.websitename, .websitefull).has-date:not(.has-summary) {
+			--at-article-row-end: 4;
+			grid-template-rows: repeat(3, auto);
+		}
+
+		.flux .flux_header:is(.websitename, .websitefull).has-date >
+		.item.titleAuthorSummaryDate > .title {
+			padding-block-end: 0;
+		}
+
+		.flux .flux_header:is(.websitename, .websitefull).has-date >
+		.item.titleAuthorSummaryDate > .summary {
+			margin-block-end: 0;
+		}
+
+		.flux .flux_header:is(.websitename, .websitefull).has-date >
+		.item.titleAuthorSummaryDate > .date {
+			grid-column: 1 / -1;
+			grid-row: -2 / -1;
+			padding-block: 0.25rem 0.625rem;
+			padding-inline: 0;
+			text-align: start;
+		}
+
+		.flux .flux_header > .item.thumbnail.landscape {
+			width: 80px;
+		}
+
+		.flux .flux_header > .item.thumbnail.landscape.small {
+			width: 40px;
+		}
 	}
 
 	.flux .flux_header:is(.websitename, .websitefull) >
@@ -3212,6 +3367,14 @@ legend {
 	align-items: center;
 	min-inline-size: 0;
 	width: auto;
+	/* The name is a bare text node, so a long one without spaces cannot be truncated; it wraps instead of running over the counter. */
+	overflow-wrap: anywhere;
+}
+
+/* FreshRSS marks a failing or muted feed with a glyph in ::before, which is a grid item of its own here and needs a column, or it takes the name's and pushes the counter onto a second line. */
+#stream.global .box-content > .item.feed:is(.error, .mute) > .item-title {
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	column-gap: 0.25rem;
 }
 
 #stream.global .box-content > .item.feed > .item-title:not([data-unread="0"])::after {
@@ -3865,6 +4028,12 @@ html.controller_stats .box .box-title .btn {
 	line-height: 1;
 }
 
+/* FreshRSS pairs an expand and a collapse button and shows one of them by :target; the display above would show both. */
+html.controller_stats .box:not(:target) .box-title .btn.target-visible,
+html.controller_stats .box:target .box-title .btn.target-hidden {
+	display: none;
+}
+
 html.controller_stats .box .box-title .btn:hover {
 	background: var(--accent);
 	color: var(--accent-foreground);
@@ -4013,5 +4182,26 @@ summary:focus-visible {
 
 	:where(.darkMode_auto) .box .box-title form .dropdown a.dropdown-toggle {
 		background-image: url("icons/more-dark.svg");
+	}
+}
+
+/*=== 21. Print =====================================================*/
+
+/* FreshRSS prints the article and nothing around it. The layout rules above outweigh its list of selectors, so the list is restated here at a weight they cannot reach, with the backdrop of an open mobile sidebar added to it. */
+
+@media print {
+	.header,
+	.aside,
+	.close-aside,
+	.nav_menu,
+	.transition,
+	.flux_header,
+	.flux_content .bottom,
+	.pagination,
+	#stream-footer,
+	.stream-footer,
+	#nav_entries,
+	.dropdown-toggle {
+		display: none !important;
 	}
 }

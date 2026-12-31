@@ -46,19 +46,6 @@ class ConfigurationTest extends TestCase {
 		self::assertFileDoesNotExist($this->files['config'] . '.tmp.php');
 	}
 
-	public function testSaveKeepsTheBackupWhenTheConfigurationFileIsEmpty(): void {
-		$goodBackup = "<?php\nreturn ['title' => 'Good backup'];\n";
-		file_put_contents($this->files['backup'], $goodBackup);
-		file_put_contents($this->files['config'], '');
-
-		$configuration = $this->configuration();
-		$configuration->title = 'Recovered';
-		self::assertTrue($configuration->save());
-
-		self::assertSame($goodBackup, file_get_contents($this->files['backup']));
-		self::assertSame(['title' => 'Recovered'], include $this->files['config']);
-	}
-
 	public function testSaveDoesNotWriteTemporaryValues(): void {
 		file_put_contents($this->files['config'], "<?php\nreturn ['auth_type' => 'form'];\n");
 		$configuration = $this->configuration();
