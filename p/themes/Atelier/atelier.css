@@ -1718,6 +1718,15 @@ main.prompt {
 html, body {
 	background: var(--grey-light);
 	color: var(--main-font-color);
+}
+
+/* 15px at the browser's default of 16px, between the density of a desktop app and the size of a web page. A percentage, so that a reader who asks for larger text gets it. */
+html {
+	font-size: 93.75%;
+}
+
+/* Mapco set one size on both elements, which took its share off twice: text without a size of its own came out at 12.25px. */
+body {
 	font-size: 0.875rem;
 }
 

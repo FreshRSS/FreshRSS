@@ -150,7 +150,7 @@ body {
 	filter: none;
 }
 
-/* FreshRSS renders an icon control as a single .icon child, and its hit area should be square. The square is a minimum rather than a fixed width, because `:only-child` counts elements and not text: a button pairing an icon with a label -- "Show only feeds in error" above the subscription list, "Manage" on the statistics toolbar -- matches this selector too, and a fixed width cut it to 40px with the label clipped to whatever spilled out of the middle. The padding is small enough that an icon-only button still lands at exactly the square, since a 1rem icon between two 0.5rem flanks measures 2rem against a 2.5rem floor. */
+/* FreshRSS renders an icon control as a single .icon child, and its hit area should be square. The square is a minimum rather than a fixed width, because `:only-child` counts elements and not text: a button pairing an icon with a label -- "Show only feeds in error" above the subscription list, "Manage" on the statistics toolbar -- matches this selector too, and a fixed width cut it to the square with the label clipped to whatever spilled out of the middle. The padding is small enough that an icon-only button still lands at exactly the square, since a 1rem icon between two 0.5rem flanks measures 2rem against a 2.5rem floor. */
 .btn:has(> .icon:only-child),
 .btn:has(> img:only-child),
 .btn:empty {
@@ -756,7 +756,7 @@ input[type="file"]::file-selector-button {
 	block-size: 100%;
 }
 
-/* A dropdown trigger is always icon-only, so it can take the square outright. A .btn cannot, in a group as much as anywhere else: :only-child counts elements and not text, and extensions put their own controls in these groups, so a segment pairing an icon with a label would be cut to 40px with the label clipped. The square is a minimum for those, at a padding small enough to leave an icon-only segment at exactly that size while giving a label room to breathe. */
+/* A dropdown trigger is always icon-only, so it can take the square outright. A .btn cannot, in a group as much as anywhere else: :only-child counts elements and not text, and extensions put their own controls in these groups, so a segment pairing an icon with a label would be cut to the square with the label clipped. The square is a minimum for those, at a padding small enough to leave an icon-only segment at exactly that size while giving a label room to breathe. */
 .nav_menu :is(.stick, .group) > .dropdown > a.dropdown-toggle,
 .nav_menu :is(.stick, .group) > form > .dropdown > a.dropdown-toggle {
 	inline-size: var(--at-control-size);
@@ -1906,7 +1906,7 @@ main.prompt h1,
 	background: color-mix(in srgb, var(--muted) 58%, var(--card));
 	display: flex;
 	color: var(--muted-foreground);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	align-items: center;
 	box-sizing: border-box;
 	min-block-size: 2.25rem;
@@ -2165,7 +2165,7 @@ main.prompt h1,
 	animation: at-pop 0.16s ease-out;
 }
 
-/* The hover surface belongs to the link, not to Mapco's full-width .item. Its width has to be explicit: a button sizes to its content even at display: block, so width: auto left every button entry -- logout, the mark-as-read choices -- with a hover surface that stopped at its label. The inset plus the 4px margin equals the 1rem the settings sidebar uses for its entries and headings, so the two menus share one rhythm. */
+/* The hover surface belongs to the link, not to Mapco's full-width .item. Its width has to be explicit: a button sizes to its content even at display: block, so width: auto left every button entry -- logout, the mark-as-read choices -- with a hover surface that stopped at its label. The inset plus the margin comes to about the 1rem the settings sidebar uses for its entries and headings, so the two menus share one rhythm. */
 .dropdown-menu .item > a,
 .dropdown-menu .item > span,
 .dropdown-menu .item > button,
@@ -2180,7 +2180,7 @@ main.prompt h1,
 
 /* Entries that act rather than link are buttons, such as logging out, and would stand out among the links in the weight of a button. */
 .dropdown-menu .item > button,
-.dropdown-menu .item .as-link {
+:is(.dropdown-menu, .aside.nav-list) .item .as-link {
 	font-weight: 400;
 }
 
@@ -3131,6 +3131,11 @@ a.dropdown-toggle {
 	container-type: inline-size;
 }
 
+/* A remark in small print, such as the one below "API password". The browser takes a sixth off the size around it, which is small already. */
+.post:not(.content) small {
+	font-size: 0.8125rem;
+}
+
 /* About and Terms carry class="post content", and .content is the article body elsewhere in FreshRSS. They inherited its 10px inset and 1.125rem reading size, which put them closer to the sidebar and in a different voice than every other page under the same sidebar; they keep the page inset and the interface size now, and only the generous measure stays. The explicit margins matter too: inherited auto margins combine with inline-size containment and collapse the grid item to its min-content width. */
 main.post.content {
 	box-sizing: border-box;
@@ -3670,7 +3675,7 @@ td {
 th {
 	background: var(--muted);
 	color: var(--muted-foreground);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	font-weight: 600;
 	letter-spacing: 0.02em;
 	text-align: start;
@@ -3745,7 +3750,7 @@ tbody tr:hover {
 	background: var(--secondary);
 	display: inline-flex;
 	color: var(--secondary-foreground);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	border: 1px solid var(--border);
 	border-radius: 999px;
 	align-items: center;
