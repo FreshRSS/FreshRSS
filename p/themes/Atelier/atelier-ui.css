@@ -513,13 +513,19 @@ input[type="file"]::file-selector-button {
 	margin: 0;
 	padding: 0;
 	border: none;
-	border-radius: var(--at-radius-s);
+	border-start-start-radius: 0;
+	border-start-end-radius: var(--at-radius-inner);
+	border-end-start-radius: 0;
+	border-end-end-radius: var(--at-radius-inner);
 	box-shadow: none;
 	grid-area: 1 / 1 / 2 / 2;
 	justify-self: end;
-	inline-size: var(--at-control-size);
-	block-size: var(--at-control-size);
-	min-block-size: var(--at-control-size);
+	/* The button lies on top of the field, so it stays inside the field's 1px border; at the full control size its hover surface painted over it. */
+	inline-size: calc(var(--at-control-size) - 2px);
+	block-size: calc(var(--at-control-size) - 2px);
+	min-block-size: 0;
+	min-inline-size: 0;
+	margin-inline-end: 1px;
 	background-color: transparent;
 }
 
@@ -2790,6 +2796,44 @@ main.post .alert > p:last-child:has(
 .stick > .dropdown:only-child > .btn,
 .group > .dropdown:only-child > .btn {
 	border-radius: var(--at-radius-inner);
+}
+
+/* A field joined to its button is one control, so the group draws the field's boundary and the seam between the two; the field's own border and the quieter one of the group used to run side by side. The field keeps a transparent border, and the group the height of a field that stands alone. An invalid field shows its own state. The search fields, in the header and in the toolbar menu, frame themselves and are left out. */
+.stick:not(.search, .search *):has(> :is(input, select)) {
+	border-color: var(--at-field-border);
+	box-shadow: var(--at-shadow-xs);
+	box-sizing: border-box;
+}
+
+.stick:not(.search, .search *):has(> :is(input, select)) > :is(input, select, .btn) {
+	block-size: calc(var(--at-control-size) - 2px);
+	min-block-size: 0;
+}
+
+.stick:not(.search, .search *) > :is(input, select):not(:user-invalid) {
+	border-color: transparent;
+	box-shadow: none;
+}
+
+.stick:not(.search, .search *) > :is(input, select):not(:last-child, :user-invalid) {
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+	border-inline-end-color: var(--at-field-border);
+}
+
+.stick:not(.search, .search *) > :is(input, select):first-child {
+	border-start-start-radius: var(--at-radius-inner);
+	border-end-start-radius: var(--at-radius-inner);
+}
+
+.stick:not(.search, .search *) > :is(input, select):last-child {
+	border-start-end-radius: var(--at-radius-inner);
+	border-end-end-radius: var(--at-radius-inner);
+}
+
+.stick:not(.search, .search *):has(> :is(input, select):focus:not(:user-invalid)) {
+	border-color: var(--ring);
+	box-shadow: var(--at-ring);
 }
 
 /* The toolbar flattens its segments through .nav_menu .stick .dropdown a.dropdown-toggle, which outweighs the cap rules above, so an end-cap dropdown trigger needs its corners restated at that weight. The <form> of the mark-as-read group is transparent for this too: the segments at its ends are the group's end caps. */

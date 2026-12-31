@@ -866,7 +866,6 @@ th {
 	.btn + .btn,
 	.btn + input,
 	.btn + .dropdown > .btn,
-	input + .btn,
 	input + input,
 	input + .dropdown > .btn,
 	.dropdown + .btn,
