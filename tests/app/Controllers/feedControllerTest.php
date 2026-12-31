@@ -183,4 +183,18 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertNotNull($feed);
 		self::assertSame('', $feed->description());
 	}
+
+	public function testApplyLabelActionsToExistingArticles(): void {
+		$entry = $this->refresh('2024-02-01T12:30:00Z');
+		$tagDAO = FreshRSS_Factory::createTagDao();
+		foreach (['Matching' => 'intitle:video c:1', 'Other' => 'intitle:podcast'] as $name => $filter) {
+			$tag = new FreshRSS_Tag($name);
+			$tag->_filtersAction('label', [$filter]);
+			self::assertNotFalse($tagDAO->addTagObject($tag));
+		}
+
+		self::assertSame(1, FreshRSS_feed_Controller::applyLabelActions(1));
+		$labels = array_filter($tagDAO->getTagsForEntry($entry->id()), static fn(array $label): bool => $label['checked']);
+		self::assertSame(['Matching'], array_column($labels, 'name'));
+	}
 }
