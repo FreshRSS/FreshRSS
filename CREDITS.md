@@ -185,6 +185,7 @@ People are sorted by name so please keep this order.
 * [Horváth Zsolt](https://github.com/horvi28): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is%3Apr+author%3Ahorvi28)
 * [i @man](https://github.com/iatman): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:iatman)
 * [ibiruai](https://github.com/ibiruai): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ibiruai)
+* [Ibrahem-al](https://github.com/Ibrahem-al): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Ibrahem-al)
 * [IcedOsmanthusLatte](https://github.com/IcedOsmanthusLatte): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:IcedOsmanthusLatte)
 * [id-konstantin-stepanov](https://github.com/id-konstantin-stepanov): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:id-konstantin-stepanov)
 * [IEEE-754](https://github.com/IEEE-754): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:IEEE-754)

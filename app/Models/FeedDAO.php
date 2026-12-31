@@ -138,7 +138,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 			// Merge existing and import attributes
 			$existingAttributes = $feed_search->attributes();
 			$importAttributes = $feed->attributes();
-			$mergedAttributes = array_replace_recursive($existingAttributes, $importAttributes);
+			$mergedAttributes = array_replace($existingAttributes, $importAttributes);
 			$mergedAttributes = array_filter($mergedAttributes, is_string(...), ARRAY_FILTER_USE_KEY);
 			$feed->_attributes($mergedAttributes);
 

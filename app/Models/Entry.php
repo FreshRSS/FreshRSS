@@ -249,7 +249,13 @@ class FreshRSS_Entry extends Minz_Model {
 		if ($endPos === false) {
 			return $html;	// Could not find the end boundary, so return the HTML as-is
 		}
-		return substr($html, 0, $startPos) . substr($html, $endPos + strlen($endMarker));
+		$html = substr($html, 0, $startPos) . substr($html, $endPos + strlen($endMarker));
+		if ($delimiter === null || $delimiter === '') {
+			// Legacy unsafe markers: The remainder is not sanitized HTML until sanitized again
+			$base = $this->link() ?: ($this->feed()?->url(includeCredentials: false) ?? '');
+			$html = FreshRSS_SimplePieCustom::sanitizeHTML($html, htmlspecialchars_decode($base, ENT_QUOTES));
+		}
+		return $html;
 	}
 
 	/**
@@ -686,7 +692,7 @@ class FreshRSS_Entry extends Minz_Model {
 	public function _tags(array|string $value): void {
 		$this->hash = '';
 		if (!is_array($value)) {
-			$value = preg_split('/\s*[#,]\s*/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+			$value = preg_split('/\s*(?:(?<![^\s,])#+|,)\s*/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 		}
 		$this->tags = $value;
 	}
@@ -1096,7 +1102,7 @@ class FreshRSS_Entry extends Minz_Model {
 					}
 					if (strtolower(trim($meta->getAttribute('http-equiv') ?? '')) === 'refresh') {
 						$refresh = preg_replace('/^[0-9.; ]*\s*(url\s*=)?\s*/i', '', trim($meta->getAttribute('content') ?? ''));
-						$refresh = is_string($refresh) ? \SimplePie\Misc::absolutize_url($refresh, $url) : false;
+						$refresh = is_string($refresh) ? \SimplePie\Misc::absolutize_url(trim($refresh, " '\""), $url) : false;
 						if ($refresh != false && $refresh !== $url) {
 							return $this->getContentByParsing($refresh, $maxRedirs - 1);
 						}
