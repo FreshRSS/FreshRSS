@@ -680,7 +680,7 @@ class FreshRSS_Entry extends Minz_Model {
 	public function _tags(array|string $value): void {
 		$this->hash = '';
 		if (!is_array($value)) {
-			$value = preg_split('/\s*[#,]\s*/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+			$value = preg_split('/\s*(?:(?<![^\s,])#+|,)\s*/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 		}
 		$this->tags = $value;
 	}
