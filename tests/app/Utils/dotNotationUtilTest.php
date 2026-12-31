@@ -56,7 +56,8 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		{
 			"items": [
 				{"title": "First", "url": "https://example.net/1", "content": "a[b[0]]>0", "categories": ["News & Politics", "Arts & Culture"]},
-				{"title": "Second", "url": "https://example.net/2", "date": "03/11/2026", "categories": "Science & Tech"}
+				{"title": "Second", "url": "https://example.net/2", "date": "03/11/2026", "categories": "Science & Tech"},
+				{"title": "Third", "url": "https://example.net/3", "date": "\u0000"}
 			]
 		}
 		json;
@@ -73,6 +74,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		], 'Test');
 		self::assertIsString($rss);
 		self::assertStringContainsString('<pubDate>Tue, 03 Nov 2026 00:00:00 ', $rss);
+		self::assertStringContainsString('<title>Third</title>', $rss);	// NUL byte in date must not abort the conversion of the item
 		self::assertStringContainsString('<category>News &amp; Politics</category>', $rss);
 		self::assertStringContainsString('<category>Arts &amp; Culture</category>', $rss);
 		self::assertStringContainsString('<category>Science &amp; Tech</category>', $rss);
@@ -149,20 +151,5 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 			self::fail('Output must be valid XML: ' . $ex->getMessage());
 		}
 		self::assertInstanceOf(Dom\XMLDocument::class, $dom);
-	}
-
-	public static function testConvertJsonToRssIgnoresNulByteInDate(): void {
-		FreshRSS_Context::initSystem();
-		Minz_Translate::init('en');
-		$jf = ['items' => [['title' => 'First', 'url' => 'https://example.net/1', 'date' => "\0"]]];
-		$rss = FreshRSS_dotNotation_Util::convertJsonToRss($jf, 'https://example.net/', [
-			'item' => 'items',
-			'itemTitle' => 'title',
-			'itemUri' => 'url',
-			'itemTimestamp' => 'date',
-			'itemTimeFormat' => 'Y-m-d',
-		], 'Test');
-		self::assertIsString($rss);
-		self::assertStringContainsString('<title>First</title>', $rss);
 	}
 }
