@@ -45,7 +45,7 @@
 				<input type="text" name="search" id="search"
 					value="<?= htmlspecialchars(FreshRSS_Context::$search->toString(), ENT_COMPAT, 'UTF-8') ?>"
 					placeholder="<?= _t('gen.menu.search') ?>" />
-				<button class="btn" type="submit"><?= _i('search') ?></button>
+				<button class="btn" type="submit" aria-label="<?= _t('index.menu.search_short') ?>"><?= _i('search') ?></button>
 			</div>
 		</form>
 		<?php } ?>
@@ -55,9 +55,9 @@
 	<nav class="item configure">
 		<div class="dropdown">
 			<div id="dropdown-configure" class="dropdown-target"></div>
-			<a class="btn dropdown-toggle" href="#dropdown-configure"><?= _i('configure') ?></a>
+			<a class="btn dropdown-toggle" href="#dropdown-configure" aria-label="<?= _t('gen.menu.configuration') ?>"><?= _i('configure') ?></a>
 			<ul class="dropdown-menu scrollbar-thin">
-				<li class="dropdown-header-close"><a class="toggle_aside" href="#close"><?= _i('close') ?></a></li>
+				<li class="dropdown-header-close"><a class="toggle_aside" href="#close" aria-label="<?= _t('gen.action.close') ?>"><?= _i('close') ?></a></li>
 
 				<li class="item dropdown-section">
 					<div class="dropdown-section-title">
