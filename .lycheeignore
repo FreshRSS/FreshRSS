@@ -32,6 +32,7 @@
 ^https://github\.com/FreshRSS/FreshRSS/pull/9634$
 
 # Namespaces
+^http://purl\.org/atom/ns#
 ^http://purl\.org/dc/elements/1\.1/
 ^http://search\.yahoo\.com/mrss/
 ^http://www\.itunes\.com/dtds/podcast-1\.0\.dtd
