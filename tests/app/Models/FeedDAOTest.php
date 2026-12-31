@@ -104,4 +104,23 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 		}
 		self::assertSame('alice:secret', $feedDAO->searchById(2)?->httpAuth());
 	}
+
+	private static function newestItemUsecPlan(PDO&Minz_PdoInterface $pdo): string {
+		$stm = $pdo->query('EXPLAIN QUERY PLAN SELECT id_feed, MAX(id) FROM entry GROUP BY id_feed');
+		$detail = $stm === false ? false : $stm->fetchColumn(3);
+		return is_string($detail) ? $detail : '';
+	}
+
+	public static function test_listFeedsNewestItemUsecUsesCoveringIndex(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		require APP_PATH . '/SQL/install.sql.sqlite.php';
+		self::assertIsString($GLOBALS['SQL_CREATE_TABLES']);
+		$pdo->exec($GLOBALS['SQL_CREATE_TABLES']);
+		self::assertStringContainsString('COVERING INDEX entry_feed_id_index', self::newestItemUsecPlan($pdo));
+
+		$pdo->exec('DROP INDEX entry_feed_id_index');
+		self::assertIsString($GLOBALS['SQL_UPDATE_MINOR']);
+		$pdo->exec($GLOBALS['SQL_UPDATE_MINOR']);
+		self::assertStringContainsString('COVERING INDEX entry_feed_id_index', self::newestItemUsecPlan($pdo));
+	}
 }

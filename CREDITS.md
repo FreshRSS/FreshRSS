@@ -85,6 +85,7 @@ People are sorted by name so please keep this order.
 * [Christian Weiske](https://github.com/cweiske): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:cweiske), [Web](https://cweiske.de/)
 * [Christos Longros](https://github.com/chrislongros): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:chrislongros), [Web](https://chrislongros.com/)
 * [Ciro Mota](https://github.com/ciro-mota): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is%3Apr%20author%3Aciro-mota)
+* [Partha-dev01](https://github.com/Partha-dev01): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Partha-dev01)
 * [Çılga İşcan Tercanlı](https://github.com/CilgaIscan): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:CilgaIscan)
 * [Claes Norin](https://github.com/0xNorin): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:0xNorin), [Web](https://infraverket.eu/)
 * [clean99](https://github.com/clean99): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:clean99)

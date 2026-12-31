@@ -63,6 +63,7 @@ CREATE INDEX IF NOT EXISTS entry_lastSeen_index ON `entry`(`lastSeen`);	-- //v1.
 CREATE INDEX IF NOT EXISTS entry_last_modified_index ON `entry` (`lastModified`);
 CREATE INDEX IF NOT EXISTS entry_last_user_modified_index ON `entry` (`lastUserModified`);
 CREATE INDEX IF NOT EXISTS entry_feed_read_index ON `entry`(`id_feed`,`is_read`);	-- v1.7
+CREATE INDEX IF NOT EXISTS entry_feed_id_index ON `entry`(`id_feed`,`id`);
 
 INSERT OR IGNORE INTO `category` (id, name) VALUES(1, 'Uncategorized');
 
@@ -123,4 +124,5 @@ DROP TABLE IF EXISTS `category`;
 SQL;
 
 $GLOBALS['SQL_UPDATE_MINOR'] = <<<'SQL'
+CREATE INDEX IF NOT EXISTS entry_feed_id_index ON `entry`(`id_feed`,`id`);
 SQL;

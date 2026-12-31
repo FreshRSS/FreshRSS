@@ -104,8 +104,9 @@ There is no migration system. Existing databases are updated as follows:
 	Columns added this way: `category.kind`, `category.lastUpdate`, `category.error`, `category.attributes`, `feed.kind`,
 	`entry.attributes` and `entrytmp.attributes`, `entry.lastUserModified`, and `entry.lastModified`.
 * With MySQL / MariaDB, `content_bin` is changed to `MEDIUMBLOB` when an article is too long for it.
-* `FreshRSS_DatabaseDAO::minorDbMaintenance()` runs `SQL_UPDATE_MINOR` from the `install.sql.*.php` file (MySQL / MariaDB and PostgreSQL only),
-	which changes older columns to their current types (e.g. `BIGINT` dates, longer URLs) and removes the former unique key on `feed.url`.
+* `FreshRSS_DatabaseDAO::minorDbMaintenance()` runs `SQL_UPDATE_MINOR` from the `install.sql.*.php` file,
+	which changes older columns to their current types (e.g. `BIGINT` dates, longer URLs) and removes the former unique key on `feed.url` (MySQL / MariaDB and PostgreSQL),
+	and adds `entry_feed_id_index` (SQLite).
 	It runs before refreshing the feeds, purging, and optimising the database.
 
 When adding a column, add it to the three `install.sql.*.php` files and to `addColumn()` / `autoUpdateDb()` for the existing databases,
