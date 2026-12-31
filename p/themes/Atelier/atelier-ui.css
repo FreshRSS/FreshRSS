@@ -37,7 +37,7 @@
 	--at-radius-l: var(--radius);
 	/* A segment sitting inside a 1px-bordered group needs the group's radius minus that border, or its corner paints past the one around it. */
 	--at-radius-inner: calc(var(--at-radius-m) - 1px);
-	/* One 40px control contract for buttons, fields, and segmented controls. Icon-only controls are square; labelled controls grow only inline. */
+	/* One height for buttons, fields, and segmented controls. Icon-only controls are square and labelled controls grow only inline, unless there is no room: then the filters above the articles narrow, and a label in a form wraps. */
 	--at-control-size: 2.5rem;
 	--at-control-padding-inline: 0.875rem;
 	--at-toolbar-control-height: var(--at-control-size);
@@ -865,13 +865,15 @@ a.dropdown-toggle::before {
 		padding-inline-end: 0.5rem;
 	}
 
+	/* The sidebar toggle is taken out of the row and pinned to its start, so the row keeps that width free, on both sides to stay centred. Beside an open sidebar in a narrow window the groups wrap instead of sliding under the toggle. */
 	.nav_menu {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
 		gap: 0.25rem;
 		padding-block: 0.6875rem;
-		padding-inline: 0.5rem;
+		padding-inline: 3.25rem;
 	}
 
 	/* Configuration and subscription layouts emit a mobile-only sidebar control. Keep it out of the desktop grid: unlike the regular feed toolbar control, FreshRSS initializes this button as the closed-state opener and its first desktop click would therefore only synchronize the state instead of closing the already visible sidebar. */
@@ -1375,6 +1377,29 @@ main.prompt h1,
 		gap: 0.5rem;
 		padding-inline-start: 0.5rem;
 		text-align: start;
+	}
+
+	/* The filters, the search and the queries are one group, which cannot wrap. With a large font it is wider than a phone, so its icons move closer together instead. */
+	.nav_menu #nav_menu_actions {
+		max-inline-size: 100%;
+	}
+
+	.nav_menu #nav_menu_actions > .btn:has(> .icon:only-child),
+	.nav_menu #nav_menu_actions > .dropdown {
+		flex: 0 1 auto;
+		inline-size: var(--at-control-size);
+		min-inline-size: min-content;
+		padding-inline: 0.25rem;
+	}
+
+	.nav_menu #nav_menu_actions > .dropdown {
+		min-inline-size: 1.5rem;
+		padding-inline: 0;
+	}
+
+	.nav_menu #nav_menu_actions > .dropdown > a.dropdown-toggle {
+		inline-size: 100%;
+		min-inline-size: 0;
 	}
 
 	/* FreshRSS folds "Mark as read" into its menu on a small screen, where the same action is the first entry, and marks the trigger with a check. The id is the 1.29 name of the group. */
@@ -2018,6 +2043,19 @@ main.prompt h1,
 	font-size: 0.9375rem;
 }
 
+/* FreshRSS indents the last row of an article by 3rem on either side in the reader view, which leaves a phone too little for its icons and the date. */
+
+@media (max-width: 480px) {
+	.reader .content ~ footer {
+		padding-inline: 1.5rem;
+	}
+}
+
+/* None of the entries in that row can shrink. Where they do not fit side by side, as with a large font on a phone, the last ones take a second line. */
+.flux .horizontal-list.bottom {
+	flex-wrap: wrap;
+}
+
 /* Marking as read while scrolling only reaches an article once it has left the top of the window. FreshRSS leaves a full viewport under the big button for that, and it belongs here for the same reason, on the page below the card. */
 #stream:is(.normal, .reader):has(#bigMarkAsRead.big) {
 	margin-block-end: 100vh;
@@ -2623,7 +2661,7 @@ main.post .alert > p:last-child:has(
 /* Render notifications as compact toasts instead of full-width banners. rtl-safe: horizontal centering is symmetric, and the physical left/translateX pair stays correct in RTL, where the logical form would flip the offset. */
 .notification {
 	background: var(--foreground);
-	max-width: min(90vw, 560px);
+	max-width: min(90vw, 620px);
 	width: auto;
 	height: auto;
 	color: var(--background);
@@ -2636,7 +2674,8 @@ main.post .alert > p:last-child:has(
 	left: 50%;
 	right: auto;
 	transform: translateX(-50%);
-	min-width: min(360px, 90vw);
+	min-width: min(420px, 90vw);
+	box-sizing: border-box;
 	padding-block: 0.75rem;
 	padding-inline: 1.25rem 3rem;
 	font-weight: 500;
@@ -3425,6 +3464,18 @@ legend {
 	gap: 0.5rem;
 }
 
+/* In a narrow form a single label can be wider than the line. It may then wrap, except in a group whose segments share one height. */
+
+@container at-settings (max-width: 34rem) {
+	.post .btn:not(.stick > .btn) {
+		block-size: auto;
+		max-inline-size: 100%;
+		padding-block: 0.25rem;
+		line-height: 1.25;
+		white-space: normal;
+	}
+}
+
 @container at-settings (min-width: 42rem) {
 	.post .form-group {
 		grid-template-columns: var(--at-form-label-width) minmax(0, 1fr);
@@ -3452,6 +3503,11 @@ legend {
 	background: var(--card);
 	color: var(--card-foreground);
 	border-bottom: 1px solid var(--border);
+}
+
+/* The table of article icons has a column for each of them and does not shrink below their labels. */
+.post .group-controls:has(> .config-articleicons) {
+	overflow-x: auto;
 }
 
 /* Mapco fills the gear of a category or feed with --main-first under the pointer and brightens its icon: light on light in the dark scheme. The row beneath is already tinted, so the gear takes the stronger step. */
@@ -3533,6 +3589,16 @@ legend {
 	position: static;
 	inset: auto;
 	margin: 0;
+}
+
+/* FreshRSS gives a card a margin at its end only, for the next one to sit beside. On a small screen there is none beside it, and the card stood against one edge and ran past the other. */
+
+@media (max-width: 840px) {
+	#stream.global .box.category {
+		box-sizing: border-box;
+		max-width: calc(100% - 1rem);
+		margin-inline: 0.5rem;
+	}
 }
 
 #stream.global .box-content > .item.feed {
