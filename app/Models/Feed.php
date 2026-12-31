@@ -1066,7 +1066,8 @@ class FreshRSS_Feed extends Minz_Model {
 		}
 
 		$httpAccept = $this->kind() === FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION ? 'html' : 'json';
-		$content = FreshRSS_http_Util::httpGet($feedSourceUrl, $this->cacheFilename(), $httpAccept, $this->attributes(), $this->curlOptions())['body'];
+		$content = FreshRSS_http_Util::httpGet($feedSourceUrl, $this->cacheFilename(), $httpAccept, $this->attributes(),
+			$this->curlOptions(), feedRefresh: true)['body'];
 		if (strlen($content) <= 0) {
 			return null;
 		}
@@ -1125,7 +1126,8 @@ class FreshRSS_Feed extends Minz_Model {
 		}
 
 		$httpAccept = $this->kind() === FreshRSS_Feed::KIND_XML_XPATH ? 'xml' : 'html';
-		$html = FreshRSS_http_Util::httpGet($feedSourceUrl, $this->cacheFilename(), $httpAccept, $this->attributes(), $this->curlOptions())['body'];
+		$html = FreshRSS_http_Util::httpGet($feedSourceUrl, $this->cacheFilename(), $httpAccept, $this->attributes(),
+			$this->curlOptions(), feedRefresh: true)['body'];
 		if (strlen($html) <= 0) {
 			return null;
 		}
@@ -1273,7 +1275,8 @@ class FreshRSS_Feed extends Minz_Model {
 			return null;
 		}
 
-		$text = FreshRSS_http_Util::httpGet($feedSourceUrl, $this->cacheFilename(), 'text', $this->attributes(), $this->curlOptions())['body'];
+		$text = FreshRSS_http_Util::httpGet($feedSourceUrl, $this->cacheFilename(), 'text', $this->attributes(),
+			$this->curlOptions(), feedRefresh: true)['body'];
 		if (strlen($text) <= 0) {
 			return null;
 		}

@@ -1888,6 +1888,29 @@ let feeds_processed = 0;
 let commit_pending = false;	// Refreshed articles not committed yet
 let categories_processed = 0;
 let to_process = 0;
+const refresh_queue = [];
+let refresh_waiting = false;
+
+function sendRefreshRequest(req) {
+	if (refresh_waiting) {
+		refresh_queue.push(req);
+		return;
+	}
+	req.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
+	req.send(JSON.stringify({
+		_csrf: context.csrf,
+		noCommit: 1,
+	}));
+	if (context.refresh_delay > 0) {
+		refresh_waiting = true;
+		setTimeout(() => {
+			refresh_waiting = false;
+			if (refresh_queue.length > 0) {
+				sendRefreshRequest(refresh_queue.shift());
+			}
+		}, Math.ceil(context.refresh_delay * 1000));
+	}
+}
 
 function refreshFeed(feeds, feeds_count) {
 	const feed = feeds.pop();
@@ -1932,11 +1955,7 @@ function refreshFeed(feeds, feeds_count) {
 			refreshFeed(feeds, feeds_count);
 		}
 	};
-	req.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
-	req.send(JSON.stringify({
-		_csrf: context.csrf,
-		noCommit: 1,
-	}));
+	sendRefreshRequest(req);
 }
 
 function refreshFeeds(json) {
@@ -1995,11 +2014,7 @@ function refreshDynamicOpml(categories, categories_count, next) {
 			refreshDynamicOpml(categories, categories_count, next);
 		}
 	};
-	req.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
-	req.send(JSON.stringify({
-		_csrf: context.csrf,
-		noCommit: 1,
-	}));
+	sendRefreshRequest(req);
 }
 
 function refreshDynamicOpmls(json, next) {

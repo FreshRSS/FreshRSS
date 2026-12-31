@@ -38,6 +38,7 @@ People are sorted by name so please keep this order.
 * [Andrew Hunter](https://github.com/rexbron): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:rexbron)
 * [Andrew Rabert](https://github.com/andrewrabert): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:nvllsvm), [Web](https://nullsum.net)
 * [Andy Valencia](https://github.com/vandys): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:vandys), [Web](https://www.vsta.org/andy/)
+* [angelospk](https://github.com/angelospk): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:angelospk)
 * [Annika Backstrom](https://github.com/abackstrom): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:abackstrom), [Web](https://sixohthree.com/)
 * [Antoine Gaubil](https://github.com/antoinegaubil): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:antoinegaubil)
 * [Anton Smirnov](https://github.com/arokettu): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:arokettu), [Web](https://sandfox.me/)

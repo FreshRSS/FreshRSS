@@ -84,6 +84,8 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		self::assertCount(2, FreshRSS_Factory::createFeedDao()->listFeeds());
 
 		// 3. Re-synchronise the dynamic OPML from its own address, as the usual feed update does.
+		FreshRSS_Context::systemConf()->_attribute('refresh_delay', 0.1);
+		$start = hrtime(true);
 		$refreshed = FreshRSS_category_Controller::refreshDynamicOpmls();
 		self::assertSame(1, $refreshed['successes'] ?? -1);
 		self::assertSame(0, $refreshed['errors'] ?? -1);
@@ -91,6 +93,8 @@ final class syntheticDataE2eTest extends \PHPUnit\Framework\TestCase {
 		// 4. Actualise the articles of the 2 synthetic Atom feeds, 3 articles each.
 		[, , $nbNewArticles] = FreshRSS_feed_Controller::actualizeFeedsAndCommit();
 		self::assertSame(6, $nbNewArticles);
+		self::assertGreaterThanOrEqual(200_000_000, hrtime(true) - $start, 'Two intervals between the OPML and the two feeds');
+		FreshRSS_Context::systemConf()->_attribute('refresh_delay', 0);
 		[, , $nbNewArticles] = FreshRSS_feed_Controller::actualizeFeedsAndCommit();
 		self::assertSame(0, $nbNewArticles, 'Second refresh must go through HTTP 304 Not Modified');
 

@@ -190,6 +190,40 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame(1, $feed->nbNotRead());
 	}
 
+	#[TestWith(['http://127.0.0.1/feed'])]
+	#[TestWith(['http://0x7f.1/feed'])]
+	public function testRejectedAddressDoesNotUseARequestInterval(string $url): void {
+		FreshRSS_Context::systemConf()->internal_host_allowlist = [];
+		FreshRSS_Context::systemConf()->_attribute('refresh_delay', 0.1);
+		$fetch = new FreshRSS_SimplePieFetch($url);
+		self::assertFalse($fetch->success);
+		self::assertSame(0.0, (new ReflectionProperty(FreshRSS_http_Util::class, 'nextRefreshStart'))->getValue());
+	}
+
+	public function testLocalRefreshDoesNotUseARequestInterval(): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$url = 'http://127.0.0.1/' . $this->username;
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['url' => $url]));
+		$feed = new FreshRSS_Feed($url . '.txt', validate: false);
+		$feed->_categoryId(1);
+		$feed->_kind(FreshRSS_Feed::KIND_PLAIN_TEXT);
+		self::assertIsInt($feedDAO->addFeedObject($feed));
+
+		$retryFile = (new ReflectionMethod(FreshRSS_http_Util::class, 'getRetryAfterFile'))->invoke(null, $url, '');
+		self::assertIsString($retryFile);
+		FreshRSS_Context::systemConf()->_attribute('refresh_delay', 0.1);
+		try {
+			self::assertTrue(touch($retryFile, time() + 600));
+			self::assertNotFalse(file_put_contents($feed->cacheFilename(), 'Cached text'));
+			[$updated] = FreshRSS_feed_Controller::actualizeFeeds();
+			self::assertSame(1, $updated);
+			self::assertSame(0.0, (new ReflectionProperty(FreshRSS_http_Util::class, 'nextRefreshStart'))->getValue());
+		} finally {
+			@unlink($retryFile);
+			@unlink($feed->cacheFilename());
+		}
+	}
+
 	/**
 	 * An existing feed with articles has no last update while its articles are being reloaded,
 	 * or until the first refresh after an import. If saving its new metadata fails,
