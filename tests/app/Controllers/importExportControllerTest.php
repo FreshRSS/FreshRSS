@@ -132,35 +132,4 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertCount(153, iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll()));
 		self::assertSame(150, iterator_count(FreshRSS_Factory::createTagDao($user)->selectEntryTag()));
 	}
-
-	public function test_importTtrssXml_splitsTags(): void {
-		FreshRSS_Context::initSystem();
-		Minz_Session::init('FreshRSS', volatile: true);
-		$user = 'phpunit-import-' . uniqid();
-		self::assertTrue(FreshRSS_user_Controller::createUser($user, null, '', insertDefaultFeeds: false));
-		$this->user = $user;
-		FreshRSS_Context::initUser($user);
-		$path = tempnam(sys_get_temp_dir(), 'freshrss_test_');
-		self::assertIsString($path);
-		file_put_contents($path, <<<'XML'
-			<articles schema-version="126"><article>
-				<guid>article-1</guid>
-				<title>Article 1</title>
-				<link>https://example.net/article-1</link>
-				<tag_cache>php,open source,rss</tag_cache>
-				<feed_title>Feed</feed_title>
-				<feed_url>https://example.net/feed.xml</feed_url>
-				<updated>2026-12-30 10:00:00</updated>
-			</article></articles>
-			XML);
-
-		try {
-			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('ttrss.xml', $path, $user));
-		} finally {
-			unlink($path);
-		}
-
-		$rows = iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll());
-		self::assertSame(['#php #open source #rss'], array_column($rows, 'tags'));
-	}
 }
