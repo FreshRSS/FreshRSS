@@ -559,9 +559,6 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				Minz_Log::notice('Feed already being actualized: ' . $feed->url(false));
 				continue;
 			}
-			if (FreshRSS_Context::$isCli && function_exists('set_time_limit')) {
-				@set_time_limit(300);
-			}
 
 			$feedIsNew = $feed->lastUpdate() <= 0;	// New feed, never actualized yet
 			$noCache = $feed->lastUpdate() <= 1;	// Feed being reloaded or new
