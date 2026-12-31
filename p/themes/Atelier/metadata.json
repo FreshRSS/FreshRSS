@@ -2,6 +2,7 @@
 	"name": "Atelier",
 	"author": "mbieh",
 	"description": "Modern light and dark theme in neutral colors",
+	"description-i18n": "conf.display.theme.description.atelier",
 	"version": "1.6.2",
 	"files": ["_frss.css", "atelier.css", "atelier-ui.css"],
 	"theme-color": {
