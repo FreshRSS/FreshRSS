@@ -291,7 +291,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			FROM `_entrytmp` etmp
 			ORDER BY etmp.date, etmp.id;
 
-			DELETE FROM `_entrytmp` WHERE id <= @rank;
+			DELETE FROM `_entrytmp` WHERE EXISTS (SELECT 1 FROM `_entry` WHERE `_entry`.`id_feed` = `_entrytmp`.`id_feed` AND `_entry`.`guid` = `_entrytmp`.`guid`);
 			SQL;
 		$hadTransaction = $this->pdo->inTransaction();
 		if (!$hadTransaction) {
