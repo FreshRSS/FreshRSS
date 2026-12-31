@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 if (isset($_SESSION) || basename(is_string($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '') !== 'index.php') {
 	header('HTTP/1.1 403 Forbidden');
+	header('Content-Type: text/plain; charset=UTF-8');
 	exit('Forbidden');
 }
 
@@ -12,6 +13,7 @@ if (function_exists('opcache_reset')) {
 header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'");
 header('Referrer-Policy: same-origin');
 header('Cross-Origin-Opener-Policy: same-origin');
+header('Content-Type: text/html; charset=UTF-8');
 
 require LIB_PATH . '/lib_install.php';
 
@@ -494,6 +496,9 @@ function printStep1(): void {
 	printStep1Template('xml', $res['xml']);
 	printStep1Template('mbstring', $res['mbstring']);
 	printStep1Template('intl', $res['intl']);
+	if (isset($res['intl-data'])) {
+		printStep1Template('intl-data', $res['intl-data']);
+	}
 	printStep1Template('fileinfo', $res['fileinfo']);
 	printStep1Template('zip', $res['zip']);
 	if (isset($res['gmp'])) {

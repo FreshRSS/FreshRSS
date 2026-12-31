@@ -262,6 +262,9 @@ class FreshRSS_Import_Service {
 			if (isset($feed_elt['frss:xPathItemTimeFormat'])) {
 				$xPathSettings['itemTimeFormat'] = $feed_elt['frss:xPathItemTimeFormat'];
 			}
+			if (isset($feed_elt['frss:xPathItemTimeLanguage'])) {
+				$xPathSettings['itemTimeLanguage'] = $feed_elt['frss:xPathItemTimeLanguage'];
+			}
 			if (isset($feed_elt['frss:xPathItemThumbnail'])) {
 				$xPathSettings['itemThumbnail'] = $feed_elt['frss:xPathItemThumbnail'];
 			}
@@ -488,6 +491,11 @@ class FreshRSS_Import_Service {
 			];
 		}
 
+		if (!empty($outline['frss:opmlUrl'])) {
+			// A dynamic OPML is a category, even without any feed yet
+			$outline['@outlines'] ??= [];
+		}
+
 		if (is_array($outline['@outlines'] ?? null)) {
 			// The outline has children, it’s probably a category
 			if (!empty($outline['text']) && is_string($outline['text'])) {
@@ -500,6 +508,10 @@ class FreshRSS_Import_Service {
 
 			$children = array_filter($outline['@outlines'], is_array(...));
 			[$categories_elements, $categories_to_feeds] = $this->loadFromOutlines($children, $category_name);
+
+			if (!empty($outline['frss:opmlUrl'])) {
+				$categories_to_feeds[$category_name] ??= [];
+			}
 
 			unset($outline['@outlines']);
 			$categories_elements[$category_name] = array_filter($outline, static fn($value, $key) => is_string($key) && is_string($value), ARRAY_FILTER_USE_BOTH);

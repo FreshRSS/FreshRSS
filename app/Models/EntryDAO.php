@@ -99,10 +99,13 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		// Nothing to do for MySQL
 	}
 
+	private bool $mediumBlobUpdated = false;
+
 	private function updateToMediumBlob(): bool {
-		if ($this->pdo->dbType() !== 'mysql') {
+		if ($this->pdo->dbType() !== 'mysql' || $this->mediumBlobUpdated) {
 			return false;
 		}
+		$this->mediumBlobUpdated = true;
 		Minz_Log::warning('Update MySQL table to use MEDIUMBLOB...');
 
 		$sql = <<<'SQL'
@@ -1006,6 +1009,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		return empty($res[0]) ? null : (string)($res[0]);
 	}
 
+	/**
+	 * SQL expression with one author per line and no empty line, like `implode("\n", $entry->authors())`.
+	 * Authors are stored as `;First; Second`.
+	 */
+	private static function sqlAuthorLines(string $alias): string {
+		return "REPLACE(REPLACE(CASE WHEN {$alias}author LIKE ';%' THEN SUBSTR({$alias}author, 2) ELSE {$alias}author END, '; ', ';'), ';', '\n')";
+	}
+
 	/** @return array{0:list<int|string>,1:string} */
 	public static function sqlBooleanSearch(string $alias, FreshRSS_BooleanSearch $filters, int $level = 0): array {
 		$search = '';
@@ -1249,7 +1260,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			}
 			if ($filter->getAuthorRegex() !== null) {
 				foreach ($filter->getAuthorRegex() as $author) {
-					$sub_search .= 'AND ' . static::sqlRegex("REPLACE({$alias}author, ';', '\n')", $author, $values) . ' ';
+					$sub_search .= 'AND ' . static::sqlRegex(self::sqlAuthorLines($alias), $author, $values) . ' ';
 				}
 			}
 			if ($filter->getIntitle() !== null) {
@@ -1318,7 +1329,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			}
 			if ($filter->getNotAuthorRegex() !== null) {
 				foreach ($filter->getNotAuthorRegex() as $author) {
-					$sub_search .= 'AND NOT ' . static::sqlRegex("REPLACE({$alias}author, ';', '\n')", $author, $values) . ' ';
+					$sub_search .= 'AND NOT ' . static::sqlRegex(self::sqlAuthorLines($alias), $author, $values) . ' ';
 				}
 			}
 			if ($filter->getNotIntitle() !== null) {
