@@ -118,7 +118,7 @@ return array(
 				'pafat' => 'Un thème pour FreshRSS',
 				'reed' => 'Thème calme et chaleureux avec mode sombre automatique',
 				'reed_compact' => 'Reed avec des articles sur une seule ligne',
-				'space' => 'Thème clair et sombre basé sur l’espace',
+				'space' => 'Thème clair et sombre basé sur l’Espace',
 				'swage' => 'Une approche Fresh de l’interface, inspirée du thème Flat.',
 			),
 		),
