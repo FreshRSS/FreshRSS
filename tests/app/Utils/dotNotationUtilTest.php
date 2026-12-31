@@ -169,6 +169,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		json;
 		$jf = json_decode($json, true);
 		self::assertIsArray($jf);
+		/** @var array<string,string> $dotNotation */
 		$dotNotation = (new ReflectionMethod(FreshRSS_Feed::class, 'dotNotationForStandardJsonFeed'))
 			->invoke(new FreshRSS_Feed('https://example.net/feed.json', validate: false));
 		self::assertIsArray($dotNotation);
