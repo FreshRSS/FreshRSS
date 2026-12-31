@@ -1145,6 +1145,11 @@ class FreshRSS_Feed extends Minz_Model {
 					break;
 				case FreshRSS_Feed::KIND_XML_XPATH:
 					$doc = @Dom\XMLDocument::createFromString($html, LIBXML_NONET);
+					if (($doc->doctype?->entities->length ?? 0) > 0) {
+						// Every read of a value would expand, with no limit, the entities that the document declares
+						Minz_Log::warning('XML+XPath: XML entities are not supported');
+						return null;
+					}
 					$doc->characterSet = 'UTF-8';
 					break;
 				default:

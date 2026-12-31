@@ -198,6 +198,16 @@ class FreshRSS_Entry extends Minz_Model {
 		return preg_match('/(?P<delim>[\'"])' . preg_quote($link, '/') . '(?P=delim)/', $html) == 1;
 	}
 
+	/**
+	 * Parse HTML known to be UTF-8 already, typically content that went through the sanitizer.
+	 * A leading UTF-8 BOM wins over the charset detection of the HTML parser, which would otherwise trust the content,
+	 * including a `<meta charset>` that is merely text in it.
+	 */
+	private static function parseUtf8Html(string $html, int $options): Dom\HTMLDocument {
+		// An empty content gets no BOM, because the polyfill for PHP < 8.4 would turn a lone BOM into text
+		return Dom\HTMLDocument::createFromString(($html === '' ? '' : "\xEF\xBB\xBF") . $html, $options);
+	}
+
 	/** @param array{url?:string,length?:int,medium?:string,type?:string} $enclosure */
 	private static function enclosureIsImage(array $enclosure): bool {
 		$elink = $enclosure['url'] ?? '';
@@ -360,10 +370,12 @@ class FreshRSS_Entry extends Minz_Model {
 		}
 		try {
 			$searchEnclosures = !is_iterable($attributeEnclosures) && (str_contains($this->content, '<p class="enclosure-content'));
-			$searchBodyImages &= (stripos($this->content, '<img') !== false);
+			// No need for more than the head of the content for the thumbnail search, and it bounds the cost of the parsing
+			$html = $searchEnclosures ? $this->content : mb_strcut($this->content, 0, 65536, 'UTF-8');
+			$searchBodyImages &= (stripos($html, '<img') !== false);
 			$doc = null;
 			if ($searchEnclosures || $searchBodyImages) {
-				$doc = Dom\HTMLDocument::createFromString($this->content, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+				$doc = self::parseUtf8Html($html, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
 			}
 			if ($searchEnclosures && $doc !== null) {
 				// Legacy code for database entries < FreshRSS 1.20.1
@@ -1152,7 +1164,7 @@ class FreshRSS_Entry extends Minz_Model {
 			if ($path_entries_filter !== '') {
 				// Remove unwanted elements again after sanitizing, for CSS selectors to also match sanitized content
 				$modified = false;
-				$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+				$doc = self::parseUtf8Html($html, LIBXML_NOERROR);
 				$doc->characterSet = 'UTF-8';
 				$filterednodeList = $doc->querySelectorAll($path_entries_filter);
 				foreach ($filterednodeList as $filterednode) {
@@ -1225,7 +1237,7 @@ class FreshRSS_Entry extends Minz_Model {
 			}
 		} elseif (trim($feed->attributeString('path_entries_filter') ?? '') !== '') {
 			$originalContent = $this->attributeString('original_content') ?? $this->content;
-			$doc = Dom\HTMLDocument::createFromString($originalContent, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+			$doc = self::parseUtf8Html($originalContent, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
 			$doc->characterSet = 'UTF-8';
 			$pathEntriesFilter = $feed->attributeString('path_entries_filter');
 			$filterednodeList = $doc->querySelectorAll($pathEntriesFilter);
