@@ -3,7 +3,7 @@
 	"author": "mbieh",
 	"description": "Modern light and dark theme in neutral colors",
 	"description-i18n": "conf.display.theme.description.atelier",
-	"version": "1.6.2",
+	"version": "1.6.3",
 	"files": ["_frss.css", "atelier.css", "atelier-ui.css"],
 	"theme-color": {
 		"light": "#f5f5f5",

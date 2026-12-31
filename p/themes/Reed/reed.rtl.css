@@ -2216,6 +2216,8 @@ form[name="drag_queries"] .box-content > .alert-warn {
 
 .flux .flux_header .websiteName {
 	grid-area: site;
+	justify-self: start;
+	max-width: 100%;
 	overflow: hidden;
 	color: var(--text-secondary);
 	font-size: 0.75rem;
