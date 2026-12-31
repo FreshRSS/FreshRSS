@@ -25,6 +25,16 @@ final class FeedDAOTest extends \PHPUnit\Framework\TestCase {
 		self::assertIsInt($id);
 		self::assertSame($id, $dao->addFeedObject($feed));
 		self::assertSame(-7200, $dao->searchByUrl($feed->url())?->ttl(raw: true));
+
+		$feed->_filtersAction('read', ['intitle:sponsored', 'intitle:podcast', 'intitle:video']);
+		$feed->_attribute('timeout', 30);
+		$dao->addFeedObject($feed);
+		$feed->_filtersAction('read', ['intitle:newsletter']);
+		$feed->_attribute('timeout');
+		$dao->addFeedObject($feed);
+		$reimported = $dao->searchByUrl($feed->url());
+		self::assertSame(['intitle:newsletter'], array_map(strval(...), $reimported?->filtersAction('read') ?? []));
+		self::assertSame(30, $reimported?->attributeInt('timeout'));
 	}
 
 	public static function test_muteFeedByCategory(): void {
