@@ -909,11 +909,11 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 	}
 
 	/**
-	 * Auto-add labels to new articles.
-	 * @param int $nbNewEntries The number of top recent entries to process.
+	 * Auto-add labels to the most recent articles.
+	 * @param int $nbEntries The number of top recent entries to process.
 	 * @return int|false The number of new labels added, or false in case of error.
 	 */
-	private static function applyLabelActions(int $nbNewEntries): int|false {
+	public static function applyLabelActions(int $nbEntries): int|false {
 		$tagDAO = FreshRSS_Factory::createTagDao();
 		$labels = FreshRSS_Context::labels();
 		$labels = array_filter($labels, static fn(FreshRSS_Tag $label): bool => !empty($label->filtersAction('label')));
@@ -922,19 +922,33 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 		}
 
 		$entryDAO = FreshRSS_Factory::createEntryDao();
-		$applyLabels = [];
-		foreach (FreshRSS_Entry::fromTraversable($entryDAO->selectAll(order: 'DESC', limit: $nbNewEntries)) as $entry) {
-			foreach ($labels as $label) {
-				$label->applyFilterActions($entry, $applyLabel);
-				if ($applyLabel) {
-					$applyLabels[] = [
-						'id_tag' => $label->id(),
-						'id_entry' => $entry->id(),
-					];
+		$batchSize = 50;
+		$nbLabels = 0;
+		for ($offset = 0; $offset < $nbEntries; $offset += $batchSize) {
+			// Fetch the whole batch first, because some filters run other queries, which MySQL refuses while results are pending
+			$entries = iterator_to_array(FreshRSS_Entry::fromTraversable(
+				$entryDAO->selectAll(order: 'DESC', limit: min($batchSize, $nbEntries - $offset), offset: $offset)));
+			$applyLabels = [];
+			foreach ($entries as $entry) {
+				foreach ($labels as $label) {
+					$label->applyFilterActions($entry, $applyLabel);
+					if ($applyLabel) {
+						$applyLabels[] = [
+							'id_tag' => $label->id(),
+							'id_entry' => $entry->id(),
+						];
+					}
 				}
 			}
+			if ($applyLabels !== []) {
+				$affected = $tagDAO->tagEntries($applyLabels);
+				if ($affected === false) {
+					return false;
+				}
+				$nbLabels += $affected;
+			}
 		}
-		return $tagDAO->tagEntries($applyLabels);
+		return $nbLabels;
 	}
 
 	public static function commitNewEntries(): int {
