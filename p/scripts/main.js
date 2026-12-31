@@ -196,7 +196,8 @@ function incUnreadsTag(tag_id, nb) {
 }
 
 function removeArticle(div) {
-	if (!div || div.classList.contains('not_read') || (context.auto_mark_article && div.classList.contains('active'))) {
+	if (!div || div.classList.contains('not_read') || pending_entries[div.id] === 'unread' ||
+		(context.auto_mark_article && div.classList.contains('active'))) {
 		return;
 	}
 	let scrollTop = box_to_follow.scrollTop;
@@ -335,7 +336,8 @@ function mark_read(div, only_not_read, asBatch) {
 	if (pending_entries[div.id]) {
 		return false;
 	}
-	pending_entries[div.id] = true;
+	const asRead = div.classList.contains('not_read');
+	pending_entries[div.id] = asRead ? 'read' : 'unread';
 
 	div.querySelectorAll('a.read > .icon').forEach(icon => {
 		icon.src = context.icons.spinner;
@@ -343,7 +345,6 @@ function mark_read(div, only_not_read, asBatch) {
 		icon.classList.add('spinner');
 	});
 
-	const asRead = div.classList.contains('not_read');
 	const entryId = div.id.replace(/^flux_/, '');
 	if (asRead && asBatch) {
 		mark_read_queue.push(entryId);
@@ -377,7 +378,7 @@ function mark_favorite(div) {
 	if (pending_entries[div.id]) {
 		return false;
 	}
-	pending_entries[div.id] = true;
+	pending_entries[div.id] = 'favorite';
 
 	let originalIcon;
 

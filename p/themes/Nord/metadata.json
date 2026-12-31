@@ -2,6 +2,7 @@
 	"name": "Nord",
 	"author": "joelchrono12",
 	"description": "A simple theme based on Nord’s color scheme",
+	"description-i18n": "conf.display.theme.description.nord",
 	"version": 0.1,
 	"files": ["_frss.css","nord.css"],
 	"theme-color": "#2e3440"

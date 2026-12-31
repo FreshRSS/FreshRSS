@@ -359,6 +359,26 @@ function html_only_entity_decode(?string $text): string {
 }
 
 /**
+ * Remove the characters that XML 1.0 does not allow, not even escaped, such as most control characters.
+ * https://www.w3.org/TR/xml/#charsets
+ */
+function xml_strip_invalid_chars(string $text): string {
+	$invalidChars = '/[^\x{09}\x{0A}\x{0D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+/u';
+	return preg_replace($invalidChars, '', $text) ?? preg_replace($invalidChars, '', safe_utf8($text)) ?? '';
+}
+
+/**
+ * Encode a text that is normally already HTML-encoded (as FreshRSS stores titles, links, tags…),
+ * as a text node or an attribute value of an XML document.
+ * Decoding it first ensures a well-formed result also with unencoded `<` or `&`, entities that only HTML knows,
+ * or entities cut by a length limit, without encoding twice the texts that were correctly encoded.
+ */
+function xml_encode_html_text(string|int|float|bool|null $text): string {
+	$text = html_entity_decode((string)$text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+	return htmlspecialchars(xml_strip_invalid_chars($text), ENT_COMPAT | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/**
  * Remove passwords in FreshRSS logs.
  * See also ../cli/sensitive-log.sh for Web server logs.
  * @param array<string,mixed>|string $log
