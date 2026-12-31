@@ -1090,7 +1090,7 @@ class FreshRSS_Entry extends Minz_Model {
 					}
 					if (strtolower(trim($meta->getAttribute('http-equiv') ?? '')) === 'refresh') {
 						$refresh = preg_replace('/^[0-9.; ]*\s*(url\s*=)?\s*/i', '', trim($meta->getAttribute('content') ?? ''));
-						$refresh = is_string($refresh) ? \SimplePie\Misc::absolutize_url($refresh, $url) : false;
+						$refresh = is_string($refresh) ? \SimplePie\Misc::absolutize_url(trim($refresh, " '\""), $url) : false;
 						if ($refresh != false && $refresh !== $url) {
 							return $this->getContentByParsing($refresh, $maxRedirs - 1);
 						}

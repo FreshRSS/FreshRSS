@@ -232,6 +232,29 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('https://example.net/other/path/x.html', $content);
 	}
 
+	public function test_getContentByParsing_followsHtmlRedirectionWithQuotedUrl(): void {
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_pathEntries('#content');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Summary', 'https://example.net/old.html');
+		$entry->_feed($feed);
+
+		$pages = [
+			'https://example.net/old.html' => '<meta http-equiv="refresh" content="0; url=\'/new.html\'"><p id="content">Moved</p>',
+			'https://example.net/new.html' => '<p id="content">Article</p>',
+		];
+		$cacheFiles = [];
+		foreach ($pages as $url => $html) {
+			$cacheFiles[] = $cacheFile = $feed->cacheFilename($url . '#' . $feed->pathEntries());
+			self::assertNotFalse(file_put_contents($cacheFile, $html));
+		}
+		try {
+			$content = $entry->getContentByParsing();
+		} finally {
+			array_map(unlink(...), $cacheFiles);
+		}
+		self::assertStringContainsString('Article', $content);
+	}
+
 	/** @return array<string,array{string,string,string|null}> Content, expected, delimiter (null for the legacy markers) */
 	public static function provideFullContent(): array {
 		$start = '<!-- FULLCONTENT start //-->';
