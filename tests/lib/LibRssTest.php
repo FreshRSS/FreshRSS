@@ -19,6 +19,28 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($expected, lazyimg($content));
 	}
 
+	/**
+	 * As the content is rewritten without parsing it, text that merely resembles a tag or an attribute
+	 * (e.g. inside an attribute value of another element) must stay text: the same elements are expected before and after.
+	 */
+	#[DataProvider('provideLazyimg')]
+	public function test_lazyimg_keeps_elements(string $content, string $expected): void {
+		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
+			self::markTestSkipped('Requires the HTML5 parser of a native `Dom\HTMLDocument` (PHP 8.4+)');
+		}
+		self::assertSame(self::elementNames($content), self::elementNames($expected));
+	}
+
+	/** @return list<string> */
+	private static function elementNames(string $html): array {
+		$names = [];
+		$document = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><body>' . $html, LIBXML_NOERROR);
+		foreach ($document->getElementsByTagName('*') as $element) {
+			$names[] = $element->tagName;
+		}
+		return $names;
+	}
+
 	public function test_lazyimg_regex_failure_preserves_content(): void {
 		// Simulate the failure of PCRE on potentially large documents, e.g. because of backtracking limits
 		$limit = ini_get('pcre.backtrack_limit');
@@ -44,7 +66,7 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 		$placeholder = Minz_Url::display('/themes/icons/grey.gif');
 		self::assertSame('<img loading=lazy alt="' . $atLimit . '" src="a.png">',
 			lazyimg('<img alt="' . $atLimit . '" src="a.png">'));
-		self::assertSame('<video data-x="' . $atLimit . '" poster="' . $placeholder . '" data-original="p.jpg"></video>',
+		self::assertSame('<video poster=' . $placeholder . ' data-x="' . $atLimit . '" data-original="p.jpg"></video>',
 			lazyimg('<video data-x="' . $atLimit . '" poster="p.jpg"></video>'));
 	}
 
@@ -55,20 +77,20 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 			'ordinary image' => ['<img src="a.png">', '<img loading=lazy src="a.png">'],
 			'multiple tags' => ['<img src="1.png"><iframe src="2.html" width="9"></iframe>',
 				'<img loading=lazy src="1.png"><iframe loading=lazy src="2.html" width="9"></iframe>'],
-			'video poster' => ['<video poster="p.jpg"></video>', '<video poster="' . $placeholder . '" data-original="p.jpg"></video>'],
+			'video poster' => ['<video poster="p.jpg"></video>', '<video poster=' . $placeholder . ' data-original="p.jpg"></video>'],
 			'video poster with other attributes' => ['<video poster="p.jpg" width="9"></video>',
-				'<video poster="' . $placeholder . '" data-original="p.jpg" width="9"></video>'],
+				'<video poster=' . $placeholder . ' data-original="p.jpg" width="9"></video>'],
 			'video without poster untouched' => ['<video src="v.mp4"></video>', '<video src="v.mp4"></video>'],
-			'track element' => ['<track src="t.vtt">', '<track src="' . $placeholder . '" data-original="t.vtt">'],
+			'track element' => ['<track src="t.vtt">', '<track src=' . $placeholder . ' data-original="t.vtt">'],
 			'video and track elements' => ['<video poster="p.jpg" width="9"><track src="t.vtt" srclang="en"></video>',
-				'<video poster="' . $placeholder . '" data-original="p.jpg" width="9">'
-					. '<track src="' . $placeholder . '" data-original="t.vtt" srclang="en"></video>'],
+				'<video poster=' . $placeholder . ' data-original="p.jpg" width="9">'
+					. '<track src=' . $placeholder . ' data-original="t.vtt" srclang="en"></video>'],
 			'track data-src is not rewritten' => ['<track data-src="x.vtt">', '<track data-src="x.vtt">'],
 			'poster inside attribute value untouched' => ['<video title="poster=" src="v.mp4"></video>',
 				'<video title="poster=" src="v.mp4"></video>'],
 			'video inside an attribute value stays inert' => [
 				'<div data-conf="<video poster=\'v.mp4\'">t</div><img src="a.png">',
-				'<div data-conf="<video poster=\'' . $placeholder . '\' data-original=\'v.mp4\'">t</div><img loading=lazy src="a.png">',
+				'<div data-conf="<video poster=' . $placeholder . ' data-original=\'v.mp4\'">t</div><img loading=lazy src="a.png">',
 			],
 			'legacy video data-original untouched' => ['<video data-original="p.jpg" poster="p.jpg"></video>',
 				'<video data-original="p.jpg" poster="p.jpg"></video>'],
@@ -103,6 +125,42 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 
 			'processing instruction' => ['<?pi <img title="?><p title=" src="u.png">',
 				'<?pi <img loading=lazy title="?><p title=" src="u.png">'],
+
+			// A tag look-alike in an attribute value of another element, where `<` and `>` are not encoded:
+			// adding a quote or a `>` there would turn the remainder of the value into markup
+			'tag inside a title value' => [
+				'<p title="<img x><iframe srcdoc=\'<p>doc</p>\'></iframe>">a</p>',
+				'<p title="<img loading=lazy x><iframe loading=lazy srcdoc=\'<p>doc</p>\'></iframe>">a</p>',
+			],
+			'tag inside a single-quoted value' => ["<p title='<img x><iframe srcdoc=x></iframe>'>a</p>",
+				"<p title='<img loading=lazy x><iframe loading=lazy srcdoc=x></iframe>'>a</p>"],
+			'tag inside raw text' => ['<xmp><a title="</xmp><p title="<img x><a href=x>t</a>">a</p>',
+				'<xmp><a title="</xmp><p title="<img loading=lazy x><a href=x>t</a>">a</p>'],
+			'poster across two attribute values' => [
+				'<video title="x poster=" data-x="><iframe srcdoc=x></iframe>"></video>',
+				'<video poster=' . $placeholder . ' title="x data-original=" data-x="><iframe loading=lazy srcdoc=x></iframe>"></video>',
+			],
+			'poster across two attribute values without markup' => [
+				'<video title="x poster=" data-x=" hidden draggable=true "></video>',
+				'<video poster=' . $placeholder . ' title="x data-original=" data-x=" hidden draggable=true "></video>',
+			],
+			'src across two attribute values' => [
+				'<track label="x src=" data-x="><iframe srcdoc=x></iframe>">',
+				'<track src=' . $placeholder . ' label="x data-original=" data-x="><iframe loading=lazy srcdoc=x></iframe>">',
+			],
+			'poster in an unquoted value' => ['<video data-x=poster="><p title="><a href=x>t</a>">a</p></video>',
+				'<video poster=' . $placeholder . ' data-x=data-original="><p title="><a href=x>t</a>">a</p></video>'],
+			// A tag look-alike ending an attribute name: an attribute inserted there would detach the name from its value
+			'tag ending an attribute name' => ['<p data-<img="><a href=x>t</a>">a</p>', '<p data-<img="><a href=x>t</a>">a</p>'],
+			'equals sign after the tag name' => ['<p data-<img ="><a href=x>t</a>">a</p>', '<p data-<img ="><a href=x>t</a>">a</p>'],
+			'equals sign after the video tag name' => ['<p data-<video ="><a href=x>t</a>" poster="p.jpg">a</p>',
+				'<p data-<video ="><a href=x>t</a>" poster="p.jpg">a</p>'],
+			'vertical tab is not an HTML white space' => ["<p data-<img\vx=\"><a href=x>t</a>\">a</p>", "<p data-<img\vx=\"><a href=x>t</a>\">a</p>"],
+			'single-quoted poster' => ["<video poster='p.jpg'></video>", '<video poster=' . $placeholder . " data-original='p.jpg'></video>"],
+			'self-closing image' => ['<img src="a.png" />', '<img loading=lazy src="a.png" />'],
+			'image without attributes' => ['<img>', '<img loading=lazy>'],
+			'tag name followed by a slash' => ['<img/src="a.png">', '<img/src="a.png">'],
+			'video tag name boundary' => ['<videos poster="p.jpg"></videos>', '<videos poster="p.jpg"></videos>'],
 		];
 	}
 
