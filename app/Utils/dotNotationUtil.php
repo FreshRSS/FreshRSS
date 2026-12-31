@@ -53,7 +53,7 @@ final class FreshRSS_dotNotation_Util
 		}
 
 		// Compatibility with brackets path such as `items[0].value`
-		$key = preg_replace('/\[(\d+)\]/', '.$1', $key);
+		$key = preg_replace(['/^\[(\d+)\]/', '/\[(\d+)\]/'], ['$1', '.$1'], $key);
 		if ($key === null) {
 			return null;
 		}
@@ -153,9 +153,6 @@ final class FreshRSS_dotNotation_Util
 		foreach ($jsonItems as $jsonItem) {
 			$rssItem = [];
 			$rssItem['link'] = isset($dotNotation['itemUri']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemUri']) ?? '' : '';
-			if (empty($rssItem['link'])) {
-				continue;
-			}
 			$rssItem['title'] = isset($dotNotation['itemTitle']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTitle']) ?? '' : '';
 			$rssItem['author'] = isset($dotNotation['itemAuthor']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemAuthor']) ?? '' : '';
 			$rssItem['timestamp'] = isset($dotNotation['itemTimestamp']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTimestamp']) ?? '' : '';

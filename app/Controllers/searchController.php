@@ -52,7 +52,7 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 			if ($line === '') {
 				continue;
 			}
-			$quoted = str_contains($line, ' ') && !str_starts_with($line, '/') ? "'$line'" : $line;
+			$quoted = str_contains($line, ' ') && !str_starts_with($line, '/') ? FreshRSS_Search::quote($line) : $line;
 			$terms[] = $prefix . $quoted;
 		}
 
@@ -77,32 +77,32 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 		// Build the search query from form parameters
 		$searchTerms = [];
 
-		$freeTextClause = self::buildOrClause(Minz_Request::paramString('free_text'));
+		$freeTextClause = self::buildOrClause(Minz_Request::paramString('free_text', plaintext: true));
 		if ($freeTextClause !== '') {
 			$searchTerms[] = $freeTextClause;
 		}
 
-		$titleClause = self::buildOrClause(Minz_Request::paramString('title'), 'intitle:');
+		$titleClause = self::buildOrClause(Minz_Request::paramString('title', plaintext: true), 'intitle:');
 		if ($titleClause !== '') {
 			$searchTerms[] = $titleClause;
 		}
 
-		$contentClause = self::buildOrClause(Minz_Request::paramString('content'), 'intext:');
+		$contentClause = self::buildOrClause(Minz_Request::paramString('content', plaintext: true), 'intext:');
 		if ($contentClause !== '') {
 			$searchTerms[] = $contentClause;
 		}
 
-		$urlClause = self::buildOrClause(Minz_Request::paramString('url'), 'inurl:');
+		$urlClause = self::buildOrClause(Minz_Request::paramString('url', plaintext: true), 'inurl:');
 		if ($urlClause !== '') {
 			$searchTerms[] = $urlClause;
 		}
 
-		$authorClause = self::buildOrClause(Minz_Request::paramString('authors'), 'author:');
+		$authorClause = self::buildOrClause(Minz_Request::paramString('authors', plaintext: true), 'author:');
 		if ($authorClause !== '') {
 			$searchTerms[] = $authorClause;
 		}
 
-		$tagsClause = self::buildOrClause(Minz_Request::paramString('tags'), '#');
+		$tagsClause = self::buildOrClause(Minz_Request::paramString('tags', plaintext: true), '#');
 		if ($tagsClause !== '') {
 			$searchTerms[] = $tagsClause;
 		}

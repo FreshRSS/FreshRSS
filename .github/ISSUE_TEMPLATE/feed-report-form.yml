@@ -22,6 +22,17 @@ body:
       description: "A clear and concise description of what the problem is.\n\nIf applicable, add screenshots to help explain the feed problem."
     validations:
       required: true
+  - type: dropdown
+    id: found
+    attributes:
+      label: How was the problem found?
+      description: Choose the last option if the problem was found by looking for bugs, even if it was reproduced on a running instance afterwards. This helps us prioritize the problems that people encounter.
+      options:
+        - By a user of FreshRSS (no AI assistance)
+        - By a user of FreshRSS (with AI assistance)
+        - Not by a user of FreshRSS (e.g. by looking for bugs with an AI agent or in the code)
+    validations:
+      required: true
   - type: textarea
     id: log
     attributes:

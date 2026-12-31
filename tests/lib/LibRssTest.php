@@ -5,6 +5,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 final class LibRssTest extends \PHPUnit\Framework\TestCase {
 
+	public function test_date_languages_keeps_distinct_short_month_names(): void {
+		if (!class_exists(ResourceBundle::class) || !in_array('fr_CA', ResourceBundle::getLocales('') ?: [], true)) {
+			self::markTestSkipped('The intl extension with French Canadian data is required');
+		}
+		$languages = date_languages();
+		self::assertArrayHasKey('fr', $languages);
+		self::assertArrayHasKey('fr_CA', $languages);
+	}
+
 	#[DataProvider('provideLazyimg')]
 	public function test_lazyimg(string $content, string $expected): void {
 		self::assertSame($expected, lazyimg($content));

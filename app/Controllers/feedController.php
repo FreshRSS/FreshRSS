@@ -265,6 +265,9 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 				if (Minz_Request::paramString('xPathItemTimeFormat') !== '') {
 					$xPathSettings['itemTimeFormat'] = Minz_Request::paramString('xPathItemTimeFormat', true);
 				}
+				if (Minz_Request::paramString('xPathItemTimeLanguage') !== '') {
+					$xPathSettings['itemTimeLanguage'] = Minz_Request::paramString('xPathItemTimeLanguage', true);
+				}
 				if (Minz_Request::paramString('xPathItemThumbnail') !== '') {
 					$xPathSettings['itemThumbnail'] = Minz_Request::paramString('xPathItemThumbnail', true);
 				}
@@ -716,9 +719,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 								$categoriesEntriesGuid[$feed->categoryId()][$entry->guid()] = true;
 							}
 
-							if (!$entry->isRead()) {
-								$needFeedCacheRefresh = true;	//Maybe
-							}
+							$needFeedCacheRefresh = true;	// Maybe
 
 							// If the entry has changed, there is a good chance for the full content to have changed as well.
 							$entry->loadCompleteContent(true);

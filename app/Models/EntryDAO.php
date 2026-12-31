@@ -90,6 +90,10 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		return '';
 	}
 
+	private static function escapeLike(string $s): string {
+		return addcslashes($s, '\\%_');
+	}
+
 	/** Register any needed SQL function for the query, e.g. application-defined functions for SQLite */
 	protected function registerSqlFunctions(string $sql): void {
 		// Nothing to do for MySQL
@@ -1005,6 +1009,14 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		return empty($res[0]) ? null : (string)($res[0]);
 	}
 
+	/**
+	 * SQL expression with one author per line and no empty line, like `implode("\n", $entry->authors())`.
+	 * Authors are stored as `;First; Second`.
+	 */
+	private static function sqlAuthorLines(string $alias): string {
+		return "REPLACE(REPLACE(CASE WHEN {$alias}author LIKE ';%' THEN SUBSTR({$alias}author, 2) ELSE {$alias}author END, '; ', ';'), ';', '\n')";
+	}
+
 	/** @return array{0:list<int|string>,1:string} */
 	public static function sqlBooleanSearch(string $alias, FreshRSS_BooleanSearch $filters, int $level = 0): array {
 		$search = '';
@@ -1243,18 +1255,18 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getAuthor() !== null) {
 				foreach ($filter->getAuthor() as $author) {
 					$sub_search .= 'AND ' . $alias . 'author LIKE ? ';
-					$values[] = "%{$author}%";
+					$values[] = '%' . self::escapeLike($author) . '%';
 				}
 			}
 			if ($filter->getAuthorRegex() !== null) {
 				foreach ($filter->getAuthorRegex() as $author) {
-					$sub_search .= 'AND ' . static::sqlRegex("REPLACE({$alias}author, ';', '\n')", $author, $values) . ' ';
+					$sub_search .= 'AND ' . static::sqlRegex(self::sqlAuthorLines($alias), $author, $values) . ' ';
 				}
 			}
 			if ($filter->getIntitle() !== null) {
 				foreach ($filter->getIntitle() as $title) {
 					$sub_search .= 'AND ' . $alias . 'title LIKE ? ';
-					$values[] = "%{$title}%";
+					$values[] = '%' . self::escapeLike($title) . '%';
 				}
 			}
 			if ($filter->getIntitleRegex() !== null) {
@@ -1266,12 +1278,12 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				if (static::isCompressed()) {	// MySQL-only
 					foreach ($filter->getIntext() as $content) {
 						$sub_search .= "AND UNCOMPRESS({$alias}content_bin) LIKE ? ";
-						$values[] = "%{$content}%";
+						$values[] = '%' . self::escapeLike($content) . '%';
 					}
 				} else {
 					foreach ($filter->getIntext() as $content) {
 						$sub_search .= 'AND ' . $alias . 'content LIKE ? ';
-						$values[] = "%{$content}%";
+						$values[] = '%' . self::escapeLike($content) . '%';
 					}
 				}
 			}
@@ -1289,7 +1301,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getTags() !== null) {
 				foreach ($filter->getTags() as $tag) {
 					$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' LIKE ? ';
-					$values[] = "%#{$tag} #%";
+					$values[] = '%#' . self::escapeLike($tag) . ' #%';
 				}
 			}
 			if ($filter->getTagsRegex() !== null) {
@@ -1300,7 +1312,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getInurl() !== null) {
 				foreach ($filter->getInurl() as $url) {
 					$sub_search .= 'AND ' . $alias . 'link LIKE ? ';
-					$values[] = "%{$url}%";
+					$values[] = '%' . self::escapeLike($url) . '%';
 				}
 			}
 			if ($filter->getInurlRegex() !== null) {
@@ -1312,18 +1324,18 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getNotAuthor() !== null) {
 				foreach ($filter->getNotAuthor() as $author) {
 					$sub_search .= 'AND ' . $alias . 'author NOT LIKE ? ';
-					$values[] = "%{$author}%";
+					$values[] = '%' . self::escapeLike($author) . '%';
 				}
 			}
 			if ($filter->getNotAuthorRegex() !== null) {
 				foreach ($filter->getNotAuthorRegex() as $author) {
-					$sub_search .= 'AND NOT ' . static::sqlRegex("REPLACE({$alias}author, ';', '\n')", $author, $values) . ' ';
+					$sub_search .= 'AND NOT ' . static::sqlRegex(self::sqlAuthorLines($alias), $author, $values) . ' ';
 				}
 			}
 			if ($filter->getNotIntitle() !== null) {
 				foreach ($filter->getNotIntitle() as $title) {
 					$sub_search .= 'AND ' . $alias . 'title NOT LIKE ? ';
-					$values[] = "%{$title}%";
+					$values[] = '%' . self::escapeLike($title) . '%';
 				}
 			}
 			if ($filter->getNotIntitleRegex() !== null) {
@@ -1335,12 +1347,12 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				if (static::isCompressed()) {	// MySQL-only
 					foreach ($filter->getNotIntext() as $content) {
 						$sub_search .= "AND UNCOMPRESS({$alias}content_bin) NOT LIKE ? ";
-						$values[] = "%{$content}%";
+						$values[] = '%' . self::escapeLike($content) . '%';
 					}
 				} else {
 					foreach ($filter->getNotIntext() as $content) {
 						$sub_search .= 'AND ' . $alias . 'content NOT LIKE ? ';
-						$values[] = "%{$content}%";
+						$values[] = '%' . self::escapeLike($content) . '%';
 					}
 				}
 			}
@@ -1358,7 +1370,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getNotTags() !== null) {
 				foreach ($filter->getNotTags() as $tag) {
 					$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' NOT LIKE ? ';
-					$values[] = "%#{$tag} #%";
+					$values[] = '%#' . self::escapeLike($tag) . ' #%';
 				}
 			}
 			if ($filter->getNotTagsRegex() !== null) {
@@ -1369,7 +1381,7 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			if ($filter->getNotInurl() !== null) {
 				foreach ($filter->getNotInurl() as $url) {
 					$sub_search .= 'AND ' . $alias . 'link NOT LIKE ? ';
-					$values[] = "%{$url}%";
+					$values[] = '%' . self::escapeLike($url) . '%';
 				}
 			}
 			if ($filter->getNotInurlRegex() !== null) {
@@ -1382,11 +1394,11 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				foreach ($filter->getSearch() as $search_value) {
 					if (static::isCompressed()) {	// MySQL-only
 						$sub_search .= "AND CONCAT({$alias}title, '\\n', UNCOMPRESS({$alias}content_bin)) LIKE ? ";
-						$values[] = "%{$search_value}%";
+						$values[] = '%' . self::escapeLike($search_value) . '%';
 					} else {
 						$sub_search .= 'AND (' . $alias . 'title LIKE ? OR ' . $alias . 'content LIKE ?) ';
-						$values[] = "%{$search_value}%";
-						$values[] = "%{$search_value}%";
+						$values[] = '%' . self::escapeLike($search_value) . '%';
+						$values[] = '%' . self::escapeLike($search_value) . '%';
 					}
 				}
 			}
@@ -1405,11 +1417,11 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 				foreach ($filter->getNotSearch() as $search_value) {
 					if (static::isCompressed()) {	// MySQL-only
 						$sub_search .= "AND CONCAT({$alias}title, '\\n', UNCOMPRESS({$alias}content_bin)) NOT LIKE ? ";
-						$values[] = "%{$search_value}%";
+						$values[] = '%' . self::escapeLike($search_value) . '%';
 					} else {
 						$sub_search .= 'AND ' . $alias . 'title NOT LIKE ? AND ' . $alias . 'content NOT LIKE ? ';
-						$values[] = "%{$search_value}%";
-						$values[] = "%{$search_value}%";
+						$values[] = '%' . self::escapeLike($search_value) . '%';
+						$values[] = '%' . self::escapeLike($search_value) . '%';
 					}
 				}
 			}
