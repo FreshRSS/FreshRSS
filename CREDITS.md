@@ -439,6 +439,7 @@ People are sorted by name so please keep this order.
 * [ThomasSmallert](https://github.com/ThomasSmallert): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ThomasSmallert)
 * [Ths2-9Y-LqJt6](https://github.com/ghost): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Ths2-9Y-LqJt6)
 * [Tibor Repček](https://github.com/tiborepcek): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:tiborepcek)
+* [tiennm99](https://github.com/tiennm99): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:tiennm99)
 * [tomac4t](https://github.com/tomac4t): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:tomac4t)
 * [Tomáš Odehnal](https://github.com/tomasodehnal): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:tomasodehnal)
 * [Tomas Votruba](https://github.com/TomasVotruba): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:TomasVotruba), [Web](https://tomasvotruba.com/)
