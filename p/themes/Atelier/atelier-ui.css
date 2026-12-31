@@ -2557,13 +2557,13 @@ main.post .alert > p:last-child:has(
 	transform: none;
 }
 
-/* The base layer moves this panel in 100ms on an ease-in curve, so it accelerates into its stop -- the same 100ms the mobile sidebar uses for a drawer that travels a fraction of the distance. A surface this size should settle instead: it enters over 0.32s on a decelerating curve, and leaves quicker and accelerating, because getting out of the way is not something to wait for. Closing drops the :target while .sliding stays, which is what tells the two apart. */
+/* The base layer moves this panel in 100ms on an ease-in curve, so it accelerates into its stop -- the same 100ms the mobile sidebar uses for a drawer that travels a fraction of the distance. A surface this size should settle instead: it enters over 0.18s on a decelerating curve, and leaves quicker and accelerating, because getting out of the way is not something to wait for. It stays that short because the panel only starts moving once FreshRSS has fetched its content. Closing drops the :target while .sliding stays, which is what tells the two apart. */
 #slider.sliding {
-	transition: transform 0.32s cubic-bezier(0.05, 0.7, 0.1, 1);
+	transition: transform 0.18s cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
 #slider.sliding:not(:target) {
-	transition: transform 0.24s cubic-bezier(0.3, 0, 0.8, 0.15);
+	transition: transform 0.14s cubic-bezier(0.3, 0, 0.8, 0.15);
 }
 
 /* The scrim behind the panel arrives with it instead of in one step. The base layer paints it at #0007 in the same frame it moves it under the panel, so the page is dimmed abruptly and by a harder value than anything else here dims it; this is the tint and blur the mobile overlay already uses, faded over the panel's own duration. */
@@ -2573,14 +2573,14 @@ main.post .alert > p:last-child:has(
 	-webkit-backdrop-filter: blur(3px);
 	backdrop-filter: blur(3px);  /* stylelint-disable-line property-no-vendor-prefix */
 	opacity: 0;
-	transition: opacity 0.24s ease-in, left 0s linear 0.24s;
+	transition: opacity 0.14s ease-in, left 0s linear 0.14s, right 0s linear 0.14s;
 }
 
-/* Leaving, the fade runs first and the scrim steps back off-screen only once it is invisible: that is the zero-length transition on left carrying a delay in the rule above and none in this one. It names left because the base layer parks the scrim with that property and mirrors it in frss.rtl.css, so a logical property here would transition something the scrim never moves. */
+/* Leaving, the fade runs first and the scrim steps back off-screen only once it is invisible: that is the zero-length transition on left and right carrying a delay in the rule above and none in this one. It names both because the base layer parks the scrim with left and mirrors that to right in frss.rtl.css, so a logical property here would transition something the scrim never moves. */
 #slider.active:target + #close-slider {
 	background-color: rgba(9, 11, 12, 0.35);
 	opacity: 1;
-	transition: opacity 0.32s ease-out, left 0s linear;
+	transition: opacity 0.18s ease-out, left 0s linear, right 0s linear;
 }
 
 /* Below the base layer's own breakpoint the panel is the full width of the viewport, and its open state says so too. Stating it here as well keeps the closed panel the same width as the open one, so the exit does not resize mid-flight. */
@@ -3313,18 +3313,99 @@ legend {
 	margin-block-end: 0.75rem;
 }
 
+/* The base layer keeps this row at the bottom of the window while its section is in view. It covers the fields scrolling beneath it, so its surface is the solid one of the page, or of the panel it is in. */
 .post .form-group.form-actions {
-	background: transparent;
+	background: var(--background);
 	border: 0;
 	border-radius: 0;
-	position: static;
 	min-width: 0;
-	z-index: auto;
 	margin-block: 1rem 0;
-	padding-block: 1rem 0;
+	padding-block: 0.75rem;
 	padding-inline: 0;
 	border-block-start: 1px solid var(--border);
 	backdrop-filter: none;
+}
+
+#slider .post .form-group.form-actions {
+	background: var(--card);
+}
+
+/* Only a row with a primary action, such as saving or importing, is worth keeping in view. FreshRSS also uses the class for rows of secondary and destructive actions, and in the settings of a category two of them share a fieldset: the one that deletes feeds came to lie on top of the one that mutes them. */
+.post .form-group.form-actions:not(:has(.btn-important)) {
+	position: static;
+}
+
+/* The same goes for the row that manages a user, which puts up to four such actions beside its primary one: on a phone it would take a fifth of the window, for a form short enough to need no help. */
+.post .form-group.form-actions:has(.btn-attention ~ .btn-attention) {
+	position: static;
+}
+
+/* A field reached with the keyboard must not end up behind that row. The margin gives the browser room to scroll it clear, but not every browser makes use of it for a field that is already inside the window. */
+.post .form-group:not(.form-actions) :is(input, select, textarea, button, a) {
+	scroll-margin-block-end: 8rem;
+}
+
+@container at-settings (max-width: 48rem) {
+	.post .form-group:not(.form-actions) :is(input, select, textarea, button, a) {
+		scroll-margin-block-end: 12rem;
+	}
+}
+
+/* Safari leaves a field where it is as long as it lies inside the window, behind the row or not, and in any browser a focused field can be scrolled there by hand. The focused field therefore reports its position as a view timeline, and while it is in the strip the row takes up, the row lets go of the edge of the window and waits in its own place below the fields. Everywhere else it stays, so it can be used while typing. Neither may ever be drawn over the other: a field on top of the row takes the clicks meant for its buttons. */
+
+@supports (animation-timeline: view()) and (timeline-scope: --at-focused-field) {
+	.post {
+		timeline-scope: --at-focused-field;
+	}
+
+	.post .form-group:not(.form-actions) :is(input, select, textarea, button, a):focus-visible {
+		view-timeline: --at-focused-field block;
+	}
+
+	/* Nothing moves here, so this is not for the reduced-motion rule to switch off; hence the !important. */
+	.post .form-group.form-actions:has(.btn-important) {
+		animation: at-yield linear !important;
+		animation-timeline: --at-focused-field !important;
+		animation-range: entry 0% entry calc(100% + 5rem) !important;
+	}
+
+	/* How many lines the row takes depends on its buttons and on the room there is for them, in the font size of the reader. The limits hold for every language of FreshRSS. From 42rem on, the label column takes its share of the form, so a row that had just fitted on a line wraps once more. */
+
+	@container at-settings (max-width: 20rem) {
+		.post .form-group.form-actions:has(.btn-important) {
+			animation-range: entry 0% entry calc(100% + 8rem) !important;
+		}
+	}
+
+	@container at-settings (max-width: 31rem) or ((min-width: 42rem) and (max-width: 46rem)) {
+		.post .form-group.form-actions:has(.btn-important):has(.btn ~ .btn ~ .btn) {
+			animation-range: entry 0% entry calc(100% + 8rem) !important;
+		}
+	}
+
+	@container at-settings (max-width: 16rem) {
+		.post .form-group.form-actions:has(.btn-important):has(.btn ~ .btn ~ .btn) {
+			animation-range: entry 0% entry calc(100% + 12rem) !important;
+		}
+	}
+
+	/* The shortcuts have a second primary action, which loads the defaults, and its label is by far the longest. */
+	.post .form-group.form-actions:has(.btn-important ~ .btn-important):has(.btn ~ .btn ~ .btn) {
+		animation-range: entry 0% entry calc(100% + 8rem) !important;
+	}
+
+	@container at-settings (max-width: 31rem) or ((min-width: 42rem) and (max-width: 46rem)) {
+		.post .form-group.form-actions:has(.btn-important ~ .btn-important):has(.btn ~ .btn ~ .btn) {
+			animation-range: entry 0% entry calc(100% + 12rem) !important;
+		}
+	}
+}
+
+@keyframes at-yield {
+	from,
+	to {
+		bottom: -100vh;
+	}
 }
 
 .post .form-actions .group-controls {
