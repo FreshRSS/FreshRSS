@@ -16,6 +16,38 @@ final class importExportControllerTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
+	public function test_importJson_keepsReadStateOfExistingArticles(): void {
+		FreshRSS_Context::initSystem();
+		Minz_Session::init('FreshRSS', volatile: true);
+		$user = 'phpunit-import-' . uniqid();
+		self::assertTrue(FreshRSS_user_Controller::createUser($user, null, '', insertDefaultFeeds: false));
+		$this->user = $user;
+		FreshRSS_Context::initUser($user);
+		$path = tempnam(sys_get_temp_dir(), 'freshrss_test_');
+		self::assertIsString($path);
+
+		$import = static function (?string $state) use ($path, $user): array {
+			$item = [
+				'id' => 'article-1',
+				'origin' => ['feedUrl' => 'https://example.net/feed.xml'],
+				'url' => 'https://example.net/article-1',
+				'categories' => $state === null ? [] : ['user/-/state/com.google/' . $state],
+			];
+			file_put_contents($path, json_encode(['items' => [$item]]));
+			self::assertTrue((new FreshRSS_importExport_Controller())->importFile('articles.json', $path, $user));
+			$rows = iterator_to_array(FreshRSS_Factory::createEntryDao($user)->selectAll());
+			return array_map(static fn(array $row): ?bool => FreshRSS_Entry::fromArray($row)->isRead(), $rows);
+		};
+		try {
+			self::assertSame([false], $import(null));	// New article
+			self::assertSame([true], $import('read'));
+			self::assertSame([true], $import(null));
+			self::assertSame([false], $import('unread'));
+		} finally {
+			unlink($path);
+		}
+	}
+
 	public function test_importJson_encodesEnclosures(): void {
 		FreshRSS_Context::initSystem();
 		Minz_Session::init('FreshRSS', volatile: true);

@@ -104,6 +104,22 @@ return array(
 				'_' => 'Depreciado',
 				'description' => 'Este tema não é mais suportado e não estará mais disponível em <a href="https://freshrss.github.io/FreshRSS/en/users/05_Configuration.html#theme" target="_blank">uma versão futura do FreshRSS</a>',
 			),
+			'description' => array(
+				'alternative_dark' => 'Save my eyes!!!',	// TODO
+				'ansum' => 'Sandy theme',	// TODO
+				'atelier' => 'Modern light and dark theme in neutral colors',	// TODO
+				'dark' => 'The dark side of the “Origine” theme with low contrast colors.',	// TODO
+				'dark_pink' => 'Nice dawk pink theme. &gt;_&lt; UwU',	// TODO
+				'flat' => 'Flat theme for FreshRSS',	// TODO
+				'mapco' => 'Theme for FreshRSS',	// TODO
+				'nord' => 'A simple theme based on Nord’s color scheme',	// TODO
+				'origine' => 'The default theme for FreshRSS',	// TODO
+				'origine_compact' => 'A theme that tries to use the screen size more efficiently, based on Origine',	// TODO
+				'pafat' => 'A theme for FreshRSS',	// TODO
+				'reed' => 'Calm, warm theme with automatic dark mode',	// TODO
+				'reed_compact' => 'Reed with one-line article rows',	// TODO
+				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// TODO
+			),
 		),
 		'theme_not_available' => 'O tema “%s” não está mais disponível. Por favor escolha outro tema.',
 		'thumbnail' => array(
