@@ -152,4 +152,30 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		}
 		self::assertInstanceOf(Dom\XMLDocument::class, $dom);
 	}
+
+	public static function testStandardJsonFeedAuthors(): void {
+		FreshRSS_Context::initSystem();
+		Minz_Translate::init('en');
+		$json = <<<json
+		{
+			"version": "https://jsonfeed.org/version/1.1",
+			"items": [
+				{"title": "1.1", "url": "https://example.net/1", "authors": [{"name": "Ann & Co"}, {"url": "https://example.net/"}, {"name": "Bob"}]},
+				{"title": "1.0", "url": "https://example.net/2", "author": {"name": "Carol"}},
+				{"title": "Both", "url": "https://example.net/3", "authors": [{"name": "Dan"}], "author": {"name": "Dan"}},
+				{"title": "None", "url": "https://example.net/4"}
+			]
+		}
+		json;
+		$jf = json_decode($json, true);
+		self::assertIsArray($jf);
+		/** @var array<string,string> $dotNotation */
+		$dotNotation = (new ReflectionMethod(FreshRSS_Feed::class, 'dotNotationForStandardJsonFeed'))
+			->invoke(new FreshRSS_Feed('https://example.net/feed.json', validate: false));
+		self::assertIsArray($dotNotation);
+		$rss = FreshRSS_dotNotation_Util::convertJsonToRss($jf, 'https://example.net/feed.json', $dotNotation, 'Test');
+		self::assertIsString($rss);
+		preg_match_all('%<dc:creator>(.*)</dc:creator>%', $rss, $matches);
+		self::assertSame(['Ann &amp; Co', 'Bob', 'Carol', 'Dan'], $matches[1]);
+	}
 }
