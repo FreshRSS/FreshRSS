@@ -169,6 +169,10 @@ cd /usr/share/FreshRSS
 # Apply the purge policy (max number of articles, max age, exceptions) to all feeds of the given user.
 # Equivalent to clicking ‘Purge now’ in the GUI, but suitable for cron.
 # Purge queries are expensive and blocking; running daily or weekly is usually enough.
+
+./cli/apply-labels.php --user username
+# Apply the filters of all labels (‘Add this label to new articles’) to the existing articles of the given user.
+# This only adds labels, including those that were manually removed from articles still matching a filter.
 ```
 
 ### Translation
