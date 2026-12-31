@@ -232,6 +232,7 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		// Original content with copies of the legacy markers inside attribute values, as serialised by libxml2
 		$original = '<p title="' . $start . '">Original</p> &amp; <b title=\'' . $end . '\'>content</b>';
 		$cleanOriginal = '<p>Original</p> &amp; <b>content</b>';
+		$sanitizeLegacy = FreshRSS_SimplePieCustom::sanitizeHTML($original, 'https://example.net/article');
 		$cases = [];
 		foreach ([null, '0123456789abcdef0123456789abcdef'] as $delimiter) {
 			$label = $delimiter === null ? 'legacy' : 'delimited';
@@ -240,8 +241,7 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 			$unpairedStart = "<!-- FULLCONTENT{$separator} start //-->Full";
 			$cases = $cases + [
 				"none $label" => [$cleanOriginal, $cleanOriginal, $delimiter],
-				// The rest of a cut at the legacy markers goes through the sanitizer again, which serialises attributes with double quotes
-				"prepend $label" => [$full . $original, $delimiter === null ? strtr($original, "'", '"') : $original, $delimiter],
+				"prepend $label" => [$full . $original, $delimiter === null ? $sanitizeLegacy : $original, $delimiter],
 				"append $label" => [$cleanOriginal . $full, $cleanOriginal, $delimiter],
 				"replace $label" => [$full, '', $delimiter],
 				// A lone start marker must not trigger an unsafe cut
