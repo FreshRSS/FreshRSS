@@ -94,7 +94,8 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 			"items": [
 				{"title": "HTML", "url": "https://example.net/1", "content_html": "<p>html body</p>"},
 				{"title": "Text", "content_text": "plain text body"},
-				{"title": "Markup", "url": "https://example.net/3", "content_text": "markup < & > \"text\" ]]> closing"}
+				{"title": "Markup", "url": "https://example.net/3", "content_text": "markup < & > \"text\" ]]> closing"},
+				{"title": "Lines", "url": "https://example.net/4", "content_text": "first line\\nsecond line"}
 			]
 		}
 		json;
@@ -113,6 +114,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		// Plain-text fallback must be HTML-escaped, not treated as markup
 		self::assertStringContainsString(
 			'markup &lt; &amp; &gt; &quot;text&quot; ]]&gt; closing', $rss);
+		self::assertMatchesRegularExpression('#first line<br />\s*second line#', $rss);
 	}
 
 	public static function testConvertJsonToRssKeepsAttachments(): void {
