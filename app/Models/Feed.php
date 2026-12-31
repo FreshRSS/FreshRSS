@@ -1287,6 +1287,8 @@ class FreshRSS_Feed extends Minz_Model {
 
 		$item = [];
 		$item['title'] = htmlspecialchars(explode('?', basename($feedSourceUrl))[0], ENT_COMPAT, 'UTF-8');
+		// Same characters as in the stored content (without those that XML does not allow), so that the diff only has the lines that changed
+		$text = htmlspecialchars_decode(xml_strip_invalid_chars(htmlspecialchars($text)));
 		$item['content'] = '<pre class="text-plain">' . htmlspecialchars($text) . '</pre>';
 		$item['link'] = htmlspecialchars($feedSourceUrl, ENT_COMPAT, 'UTF-8');
 		$item['guid'] = htmlspecialchars('urn:sha1:' . sha1($item['content']), ENT_COMPAT, 'UTF-8');

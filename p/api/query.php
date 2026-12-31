@@ -228,6 +228,10 @@ if (in_array($format, ['rss', 'atom'], true)) {
 	$view->_layout(null);
 	$view->_path('index/rss.phtml');
 } elseif (in_array($format, ['greader', 'json'], true)) {
+	if (!$query->safeForOpml()) {
+		Minz_Error::error(404, 'JSON not allowed for this user query!');
+		die();
+	}
 	header('Content-Type: application/json; charset=utf-8');
 	header("Content-Security-Policy: default-src 'none'; sandbox; frame-ancestors " .
 		(FreshRSS_Context::systemConf()->attributeString('csp.frame-ancestors') ?? "'none'"));
