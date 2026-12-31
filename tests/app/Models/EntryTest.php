@@ -145,6 +145,11 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('A &amp; B', $item['title']);
 		self::assertSame('B &amp; &quot;C&quot;', $item['author']);
 		self::assertSame([['href' => 'https://example.net/a.mp3?x=1&y=2', 'type' => '']], $entry->toGReader('compat')['enclosure']);
+		$entry->_isRead(true);
+		$entry->_isFavorite(true);
+		self::assertSame(['user/-/state/com.google/reading-list', 'user/-/state/org.freshrss/main', 'user/-/state/com.google/read',
+			'user/-/state/com.google/starred'], $entry->toGReader('freshrss')['categories']);
+		self::assertSame(['user/-/state/com.google/reading-list'], $entry->toGReader('freshrss', includeUserState: false)['categories']);
 	}
 
 	/** Above PHP_INT_MAX, an integer literal is a float on 32-bit platforms, so an entry ID is only ever a string */
