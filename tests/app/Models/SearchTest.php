@@ -1440,6 +1440,12 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'"S:1" OR "search:News"',
 				'"S:1" OR "search:News"',
 			],
+			'Encoded saved query name' => [
+				[['name' => 'News &amp; Politics', 'search' => 'intitle:World']],
+				'search:"News & Politics"',
+				'search:"News & Politics"',
+				'intitle:World',
+			],
 			'Not found ID' => [
 				[
 					['search' => 'author:Alice'],
