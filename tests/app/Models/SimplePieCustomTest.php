@@ -115,7 +115,7 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 	 */
 	public static function test_sanitizeHTML_whenDataImageUri_keepsItOnImageElements(): void {
 		$png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-		self::assertSame('<img src="' . $png . '" alt="">', FreshRSS_SimplePieCustom::sanitizeHTML('<img src="' . $png . '" alt="">'));
+		self::assertSame('<img src="' . $png . '" alt="" loading="lazy">', FreshRSS_SimplePieCustom::sanitizeHTML('<img src="' . $png . '" alt="">'));
 		self::assertStringContainsString('poster="' . $png . '"', FreshRSS_SimplePieCustom::sanitizeHTML('<video poster="' . $png . '"></video>'));
 	}
 
@@ -124,9 +124,37 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 	 */
 	public static function test_sanitizeHTML_whenImgSrcset_keepsLegitimateSrcAndCandidates(): void {
 		self::assertSame(
-			'<img src="https://example.com/grey.gif" srcset="https://example.com/big.jpg 800w" alt="">',
+			'<img src="https://example.com/grey.gif" srcset="https://example.com/big.jpg 800w" alt="" loading="lazy">',
 			FreshRSS_SimplePieCustom::sanitizeHTML('<img src="https://example.com/grey.gif" srcset="https://example.com/big.jpg 800w" alt="">')
 		);
+	}
+
+	#[DataProvider('provideLazyLoading')]
+	public static function test_sanitizeHTML_addsNativeLazyLoading(string $input, string $expected): void {
+		self::assertSame($expected, FreshRSS_SimplePieCustom::sanitizeHTML($input));
+	}
+
+	/** @return array<string,array{string,string}> */
+	public static function provideLazyLoading(): array {
+		$iframe = 'allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' .
+			'sandbox="allow-scripts allow-same-origin" allowfullscreen="allowfullscreen" loading="lazy"';
+		return [
+			'image' => ['<img src="https://example.net/a.png">', '<img src="https://example.net/a.png" loading="lazy">'],
+			'iframe' => ['<iframe src="https://example.net/"></iframe>', '<iframe src="https://example.net/" ' . $iframe . '></iframe>'],
+			'value of the feed replaced' => ['<img loading="eager" src="https://example.net/a.png">', '<img src="https://example.net/a.png" loading="lazy">'],
+			'video poster and track kept' => [
+				'<video poster="https://example.net/p.jpg"><track src="https://example.net/t.vtt"></video>',
+				'<video poster="https://example.net/p.jpg" controls="controls" preload="none"><track src="https://example.net/t.vtt"></video>'],
+			'legacy data-original removed' => ['<img data-original="https://example.net/a.png" src="https://example.net/b.png">',
+				'<img src="https://example.net/b.png" loading="lazy">'],
+		];
+	}
+
+	public static function test_sanitizeHTML_addsNativeLazyLoadingOnlyToElements(): void {
+		$out = FreshRSS_SimplePieCustom::sanitizeHTML('<p title="<img src=x>">&lt;iframe src=y&gt; <img alt="<iframe src=z>" src="https://example.net/a.png"></p>');
+		self::assertSame(1, substr_count($out, 'loading='));
+		self::assertStringContainsString('&lt;iframe src=y&gt; <img ', $out);
+		self::assertStringEndsWith(' src="https://example.net/a.png" loading="lazy"></p>', $out);
 	}
 
 	public static function test_sanitizeHTML_whenDisallowedScheme_prefixesUnsafe(): void {

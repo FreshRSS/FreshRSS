@@ -97,6 +97,24 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('Hello', $html);
 	}
 
+	public function test_content_lazyLoadsEnclosureImages(): void {
+		$entry = new FreshRSS_Entry(1, 'lazy-001', 'Article', '', 'Hello', 'https://example.net/article');
+		$entry->_attributes([
+			'thumbnail' => ['url' => 'https://example.com/thumbnail.jpg'],
+			'enclosures' => [
+				['url' => 'https://example.com/picture.jpg', 'type' => 'image/jpeg'],
+				['url' => 'https://example.com/podcast.mp3', 'type' => 'audio/mpeg', 'thumbnails' => ['https://example.com/cover.jpg']],
+			],
+		]);
+
+		$html = $entry->content();
+
+		self::assertSame(3, substr_count($html, '<img '));
+		self::assertSame(3, substr_count($html, ' loading="lazy" />'));
+		self::assertStringContainsString('<audio preload="none" ', $html);
+		self::assertSame('Hello', $entry->content(false));
+	}
+
 	public function test_content_doesNotRepeatEnclosureTitleForEachThumbnail(): void {
 		$title = str_repeat('&quot;', 2000);
 		$thumbnails = implode('', array_map(static fn(int $i): string => "<media:thumbnail url=\"https://example.net/$i.png\" />", range(1, 500)));
