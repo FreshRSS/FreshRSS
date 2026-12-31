@@ -1620,10 +1620,16 @@ main.prompt h1,
 		padding: 0;
 	}
 
+	/* FreshRSS pads these at the sides with one class more, which pushed the icon off the middle of its surface. */
+	.flux .flux_header > .item.manage > .item-element,
+	.flux .flux_header > :is(.item.labels, .item.share) .dropdown-toggle,
+	.flux .flux_header > .item.link > .item-element {
+		padding: 0;
+	}
+
 	.flux_header > .item.manage > .item-element,
 	.flux_header > :is(.item.labels, .item.share) .dropdown-toggle,
 	.flux_header > .item.link > .item-element {
-		padding: 0;
 		display: grid;
 		color: var(--muted-foreground);
 		border-radius: var(--at-radius-s);
@@ -2125,6 +2131,12 @@ main.prompt h1,
 	padding-inline: 0.75rem;
 }
 
+/* Entries that act rather than link are buttons, such as logging out, and would stand out among the links in the weight of a button. */
+.dropdown-menu .item > button,
+.dropdown-menu .item .as-link {
+	font-weight: 400;
+}
+
 .dropdown-menu .item:hover,
 .dropdown-menu .item.current {
 	background: transparent !important;
@@ -2300,7 +2312,7 @@ main.prompt h1,
 	inline-size: 1rem;
 	block-size: 1rem;
 	margin-inline-end: 0.625rem;
-	vertical-align: -0.1875rem;
+	vertical-align: -0.125rem;
 	background-color: currentColor;
 	mask-position: center;
 	mask-repeat: no-repeat;
@@ -2660,16 +2672,18 @@ main.post .alert > p:last-child:has(
 }
 
 .notification .close {
+	padding: 0;
+	display: grid;
+	width: 28px;
+	height: 28px;
+	border-radius: var(--at-radius-s);
 	inset-inline-start: auto;
 	inset-inline-end: 6px;
 	top: 50%;
 	bottom: auto;
 	transform: translateY(-50%);
-	padding: 0;
-	width: 28px;
-	height: 28px;
 	line-height: 28px;
-	border-radius: var(--at-radius-s);
+	place-items: center;
 }
 
 .notification .close .icon {
@@ -3357,6 +3371,15 @@ legend {
 
 .box :is(.box-title, .box-content .item) .configure:hover {
 	background-color: var(--at-accent-strong);
+}
+
+/* FreshRSS spaces the icons of a feed for the text beside them, and the line sets this one a little low. Both would leave it off the middle of its surface; the sums stay the same, so the row does not move. */
+.box .box-content .item .configure {
+	padding-block: 3.5px 6.5px;
+}
+
+.box .box-content .item.feed .configure .icon {
+	margin-inline: 0.375rem;
 }
 
 .box .box-title:hover .configure:hover .icon,
