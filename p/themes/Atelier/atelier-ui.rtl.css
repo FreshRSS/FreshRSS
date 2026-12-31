@@ -2005,7 +2005,7 @@ main.prompt h1,
 	text-underline-offset: 0.18em;
 }
 
-/* The end of the stream: a status line and, depending on the reading settings, the action that follows from it. FreshRSS separates the two with <br> and the base layer adds 5em below the footer plus 100vh below the big button, which left the card ending in a void. One centred column with bounded padding, so the block closes the card instead of trailing off. FreshRSS 1.30 names it by class rather than by id; the list keeps both, at the weight of the id. */
+/* The end of the stream: a status line and, depending on the reading settings, the action that follows from it. FreshRSS separates the two with <br> and the base layer adds 5em below the footer plus 100vh below the big button, which left the card ending in a void. One centred column with bounded padding, so the block closes the card instead of trailing off; the viewport of room follows below the card, in the next rule. FreshRSS 1.30 names it by class rather than by id; the list keeps both, at the weight of the id. */
 :is(#stream-footer, .stream-footer) {
 	box-sizing: border-box;
 	inline-size: 100%;
@@ -2015,6 +2015,16 @@ main.prompt h1,
 	border-block-start: 1px solid var(--border);
 	color: var(--muted-foreground);
 	font-size: 0.9375rem;
+}
+
+/* Marking as read while scrolling only reaches an article once it has left the top of the window. FreshRSS leaves a full viewport under the big button for that, and it belongs here for the same reason, on the page below the card. */
+#stream:is(.normal, .reader):has(#bigMarkAsRead.big) {
+	margin-block-end: 100vh;
+}
+
+/* The global view moves the articles and this footer into a panel that scrolls on its own, and leaves the #stream around them behind. */
+#panel:has(#bigMarkAsRead.big) > .stream-footer {
+	margin-block-end: 100vh;
 }
 
 .stream-footer-inner {
@@ -4405,5 +4415,10 @@ summary:focus-visible {
 	#nav_entries,
 	.dropdown-toggle {
 		display: none !important;
+	}
+
+	/* The room for scrolling below the stream would print as an empty page. */
+	#stream:is(.normal, .reader):has(#bigMarkAsRead.big) {
+		margin-block-end: 0;
 	}
 }
