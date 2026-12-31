@@ -34,8 +34,6 @@ return array(
 		'information' => 'जानकारी',
 		'open' => 'श्रेणी खोलें',
 		'opml_url' => 'OPML URL',	// IGNORE
-		'position' => 'दिखाने की जगह',
-		'position_help' => 'श्रेणियों का क्रम तय करने के लिए',
 		'title' => 'शीर्षक',
 	),
 	'feed' => array(
