@@ -53,7 +53,7 @@ final class FreshRSS_dotNotation_Util
 		}
 
 		// Compatibility with brackets path such as `items[0].value`
-		$key = preg_replace('/\[(\d+)\]/', '.$1', $key);
+		$key = preg_replace(['/^\[(\d+)\]/', '/\[(\d+)\]/'], ['$1', '.$1'], $key);
 		if ($key === null) {
 			return null;
 		}

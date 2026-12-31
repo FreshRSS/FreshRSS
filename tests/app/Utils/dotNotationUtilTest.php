@@ -6,7 +6,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 
 	/**
-	 * @return Traversable<array{array<string,mixed>,string,string}>
+	 * @return Traversable<array{array<array-key,mixed>,string,string}>
 	 */
 	public static function provideJsonDots(): Traversable {
 		$json = <<<json
@@ -33,6 +33,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		yield [$array, 'items[0].meta.title', 'first'];
 		yield [$array, 'items.1.meta.title', 'second'];
 		yield [$array, 'items[1].meta.title', 'second'];
+		yield [$array['items'], '[1].meta.title', 'second'];
 		yield [$array, '"Hello " & hello & \'!\'', 'Hello world!'];
 		yield [$array, '"Hello & goodbye " & hello & \'!\'', 'Hello & goodbye world!'];
 		yield [$array, '"Hello & goodbye"', 'Hello & goodbye'];
@@ -40,7 +41,7 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * @param array<string,mixed> $array
+	 * @param array<array-key,mixed> $array
 	 */
 	#[DataProvider('provideJsonDots')]
 	public static function testJsonDots(array $array, string $key, string $expected): void {

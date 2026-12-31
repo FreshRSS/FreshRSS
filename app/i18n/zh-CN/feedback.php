@@ -32,7 +32,7 @@ return array(
 		'logout' => array(
 			'success' => '已登出',
 		),
-		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
+		'password_not_set' => '使用 Web 表单前，请先为“%s”设置密码，例如使用 ./cli/update-user.php',
 	),
 	'conf' => array(
 		'error' => '保存配置时出错',
@@ -63,7 +63,7 @@ return array(
 		'feeds_imported_with_errors' => '你的订阅源已导入，但发生错误。你可以点击 <i>更新订阅</i> 按钮以完成导入。',
 		'file_cannot_be_uploaded' => '文件未能上传！',
 		'no_zip_extension' => '服务器未启用 ZIP 扩展。',
-		'zip_error' => '导入 ZIP 文件时出错',	// DIRTY - An error occurred during ZIP processing.
+		'zip_error' => '处理 ZIP 时出错。',
 	),
 	'profile' => array(
 		'error' => '你的帐户无法修改',
@@ -81,14 +81,14 @@ return array(
 			'deleted' => '已删除分类',
 			'emptied' => '已清空分类',
 			'error' => '更新分类失败',
-			'muted' => 'Feeds of the category have been muted',	// TODO
+			'muted' => '该分类下的订阅源已静音',
 			'name_exists' => '分类名已存在',
 			'no_id' => '你必须指定分类 ID',
 			'no_name' => '分类名不能为空',
 			'not_delete_default' => '你不能删除默认分类！',
 			'not_exist' => '分类不存在！',
 			'over_max' => '你已达到分类数上限（%d）',
-			'unmuted' => 'Feeds of the category have been unmuted',	// TODO
+			'unmuted' => '该分类下的订阅源已取消静音',
 			'updated' => '已更新分类',
 		),
 		'feed' => array(

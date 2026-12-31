@@ -565,7 +565,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				//If the article has no label, mark it as starred (old format)
 				$is_starred = empty($labels);
 			}
-			$is_read ??= $mark_as_read;
+			$is_read ??= isset($existingHashForGuids['f_' . $feed_id][trim($item['guid'])]) ? null : $mark_as_read;	// null as above
 
 			if (is_array($item['alternate'] ?? null) && is_array($item['alternate'][0] ?? null) && is_string($item['alternate'][0]['href'] ?? null)) {
 				$url = $item['alternate'][0]['href'];
@@ -665,7 +665,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 
 			foreach ($labels as $labelName) {
 				if (empty($knownLabels[$labelName]['id'])) {
-					$labelId = $tagDAO->addTag(['name' => $labelName]);
+					$labelId = $tagDAO->searchByName($labelName)?->id() ?? $tagDAO->addTag(['name' => $labelName]);
 					$knownLabels[$labelName]['id'] = $labelId;
 					$knownLabels[$labelName]['articles'] = [];
 				}

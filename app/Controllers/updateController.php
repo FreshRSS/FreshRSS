@@ -242,6 +242,7 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 				return;
 			}
 
+			$response['body'] = preg_replace('/^\xEF\xBB\xBF/', '', $response['body']) ?? '';	// Remove UTF-8 BOM if any
 			$res_array = explode("\n", $response['body'], 2);
 			$status = $res_array[0];
 			if (!str_starts_with($status, 'UPDATE')) {
@@ -261,6 +262,9 @@ class FreshRSS_update_Controller extends FreshRSS_ActionController {
 		}
 
 		if (file_put_contents(UPDATE_FILENAME, $script) !== false) {
+			if (function_exists('opcache_invalidate')) {
+				opcache_invalidate(UPDATE_FILENAME, force: true);
+			}
 			@file_put_contents(join_path(DATA_PATH, self::LASTUPDATEFILE), $version);
 			Minz_Request::forward(['c' => 'update'], true);
 		} else {
