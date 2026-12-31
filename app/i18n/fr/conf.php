@@ -105,20 +105,20 @@ return array(
 				'description' => 'Ce thème est obsolète et sera supprimé dans une <a href="https://freshrss.github.io/FreshRSS/fr/users/05_Configuration.html#th%C3%A8me" target="_blank">future version de FreshRSS</a>',
 			),
 			'description' => array(
-				'alternative_dark' => 'Save my eyes!!!',	// TODO
-				'ansum' => 'Sandy theme',	// TODO
-				'atelier' => 'Modern light and dark theme in neutral colors',	// TODO
-				'dark' => 'The dark side of the “Origine” theme with low contrast colors.',	// TODO
-				'dark_pink' => 'Nice dawk pink theme. &gt;_&lt; UwU',	// TODO
-				'flat' => 'Flat theme for FreshRSS',	// TODO
-				'mapco' => 'Theme for FreshRSS',	// TODO
-				'nord' => 'A simple theme based on Nord’s color scheme',	// TODO
-				'origine' => 'The default theme for FreshRSS',	// TODO
-				'origine_compact' => 'A theme that tries to use the screen size more efficiently, based on Origine',	// TODO
-				'pafat' => 'A theme for FreshRSS',	// TODO
-				'reed' => 'Calm, warm theme with automatic dark mode',	// TODO
-				'reed_compact' => 'Reed with one-line article rows',	// TODO
-				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// TODO
+				'alternative_dark' => 'Sauvez mes yeux !!!',
+				'ansum' => 'Thème sable',
+				'atelier' => 'Thème moderne clair et sombre aux couleurs neutres',
+				'dark' => 'Le côté obscur du thème « Origine », avec des couleurs à faible contraste.',
+				'dark_pink' => 'Joli thème rose « dawk ». &gt;_&lt; UwU',
+				'flat' => 'Thème plat pour FreshRSS',
+				'mapco' => 'Thème pour FreshRSS',
+				'nord' => 'Un thème simple basé sur la palette de couleurs Nord',
+				'origine' => 'Le thème par défaut de FreshRSS',
+				'origine_compact' => 'Un thème basé sur Origine qui essaie d’exploiter au mieux la taille de l’écran',
+				'pafat' => 'Un thème pour FreshRSS',
+				'reed' => 'Thème calme et chaleureux avec mode sombre automatique',
+				'reed_compact' => 'Reed avec des articles sur une seule ligne',
+				'swage' => 'Une approche Fresh de l’interface, inspirée du thème Flat.',
 			),
 		),
 		'theme_not_available' => 'Le thème <em>%s</em> n’est plus disponible. Veuillez choisir un autre thème.',
