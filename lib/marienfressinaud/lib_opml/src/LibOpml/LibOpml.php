@@ -169,6 +169,10 @@ class LibOpml
             throw new Exception($error);
         }
 
+        if ($dom->doctype && $dom->doctype->entities->length > 0) {
+            throw new Exception('OPML must not declare XML entities');
+        }
+
         $opml_element = $dom->documentElement;
 
         // Load the custom namespaces of the document

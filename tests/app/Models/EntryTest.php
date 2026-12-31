@@ -220,6 +220,70 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('https://example.net/other/path/x.html', $content);
 	}
 
+	/**
+	 * Sanitized content (UTF-8) in which a charset declaration is only text.
+	 * Decoded as ISO-2022-JP, `ESC $ B` up to `ESC ( B` would swallow the end of the attribute, so that the text of the last `<xmp>` becomes live elements.
+	 */
+	private static function sanitizedContentWithCharsetText(string $hidden): string {
+		return FreshRSS_SimplePieCustom::sanitizeHTML(
+			'<xmp><meta charset=iso-2022-jp></xmp><p title="&#27;$B">Hello</p>&#27;(B" <xmp>' . $hidden . '</xmp>');
+	}
+
+	/** Parse the content as a Web browser would when displaying it in a UTF-8 page */
+	private static function parseAsUtf8(string $html): Dom\HTMLDocument {
+		return Dom\HTMLDocument::createFromString("\xEF\xBB\xBF<!DOCTYPE html><body>" . $html, LIBXML_NOERROR);
+	}
+
+	public function test_loadCompleteContent_filtersSanitizedContentAsUtf8(): void {
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_attribute('path_entries_filter', '.advert');
+		$content = self::sanitizedContentWithCharsetText('<form><button>x</button></form>');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', $content, 'https://example.net/article');
+		$entry->_feed($feed);
+		$entry->loadCompleteContent();
+		$content = $entry->content(withEnclosures: false);
+		self::assertStringContainsString('>Hello</p>', $content);
+		self::assertSame(0, self::parseAsUtf8($content)->querySelectorAll('form')->length);
+	}
+
+	/** No UTF-8 BOM may end up in the content, including with the polyfill for PHP < 8.4 */
+	public function test_loadCompleteContent_keepsEmptyContent(): void {
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_attribute('path_entries_filter', '.advert');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', '', 'https://example.net/article');
+		$entry->_feed($feed);
+		self::assertFalse($entry->loadCompleteContent());
+		self::assertSame('', $entry->content(withEnclosures: false));
+	}
+
+	public function test_getContentByParsing_filtersSanitizedContentAsUtf8(): void {
+		$url = 'https://example.net/article.html';
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_pathEntries('#content');
+		$feed->_attribute('path_entries_filter', '[data-sanitized-class="advert"]');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', 'Summary', $url);
+		$entry->_feed($feed);
+
+		$cacheFile = $feed->cacheFilename($url . '#' . $feed->pathEntries());
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>T</title></head>' .
+			'<body><div id="content"><xmp><meta charset=iso-2022-jp></xmp><p title="&#27;$B">Hello</p>&#27;(B" ' .
+			'<xmp><form><button>x</button></form></xmp><p class="advert">Buy</p></div></body></html>'));
+		try {
+			$content = $entry->getContentByParsing();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertStringNotContainsString('Buy', $content);
+		self::assertStringContainsString('>Hello</p>', $content);
+		self::assertSame(0, self::parseAsUtf8($content)->querySelectorAll('form')->length);
+	}
+
+	public function test_enclosures_searchesBodyImagesAsUtf8(): void {
+		$content = self::sanitizedContentWithCharsetText('<img src="https://example.net/text.png">');
+		$entry = new FreshRSS_Entry(1, 'guid', 'Title', '', $content, 'https://example.net/article');
+		self::assertSame([], iterator_to_array($entry->enclosures(searchBodyImages: true), false));
+	}
+
 	/** @return array<string,array{string,string,string|null}> Content, expected, delimiter (null for the legacy markers) */
 	public static function provideFullContent(): array {
 		$start = '<!-- FULLCONTENT start //-->';

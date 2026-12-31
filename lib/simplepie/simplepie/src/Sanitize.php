@@ -75,6 +75,13 @@ class Sanitize implements RegistryAware
      * @var NameFilter
      */
     private $cache_namefilter;
+
+    /**
+     * Maximum times `sanitize()` re-sanitizes content that a Web browser would not read back into the same tree,
+     * before giving up on the markup of the content and keeping only its text.
+     */
+    private const MAX_PASSES = 4;
+
     /** @var int */
     public $timeout = 10;
     /** @var string */
@@ -482,73 +489,96 @@ class Sanitize implements RegistryAware
             }
 
             if ($type & (\SimplePie\SimplePie::CONSTRUCT_HTML | \SimplePie\SimplePie::CONSTRUCT_XHTML)) {
-                // PHPStan seems to have trouble resolving int-mask because bitwise
-                // operators are used when operators are used when passing this parameter.
-                // https://github.com/phpstan/phpstan/issues/9384
-                /** @var int-mask-of<SimplePie::CONSTRUCT_*> $type */
-                $data = $this->preprocess($data, $type);
+                $nativeHtml5 = Parser::has_native_html5();
+                for ($pass = 0; ; $pass++) {
+                    /** @var int-mask-of<SimplePie::CONSTRUCT_*> $type */
+                    // Retry without a synthetic div: repairing mis-nesting can close it before the last sibling.
+                    $data = $this->preprocess($data, $pass === 0 ? $type : SimplePie::CONSTRUCT_XHTML);
 
-                // NB: Unlike with the legacy DOM API, parsing never fails (no recovery needed).
-                // Without HTML_NO_DEFAULT_NS, elements are parsed into their proper
-                // namespaces (XHTML, SVG, MathML), which makes the HTML5 serialiser
-                // emit void elements correctly ("<img>", no "</img>" end tag), and
-                // allows the XPath queries below to use registered prefixes.
-                $document = \Dom\HTMLDocument::createFromString($data, LIBXML_NOERROR);
+                    // NB: Unlike with the legacy DOM API, parsing never fails (no recovery needed).
+                    // Without HTML_NO_DEFAULT_NS, elements are parsed into their proper
+                    // namespaces (XHTML, SVG, MathML), which makes the HTML5 serialiser
+                    // emit void elements correctly ("<img>", no "</img>" end tag), and
+                    // allows the XPath queries below to use registered prefixes.
+                    $document = \Dom\HTMLDocument::createFromString($data, LIBXML_NOERROR);
 
-                $xpath = new \Dom\XPath($document);
-                // Register the namespaces used by the HTML parser, for the prefixed
-                // XPath queries below. Unprefixed name tests would only match
-                // elements in no namespace, i.e. none.
-                $xpath->registerNamespace('xh', 'http://www.w3.org/1999/xhtml');
-                $xpath->registerNamespace('svg', 'http://www.w3.org/2000/svg');
-                $xpath->registerNamespace('mml', 'http://www.w3.org/1998/Math/MathML');
+                    $xpath = new \Dom\XPath($document);
+                    // Register the namespaces used by the HTML parser, for the prefixed
+                    // XPath queries below. Unprefixed name tests would only match
+                    // elements in no namespace, i.e. none.
+                    $xpath->registerNamespace('xh', 'http://www.w3.org/1999/xhtml');
+                    $xpath->registerNamespace('svg', 'http://www.w3.org/2000/svg');
+                    $xpath->registerNamespace('mml', 'http://www.w3.org/1998/Math/MathML');
 
-                // Strip comments
-                if ($this->strip_comments) {
-                    /** @var \Dom\NodeList<\Dom\Comment> */
-                    $comments = $xpath->query('//comment()');
+                    // Strip comments
+                    if ($this->strip_comments) {
+                        /** @var \Dom\NodeList<\Dom\Comment> */
+                        $comments = $xpath->query('//comment()');
 
-                    foreach ($comments as $comment) {
-                        $parentNode = $comment->parentNode;
-                        assert($parentNode !== null, 'For PHPStan, comment must have a parent');
-                        $parentNode->removeChild($comment);
+                        foreach ($comments as $comment) {
+                            $parentNode = $comment->parentNode;
+                            assert($parentNode !== null, 'For PHPStan, comment must have a parent');
+                            $parentNode->removeChild($comment);
+                        }
                     }
-                }
 
-                $this->flatten_raw_text_elements($xpath);
+                    $this->flatten_raw_text_elements($document, $nativeHtml5);
 
-                if (!empty($this->rename_attributes)) {
-                    foreach ($this->rename_attributes as $attrib) {
-                        $this->rename_attr($attrib, $xpath);
+                    if (!empty($this->rename_attributes)) {
+                        foreach ($this->rename_attributes as $attrib) {
+                            $this->rename_attr($attrib, $xpath);
+                        }
                     }
-                }
 
-                // Set the base before processing allowed nodes so `srcset` URLs
-                // can be absolutised, and keep only allowed HTML elements and
-                // attributes (this also rewrites `<img>`/`<source>` `srcset`).
-                $this->base = $base;
-                if (!empty($this->allowed_html_elements_with_attributes)) {
-                    $this->enforce_allowed_html_nodes($document, $this->allow_data_attr, $this->allow_aria_attr);
-                }
-
-                // Strip out HTML tags and attributes that might cause various security problems.
-                // Based on recommendations by Mark Pilgrim at:
-                // https://web.archive.org/web/20110902041826/http://diveintomark.org:80/archives/2003/06/12/how_to_consume_rss_safely
-                if ($this->strip_htmltags) {
-                    foreach ($this->strip_htmltags as $tag) {
-                        $this->strip_tag($tag, $document, $xpath, $type);
+                    // Set the base before processing allowed nodes so `srcset` URLs
+                    // can be absolutised, and keep only allowed HTML elements and
+                    // attributes (this also rewrites `<img>`/`<source>` `srcset`).
+                    $this->base = $base;
+                    if (!empty($this->allowed_html_elements_with_attributes)) {
+                        $this->enforce_allowed_html_nodes($document, $this->allow_data_attr, $this->allow_aria_attr);
                     }
-                }
 
-                if ($this->strip_attributes) {
-                    foreach ($this->strip_attributes as $attrib) {
-                        $this->strip_attr($attrib, $xpath);
+                    // Strip out HTML tags and attributes that might cause various security problems.
+                    // Based on recommendations by Mark Pilgrim at:
+                    // https://web.archive.org/web/20110902041826/http://diveintomark.org:80/archives/2003/06/12/how_to_consume_rss_safely
+                    if ($this->strip_htmltags) {
+                        foreach ($this->strip_htmltags as $tag) {
+                            $this->strip_tag($tag, $document, $xpath, $type);
+                        }
                     }
-                }
 
-                if ($this->add_attributes) {
-                    foreach ($this->add_attributes as $tag => $valuePairs) {
-                        $this->add_attr($tag, $valuePairs, $document);
+                    if ($this->strip_attributes) {
+                        foreach ($this->strip_attributes as $attrib) {
+                            $this->strip_attr($attrib, $xpath);
+                        }
+                    }
+
+                    if ($this->add_attributes) {
+                        foreach ($this->add_attributes as $tag => $valuePairs) {
+                            $this->add_attr($tag, $valuePairs, $document);
+                        }
+                    }
+
+                    // Unwrapped XHTML can have several siblings. Check the same fragment we will serialize.
+                    $body = $document->getElementsByTagName('body')->item(0);
+                    $content = $body;
+                    if ($pass === 0) {
+                        $first = $body !== null ? $body->firstElementChild : null;
+                        $wrapped = $first !== null && $first->localName === 'div';
+                        if ($wrapped) {
+                            $content = $first;
+                        }
+                    }
+                    if (!$nativeHtml5 || $content === null) {
+                        break;
+                    }
+                    $data = $content->innerHTML;
+                    if ($this->parses_back($data)) {
+                        break;
+                    }
+                    if ($pass === self::MAX_PASSES) {
+                        $content->replaceChildren($document->createTextNode($content->textContent ?? ''));
+                        break;
                     }
                 }
 
@@ -562,7 +592,7 @@ class Sanitize implements RegistryAware
                 if ($this->disallowed_uri_schemes !== []
                     && ($document->getElementsByTagName('math')->length > 0
                         || $document->getElementsByTagName('svg')->length > 0)) {
-                    $this->block_disallowed_schemes_in_descendants($xpath);
+                    $this->block_disallowed_schemes_in_descendants($document);
                 }
 
                 // If image handling (caching, etc.) is enabled, cache and rewrite all the image tags.
@@ -600,18 +630,9 @@ class Sanitize implements RegistryAware
                     }
                 }
 
-                // Get content node
-                $item = $document->getElementsByTagName('body')->item(0);
-                $div = $item !== null ? $item->firstElementChild : null;
-                // Finally, convert to a HTML string
-                if ($div != null && $div->localName === 'div') {
-                    $data = $div->innerHTML;
-                    if (!$this->remove_div) {
-                        $data = '<div>' . $data . '</div>';
-                    }
-                } else {
-                    // No `<div>` wrapper, so keep the whole content.
-                    $data = $item !== null ? $item->innerHTML : '';
+                $data = $content !== null ? $content->innerHTML : '';
+                if ($wrapped && !$this->remove_div) {
+                    $data = '<div>' . $data . '</div>';
                 }
             }
 
@@ -633,6 +654,27 @@ class Sanitize implements RegistryAware
             }
         }
         return $data;
+    }
+
+    /**
+     * Tell whether a Web browser reading the given markup as the content of a Web page would build the same HTML
+     * as the serialization the markup comes from. Otherwise, e.g. `<button><div><button></button></div></button>`
+     * stays in the article, but its second `<button>` would close, for the Web browser, the first one, which the article
+     * content is inside, and scatter the rest of the article outside of it.
+     * Only meaningful with the native `Dom\HTMLDocument` of PHP 8.4+, whose parser matches Web browsers,
+     * unlike the legacy parser of PHP < 8.4 and its polyfill.
+     */
+    private function parses_back(string $html): bool
+    {
+        // As a Web browser would read the markup in the middle of the Web page: UTF-8, rather than trusting a `<meta charset>`
+        $document = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><html><head></head><body><div>' . $html . '</div></body></html>', \LIBXML_NOERROR, 'UTF-8');
+        $body = $document->getElementsByTagName('body')->item(0);
+        $div = $body !== null ? $body->firstElementChild : null;
+        if (!$div instanceof \Dom\Element) {
+            return false;
+        }
+        // `saveHtml()` puts line feeds around e.g. the content of `<pre>`, which serialization of the read-back tree keeps
+        return str_replace(["\r", "\n"], '', $div->innerHTML) === str_replace(["\r", "\n"], '', $html);
     }
 
     /**
@@ -662,19 +704,35 @@ class Sanitize implements RegistryAware
      * Serializing child elements there would let e.g. `<xmp><a title="<!--</xmp><img>-->">`
      * end the element early in a browser and turn the rest of the attribute value into live markup.
      *
-     * Runs on every engine: the legacy libxml2 parser (under PHP 8.4) builds child elements in all
-     * of the listed elements, and with the native HTML5 parser (PHP 8.4+) it is a no-op for the
-     * other elements but still required for `<noscript>`, whose text children `saveHtml()`
+     * The legacy libxml2 parser (under PHP 8.4) builds child elements in all of the listed elements,
+     * whereas the native HTML5 parser (PHP 8.4+) only does in `<noscript>`, whose text children `saveHtml()`
      * serializes literally, without escaping markup characters in attribute values.
+     * @param \Dom\Document|\DOMDocument $document
      */
-    private function flatten_raw_text_elements(\Dom\XPath $xpath): void
+    private function flatten_raw_text_elements($document, bool $nativeHtml5): void
     {
-        // Only HTML elements get raw text semantics in Web browsers. The HTML5 parser
-        // puts them in the XHTML namespace, matching the `registerNamespace()` calls above,
-        // whereas unprefixed name tests such as `self::iframe` would not match anything.
-        /** @var \Dom\NodeList<\Dom\Element> */
-        $elements = $xpath->query('//*[self::xh:' . implode(' or self::xh:', self::RAW_TEXT_ELEMENTS) . '][node()]');
-        foreach ($elements as $element) {
+        $names = $nativeHtml5 ? ['noscript'] : self::RAW_TEXT_ELEMENTS;
+        $outermostElements = [];
+        foreach ($names as $name) {
+            // Much faster than an XPath query, as long as the DOM is not modified while iterating the live collection
+            /** @var \Dom\Element|\DOMElement $element */
+            foreach ($document->getElementsByTagName($name) as $element) {
+                if (!$element->hasChildNodes()) {
+                    continue;
+                }
+                // Flattening the outermost element already removes all its descendant elements,
+                // so the descendants may be left to it rather than flattened one by one:
+                // flattening N nested copies separately copies their text N times, whereas flattening the outermost one is enough.
+                for ($ancestor = $element->parentNode; $ancestor !== null; $ancestor = $ancestor->parentNode) {
+                    if ($ancestor instanceof \Dom\Element
+                        && in_array($ancestor->localName, $names, true)) {
+                        continue 2;
+                    }
+                }
+                $outermostElements[] = $element;
+            }
+        }
+        foreach ($outermostElements as $element) {
             $text = $element->textContent;
             while (($child = $element->firstChild) !== null) {
                 // This also removes comments and processing instructions, which `textContent` omits
@@ -887,28 +945,47 @@ class Sanitize implements RegistryAware
      *
      * This handles MathML and SVG elements which permit href on arbitrary descendant elements
      * For SVG, also checks xlink:href attribute.
+     *
+     * @param \Dom\Document|\DOMDocument $document
      */
-    private function block_disallowed_schemes_in_descendants(\Dom\XPath $xpath): void
+    private function block_disallowed_schemes_in_descendants($document): void
     {
-        // NB: SVG and MathML elements are parsed into their own namespaces
-        // (cf. the `registerNamespace()` calls above).
         // Note: content is parsed via the HTML5 parser, which does not namespace-process attributes
-        $elements = $xpath->query('.//*[self::mml:math or self::svg:svg]/descendant-or-self::*[@href or @*[name()="xlink:href"]]');
-        foreach ($elements as $element) {
-            if ($element instanceof \DOMElement || $element instanceof \Dom\Element) {
-                if ($element->hasAttribute('href')) {
-                    $href = $element->getAttribute('href') ?? '';
+        // A single pass over the DOM, in document order. Querying the descendants of every `<math>` and `<svg>`
+        // with XPath would reach an element once for each such ancestor, which does not scale for `<math><math>...`
+        $root = null; // The outermost `<math>` or `<svg>` enclosing the current node, or `null` outside of any
+        $node = $document->documentElement;
+        while ($node !== null) {
+            if ($node instanceof \Dom\Element) {
+                if ($root === null && in_array($node->localName, ['math', 'svg'], true)) {
+                    $root = $node;
+                }
+                if ($root !== null && $node->hasAttribute('href')) {
+                    $href = $node->getAttribute('href') ?? '';
                     if (!$this->is_allowed_scheme($href)) {
-                        $element->setAttribute('href', 'unsafe:' . $href);
+                        $node->setAttribute('href', 'unsafe:' . $href);
                     }
                 }
-                if ($element->hasAttribute('xlink:href')) {
-                    $href = $element->getAttribute('xlink:href') ?? '';
+                if ($root !== null && $node->hasAttribute('xlink:href')) {
+                    $href = $node->getAttribute('xlink:href') ?? '';
                     if (!$this->is_allowed_scheme($href)) {
-                        $element->setAttribute('xlink:href', 'unsafe:' . $href);
+                        $node->setAttribute('xlink:href', 'unsafe:' . $href);
                     }
                 }
             }
+            // Move on in document order: down to the first child if there is one,
+            // otherwise to the next sibling of the nearest ancestor-or-self having one
+            $next = $node->firstChild;
+            while ($next === null && $node !== null) {
+                if ($node === $root) {
+                    $root = null;
+                }
+                $next = $node->nextSibling;
+                if ($next === null) {
+                    $node = $node->parentNode;
+                }
+            }
+            $node = $next;
         }
     }
 
@@ -919,18 +996,13 @@ class Sanitize implements RegistryAware
      */
     protected function strip_tag(string $tag, $document, \Dom\XPath $xpath, int $type)
     {
-        try {
-            // Match the requested tag in any of the namespaces the HTML parser
-            // puts elements in (cf. the three `registerNamespace()` calls above):
-            // mostly the XHTML namespace, but e.g. `image` exists in both
-            // XHTML and SVG.
-            $elements = $xpath->query('xh:body//*[self::xh:' . $tag . ' or self::svg:' . $tag . ' or self::mml:' . $tag . ']');
-        } catch (\Throwable $ex) {
-            throw new \SimplePie\Exception(sprintf(
-                '%s(): Possibly malformed expression, check argument #1 ($tag)',
-                __METHOD__
-            ), 1);
+        $body = $document->getElementsByTagName('body')->item(0);
+        if ($body === null) {
+            return;
         }
+        // Much faster than an XPath query. Matches the tag in any namespace (e.g. `image` exists in both XHTML and SVG).
+        // Copied into an array, as the live collection would skip elements when they are removed while iterating.
+        $elements = iterator_to_array($body->getElementsByTagName($tag), false);
 
         if ($this->encode_instead_of_strip) {
             foreach ($elements as $element) {

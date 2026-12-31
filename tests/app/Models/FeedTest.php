@@ -205,6 +205,25 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('2026-11-03 00:00:00', $item->get_date('Y-m-d H:i:s'));
 	}
 
+	/** Every value read by XPath would expand, with no limit, the entities that an XML document declares */
+	public function test_loadHtmlXpath_refusesXmlEntities(): void {
+		$feed = new FreshRSS_Feed('https://example.net/entities.xml', validate: false);
+		$feed->_kind(FreshRSS_Feed::KIND_XML_XPATH);
+		$feed->_attribute('xpath', ['item' => '//item', 'itemTitle' => './title', 'itemContent' => './description']);
+
+		$cacheFile = $feed->cacheFilename();
+		self::assertNotFalse(file_put_contents($cacheFile, '<?xml version="1.0" encoding="UTF-8"?>' .
+			'<!DOCTYPE rss [<!ENTITY a "' . str_repeat('A', 1000) . '">]>' .
+			'<rss version="2.0"><channel><item><title>T</title>' .
+			'<description>' . str_repeat('&a;', 1000) . '</description></item></channel></rss>'));
+		try {
+			$simplePie = $feed->loadHtmlXpath();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertNull($simplePie);
+	}
+
 	public function test_ttl_extremeValuesFromOpml(): void {
 		$feed = new FreshRSS_Feed('https://example.net/feed.xml');
 		$feed->_ttl(PHP_INT_MIN);
