@@ -34,8 +34,6 @@ return array(
 		'information' => 'Informații',
 		'open' => 'Deschide categoria',
 		'opml_url' => 'URL OPML',
-		'position' => 'Poziție de afișare',
-		'position_help' => 'Pentru a controla ordinea de sortare a categoriilor',
 		'title' => 'Titlu',
 	),
 	'feed' => array(

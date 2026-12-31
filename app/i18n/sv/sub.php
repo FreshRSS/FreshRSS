@@ -34,8 +34,6 @@ return array(
 		'information' => 'Information',	// IGNORE
 		'open' => 'Öppna kategori',
 		'opml_url' => 'OPML-URL',
-		'position' => 'Visningsposition',
-		'position_help' => 'För att styra kategoriernas sorteringsordning',
 		'title' => 'Titel',
 	),
 	'feed' => array(
