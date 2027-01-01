@@ -35,7 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'मेन्यू खोलें',
 		),
-		'mute_all_feeds' => 'Mute all feeds',	// TODO
+		'mute_all_feeds' => 'सभी फ़ीड म्यूट करें',
 		'nav_buttons' => array(
 			'next' => 'अगला लेख',
 			'prev' => 'पिछला लेख',
@@ -51,7 +51,7 @@ return array(
 		'see_website' => 'वेबसाइट देखें',
 		'submit' => 'सबमिट करें',
 		'truncate' => 'सभी लेख हटाएं',
-		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
+		'unmute_all_feeds' => 'सभी फ़ीड से म्यूट हटाएं',
 		'update' => 'अपडेट करें',
 	),
 	'auth' => array(

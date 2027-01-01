@@ -164,7 +164,7 @@ final class SimplePieCustomTest extends \PHPUnit\Framework\TestCase {
 	 */
 	#[DataProvider('provideUnclosedDivInListItem')]
 	public static function test_sanitizeHTML_whenUnclosedDivInListItem_keepsListItemsAsSiblings(string $input, string $listTag): void {
-		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
+		if (!\SimplePie\Parser::has_native_html5()) {
 			self::markTestSkipped('Requires the HTML5 parser of a native `Dom\HTMLDocument` (PHP 8.4+)');
 		}
 		$sanitized = FreshRSS_SimplePieCustom::sanitizeHTML($input);

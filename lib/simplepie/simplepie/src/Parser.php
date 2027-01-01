@@ -65,6 +65,14 @@ class Parser implements RegistryAware
     }
 
     /**
+     * @return bool True if the native HTML5 parser is available (requires PHP 8.4+), false otherwise (uses a polyfill).
+     */
+    public static function has_native_html5(): bool
+    {
+        return class_exists(\Dom\HTMLDocument::class, false) && get_parent_class(\Dom\HTMLDocument::class) !== \DOMDocument::class;
+    }
+
+    /**
      * @return bool
      */
     public function parse(string &$data, string $encoding, string $url = '')
@@ -622,11 +630,37 @@ class Parser implements RegistryAware
 
     private static function set_doctype(string $data): string
     {
-        // Strip DOCTYPE except if containing an [internal subset]
-        $data = preg_replace('/^\\s*<!DOCTYPE\\s[^>\\[\\]]*>\s*/', '', $data) ?? $data;
-        // Declare HTML entities only if no remaining DOCTYPE
-        $doctype = preg_match('/^\\s*<!DOCTYPE\\s/', $data) ? '' : self::declare_html_entities();
-        return $doctype . $data;
+        if (preg_match('/^\\s*<!DOCTYPE\\s/', $data) === 1) {
+            if (self::is_safe_doctype($data)) {
+                return $data;
+            }
+            // Strip any DOCTYPE (with or without an [internal subset] that could expand entities without bound)
+            $doctype = '<!DOCTYPE\\s(?:[^"\'>\\[\\]]++|"[^"]*+"|\'[^\']*+\')*+(?:\\[[^\\]]*+(?:\\](?!\\s*>)[^\\]]*+)*+\\]\\s*)?>';
+            $data = preg_replace('/^\\s*' . $doctype . '\\s*/', '', $data) ?? $data;
+        }
+        // Declare HTML entities; any unstripped DOCTYPE becomes a second one, which the XML parser rejects.
+        return self::declare_html_entities() . $data;
+    }
+
+    /**
+     * Allow only a simple DOCTYPE [internal subset] declaring plain, non-nested entities whose total expansion is bounded
+     * (preventing "billion laughs" and quadratic entity expansion, which `XML_OPTION_PARSE_HUGE` does not block).
+     */
+    private static function is_safe_doctype(string $data): bool
+    {
+        $s = '[\\x09\\x0A\\x0D\\x20]';
+        $ref = '(?!&#(?:0*+38|[xX]0*+26);)&(?:#\\w++|amp|lt|gt|quot|apos);';
+        $val = '"(?:[^"%&]++|' . $ref . ')*+"|\'(?:[^\'%&]++|' . $ref . ')*+\'';
+        $entity = '<!ENTITY' . $s . '++[^\\s%&;"\'<>]++' . $s . '++(?:' . $val . ')' . $s . '*+>';
+        if (preg_match('/^' . $s . '*+<!DOCTYPE' . $s . '++[^\\s"\'<>\\[\\]]++' . $s . '*+\\[((?:' . $s . '++|' . $entity . ')*+)\\]' . $s . '*+>/', $data, $m) !== 1) {
+            return false;
+        }
+        $offset = strlen($m[0]);
+        $references = substr_count($data, '&', $offset) - substr_count($data, '&#', $offset);
+        foreach (['&amp;', '&lt;', '&gt;', '&quot;', '&apos;'] as $predefined) {
+            $references -= substr_count($data, $predefined, $offset);
+        }
+        return strlen($m[1]) * $references <= max(1000000, 5 * strlen($data));
     }
 
     private static function declare_html_entities(): string

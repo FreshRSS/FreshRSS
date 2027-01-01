@@ -233,7 +233,9 @@ class Minz_Configuration {
 	 * Save the current configuration in the configuration file.
 	 */
 	public function save(): bool {
-		$tmp_filename = $this->config_filename . '.tmp.php';
+		$unique = bin2hex(random_bytes(8));
+		$tmp_filename = $this->config_filename . '.' . $unique . '.tmp.php';
+		$tmp_back_filename = $this->config_filename . '.' . $unique . '.bak.tmp.php';
 		$back_filename = $this->config_filename . '.bak.php';
 
 		// Save the original values instead of the temporary ones
@@ -252,8 +254,17 @@ class Minz_Configuration {
 			return false;
 		}
 
-		if (!copy($this->config_filename, $back_filename)) {
+		$tmp_file = @fopen($tmp_filename, 'r+');
+		if ($tmp_file !== false) {
+			@fsync($tmp_file);	// Not supported by all file systems
+			fclose($tmp_file);
+		}
+
+		if (@filesize($this->config_filename) !== 0
+			&& (!copy($this->config_filename, $tmp_back_filename)
+				|| !@rename($tmp_back_filename, $back_filename))) {
 			@unlink($tmp_filename);
+			@unlink($tmp_back_filename);
 			return false;
 		}
 

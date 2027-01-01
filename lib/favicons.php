@@ -66,13 +66,13 @@ function searchFavicon(string $url): string {
 	// Use the base element for relative paths, if there is one
 	$baseElement = $dom->querySelector('base[href]');
 	$baseUrl = ($baseElement !== null) ? ($baseElement->getAttribute('href') ?? '') : $effective_url;
+	$urlParts = parse_url($effective_url);
 
 	foreach ($links as $link) {
 		if (!$link instanceof Dom\Element) {
 			continue;
 		}
 		$href = trim($link->getAttribute('href') ?? '');
-		$urlParts = parse_url($effective_url);
 
 		// Handle protocol-relative URLs by adding the current URL's scheme
 		if (substr($href, 0, 2) === '//') {

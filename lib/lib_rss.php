@@ -427,7 +427,7 @@ function cleanCache(int $hours = 720): void {
  */
 function lazyimg(string $content): string {
 	$content = preg_replace(
-		'/<((?:img|image|iframe)\b)(?![^>]{0,1000}\b(?:loading|data-original)=)([^>]{0,1000}+)>/i',
+		'/<(img|image|iframe)(?=[\t\n\f\r ]++[^=]|>)(?![^>]{0,1000}\b(?:loading|data-original)=)([^>]{0,1000}+)>/i',
 		'<$1 loading=lazy$2>',	// Do not use quotes around "lazy" to reduce risks of breaking HTML
 		$content
 	) ?? $content;
@@ -435,15 +435,11 @@ function lazyimg(string $content): string {
 	$placeholder = Minz_Url::display('/themes/icons/grey.gif');
 	return preg_replace(
 		[
-			'/<((?:video)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])poster="([^"]+)"([^>]*)>/i',
-			'/<((?:video)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])poster=\'([^\']+)\'([^>]*)>/i',
-			'/<((?:track)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])src="([^"]+)"([^>]*)>/i',
-			'/<((?:track)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])src=\'([^\']+)\'([^>]*)>/i',
+			'/<(video)(?=[\t\n\f\r ]++[^=])(?![^>]{0,1000}\bdata-original=)([^>]{1,1000}?)(?<![\w\'"-])poster=(?=["\'])/i',
+			'/<(track)(?=[\t\n\f\r ]++[^=])(?![^>]{0,1000}\bdata-original=)([^>]{1,1000}?)(?<![\w\'"-])src=(?=["\'])/i',
 		], [
-			'<$1poster="' . $placeholder . '" data-original="$2"$3>',
-			'<$1poster=\'' . $placeholder . '\' data-original=\'$2\'$3>',
-			'<$1src="' . $placeholder . '" data-original="$2"$3>',
-			'<$1src=\'' . $placeholder . '\' data-original=\'$2\'$3>',
+			'<$1 poster=' . $placeholder . '$2data-original=',
+			'<$1 src=' . $placeholder . '$2data-original=',
 		],
 		$content
 	) ?? $content;

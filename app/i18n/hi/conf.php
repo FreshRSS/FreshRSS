@@ -105,20 +105,20 @@ return array(
 				'description' => 'यह थीम अब सपोर्ट नहीं की जाती और <a href="https://freshrss.github.io/FreshRSS/en/users/05_Configuration.html#theme" target="_blank">FreshRSS की किसी आने वाली रिलीज़</a> में उपलब्ध नहीं रहेगी',
 			),
 			'description' => array(
-				'alternative_dark' => 'Save my eyes!!!',	// TODO
-				'ansum' => 'Sandy theme',	// TODO
-				'atelier' => 'Modern light and dark theme in neutral colors',	// TODO
-				'dark' => 'The dark side of the “Origine” theme with low contrast colors.',	// TODO
-				'dark_pink' => 'Nice dawk pink theme. &gt;_&lt; UwU',	// TODO
-				'flat' => 'Flat theme for FreshRSS',	// TODO
-				'mapco' => 'Theme for FreshRSS',	// TODO
-				'nord' => 'A simple theme based on Nord’s color scheme',	// TODO
-				'origine' => 'The default theme for FreshRSS',	// TODO
-				'origine_compact' => 'A theme that tries to use the screen size more efficiently, based on Origine',	// TODO
-				'pafat' => 'A theme for FreshRSS',	// TODO
-				'reed' => 'Calm, warm theme with automatic dark mode',	// TODO
-				'reed_compact' => 'Reed with one-line article rows',	// TODO
-				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// TODO
+				'alternative_dark' => 'मेरी आंखें बचाओ!!!',
+				'ansum' => 'रेतीले रंगों वाली थीम',
+				'atelier' => 'तटस्थ रंगों वाली आधुनिक थीम, हल्के और गहरे दोनों रूपों में',
+				'dark' => '“Origine” थीम का गहरा रूप, जिसमें रंगों का अंतर कम है।',
+				'dark_pink' => 'प्यारी-सी गहरी गुलाबी थीम। &gt;_&lt; UwU',
+				'flat' => 'FreshRSS के लिए सपाट थीम',
+				'mapco' => 'FreshRSS के लिए थीम',
+				'nord' => 'Nord की रंग योजना पर आधारित एक सरल थीम',
+				'origine' => 'FreshRSS की डिफ़ॉल्ट थीम',
+				'origine_compact' => 'Origine पर आधारित थीम, जो स्क्रीन की जगह का बेहतर इस्तेमाल करने की कोशिश करती है',
+				'pafat' => 'FreshRSS के लिए एक थीम',
+				'reed' => 'शांत और गर्म रंगों वाली थीम, ऑटोमैटिक डार्क मोड के साथ',
+				'reed_compact' => 'Reed थीम, जिसमें हर लेख एक ही पंक्ति में दिखता है',
+				'swage' => 'इंटरफ़ेस का एक ताज़ा रूप, Flat थीम से प्रेरित।',
 			),
 		),
 		'theme_not_available' => '“%s” थीम अब उपलब्ध नहीं है। कृपया कोई दूसरी थीम चुनें।',
