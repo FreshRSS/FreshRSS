@@ -61,6 +61,15 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		$this->notExpanded = null;
 	}
 
+	/** @param array{get?:string,search?:string} $query */
+	private static function userQuerySearch(array $query): string {
+		$search = trim($query['search'] ?? '');
+		if (preg_match('/^([fc])_([0-9]+)$/D', $query['get'] ?? '', $matches)) {
+			return $matches[1] . ':' . $matches[2] . ($search === '' ? '' : ' (' . $search . ')');
+		}
+		return $search;
+	}
+
 	/**
 	 * Parse the user queries (saved searches) by name and expand them in the input string.
 	 */
@@ -76,8 +85,9 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if (!empty($all_matches)) {
 			$queries = [];
 			foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
-				if (($raw_query['name'] ?? '') !== '' && ($raw_query['search'] ?? '') !== '') {
-					$queries[htmlspecialchars_decode($raw_query['name'], ENT_QUOTES)] = trim($raw_query['search']);
+				$search = self::userQuerySearch($raw_query);
+				if (($raw_query['name'] ?? '') !== '' && $search !== '') {
+					$queries[htmlspecialchars_decode($raw_query['name'], ENT_QUOTES)] = $search;
 				}
 			}
 
@@ -118,7 +128,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		if (!empty($all_matches)) {
 			$queries = [];
 			foreach (FreshRSS_Context::userConf()->queries as $key => $raw_query) {
-				$queries[$key] = trim($raw_query['search'] ?? '');
+				$queries[$key] = self::userQuerySearch($raw_query);
 			}
 
 			$fromS = [];
