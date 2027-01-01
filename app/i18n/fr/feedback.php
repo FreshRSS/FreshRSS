@@ -33,6 +33,10 @@ return array(
 			'success' => 'Vous avez été déconnecté',
 		),
 		'password_not_set' => 'Définissez un mot de passe pour “%s” avant d’utiliser le formulaire Web, par exemple avec ./cli/update-user.php',
+		'reauth' => array(
+			'exited' => 'Ré-authentification annulée : votre mot de passe sera redemandé pour les actions sensibles.',
+			'not_saved' => 'Vos modifications n’ont pas été enregistrées car une ré-authentification est requise. Veuillez les soumettre à nouveau après vous être connecté.',
+		),
 	),
 	'conf' => array(
 		'error' => 'Une erreur est survenue durant la sauvegarde de la configuration',

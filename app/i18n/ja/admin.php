@@ -21,6 +21,9 @@ return array(
 		'title' => '認証',
 		'token' => 'マスター認証用トークン',
 		'token_help' => 'ユーザーのすべてのRSS出力へのアクセスと、認証なしでのフィード更新を許可します：',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => '認証メソッド',
 	),
 	'extensions' => array(

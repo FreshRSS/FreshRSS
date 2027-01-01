@@ -1,0 +1,21 @@
+<?php
+	declare(strict_types=1);
+	/** @var FreshRSS_View $this */
+	// Menu entry to end the reauthentication before it expires; shown and hidden by `update_reauth_window()`
+	$seconds_left = FreshRSS_Auth::reauthSecondsLeft();
+	if ($seconds_left !== null) {
+		// When the text is on two lines, the icon stays with the last word instead of being alone on a line
+		// (browsers ignore a word joiner next to an image)
+		$label = _t('gen.auth.reauth.exit');
+		$space = strrpos($label, ' ');
+		[$label_start, $label_end] = $space === false ? ['', $label] : [substr($label, 0, $space + 1), substr($label, $space + 1)];
+?>
+<li class="item reauth-exit"<?= $seconds_left > 0 ? '' : ' hidden="hidden"' ?>>
+	<form method="post" action="<?= _url('auth', 'exitReauth') ?>">
+		<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
+		<?php /* Where to go back to (the query string only, never submitted form data) */ ?>
+		<input type="hidden" name="cancel" value="<?= Minz_Url::serialize(Minz_Url::build()) ?>" />
+		<button type="submit" class="as-link"><?= $label_start ?><span class="reauth-exit-end"><?= $label_end ?><?= _i('key') ?></span></button>
+	</form>
+</li>
+<?php } ?>

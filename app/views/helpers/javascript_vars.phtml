@@ -36,6 +36,7 @@ echo json_encode([
 			'mouseLeave' => 3000,
 		],
 		'auth_type' => FreshRSS_Context::systemConf()->auth_type,
+		'reauth_seconds_left' => FreshRSS_Auth::reauthSecondsLeft(),	// Relative, not to depend on the clock of the browser
 		'current_view' => Minz_Request::actionName(),
 		'csrf' => FreshRSS_Auth::csrfToken(),
 		'mtime' => [

@@ -5,10 +5,14 @@
 
 <main class="prompt">
 	<h1><?= _t('gen.auth.reauth.header') ?></h1>
+	<?php if ($this->reauth_reason !== '') { ?>
+		<p class="reauth-reason"><?= htmlspecialchars($this->reauth_reason, ENT_COMPAT, 'UTF-8') ?></p>
+	<?php } ?>
 
 	<form method="post">
 		<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
 		<input type="hidden" name="original_request" value="<?= Minz_Request::paramString('r') ?>" />
+		<input type="hidden" name="cancel" value="<?= Minz_Url::serialize($this->reauth_cancel) ?>" />
 		<input type="hidden" id="username" value="<?= Minz_User::name() ?>" />
 		<div class="form-group">
 			<label for="passwordPlain"><?= _t('gen.auth.password') ?></label>
@@ -26,6 +30,8 @@
 			<button type="submit" class="btn btn-important">
 				<?= _t('gen.auth.login') ?>
 			</button>
+			<a class="btn reauth-cancel" href="<?= Minz_Url::display($this->reauth_cancel) ?>"
+				data-confirm-discard="<?= _t('gen.auth.reauth.confirm_discard') ?>"><?= _t('gen.action.cancel') ?></a>
 		</div>
 	</form>
 </main>

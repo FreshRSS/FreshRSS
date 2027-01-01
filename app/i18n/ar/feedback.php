@@ -33,6 +33,10 @@ return array(
 			'success' => 'تم تسجيل خروجك',
 		),
 		'password_not_set' => 'عيّن كلمة مرور للمستخدم «%s» قبل استخدام نموذج الويب، مثلًا عبر php ./cli/update-user.php',
+		'reauth' => array(
+			'exited' => 'Reauthentication exited: your password will be asked again for sensitive actions.',	// TODO
+			'not_saved' => 'Your changes were not saved because reauthentication is required. Please submit them again after signing in.',	// TODO
+		),
 	),
 	'conf' => array(
 		'error' => 'حدث خطأ أثناء حفظ الإعدادات',

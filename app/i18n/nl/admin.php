@@ -21,6 +21,9 @@ return array(
 		'title' => 'Authenticatie',
 		'token' => 'Hoofdauthenticatietoken',
 		'token_help' => 'Geeft toegang tot alle RSS-uitvoer van de gebruiker en kan feeds verversen zonder authenticatie:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Authenticatie methode',
 	),
 	'extensions' => array(

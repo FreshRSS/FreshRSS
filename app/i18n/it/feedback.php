@@ -33,6 +33,10 @@ return array(
 			'success' => 'Disconnessione effettuata',
 		),
 		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
+		'reauth' => array(
+			'exited' => 'Reauthentication exited: your password will be asked again for sensitive actions.',	// TODO
+			'not_saved' => 'Your changes were not saved because reauthentication is required. Please submit them again after signing in.',	// TODO
+		),
 	),
 	'conf' => array(
 		'error' => 'Si è verificato un errore durante il salvataggio della configurazione',

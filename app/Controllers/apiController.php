@@ -49,13 +49,13 @@ class FreshRSS_api_Controller extends FreshRSS_ActionController {
 			Minz_Request::forward($return_url, true);
 		}
 
-		if (FreshRSS_Auth::requestReauth($return_url)) {
-			return;
-		}
-
 		$apiPasswordPlain = Minz_Request::paramString('apiPasswordPlain', true);
 		if ($apiPasswordPlain == '') {
 			Minz_Request::forward($return_url, true);
+		}
+
+		if (FreshRSS_Auth::requestReauth($return_url)) {
+			return;
 		}
 
 		if (!FreshRSS_FormAuth::passwordRequirementsMet($apiPasswordPlain, ['enforceMinLength' => true])) {

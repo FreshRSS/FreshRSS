@@ -7,7 +7,7 @@
 ?>
 
 <main class="post">
-	<form method="post" action="<?= _url('user', 'profile') ?>" data-auto-leave-validation="1">
+	<form method="post" action="<?= _url('user', 'profile') ?>" data-auto-leave-validation="1" data-reauth="1">
 		<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
 		<h1><?= _t('conf.profile') ?></h1>
 
@@ -32,41 +32,60 @@
 		<div class="form-group">
 			<label class="group-name" for="email"><?= _t('conf.profile.email') ?></label>
 			<div class="group-controls">
-				<!-- Workaround for Chrome, related to change password section -->
-				<input id="ignore" class="ignore-auto-complete" type="text" tabindex="-1" aria-hidden="true" data-no-leave-validation="1" />
-				<input id="email" name="email" type="email" value="<?= FreshRSS_Context::userConf()->mail_login ?>" autocomplete="new-password" />
+				<input id="email" name="email" type="email" value="<?= FreshRSS_Context::userConf()->mail_login ?>" autocomplete="new-password"
+					data-no-autofill="1" />
 			</div>
 		</div>
 
 		<?php if (FreshRSS_Auth::accessNeedsAction()) { ?>
 		<div class="form-group">
 			<label class="group-name" for="token"><?= _t('admin.auth.token') ?></label>
-			<?php $token = FreshRSS_Context::userConf()->token; ?>
+			<?php $hasToken = FreshRSS_Context::userConf()->token !== ''; /* The token itself is never sent to the browser */ ?>
 			<div class="group-controls">
-				<input id="token" name="token" type="text" value="<?= $token ?>" placeholder="<?= _t('gen.short.blank_to_disable') ?>" autocomplete="new-password" />
+				<div class="stick">
+					<?php /* A password field only to mask it */ ?>
+					<input id="token" name="token" type="password" autocomplete="new-password" data-no-autofill="1"
+						placeholder="<?= $hasToken ? _t('admin.auth.token_set') : _t('admin.auth.token_not_set') ?>" />
+					<button type="button" class="btn toggle-password"><?= _i('key') ?></button>
+				</div>
+				<?php if ($hasToken) { ?>
+				<label class="checkbox" for="token_remove">
+					<input type="checkbox" id="token_remove" name="token_remove" value="1" />
+					<?= _t('admin.auth.token_remove') ?>
+				</label>
+				<?php } ?>
 				<p class="help"><?= _i('help') ?> <?= _t('admin.auth.token_help') ?></p>
 				<kbd><?= Minz_Url::display(['a' => 'rss', 'params' => ['user' => Minz_User::name() ?? '',
-					'token' => $token, 'hours' => FreshRSS_Context::userConf()->since_hours_posts_per_rss]], 'html', true) ?></kbd>
+					'token' => 'YOUR_TOKEN', 'hours' => FreshRSS_Context::userConf()->since_hours_posts_per_rss]], 'html', true) ?></kbd>
 				<p class="help"><?= _i('help') ?> <?= _t('conf.query.help') ?></a></p>
 			</div>
 		</div>
 		<?php } ?>
 
-		<?php
-			$open = Minz_Session::paramBoolean('open');
-			Minz_Session::_param('open', false);
-		?>
+		<div class="form-group form-actions">
+			<div class="group-controls">
+				<button type="submit" class="btn btn-important"><?= _t('gen.action.submit') ?></button>
+				<button type="reset" class="btn"><?= _t('gen.action.cancel') ?></button>
+			</div>
+		</div>
+	</form>
 
-		<details class="form-advanced" <?= $open ? ' open="open"' : ''?>>
-			<summary class="form-advanced-title"><?= _t('conf.profile.change_password') ?></summary>
+	<h2><?= _t('conf.profile.change_password') ?></h2>
+	<?php /* Not `data-reauth`: see `changePasswordAction()`.
+		A form of its own, otherwise KeePassXC-Browser offers the saved password only in the last password field of the form */ ?>
+	<form method="post" action="<?= _url('user', 'changePassword') ?>" class="no-box" data-auto-leave-validation="1">
+		<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
+		<div class="form-box">
 			<div class="form-group">
 				<label class="group-name" for="currentPasswordPlain"><?= _t('conf.profile.current_password') ?></label>
 				<div class="group-controls">
-					<input type="hidden" id="username" value="<?= Minz_User::name() ?? '' ?>" />
+					<?php /* Empty and read-only: Chromium and Firefox then fill in the current password only on a choice of the user,
+						not on page load */ ?>
+					<input type="text" class="visually-hidden" autocomplete="username" tabindex="-1" aria-hidden="true" readonly="readonly" />
 					<div class="stick">
 						<input
-							type="password" id="currentPasswordPlain" name="passwordPlain" class="passwordPlain"
-							data-required-if-open="1" data-no-leave-validation="1" />
+							type="password" id="currentPasswordPlain" name="passwordPlain" class="passwordPlain" autocomplete="current-password"
+							required="required" data-no-leave-validation="1" data-no-autofill="1" />
 						<button type="button" class="btn toggle-password"><?= _i('key') ?></button>
 					</div>
 				</div>
@@ -76,11 +95,11 @@
 				<div class="group-controls">
 					<div class="stick">
 						<input
-							type="password" id="newPasswordPlain" name="newPasswordPlain" autocomplete="new-password"
+							type="password" id="newPasswordPlain" name="newPasswordPlain" autocomplete="new-password" data-no-autofill="1"
 							minlength="<?= FreshRSS_FormAuth::MIN_PASSWORD_LENGTH ?>"
 							pattern=".{<?= FreshRSS_FormAuth::MIN_PASSWORD_LENGTH ?>,<?= FreshRSS_FormAuth::MAX_PASSWORD_LENGTH ?>}"
 							data-max-bytes="<?= FreshRSS_FormAuth::MAX_PASSWORD_LENGTH ?>"
-							data-required-if-open="1" />
+							required="required" />
 						<button type="button" class="btn toggle-password"><?= _i('key') ?></button>
 					</div>
 					<p class="help">
@@ -94,28 +113,26 @@
 					<div class="stick">
 						<input
 							type="password" id="confirmPasswordPlain" name="confirmPasswordPlain" autocomplete="new-password"
+							data-no-autofill="1" data-confirms="newPasswordPlain"
 							minlength="<?= FreshRSS_FormAuth::MIN_PASSWORD_LENGTH ?>"
 							pattern=".{<?= FreshRSS_FormAuth::MIN_PASSWORD_LENGTH ?>,<?= FreshRSS_FormAuth::MAX_PASSWORD_LENGTH ?>}"
 							data-max-bytes="<?= FreshRSS_FormAuth::MAX_PASSWORD_LENGTH ?>"
-							data-required-if-open="1" />
+							required="required" />
 						<button type="button" class="btn toggle-password"><?= _i('key') ?></button>
 					</div>
 				</div>
 			</div>
-		</details>
-
-		<div class="form-group form-actions">
-			<div class="group-controls">
-				<button type="submit" class="btn btn-important"><?= _t('gen.action.submit') ?></button>
-				<button type="reset" class="btn"><?= _t('gen.action.cancel') ?></button>
+			<div class="form-group form-actions">
+				<div class="group-controls">
+					<button type="submit" class="btn btn-important"><?= _t('gen.action.submit') ?></button>
+				</div>
 			</div>
 		</div>
 	</form>
 
-
 	<h2><?= _t('conf.profile.api') ?></h2>
 	<?php if (FreshRSS_Context::systemConf()->api_enabled) { ?>
-		<form method="post" action="<?= _url('api', 'updatePassword') ?>">
+		<form method="post" action="<?= _url('api', 'updatePassword') ?>" data-reauth="1">
 			<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
 
 			<div class="form-group">
@@ -128,7 +145,8 @@
 							<?php } else {?>
 								placeholder="<?= _t('conf.profile.api.api_not_set') ?>"
 							<?php } ?>
-							pattern=".{7,}" <?= FreshRSS_password_Util::cryptAvailable() ? '' : 'disabled="disabled" ' ?>/>
+							pattern=".{7,}" required="required" data-no-autofill="1"
+							<?= FreshRSS_password_Util::cryptAvailable() ? '' : 'disabled="disabled" ' ?>/>
 						<button type="button" class="btn toggle-password"><?= _i('key') ?></button>
 					</div>
 					<p class="help"><?= _i('help') ?> <?= _t('conf.profile.api.check_link', Minz_Url::display('/api/', 'html', true)) ?></p>
@@ -164,8 +182,11 @@
 		<div class="form-group">
 			<label class="group-name" for="passwordPlain"><?= _t('gen.auth.password') ?></label>
 			<div class="group-controls">
+				<?php /* See the current password above */ ?>
+				<input type="text" class="visually-hidden" autocomplete="username" tabindex="-1" aria-hidden="true" readonly="readonly" />
 				<div class="stick">
-					<input type="password" id="passwordPlain" name="passwordPlain" class="passwordPlain" required="required" />
+					<input type="password" id="passwordPlain" name="passwordPlain" class="passwordPlain" autocomplete="current-password"
+						required="required" data-no-autofill="1" />
 					<button type="button" class="btn toggle-password"><?= _i('key') ?></button>
 				</div>
 				<br />

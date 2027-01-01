@@ -21,6 +21,9 @@ return array(
 		'title' => 'Πιστοποίηση',
 		'token' => 'Κύριο διακριτικό πιστοποίησης',
 		'token_help' => 'Επιτρέπει την πρόσβαση σε όλες τις εξόδους RSS του χρήστη καθώς και την ανανέωση ροών χωρίς πιστοποίηση:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Μέθοδος πιστοποίησης',
 	),
 	'extensions' => array(

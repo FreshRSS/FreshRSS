@@ -21,6 +21,9 @@ return array(
 		'title' => 'Вхід',
 		'token' => 'Головний токен входу',
 		'token_help' => 'Надає доступ до всіх RSS-видач користувача, а також дає змогу оновлювати стрічки без входу:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Тип входу',
 	),
 	'extensions' => array(

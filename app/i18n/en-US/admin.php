@@ -21,6 +21,9 @@ return array(
 		'title' => 'Authentication',	// IGNORE
 		'token' => 'Master authentication token',	// IGNORE
 		'token_help' => 'Allows access to all RSS outputs of the user as well as refreshing feeds without authentication:',	// IGNORE
+		'token_not_set' => 'No token set',	// IGNORE
+		'token_remove' => 'Remove the token',	// IGNORE
+		'token_set' => 'Token set: leave blank to keep it',	// IGNORE
 		'type' => 'Authentication method',	// IGNORE
 	),
 	'extensions' => array(

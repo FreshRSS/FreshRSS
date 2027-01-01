@@ -21,6 +21,9 @@ return array(
 		'title' => 'प्रमाणीकरण',
 		'token' => 'मास्टर प्रमाणीकरण टोकन',
 		'token_help' => 'यूज़र के सभी RSS आउटपुट तक पहुंच देता है और बिना प्रमाणीकरण के फ़ीड रीफ़्रेश करने देता है:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'प्रमाणीकरण का तरीका',
 	),
 	'extensions' => array(

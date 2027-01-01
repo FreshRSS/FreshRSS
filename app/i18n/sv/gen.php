@@ -65,6 +65,10 @@ return array(
 			'format' => '<small>Minst 7 tecken</small>',
 		),
 		'reauth' => array(
+			'confirm_discard' => 'Discard the entered password?',	// TODO
+			'exit' => 'Exit reauthentication',	// TODO
+			'for' => 'Required for: %s',	// TODO
+			'for_item' => 'Required for: %1$s (“%2$s”)',	// TODO
 			'header' => 'Ny autentisering krävs',
 			'tip' => 'Du behöver inte logga in igen på <u>%d minuter</u>',
 			'title' => 'Ny autentisering',

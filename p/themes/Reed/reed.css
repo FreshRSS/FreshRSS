@@ -366,7 +366,11 @@ input[type="checkbox"], input[type="radio"] {
 	padding-top: 0.625rem;
 }
 
-input:user-invalid, select:user-invalid, textarea:user-invalid {
+.group-controls > .stick + label.checkbox {
+	margin-top: 0.3rem;
+}
+
+input:user-invalid:not([data-autofill-undone]), select:user-invalid, textarea:user-invalid {
 	border-color: var(--red);
 }
 
@@ -576,6 +580,10 @@ div:target ~ .btn {
 	background-color: var(--accent-strong);
 }
 
+.prompt .form-group-actions .btn {
+	margin-right: 0;	/* Aligned with the end of the fields */
+}
+
 /* Destructive actions: outlined like other secondary actions, in a red tint */
 .btn-attention {
 	color: var(--red) !important;
@@ -615,6 +623,20 @@ div:target ~ .btn {
 	border-bottom-left-radius: 0;
 	/* Outlined like the field it's attached to, which draws the divider */
 	border-color: var(--field-outline);
+}
+
+/* A password field and its show/hide button focus as one control, like the search field */
+.stick:has(> input:focus + .toggle-password) {
+	border-radius: var(--radius);
+	box-shadow: var(--focus-glow);
+}
+
+.stick > input:focus:has(+ .toggle-password) {
+	box-shadow: none;
+}
+
+.stick > input:focus + .toggle-password {
+	border-color: var(--accent);
 }
 
 .header .stick,
@@ -731,7 +753,7 @@ div:target ~ .btn {
 /* Secondary actions on settings pages and panels, Cancel included: outlined, like
 * toolbar actions. Buttons attached to inputs keep their look */
 
-:is(.post, #slider) .btn:not(.btn-important, .btn-attention, .stick .btn),
+:is(.post, #slider, .prompt) .btn:not(.btn-important, .btn-attention, .stick .btn),
 :is(.post, #slider) .form-group:not(.form-actions) .btn-important:not(p .btn-important),
 :is(.post, #slider) .form-actions .btn-important ~ .btn-important {
 	color: var(--text) !important;
@@ -740,7 +762,7 @@ div:target ~ .btn {
 	font-weight: normal !important;
 }
 
-:is(.post, #slider) .btn:not(.btn-important, .btn-attention, .stick .btn):hover,
+:is(.post, #slider, .prompt) .btn:not(.btn-important, .btn-attention, .stick .btn):hover,
 :is(.post, #slider) .form-group:not(.form-actions) .btn-important:not(p .btn-important):hover,
 :is(.post, #slider) .form-actions .btn-important ~ .btn-important:hover {
 	background-color: var(--action-hover);
@@ -1095,8 +1117,35 @@ button.signout::before {
 	transform: none /*rtl:scaleX(-1)*/;
 }
 
-button.signout .icon {
+button.signout .icon,
+.reauth-exit .icon {
 	display: none;
+}
+
+/* "Exit reauthentication": a key, as in the other themes (icons/key.svg is an eye, for the password toggle).
+* Its label may take two lines, so the icon is positioned instead of making the button a flexbox */
+
+.configure .dropdown-menu .item.reauth-exit .as-link,
+.aside .item.reauth-exit .as-link {
+	position: relative;
+	/* Shares the icon box and text column of the iconed links (padding + icon + gap) */
+	padding-left: 2.35rem;
+}
+
+.reauth-exit .as-link::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 0.75rem;
+	width: 1rem;
+	height: 1rem;
+	transform: translateY(-50%);
+	background-color: var(--text-secondary);
+	--mask-icon: url("icons/key-round.svg");
+}
+
+.reauth-exit .as-link:is(:hover, :focus-visible)::before {
+	background-color: currentColor;
 }
 
 /*=== Alerts */
@@ -1439,6 +1488,11 @@ button.signout .icon {
 	background-color: var(--bg-hover);
 	color: var(--text-strong);
 	text-decoration: none;
+}
+
+/* Upstream pads it for a line height of 2.5; the rows here are 2.1 */
+.nav-list .item.reauth-exit .as-link {
+	padding-block: 0.425em;
 }
 
 /* Fill the row only: a second translucent fill on its link would double it */
@@ -2554,6 +2608,12 @@ form[name="drag_queries"] .box-content > .alert-warn {
 #slider,
 #slider .form-group.form-actions {
 	background-color: var(--bg-sidebar);
+}
+
+.reauth-dialog {
+	border-color: var(--edge-raised);
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-pop);
 }
 
 #panel {

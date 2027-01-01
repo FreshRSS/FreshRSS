@@ -44,8 +44,9 @@
 		<meta name="apple-mobile-web-app-title" content="<?= FreshRSS_Context::systemConf()->title ?>">
 		<meta name="msapplication-TileColor" content="#FFF" />
 		<meta name="theme-color" content="#FFF" />
-<?php if (!FreshRSS_Context::systemConf()->allow_referrer) { ?>
-		<meta name="referrer" content="no-referrer" />
+<?php if (!FreshRSS_Context::systemConf()->allow_referrer) {
+		// Used within FreshRSS, e.g. by the Cancel button of the reauthentication page ?>
+		<meta name="referrer" content="same-origin" />
 <?php } ?>
 		<?= FreshRSS_View::headTitle() ?>
 <?php
@@ -54,8 +55,7 @@
 		$url_rss = $url_base;
 		$url_rss['a'] = 'rss';
 		if (FreshRSS_Auth::hasAccess()) {
-			$url_rss['params']['user'] = Minz_User::name() ?? '';
-			$url_rss['params']['token'] = FreshRSS_Context::userConf()->token;
+			$url_rss['params']['user'] = Minz_User::name() ?? '';	// Not the master token: the session gives access
 		}
 		unset($url_rss['params']['rid']);
 		if (FreshRSS_Context::userConf()->since_hours_posts_per_rss) {
@@ -67,8 +67,7 @@
 		$opml_rss = $url_base;
 		$opml_rss['a'] = 'opml';
 		if (FreshRSS_Auth::hasAccess()) {
-			$opml_rss['params']['user'] = Minz_User::name() ?? '';
-			$opml_rss['params']['token'] = FreshRSS_Context::userConf()->token;
+			$opml_rss['params']['user'] = Minz_User::name() ?? '';	// Not the master token, as above
 		}
 		unset($opml_rss['params']['rid']);
 ?>
@@ -113,5 +112,12 @@
 	<span class="msg" id="dialogMsg"><?= $msg ?></span>
 	<button class="close" title="<?= _t('gen.action.close') ?>"><?= _i('close') ?></button>
 </div>
+<?php
+	// Not on the standalone reauthentication page, where a password manager could fill in the hidden dialog instead
+	if (!Minz_Request::paramBoolean('ajax') && !Minz_Request::is('auth', 'reauth') && FreshRSS_Auth::hasAccess() &&
+		FreshRSS_Auth::reauthSecondsLeft() !== null) {
+		$this->partial('reauth_dialog');
+	}
+?>
 	</body>
 </html>

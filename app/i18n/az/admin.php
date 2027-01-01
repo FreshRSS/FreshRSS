@@ -21,6 +21,9 @@ return array(
 		'title' => 'Kimlik doğrulama',
 		'token' => 'Əsas kimlik doğrulama tokeni',
 		'token_help' => 'İstifadəçinin bütün RSS çıxışlarına girişə və lentlərin kimlik doğrulaması olmadan yenilənməsinə imkan verir:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Kimlik doğrulama üsulu',
 	),
 	'extensions' => array(

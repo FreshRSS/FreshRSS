@@ -79,6 +79,7 @@ Special parameters to configure the script - all parameters can be combined:
 ### For Form Authentication (Web form)
 
 If your FreshRSS instance is using Form Authentication, you can configure a *Master authentication token* in a user profile to grant access to the online cron.
+For security reasons, the token is not displayed again once saved: leave the field blank to keep the current token, type a new one to replace it, or tick *Remove the token* to disable it.
 
 ![Token configuration](../img/users/token.png)
 

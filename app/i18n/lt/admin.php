@@ -21,6 +21,9 @@ return array(
 		'title' => 'Tapatybės nustatymas',
 		'token' => 'Pagrindinis tapatybės prieigos raktas',
 		'token_help' => 'Leidžia pasiekti visus naudotojo RSS kanalus, taip pat atnaujinti kanalus be tapatybės nustatymo:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Tapatybės nustatymo metodas',
 	),
 	'extensions' => array(

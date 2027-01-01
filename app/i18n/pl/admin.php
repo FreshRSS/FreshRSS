@@ -21,6 +21,9 @@ return array(
 		'title' => 'Uwierzytelnianie',
 		'token' => 'Główny token uwierzytelniania',
 		'token_help' => 'Umożliwia dostęp do wszystkich kanałów RSS użytkownika, jak również odświeżanie kanałów bez uwierzytelnienia:',
+		'token_not_set' => 'Token nie jest ustawiony',
+		'token_remove' => 'Usuń token',
+		'token_set' => 'Token jest ustawiony: pozostaw puste, by go zachować',
 		'type' => 'Metoda uwierzytelniania',
 	),
 	'extensions' => array(

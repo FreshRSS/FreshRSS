@@ -21,6 +21,9 @@ return array(
 		'title' => 'المصادقة',
 		'token' => 'رمز المصادقة الرئيسي',
 		'token_help' => 'يسمح بالوصول إلى جميع مخرجات RSS للمستخدم بالإضافة إلى تحديث الخلاصات دون مصادقة:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'طريقة المصادقة',
 	),
 	'extensions' => array(

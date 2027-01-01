@@ -21,6 +21,9 @@ return array(
 		'title' => 'Autentisering',
 		'token' => 'Huvudtoken för autentisering',
 		'token_help' => 'Ger åtkomst till alla RSS-utdata för användaren samt uppdatering av flöden utan autentisering:',
+		'token_not_set' => 'No token set',	// TODO
+		'token_remove' => 'Remove the token',	// TODO
+		'token_set' => 'Token set: leave blank to keep it',	// TODO
 		'type' => 'Autentiseringsmetod',
 	),
 	'extensions' => array(

@@ -33,6 +33,10 @@ return array(
 			'success' => '已登出',
 		),
 		'password_not_set' => '使用 Web 表单前，请先为“%s”设置密码，例如使用 ./cli/update-user.php',
+		'reauth' => array(
+			'exited' => 'Reauthentication exited: your password will be asked again for sensitive actions.',	// TODO
+			'not_saved' => 'Your changes were not saved because reauthentication is required. Please submit them again after signing in.',	// TODO
+		),
 	),
 	'conf' => array(
 		'error' => '保存配置时出错',
