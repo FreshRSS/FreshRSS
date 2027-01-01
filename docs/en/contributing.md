@@ -103,3 +103,7 @@ It is a guess about the account, not a judgment of the issue or pull request.
 
 **Note:** Please limit AI-assisted pull requests to **10 open at a time** per contributor,
 and send them directly without filing an issue first, to reduce noise.
+
+### Translations
+
+Only translate into languages in which you are fluent, and make a human review of your translations on a running FreshRSS instance. See [the dedicated documentation](./internationalization.md).

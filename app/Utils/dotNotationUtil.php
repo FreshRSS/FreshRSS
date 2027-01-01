@@ -165,7 +165,7 @@ final class FreshRSS_dotNotation_Util
 			$rssItem['content'] = isset($dotNotation['itemContent']) ? self::getString($jsonItem, $dotNotation['itemContent']) ?? '' : '';
 			if (isset($dotNotation['itemContentHTML'])) {
 				$htmlContent = self::getString($jsonItem, $dotNotation['itemContentHTML']);
-				$rssItem['content'] = $htmlContent ?? Minz_Helper::htmlspecialchars_utf8($rssItem['content']);
+				$rssItem['content'] = $htmlContent ?? nl2br(Minz_Helper::htmlspecialchars_utf8($rssItem['content']));
 			}
 
 			if (isset($dotNotation['itemTimeFormat']) && is_string($dotNotation['itemTimeFormat'])) {
