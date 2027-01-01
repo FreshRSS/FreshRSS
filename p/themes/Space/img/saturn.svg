@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="272" height="330" viewBox="0 0 272 330">
+	<defs>
+		<clipPath id="b">
+			<circle cx="196" cy="214" r="78"/>
+		</clipPath>
+		<clipPath id="a">
+			<path d="M-60 0h460v152L-60 292Z"/>
+		</clipPath>
+		<clipPath id="c">
+			<path d="M-60 400h460V150.5l-460 140Z"/>
+		</clipPath>
+	</defs>
+	<g clip-path="url(#a)" transform="matrix(.8 0 0 .8 -16.8 24.8)">
+		<g fill="none" transform="rotate(-17 196 214)">
+			<ellipse cx="196" cy="214" stroke="#ffe0c9" stroke-width="11" rx="136" ry="29"/>
+			<ellipse cx="196" cy="214" stroke="#f0a48f" stroke-width="6" rx="119" ry="23"/>
+			<ellipse cx="196" cy="214" stroke="#8fc7c4" stroke-width="3" rx="149" ry="33"/>
+		</g>
+	</g>
+	<g clip-path="url(#b)" transform="matrix(.8 0 0 .8 -16.8 24.8)">
+		<circle cx="196" cy="214" r="78" fill="#f2846f"/>
+		<g transform="rotate(-17 196 214)">
+			<path fill="#ffab91" d="M90 152h220v14q-50 9-100 2t-120 4z"/>
+			<path fill="#ffc3a6" d="M90 184h220v11q-55-5-100 3t-120-2z"/>
+			<path fill="#d9655a" d="M90 232h220v16q-50 6-100-1t-120 3z"/>
+			<path fill="#c4534f" d="M90 264h220v40H90z"/>
+			<ellipse cx="166" cy="211" fill="#ffd9bd" rx="15" ry="6"/>
+		</g>
+		<circle cx="146" cy="171" r="110" fill="none" stroke="#7c2f45" stroke-opacity=".34" stroke-width="63"/>
+	</g>
+	<g clip-path="url(#c)" transform="matrix(.8 0 0 .8 -16.8 24.8)">
+		<g fill="none" transform="rotate(-17 196 214)">
+			<ellipse cx="196" cy="214" stroke="#ffe0c9" stroke-width="11" rx="136" ry="29"/>
+			<ellipse cx="196" cy="214" stroke="#f0a48f" stroke-width="6" rx="119" ry="23"/>
+			<ellipse cx="196" cy="214" stroke="#8fc7c4" stroke-width="3" rx="149" ry="33"/>
+		</g>
+	</g>
+	<g transform="translate(186 192)">
+		<circle cx="42" cy="92" r="19" fill="#9fd8c8"/>
+		<path fill="#5da79f" d="M42 73a19 19 0 0 1 0 38 26 26 0 0 0 0-38"/>
+		<circle cx="34" cy="86" r="4" fill="#7cc0b3"/>
+		<circle cx="39" cy="101" r="2.5" fill="#7cc0b3"/>
+	</g>
+	<path fill="none" stroke="#ffe0c9" stroke-dasharray="1 9" stroke-linecap="round" stroke-width="3" d="M-6 318c36-2 58-8 80-22"/>
+	<g transform="rotate(54 -232.21 230.799)scale(.55)">
+		<path fill="#fff1e2" d="M0-40C19-18 20 6 13 26h-26c-7-20-6-44 13-66"/>
+		<path fill="#f2846f" d="M0-40c8 9 13 18 16 28h-32c3-10 8-19 16-28"/>
+		<circle cy="2" r="7" fill="#21546f" stroke="#8fc7c4" stroke-width="3"/>
+		<path fill="#f2846f" d="m-14 8-13 24 15-6Zm28 0 13 24-15-6Z"/>
+		<path fill="#ffc3a6" d="M-8 28q8 34 16 0Z"/>
+	</g>
+</svg>

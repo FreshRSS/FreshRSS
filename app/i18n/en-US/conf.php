@@ -118,6 +118,7 @@ return array(
 				'pafat' => 'A theme for FreshRSS',	// IGNORE
 				'reed' => 'Calm, warm theme with automatic dark mode',	// IGNORE
 				'reed_compact' => 'Reed with one-line article rows',	// IGNORE
+				'space' => 'Light and dark theme based on space',	// IGNORE
 				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// IGNORE
 			),
 		),
