@@ -53,7 +53,7 @@ final class FreshRSS_dotNotation_Util
 		}
 
 		// Compatibility with brackets path such as `items[0].value`
-		$key = preg_replace('/\[(\d+)\]/', '.$1', $key);
+		$key = preg_replace(['/^\[(\d+)\]/', '/\[(\d+)\]/'], ['$1', '.$1'], $key);
 		if ($key === null) {
 			return null;
 		}
@@ -155,6 +155,10 @@ final class FreshRSS_dotNotation_Util
 			$rssItem['link'] = isset($dotNotation['itemUri']) ? self::getString($jsonItem, $dotNotation['itemUri']) ?? '' : '';
 			$rssItem['title'] = isset($dotNotation['itemTitle']) ? self::getString($jsonItem, $dotNotation['itemTitle']) ?? '' : '';
 			$rssItem['author'] = isset($dotNotation['itemAuthor']) ? self::getString($jsonItem, $dotNotation['itemAuthor']) ?? '' : '';
+			$jsonItemAuthors = isset($dotNotation['itemAuthors']) ? self::get($jsonItem, $dotNotation['itemAuthors']) : null;
+			if (is_array($jsonItemAuthors) && $jsonItemAuthors !== []) {
+				$rssItem['author'] = implode('; ', array_filter(array_column($jsonItemAuthors, 'name'), is_string(...)));
+			}
 			$rssItem['timestamp'] = isset($dotNotation['itemTimestamp']) ? self::getString($jsonItem, $dotNotation['itemTimestamp']) ?? '' : '';
 
 			//get simple content, but if a path for HTML content has been provided, replace the simple content with HTML content
@@ -169,7 +173,7 @@ final class FreshRSS_dotNotation_Util
 					// Compatibility with Unix timestamp in milliseconds
 					$rssItem['timestamp'] = substr($rssItem['timestamp'], 0, -3);
 				}
-				$dateTime = DateTime::createFromFormat($dotNotation['itemTimeFormat'], $rssItem['timestamp']);
+				$dateTime = str_contains($rssItem['timestamp'], "\0") ? false : DateTime::createFromFormat($dotNotation['itemTimeFormat'], $rssItem['timestamp']);
 				if ($dateTime != false) {
 					if (date_parse_from_format($dotNotation['itemTimeFormat'], $rssItem['timestamp'])['hour'] === false) {
 						$dateTime->setTime(0, 0);

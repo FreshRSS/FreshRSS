@@ -617,7 +617,7 @@ class FreshRSS_Feed extends Minz_Model {
 		$this->mute = $value;
 	}
 	public function _ttl(int $value): void {
-		$value = min($value, 100_000_000);
+		$value = max(-100_000_000, min($value, 100_000_000));
 		$this->ttl = abs($value);
 		$this->mute = $value < self::TTL_DEFAULT;
 	}
@@ -1015,6 +1015,8 @@ class FreshRSS_Feed extends Minz_Model {
 			'itemContent' => 'content_text',
 			'itemContentHTML' => 'content_html',
 			'itemUri' => 'url',
+			'itemAuthor' => 'author.name',	// JSON Feed 1.0
+			'itemAuthors' => 'authors',	// JSON Feed 1.1
 			'itemTimestamp' => 'date_published',
 			'itemTimeFormat' => DateTimeInterface::RFC3339_EXTENDED,
 			'itemThumbnail' => 'image',
@@ -1114,6 +1116,7 @@ class FreshRSS_Feed extends Minz_Model {
 		$xPathItemAuthor = $xPathSettings['itemAuthor'] ?? '';
 		$xPathItemTimestamp = $xPathSettings['itemTimestamp'] ?? '';
 		$xPathItemTimeFormat = $xPathSettings['itemTimeFormat'] ?? '';
+		$xPathItemTimeLanguage = $xPathSettings['itemTimeLanguage'] ?? '';
 		$xPathItemThumbnail = $xPathSettings['itemThumbnail'] ?? '';
 		$xPathItemCategories = $xPathSettings['itemCategories'] ?? '';
 		$xPathItemUid = $xPathSettings['itemUid'] ?? '';
@@ -1142,6 +1145,11 @@ class FreshRSS_Feed extends Minz_Model {
 					break;
 				case self::KIND_XML_XPATH:
 					$doc = @Dom\XMLDocument::createFromString($html, LIBXML_NONET);
+					if (($doc->doctype?->entities->length ?? 0) > 0) {
+						// Every read of a value would expand, with no limit, the entities that the document declares
+						Minz_Log::warning('XML+XPath: XML entities are not supported');
+						return null;
+					}
 					$doc->characterSet = 'UTF-8';
 					break;
 				default:
@@ -1194,12 +1202,19 @@ class FreshRSS_Feed extends Minz_Model {
 				$item['link'] = $xPathItemUri == '' ? '' : $xpathEvaluateString($xPathItemUri, $node);
 				$item['author'] = $xPathItemAuthor == '' ? '' : $xpathEvaluateString($xPathItemAuthor, $node);
 				$item['timestamp'] = $xPathItemTimestamp == '' ? '' : $xpathEvaluateString($xPathItemTimestamp, $node);
-				if ($xPathItemTimeFormat != '') {
+				if ($xPathItemTimeLanguage != '' && class_exists(IntlDateFormatter::class)) {
+					$dateFormatter = new IntlDateFormatter($xPathItemTimeLanguage, IntlDateFormatter::LONG, IntlDateFormatter::NONE, pattern: $xPathItemTimeFormat);
+					$dateFormatter->setLenient(false);
+					$timestamp = $dateFormatter->parse($item['timestamp']);
+					if ($timestamp !== false) {
+						$item['timestamp'] = date(DateTime::ATOM, (int)$timestamp);
+					}
+				} elseif ($xPathItemTimeFormat != '') {
 					if ($xPathItemTimeFormat === 'U' && strlen($item['timestamp']) > 10) {
 						// Compatibility with Unix timestamp in milliseconds
 						$item['timestamp'] = substr($item['timestamp'], 0, -3);
 					}
-					$dateTime = DateTime::createFromFormat($xPathItemTimeFormat, $item['timestamp']);
+					$dateTime = str_contains($item['timestamp'], "\0") ? false : DateTime::createFromFormat($xPathItemTimeFormat, $item['timestamp']);
 					if ($dateTime != false) {
 						if (date_parse_from_format($xPathItemTimeFormat, $item['timestamp'])['hour'] === false) {
 							$dateTime->setTime(0, 0);
@@ -1274,6 +1289,8 @@ class FreshRSS_Feed extends Minz_Model {
 
 		$item = [];
 		$item['title'] = htmlspecialchars(explode('?', basename($feedSourceUrl))[0], ENT_COMPAT, 'UTF-8');
+		// Same characters as in the stored content (without those that XML does not allow), so that the diff only has the lines that changed
+		$text = htmlspecialchars_decode(xml_strip_invalid_chars(htmlspecialchars($text)));
 		$item['content'] = '<pre class="text-plain">' . htmlspecialchars($text) . '</pre>';
 		$item['link'] = htmlspecialchars($feedSourceUrl, ENT_COMPAT, 'UTF-8');
 		$item['guid'] = htmlspecialchars('urn:sha1:' . sha1($item['content']), ENT_COMPAT, 'UTF-8');

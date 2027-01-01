@@ -84,6 +84,10 @@ return array(
 			'nok' => '找不到 32 位 PHP 所需的 GMP 扩展（php-gmp 软件包）。',
 			'ok' => '你已安装 32 位 PHP 所需的 GMP 扩展。',
 		),
+		'intl-data' => array(
+			'nok' => '推荐的 php-intl 扩展已安装，但区域设置数据集不完整。建议安装 <code>icu-data-full</code> 软件包，以支持更多语言。',
+			'ok' => '已安装推荐的 php-intl 扩展，且区域设置数据集完整。',
+		),
 		'intl' => array(
 			'nok' => '无法找到推荐用于国际化支持的 php-intl 扩展。',
 			'ok' => '已找到推荐用于国际化支持的 php-intl 扩展。',

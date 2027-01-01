@@ -102,7 +102,7 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 					guid, title, author, content, link, date, `lastSeen`, hash, is_read, is_favorite, id_feed, tags, attributes
 				FROM `tmp` t
 				ORDER BY t.date, t.id;
-			DELETE FROM `_entrytmp` WHERE id <= (SELECT MAX(id) FROM `tmp`);
+			DELETE FROM `_entrytmp` WHERE EXISTS (SELECT 1 FROM `_entry` WHERE `_entry`.`id_feed` = `_entrytmp`.`id_feed` AND `_entry`.`guid` = `_entrytmp`.`guid`);
 			DROP TABLE IF EXISTS `tmp`;
 			SQL;
 		$hadTransaction = $this->pdo->inTransaction();

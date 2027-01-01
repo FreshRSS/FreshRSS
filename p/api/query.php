@@ -41,6 +41,7 @@ if (!FreshRSS_Context::hasSystemConf() || !FreshRSS_Context::systemConf()->api_e
 if (Minz_Request::pathInfo() !== '') {
 	// Do not allow trailing slashes
 	header('HTTP/1.1 400 Bad Request');
+	header('Content-Type: text/plain; charset=UTF-8');
 	die('Invalid path!');
 }
 
@@ -209,7 +210,7 @@ if ($view->includeUserLabels && in_array($format, ['rss', 'atom'], true)) {
 if ($query->getName() != '') {
 	FreshRSS_View::_title($query->getName());
 }
-FreshRSS_Context::systemConf()->allow_anonymous = true;
+FreshRSS_Context::systemConf()->_temporaryAttribute('allow_anonymous', true);
 
 header('Access-Control-Allow-Methods: GET');
 header('Access-Control-Allow-Origin: *');
@@ -227,6 +228,10 @@ if (in_array($format, ['rss', 'atom'], true)) {
 	$view->_layout(null);
 	$view->_path('index/rss.phtml');
 } elseif (in_array($format, ['greader', 'json'], true)) {
+	if (!$query->safeForOpml()) {
+		Minz_Error::error(404, 'JSON not allowed for this user query!');
+		die();
+	}
 	header('Content-Type: application/json; charset=utf-8');
 	header("Content-Security-Policy: default-src 'none'; sandbox; frame-ancestors " .
 		(FreshRSS_Context::systemConf()->attributeString('csp.frame-ancestors') ?? "'none'"));

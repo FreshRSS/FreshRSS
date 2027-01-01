@@ -71,7 +71,7 @@ terminal. Il est bon de noter que celui-ci doit avoir un accès à PHP en
 ligne de commande. Pour cela, il suffit d’ouvrir son terminal et de saisir
 la commande suivante :
 ```sh
-./cli/update_user.php --user <username> --password <password>
+./cli/update-user.php --user <username> --password <password>
 ```
 Pour plus d’information à ce sujet, il existe la [documentation
 dédiée](https://github.com/FreshRSS/FreshRSS/blob/edge/cli/README.md).

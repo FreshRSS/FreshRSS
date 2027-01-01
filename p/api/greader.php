@@ -167,7 +167,7 @@ final class GReaderAPI {
 	private static function checkCompatibility(): never {
 		Minz_Log::warning(__METHOD__, API_LOG);
 		Minz_Log::debug(__METHOD__ . ' ' . self::debugInfo(), API_LOG);
-		header('Content-Type: text/plain; charset=UTF-8');
+		header('Content-Type: text/plain; charset=US-ASCII');
 		if (PHP_INT_SIZE < 8 && !function_exists('gmp_init')) {
 			die('FAIL 64-bit or GMP extension! Wrong PHP configuration.');
 		}
@@ -220,7 +220,7 @@ final class GReaderAPI {
 			}
 
 			if (FreshRSS_Context::userConf()->apiPasswordHash != '' && password_verify($pass, FreshRSS_Context::userConf()->apiPasswordHash)) {
-				header('Content-Type: text/plain; charset=UTF-8');
+				header('Content-Type: text/plain; charset=US-ASCII');
 				$auth = $email . '/' . sha1(FreshRSS_Context::systemConf()->salt . $email . FreshRSS_Context::userConf()->apiPasswordHash);
 				echo 'SID=', $auth, "\n",
 					'LSID=null', "\n",	//Vienna RSS
@@ -244,6 +244,7 @@ final class GReaderAPI {
 		}
 		//Minz_Log::debug('token('. $user . ')', API_LOG);	//TODO: Implement real token that expires
 		$token = str_pad(sha1(FreshRSS_Context::systemConf()->salt . $user . $conf->apiPasswordHash), 57, 'Z');	//Must have 57 characters
+		header('Content-Type: text/plain; charset=US-ASCII');
 		echo $token, "\n";
 		exit();
 	}
@@ -272,6 +273,7 @@ final class GReaderAPI {
 			self::unauthorized();
 		}
 		$user = Minz_User::name();
+		header('Content-Type: application/json; charset=UTF-8');
 		exit(json_encode([
 			'userId' => $user,
 			'userName' => $user,
@@ -333,6 +335,7 @@ final class GReaderAPI {
 		if ($importService->lastStatus()) {
 			FreshRSS_feed_Controller::actualizeFeedsAndCommit();
 			invalidateHttpCache($user);
+			header('Content-Type: text/plain; charset=US-ASCII');
 			exit('OK');
 		} else {
 			self::badRequest();
@@ -488,6 +491,7 @@ final class GReaderAPI {
 				}
 			}
 		}
+		header('Content-Type: text/plain; charset=US-ASCII');
 		exit('OK');
 	}
 
@@ -502,6 +506,7 @@ final class GReaderAPI {
 	}
 
 	private static function quickadd(string $url): never {
+		header('Content-Type: application/json; charset=UTF-8');
 		try {
 			$url = htmlspecialchars($url, ENT_COMPAT, 'UTF-8');
 			if (str_starts_with($url, 'feed/')) {
@@ -1046,6 +1051,7 @@ final class GReaderAPI {
 			}
 		}
 
+		header('Content-Type: text/plain; charset=US-ASCII');
 		exit('OK');
 	}
 
@@ -1062,12 +1068,14 @@ final class GReaderAPI {
 				if ($s === $dest || $categoryDAO->updateCategory($cat->id(), [
 					'name' => $dest, 'kind' => $cat->kind(), 'attributes' => $cat->attributes()
 				]) > 0) {
+					header('Content-Type: text/plain; charset=US-ASCII');
 					exit('OK');
 				}
 			} else {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchByName($s);
 				if ($tag != null && $tagDAO->updateTagName($tag->id(), $dest) !== false) {
+					header('Content-Type: text/plain; charset=US-ASCII');
 					exit('OK');
 				}
 			}
@@ -1085,14 +1093,22 @@ final class GReaderAPI {
 				$feedDAO = FreshRSS_Factory::createFeedDao();
 				$feedDAO->changeCategory($cat->id(), 0);
 				if ($cat->id() > FreshRSS_CategoryDAO::DEFAULTCATEGORYID) {
-					$categoryDAO->deleteCategory($cat->id());
+					if ($categoryDAO->deleteCategory($cat->id()) === false) {
+						return false;
+					}
+					FreshRSS_Context::userConf()->queries = FreshRSS_UserQuery::remove_query_by_get('c_' . $cat->id(), FreshRSS_Context::userConf()->queries);
+					FreshRSS_Context::userConf()->save();
 				}
 				return true;
 			} else {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchByName($s);
 				if ($tag != null) {
-					$tagDAO->deleteTag($tag->id());
+					if ($tagDAO->deleteTag($tag->id()) === false) {
+						return false;
+					}
+					FreshRSS_Context::userConf()->queries = FreshRSS_UserQuery::remove_query_by_get('t_' . $tag->id(), FreshRSS_Context::userConf()->queries);
+					FreshRSS_Context::userConf()->save();
 					return true;
 				}
 			}
@@ -1143,6 +1159,7 @@ final class GReaderAPI {
 		} else {
 			self::badRequest();
 		}
+		header('Content-Type: text/plain; charset=US-ASCII');
 		exit('OK');
 	}
 
@@ -1167,6 +1184,7 @@ final class GReaderAPI {
 		$pathInfo = rawurldecode($pathInfo);
 		$pathInfo = '' . preg_replace('%^(/api)?(/greader\.php)?%', '', $pathInfo);	//Discard common errors
 		if ($pathInfo == '' && empty($_SERVER['QUERY_STRING'])) {
+			header('Content-Type: text/plain; charset=US-ASCII');
 			exit('OK');
 		}
 		$pathInfos = explode('/', $pathInfo);
@@ -1389,6 +1407,7 @@ final class GReaderAPI {
 						$ok = self::disableTag($s) && $ok;	//user/-/label/Folder
 					}
 					if ($ok) {
+						header('Content-Type: text/plain; charset=US-ASCII');
 						exit('OK');
 					}
 					self::badRequest();

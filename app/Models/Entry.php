@@ -198,6 +198,16 @@ class FreshRSS_Entry extends Minz_Model {
 		return preg_match('/(?P<delim>[\'"])' . preg_quote($link, '/') . '(?P=delim)/', $html) == 1;
 	}
 
+	/**
+	 * Parse HTML known to be UTF-8 already, typically content that went through the sanitizer.
+	 * A leading UTF-8 BOM wins over the charset detection of the HTML parser, which would otherwise trust the content,
+	 * including a `<meta charset>` that is merely text in it.
+	 */
+	private static function parseUtf8Html(string $html, int $options): Dom\HTMLDocument {
+		// An empty content gets no BOM, because the polyfill for PHP < 8.4 would turn a lone BOM into text
+		return Dom\HTMLDocument::createFromString(($html === '' ? '' : "\xEF\xBB\xBF") . $html, $options);
+	}
+
 	/** @param array{url?:string,length?:int,medium?:string,type?:string} $enclosure */
 	private static function enclosureIsImage(array $enclosure): bool {
 		$elink = $enclosure['url'] ?? '';
@@ -239,7 +249,13 @@ class FreshRSS_Entry extends Minz_Model {
 		if ($endPos === false) {
 			return $html;	// Could not find the end boundary, so return the HTML as-is
 		}
-		return substr($html, 0, $startPos) . substr($html, $endPos + strlen($endMarker));
+		$html = substr($html, 0, $startPos) . substr($html, $endPos + strlen($endMarker));
+		if ($delimiter === null || $delimiter === '') {
+			// Legacy unsafe markers: The remainder is not sanitized HTML until sanitized again
+			$base = $this->link() ?: ($this->feed()?->url(includeCredentials: false) ?? '');
+			$html = FreshRSS_SimplePieCustom::sanitizeHTML($html, htmlspecialchars_decode($base, ENT_QUOTES));
+		}
+		return $html;
 	}
 
 	/**
@@ -354,10 +370,12 @@ class FreshRSS_Entry extends Minz_Model {
 		}
 		try {
 			$searchEnclosures = !is_iterable($attributeEnclosures) && (str_contains($this->content, '<p class="enclosure-content'));
-			$searchBodyImages &= (stripos($this->content, '<img') !== false);
+			// No need for more than the head of the content for the thumbnail search, and it bounds the cost of the parsing
+			$html = $searchEnclosures ? $this->content : mb_strcut($this->content, 0, 65536, 'UTF-8');
+			$searchBodyImages &= (stripos($html, '<img') !== false);
 			$doc = null;
 			if ($searchEnclosures || $searchBodyImages) {
-				$doc = Dom\HTMLDocument::createFromString($this->content, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+				$doc = self::parseUtf8Html($html, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
 			}
 			if ($searchEnclosures && $doc !== null) {
 				// Legacy code for database entries < FreshRSS 1.20.1
@@ -674,7 +692,7 @@ class FreshRSS_Entry extends Minz_Model {
 	public function _tags(array|string $value): void {
 		$this->hash = '';
 		if (!is_array($value)) {
-			$value = preg_split('/\s*[#,]\s*/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+			$value = preg_split('/\s*(?:(?<![^\s,])#+|,)\s*/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 		}
 		$this->tags = $value;
 	}
@@ -1084,7 +1102,7 @@ class FreshRSS_Entry extends Minz_Model {
 					}
 					if (strtolower(trim($meta->getAttribute('http-equiv') ?? '')) === 'refresh') {
 						$refresh = preg_replace('/^[0-9.; ]*\s*(url\s*=)?\s*/i', '', trim($meta->getAttribute('content') ?? ''));
-						$refresh = is_string($refresh) ? \SimplePie\Misc::absolutize_url($refresh, $url) : false;
+						$refresh = is_string($refresh) ? \SimplePie\Misc::absolutize_url(trim($refresh, " '\""), $url) : false;
 						if ($refresh != false && $refresh !== $url) {
 							return $this->getContentByParsing($refresh, $maxRedirs - 1);
 						}
@@ -1146,7 +1164,7 @@ class FreshRSS_Entry extends Minz_Model {
 			if ($path_entries_filter !== '') {
 				// Remove unwanted elements again after sanitizing, for CSS selectors to also match sanitized content
 				$modified = false;
-				$doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+				$doc = self::parseUtf8Html($html, LIBXML_NOERROR);
 				$doc->characterSet = 'UTF-8';
 				$filterednodeList = $doc->querySelectorAll($path_entries_filter);
 				foreach ($filterednodeList as $filterednode) {
@@ -1219,7 +1237,7 @@ class FreshRSS_Entry extends Minz_Model {
 			}
 		} elseif (trim($feed->attributeString('path_entries_filter') ?? '') !== '') {
 			$originalContent = $this->attributeString('original_content') ?? $this->content;
-			$doc = Dom\HTMLDocument::createFromString($originalContent, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
+			$doc = self::parseUtf8Html($originalContent, LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS);
 			$doc->characterSet = 'UTF-8';
 			$pathEntriesFilter = $feed->attributeString('path_entries_filter');
 			$filterednodeList = $doc->querySelectorAll($pathEntriesFilter);
@@ -1318,9 +1336,10 @@ class FreshRSS_Entry extends Minz_Model {
 	 * @param string $mode Set to `'compat'` to use an alternative Unicode representation for problematic HTML special characters not decoded by some clients;
 	 * 	set to `'freshrss'` for using FreshRSS additions for internal use (e.g. export/import).
 	 * @param array<string> $labels List of labels associated to this entry.
+	 * @param bool $includeUserState Set to false to omit the read, favourite, and priority states, e.g. for shared user queries.
 	 * @return array<string,mixed> A representation of this entry in a format compatible with Google Reader API
 	 */
-	public function toGReader(string $mode = '', array $labels = []): array {
+	public function toGReader(string $mode = '', array $labels = [], bool $includeUserState = true): array {
 
 		$feed = $this->feed();
 		$category = $feed == null ? null : $feed->category();
@@ -1376,12 +1395,12 @@ class FreshRSS_Entry extends Minz_Model {
 			} elseif ($mode === 'freshrss') {
 				$item['origin']['feedUrl'] = htmlspecialchars_decode($feed->url(includeCredentials: false));
 			}
-			if ($feed->priority() >= FreshRSS_Feed::PRIORITY_MAIN_STREAM) {
+			if ($includeUserState && $feed->priority() >= FreshRSS_Feed::PRIORITY_MAIN_STREAM) {
 				$item['categories'][] = 'user/-/state/org.freshrss/main';
 				if ($feed->priority() >= FreshRSS_Feed::PRIORITY_IMPORTANT) {
 					$item['categories'][] = 'user/-/state/org.freshrss/important';
 				}
-			} elseif ($feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
+			} elseif ($includeUserState && $feed->priority() <= FreshRSS_Feed::PRIORITY_HIDDEN) {
 				$item['categories'][] = 'user/-/state/org.freshrss/hidden';
 			}
 		}
@@ -1407,12 +1426,12 @@ class FreshRSS_Entry extends Minz_Model {
 				$item['author'] = $author;
 			}
 		}
-		if ($this->isRead()) {
+		if ($includeUserState && $this->isRead()) {
 			$item['categories'][] = 'user/-/state/com.google/read';
-		} elseif ($mode === 'freshrss') {
+		} elseif ($includeUserState && $mode === 'freshrss') {
 			$item['categories'][] = 'user/-/state/com.google/unread';
 		}
-		if ($this->isFavorite()) {
+		if ($includeUserState && $this->isFavorite()) {
 			$item['categories'][] = 'user/-/state/com.google/starred';
 		}
 		foreach ($labels as $labelName) {

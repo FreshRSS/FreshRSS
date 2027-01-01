@@ -143,8 +143,7 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 				]);
 			}
 
-			$position = Minz_Request::paramInt('position') ?: null;
-			$category->_attribute('position', $position);
+			$category->_attribute('position', Minz_Request::paramIntNull('position'));
 
 			$opml_url = FreshRSS_http_Util::checkUrl(Minz_Request::paramString('opml_url', plaintext: true));
 			if ($opml_url != '') {
@@ -406,7 +405,15 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 		$catDAO = FreshRSS_Factory::createCategoryDao();
 		$categories = $catDAO->listCategoriesOrderUpdate(FreshRSS_Context::userConf()->dynamic_opml_ttl_default ?? 86400);
 		foreach ($categories as $category) {
-			if ($category->refreshDynamicOpml()) {
+			try {
+				$ok = $category->refreshDynamicOpml();
+			} catch (Throwable $e) {	// @phpstan-ignore catch.neverThrown (e.g. a TypeError from SimplePie)
+				Minz_Log::error('Error while refreshing dynamic OPML of category ' . $category->id() . ': ' . get_class($e) . ': ' . $e->getMessage() .
+					' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
+				$catDAO->updateLastError($category->id());
+				$ok = false;
+			}
+			if ($ok) {
 				$successes++;
 			} else {
 				$errors++;

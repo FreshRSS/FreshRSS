@@ -204,4 +204,62 @@ final class FeedTest extends \PHPUnit\Framework\TestCase {
 		self::assertStringContainsString('Día', $item->get_content() ?? '');
 		self::assertSame('2026-11-03 00:00:00', $item->get_date('Y-m-d H:i:s'));
 	}
+
+	/** Every value read by XPath would expand, with no limit, the entities that an XML document declares */
+	public function test_loadHtmlXpath_refusesXmlEntities(): void {
+		$feed = new FreshRSS_Feed('https://example.net/entities.xml', validate: false);
+		$feed->_kind(FreshRSS_Feed::KIND_XML_XPATH);
+		$feed->_attribute('xpath', ['item' => '//item', 'itemTitle' => './title', 'itemContent' => './description']);
+
+		$cacheFile = $feed->cacheFilename();
+		self::assertNotFalse(file_put_contents($cacheFile, '<?xml version="1.0" encoding="UTF-8"?>' .
+			'<!DOCTYPE rss [<!ENTITY a "' . str_repeat('A', 1000) . '">]>' .
+			'<rss version="2.0"><channel><item><title>T</title>' .
+			'<description>' . str_repeat('&a;', 1000) . '</description></item></channel></rss>'));
+		try {
+			$simplePie = $feed->loadHtmlXpath();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertNull($simplePie);
+	}
+
+	public function test_ttl_extremeValuesFromOpml(): void {
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml');
+		$feed->_ttl(PHP_INT_MIN);
+		self::assertSame(-100_000_000, $feed->ttl(raw: true));
+		$feed->_ttl(PHP_INT_MAX);
+		self::assertSame(100_000_000, $feed->ttl(raw: true));
+	}
+
+	#[DataProvider('provideLocalisedDates')]
+	public function test_loadHtmlXpath_parsesDateInLanguage(string $language, string $format, string $date, string $expected): void {
+		if (!class_exists(ResourceBundle::class) || !in_array($language, ResourceBundle::getLocales('') ?: [], true)) {
+			self::markTestSkipped('The intl extension with the data of the language is required');
+		}
+		Minz_Translate::init('en');
+		$feed = new FreshRSS_Feed('https://example.net/dates.html', validate: false);
+		$feed->_kind(FreshRSS_Feed::KIND_HTML_XPATH);
+		$feed->_attribute('xpath', ['item' => '//article', 'itemTitle' => './h2', 'itemTimestamp' => './time',
+			'itemTimeFormat' => $format, 'itemTimeLanguage' => $language]);
+
+		$cacheFile = $feed->cacheFilename();
+		self::assertNotFalse(file_put_contents($cacheFile, '<!DOCTYPE html><html><head><meta charset="utf-8" /><title>T</title></head>' .
+			'<body><article><h2>Test</h2><time>' . $date . '</time></article></body></html>'));
+		try {
+			$simplePie = $feed->loadHtmlXpath();
+		} finally {
+			unlink($cacheFile);
+		}
+		self::assertSame($expected, $simplePie?->get_item(0)?->get_date('Y-m-d H:i:s'));
+	}
+
+	/** @return array<string,array{string,string,string,string}> */
+	public static function provideLocalisedDates(): array {
+		return [
+			'default format' => ['de', '', '12. März 2026', '2026-03-12 00:00:00'],
+			'custom format' => ['fr', "d MMMM y 'à' HH:mm", '3 février 2026 à 14:05', '2026-02-03 14:05:00'],
+			'fallback when the format does not match' => ['de', '', '2026-03-12', '2026-03-12 00:00:00'],
+		];
+	}
 }

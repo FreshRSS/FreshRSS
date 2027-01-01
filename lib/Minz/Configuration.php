@@ -94,6 +94,12 @@ class Minz_Configuration {
 	private array $data = [];
 
 	/**
+	 * The values hidden by those of {@see _temporaryAttribute()}, which {@see save()} writes instead.
+	 * @var array<string,mixed>
+	 */
+	private array $hidden = [];
+
+	/**
 	 * An object which help to set good values in configuration.
 	 */
 	private ?Minz_ConfigurationSetterInterface $configuration_setter = null;
@@ -196,11 +202,10 @@ class Minz_Configuration {
 	#[Deprecated('Use `_attribute()` instead.')]
 	public function _param(string $key, mixed $value = null): void {
 		if ($this->configuration_setter !== null && $this->configuration_setter->support($key)) {
+			unset($this->hidden[$key]);
 			$this->configuration_setter->handle($this->data, $key, $value);
-		} elseif (isset($this->data[$key]) && $value === null) {
-			unset($this->data[$key]);
-		} elseif ($value !== null) {
-			$this->data[$key] = $value;
+		} else {
+			$this->_attribute($key, $value);
 		}
 	}
 
@@ -210,41 +215,67 @@ class Minz_Configuration {
 	 * @param mixed $value the value to set. If null, the key is removed.
 	 */
 	public function __set(string $key, mixed $value): void {
-		if ($value === null) {
-			unset($this->data[$key]);
-		} else {
-			$this->data[$key] = $value;
-		}
+		$this->_attribute($key, $value);
+	}
+
+	/**
+	 * Set a value for the current request only: it is never saved, even when something else (e.g. an extension) saves the configuration.
+	 * Setting the value again with another method ends this.
+	 * @param non-empty-string $key
+	 * @param mixed $value the value to set. If null, the key is missing during the request.
+	 */
+	public function _temporaryAttribute(string $key, mixed $value): void {
+		$this->hidden += [$key => $this->data[$key] ?? null];
+		$this->data[$key] = $value;
 	}
 
 	/**
 	 * Save the current configuration in the configuration file.
 	 */
 	public function save(): bool {
-		$tmp_filename = $this->config_filename . '.tmp.php';
+		$unique = bin2hex(random_bytes(8));
+		$tmp_filename = $this->config_filename . '.' . $unique . '.tmp.php';
+		$tmp_back_filename = $this->config_filename . '.' . $unique . '.bak.tmp.php';
 		$back_filename = $this->config_filename . '.bak.php';
 
-		// Make sure an interrupted save cannot leave the configuration truncated
-		$tmp_file = @fopen($tmp_filename, 'wb');
-		if ($tmp_file === false) {
+		// Save the original values instead of the temporary ones
+		$original = $this->data;
+		foreach ($this->hidden as $key => $previous) {
+			if ($previous === null) {
+				unset($original[$key]);	// the key was absent before
+			} else {
+				$original[$key] = $previous;
+			}
+		}
+
+		if (!file_put_contents($tmp_filename,
+			"<?php\nreturn " . var_export($original, true) . ';', LOCK_EX)) {
+			@unlink($tmp_filename);
 			return false;
 		}
-		$content = "<?php\nreturn " . var_export($this->data, true) . ';';
-		$saved = fwrite($tmp_file, $content) === strlen($content) && fflush($tmp_file) && fsync($tmp_file);
-		fclose($tmp_file);
 
-		// An empty configuration file means a previous save was interrupted
-		$saved = $saved && (@filesize($this->config_filename) > 0 ? @copy($this->config_filename, $back_filename) : true)
-			&& @rename($tmp_filename, $this->config_filename);
+		$tmp_file = @fopen($tmp_filename, 'r+');
+		if ($tmp_file !== false) {
+			@fsync($tmp_file);	// Not supported by all file systems
+			fclose($tmp_file);
+		}
 
-		if (!$saved) {
+		if (@filesize($this->config_filename) !== 0
+			&& (!copy($this->config_filename, $tmp_back_filename)
+				|| !@rename($tmp_back_filename, $back_filename))) {
+			@unlink($tmp_filename);
+			@unlink($tmp_back_filename);
+			return false;
+		}
+
+		if (!@rename($tmp_filename, $this->config_filename)) {
 			@unlink($tmp_filename);
 			return false;
 		}
 
 		// Clear PHP cache for include
 		if (function_exists('opcache_invalidate')) {
-			opcache_invalidate($this->config_filename);
+			opcache_invalidate($this->config_filename, force: true);
 		}
 
 		return true;
@@ -278,13 +309,14 @@ class Minz_Configuration {
 	}
 
 	/**
-	 * @param non-empty-string $key
+	 * @param string $key
 	 * @param array<string,mixed>|mixed|null $value Value, not HTML-encoded
 	 */
 	public function _attribute(string $key, $value = null): void {
-		if (isset($this->data[$key]) && $value === null) {
+		unset($this->hidden[$key]);
+		if ($value === null) {
 			unset($this->data[$key]);
-		} elseif ($value !== null) {
+		} else {
 			$this->data[$key] = $value;
 		}
 	}

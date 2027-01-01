@@ -77,7 +77,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 			$queries = [];
 			foreach (FreshRSS_Context::userConf()->queries as $raw_query) {
 				if (($raw_query['name'] ?? '') !== '' && ($raw_query['search'] ?? '') !== '') {
-					$queries[$raw_query['name']] = trim($raw_query['search']);
+					$queries[htmlspecialchars_decode($raw_query['name'], ENT_QUOTES)] = trim($raw_query['search']);
 				}
 			}
 
