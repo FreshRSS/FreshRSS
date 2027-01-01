@@ -19,6 +19,8 @@ use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertTrueFalseToSpecificMethod
 use Rector\PHPUnit\PHPUnit60\Rector\MethodCall\GetMockBuilderGetMockToCreateMockRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector;
+use Rector\TypeDeclaration\Rector\ClassLike\OwnClassNameToSelfRector;
+use Rector\TypeDeclaration\Rector\ClassLike\OwnClassTypeToSelfRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNeverTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
 use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
@@ -58,6 +60,8 @@ return RectorConfig::configure()
 		IfToNullCoalescingAssignRector::class,
 		MergePhpstanDocTagIntoNativeRector::class,
 		NullCoalescingOperatorRector::class,
+		OwnClassNameToSelfRector::class,
+		OwnClassTypeToSelfRector::class,
 		RemoveDeadTryCatchRector::class,
 		RemoveUselessParamTagRector::class,
 		RemoveUselessReturnTagRector::class,
