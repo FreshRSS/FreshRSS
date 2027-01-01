@@ -51,6 +51,20 @@ final class CategoryDAOTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame(1, $dao->updateCategory(2, ['name' => 'Books', 'kind' => FreshRSS_Category::KIND_NORMAL]));
 	}
 
+	public function test_updateCategory_keepsTheStoredNameOfTheDefaultCategory(): void {
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		$pdo->exec('CREATE TABLE category (id INTEGER PRIMARY KEY, name TEXT, kind INTEGER DEFAULT 0, attributes TEXT)');
+		$pdo->exec('CREATE TABLE tag (id INTEGER PRIMARY KEY, name TEXT)');
+		$pdo->exec("INSERT INTO category (id, name) VALUES (1, 'Uncategorized')");
+		$dao = new FreshRSS_CategoryDAOSQLite(currentPdo: $pdo);
+
+		// The form contains the translated name
+		self::assertSame(1, $dao->updateCategory(FreshRSS_CategoryDAO::DEFAULTCATEGORYID, ['name' => 'Sans catégorie', 'kind' => FreshRSS_Category::KIND_NORMAL]));
+		$stm = $pdo->query('SELECT name FROM category');
+		self::assertNotFalse($stm);
+		self::assertSame(FreshRSS_CategoryDAO::DEFAULT_CATEGORY_NAME, $stm->fetchColumn());
+	}
+
 	/**
 	 * The tables have no primary key, so that PostgreSQL is as strict as MariaDB with the SQL mode `ONLY_FULL_GROUP_BY`.
 	 * @see https://github.com/FreshRSS/FreshRSS/issues/8698

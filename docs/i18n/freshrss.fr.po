@@ -7643,9 +7643,9 @@ msgstr ""
 #. type: Fenced code block (sh)
 #: en/./users/07_Frequently_Asked_Questions.md:39
 #, no-wrap
-msgid "./cli/update_user.php --user <username> --password <password>\n"
+msgid "./cli/update-user.php --user <username> --password <password>\n"
 msgstr ""
-"./cli/update_user.php --user <username> --password <password>\n"
+"./cli/update-user.php --user <username> --password <password>\n"
 "\n"
 
 #. type: Plain text

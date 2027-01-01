@@ -359,6 +359,26 @@ function html_only_entity_decode(?string $text): string {
 }
 
 /**
+ * Remove the characters that XML 1.0 does not allow, not even escaped, such as most control characters.
+ * https://www.w3.org/TR/xml/#charsets
+ */
+function xml_strip_invalid_chars(string $text): string {
+	$invalidChars = '/[^\x{09}\x{0A}\x{0D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+/u';
+	return preg_replace($invalidChars, '', $text) ?? preg_replace($invalidChars, '', safe_utf8($text)) ?? '';
+}
+
+/**
+ * Encode a text that is normally already HTML-encoded (as FreshRSS stores titles, links, tags…),
+ * as a text node or an attribute value of an XML document.
+ * Decoding it first ensures a well-formed result also with unencoded `<` or `&`, entities that only HTML knows,
+ * or entities cut by a length limit, without encoding twice the texts that were correctly encoded.
+ */
+function xml_encode_html_text(string|int|float|bool|null $text): string {
+	$text = html_entity_decode((string)$text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+	return htmlspecialchars(xml_strip_invalid_chars($text), ENT_COMPAT | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/**
  * Remove passwords in FreshRSS logs.
  * See also ../cli/sensitive-log.sh for Web server logs.
  * @param array<string,mixed>|string $log
@@ -407,7 +427,7 @@ function cleanCache(int $hours = 720): void {
  */
 function lazyimg(string $content): string {
 	$content = preg_replace(
-		'/<((?:img|image|iframe)\b)(?![^>]{0,1000}\b(?:loading|data-original)=)([^>]{0,1000}+)>/i',
+		'/<(img|image|iframe)(?=[\t\n\f\r ]++[^=]|>)(?![^>]{0,1000}\b(?:loading|data-original)=)([^>]{0,1000}+)>/i',
 		'<$1 loading=lazy$2>',	// Do not use quotes around "lazy" to reduce risks of breaking HTML
 		$content
 	) ?? $content;
@@ -415,15 +435,11 @@ function lazyimg(string $content): string {
 	$placeholder = Minz_Url::display('/themes/icons/grey.gif');
 	return preg_replace(
 		[
-			'/<((?:video)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])poster="([^"]+)"([^>]*)>/i',
-			'/<((?:video)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])poster=\'([^\']+)\'([^>]*)>/i',
-			'/<((?:track)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])src="([^"]+)"([^>]*)>/i',
-			'/<((?:track)(?![^>]{0,1000}\bdata-original=)[^>]{1,1000}?)(?<![\w\'"-])src=\'([^\']+)\'([^>]*)>/i',
+			'/<(video)(?=[\t\n\f\r ]++[^=])(?![^>]{0,1000}\bdata-original=)([^>]{1,1000}?)(?<![\w\'"-])poster=(?=["\'])/i',
+			'/<(track)(?=[\t\n\f\r ]++[^=])(?![^>]{0,1000}\bdata-original=)([^>]{1,1000}?)(?<![\w\'"-])src=(?=["\'])/i',
 		], [
-			'<$1poster="' . $placeholder . '" data-original="$2"$3>',
-			'<$1poster=\'' . $placeholder . '\' data-original=\'$2\'$3>',
-			'<$1src="' . $placeholder . '" data-original="$2"$3>',
-			'<$1src=\'' . $placeholder . '\' data-original=\'$2\'$3>',
+			'<$1 poster=' . $placeholder . '$2data-original=',
+			'<$1 src=' . $placeholder . '$2data-original=',
 		],
 		$content
 	) ?? $content;

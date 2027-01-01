@@ -143,8 +143,7 @@ class FreshRSS_category_Controller extends FreshRSS_ActionController {
 				]);
 			}
 
-			$position = Minz_Request::paramInt('position') ?: null;
-			$category->_attribute('position', $position);
+			$category->_attribute('position', Minz_Request::paramIntNull('position'));
 
 			$opml_url = FreshRSS_http_Util::checkUrl(Minz_Request::paramString('opml_url', plaintext: true));
 			if ($opml_url != '') {

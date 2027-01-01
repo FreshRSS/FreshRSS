@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -64,6 +65,21 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		$entry = FreshRSS_Factory::createEntryDao()->searchByGuid($this->feedId, 'video-001');
 		self::assertNotNull($entry);
 		return $entry;
+	}
+
+	public function testArticlesAddedInTheSameMicrosecondAreAllKept(): void {
+		$entryDAO = FreshRSS_Factory::createEntryDao();
+		$id = uTimeString();	// Two refreshes in parallel can get the same one
+		foreach (['first', 'second'] as $guid) {
+			$entry = new FreshRSS_Entry($this->feedId, $guid, $guid);
+			$entry->_id($id);
+			$entry->_lastSeen(time());
+			self::assertTrue($entryDAO->addEntry($entry->toArray()));
+		}
+		self::assertSame(2, $entryDAO->countNewEntries());
+		self::assertSame(2, FreshRSS_feed_Controller::commitNewEntries());
+		self::assertNotNull($entryDAO->searchByGuid($this->feedId, 'first'));
+		self::assertNotNull($entryDAO->searchByGuid($this->feedId, 'second'));
 	}
 
 	public function testArticlesLeftByAnotherRefreshAreCounted(): void {
@@ -230,5 +246,32 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		$feed = $feedDAO->searchById($this->feedId);
 		self::assertNotNull($feed);
 		self::assertSame('', $feed->description());
+	}
+
+	/** @return Traversable<string,array{string}> */
+	public static function providePlainTextLines(): Traversable {
+		yield 'escape sequence' => ["\x1B[1mChapter\x1B[0m"];
+		yield 'invalid UTF-8' => ["caf\xE9"];
+	}
+
+	/** The unchanged lines must not be in the diff, although some characters are changed before storing the content */
+	#[DataProvider('providePlainTextLines')]
+	public function testPlainTextDiffOnlyHasChangedLines(string $line): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['kind' => FreshRSS_Feed::KIND_PLAIN_TEXT]));
+		$feed = $feedDAO->searchById($this->feedId);
+		self::assertNotNull($feed);
+		$cacheFile = $feed->cacheFilename();
+		try {
+			foreach (["Intro\n$line", "Intro\n$line\nNew"] as $text) {
+				self::assertNotFalse(file_put_contents($cacheFile, $text));
+				self::assertTrue($feedDAO->updateFeed($this->feedId, ['lastUpdate' => 0]));
+				FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId);
+			}
+		} finally {
+			unlink($cacheFile);
+		}
+		$entry = FreshRSS_Factory::createEntryDao()->latestExceptGuid($this->feedId, '');
+		self::assertSame("<pre class=\"text-plain\">➕\nNew</pre>", $entry?->attributeString('diff'));
 	}
 }

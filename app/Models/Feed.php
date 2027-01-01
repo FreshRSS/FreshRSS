@@ -1015,6 +1015,8 @@ class FreshRSS_Feed extends Minz_Model {
 			'itemContent' => 'content_text',
 			'itemContentHTML' => 'content_html',
 			'itemUri' => 'url',
+			'itemAuthor' => 'author.name',	// JSON Feed 1.0
+			'itemAuthors' => 'authors',	// JSON Feed 1.1
 			'itemTimestamp' => 'date_published',
 			'itemTimeFormat' => DateTimeInterface::RFC3339_EXTENDED,
 			'itemThumbnail' => 'image',
@@ -1143,6 +1145,11 @@ class FreshRSS_Feed extends Minz_Model {
 					break;
 				case FreshRSS_Feed::KIND_XML_XPATH:
 					$doc = @Dom\XMLDocument::createFromString($html, LIBXML_NONET);
+					if (($doc->doctype?->entities->length ?? 0) > 0) {
+						// Every read of a value would expand, with no limit, the entities that the document declares
+						Minz_Log::warning('XML+XPath: XML entities are not supported');
+						return null;
+					}
 					$doc->characterSet = 'UTF-8';
 					break;
 				default:
@@ -1282,6 +1289,8 @@ class FreshRSS_Feed extends Minz_Model {
 
 		$item = [];
 		$item['title'] = htmlspecialchars(explode('?', basename($feedSourceUrl))[0], ENT_COMPAT, 'UTF-8');
+		// Same characters as in the stored content (without those that XML does not allow), so that the diff only has the lines that changed
+		$text = htmlspecialchars_decode(xml_strip_invalid_chars(htmlspecialchars($text)));
 		$item['content'] = '<pre class="text-plain">' . htmlspecialchars($text) . '</pre>';
 		$item['link'] = htmlspecialchars($feedSourceUrl, ENT_COMPAT, 'UTF-8');
 		$item['guid'] = htmlspecialchars('urn:sha1:' . sha1($item['content']), ENT_COMPAT, 'UTF-8');

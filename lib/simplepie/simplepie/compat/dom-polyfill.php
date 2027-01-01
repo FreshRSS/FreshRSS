@@ -456,9 +456,11 @@ if (!defined('__PHPSTAN_RUNNING__') && class_exists(\DOMDocument::class, false))
             if ($html === false) {
                 return '';
             }
-            // Drop void-element end tags emitted for e.g. `<source>`:
+            // Drop void-element end tags emitted for e.g. `<source>`.
+            // The legacy serialiser leaves `<` raw in `<script>` text and in `<!-- -->` or `&{ }` within attribute values,
+            // so end each scan at the next `<` and never backtrack, to remain linear with many `<br` ahead of the next `>`:
             $html = preg_replace(
-                '#(<(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b[^>]*?>)</\2>#i',
+                '#(<(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b[^<>]*+>)</\2>#i',
                 '$1',
                 $html
             ) ?? $html;
