@@ -43,7 +43,8 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		return $simplePie;
 	}
 
-	private function refresh(string $published, string $subtitle = '', string $summary = ''): FreshRSS_Entry {
+	private function refresh(string $published, string $subtitle = '', string $summary = '',
+		string $title = 'Scheduled video', string $guid = 'video-001'): FreshRSS_Entry {
 		$publishedTag = $published === '' ? '' : "<published>$published</published>";
 		$subtitleTag = $subtitle === '' ? '' : "<subtitle>$subtitle</subtitle>";
 		$summaryTag = $summary === '' ? '' : "<summary>$summary</summary>";
@@ -53,8 +54,8 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 				<title>Videos</title>
 				$subtitleTag
 				<entry>
-					<id>video-001</id>
-					<title>Scheduled video</title>
+					<id>$guid</id>
+					<title>$title</title>
 					<link href="https://example.net/video"/>
 					$publishedTag
 					$summaryTag
@@ -62,7 +63,7 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 			</feed>
 			XML;
 		FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId, simplePiePush: self::simplePie($xml));
-		$entry = FreshRSS_Factory::createEntryDao()->searchByGuid($this->feedId, 'video-001');
+		$entry = FreshRSS_Factory::createEntryDao()->searchByGuid($this->feedId, $guid);
 		self::assertNotNull($entry);
 		return $entry;
 	}
@@ -156,6 +157,15 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($before->id(), $after->id());
 		self::assertSame($before->date(raw: true), $after->date(raw: true));
 		self::assertTrue($after->isRead());
+	}
+
+	#[TestWith(['2024', '2024', true])]
+	#[TestWith(['2024', '0', false])]
+	public function testSameTitleAsReadWithNumericTitles(string $existingTitle, string $newTitle, bool $expected): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['attributes' => ['read_when_same_title_in_feed' => 10]]));
+		$this->refresh('', title: $existingTitle, guid: 'existing');
+		self::assertSame($expected, $this->refresh('', title: $newTitle)->isRead());
 	}
 
 	public function testUnreadCountWhenAFilterMarksAnUpdatedArticleAsRead(): void {
