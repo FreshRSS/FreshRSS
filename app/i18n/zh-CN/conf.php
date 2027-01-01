@@ -32,11 +32,46 @@ return array(
 	),
 	'display' => array(
 		'_' => '显示',
+		'article' => array(
+			'authors_date' => array(
+				'_' => '作者和日期',
+				'both' => '页脚与页眉',
+				'footer' => '页脚',
+				'header' => '页眉',
+				'none' => '不显示',
+			),
+			'feed_name' => array(
+				'above_title' => '在标题/标签上方',
+				'none' => '不显示',
+				'with_authors' => '与作者和日期一行',
+			),
+			'feed_title' => '订阅源标题',
+			'icons' => array(
+				'_' => '文章图标位置<br /><small>（仅阅读视图）</small>',
+				'above_title' => '标题之上',
+				'with_authors' => '与作者和日期在同一行',
+			),
+			'tags' => array(
+				'_' => '文章标签',
+				'both' => '页脚与页眉',
+				'footer' => '页脚',
+				'header' => '页眉',
+				'none' => '不显示',
+			),
+			'tags_max' => array(
+				'_' => '标签最多显示个数',
+				'help' => '0 表示：显示所有标签且不折叠',
+			),
+		),
 		'darkMode' => array(
 			'_' => '自动黑暗模式',
 			'auto' => '启动',
 			'help' => '仅适用于兼容性主题',
 			'no' => '关闭',
+		),
+		'display_enclosures' => '显示附件',
+		'headline' => array(
+			'articles_header_footer' => '文章: 页眉/页脚',
 		),
 		'icon' => array(
 			'bottom_line' => '底栏',
@@ -56,18 +91,34 @@ return array(
 		'show_nav_buttons' => '显示导航按钮',
 		'show_title_unread' => '在标题中显示未读文章的数量',
 		'show_unread_count' => array(
-			'_' => 'Show unread counts in sidebar',	// TODO
-			'all' => 'For all categories and feeds',	// TODO
-			'important' => 'For important feeds only',	// TODO
-			'important_locked' => 'Important feeds always show their unread count.',	// TODO
-			'none' => 'Never',	// TODO
+			'_' => '在侧边栏显示未读数',
+			'all' => '针对所有分类和订阅源',
+			'important' => '仅针对重要订阅源',
+			'important_locked' => '重要订阅源始终显示其未读数。',
+			'none' => '从不',
 		),
-		'sidebar_hidden_by_default' => 'Hide sidebar by default',	// TODO
+		'sidebar_hidden_by_default' => '默认隐藏侧边栏',
 		'theme' => array(
 			'_' => '主题',
 			'deprecated' => array(
 				'_' => '已弃用',
 				'description' => '这个主题已经不再被支持并且会在<a href="https://freshrss.github.io/FreshRSS/en/users/05_Configuration.html#theme" target="_blank">将来版本的 FreshRSS</a> 中删除',
+			),
+			'description' => array(
+				'alternative_dark' => 'Save my eyes!!!',	// TODO
+				'ansum' => 'Sandy theme',	// TODO
+				'atelier' => 'Modern light and dark theme in neutral colors',	// TODO
+				'dark' => 'The dark side of the “Origine” theme with low contrast colors.',	// TODO
+				'dark_pink' => 'Nice dawk pink theme. &gt;_&lt; UwU',	// TODO
+				'flat' => 'Flat theme for FreshRSS',	// TODO
+				'mapco' => 'Theme for FreshRSS',	// TODO
+				'nord' => 'A simple theme based on Nord’s color scheme',	// TODO
+				'origine' => 'The default theme for FreshRSS',	// TODO
+				'origine_compact' => 'A theme that tries to use the screen size more efficiently, based on Origine',	// TODO
+				'pafat' => 'A theme for FreshRSS',	// TODO
+				'reed' => 'Calm, warm theme with automatic dark mode',	// TODO
+				'reed_compact' => 'Reed with one-line article rows',	// TODO
+				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// TODO
 			),
 		),
 		'theme_not_available' => '“%s” 主题不再可用，请选择其他主题。',
@@ -130,7 +181,7 @@ return array(
 	'privacy' => array(
 		'_' => '隐私',
 		'retrieve_extension_list' => '获取扩展列表',
-		'send_referrer_allowlist' => 'Sites allowed to see your server address (%s)',	// TODO
+		'send_referrer_allowlist' => '允许查看你的服务器地址的站点（%s）',
 	),
 	'profile' => array(
 		'_' => '账户管理',
@@ -141,8 +192,8 @@ return array(
 			'check_link' => '通过以下地址检查 API 状态：<kbd><a href="../api/" target="_blank">%s</a></kbd>',
 			'disabled' => 'API 访问已禁用。',
 			'documentation_link' => '查看 <a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target="_blank">文档和已知应用列表</a>',
-			'help' => '查看 <a href="http://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target=_blank>文档</a>',
-			'security_warning' => 'Use HTTPS. The API password is transmitted in clear text and may appear in server logs if sent via GET.',	// TODO
+			'help' => '查看 <a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target=_blank>文档</a>',
+			'security_warning' => '请使用 HTTPS。API 密码以明文传输，若通过 GET 发送，可能会出现在服务器日志中。',
 		),
 		'change_password' => '修改密码',
 		'confirm_new_password' => '确认新密码',
@@ -159,15 +210,16 @@ return array(
 	),
 	'query' => array(
 		'_' => '自定义查询',
-		'create' => 'Create new user query',	// TODO
+		'create' => '创建新的用户查询',
 		'deprecated' => '此查询不再有效。相关的分类或订阅源已被删除。',
 		'description' => '描述',
 		'filter' => array(
 			'_' => '生效的过滤器：',
 			'categories' => '按分类显示',
 			'feeds' => '按订阅源显示',
-			'order' => '按日期排序',
-			'publish_labels_instead_of_tags' => '在共享的 RSS 中用 <i>用户标签</i> 替换 <i>订阅源标签</i>',	// DIRTY
+			'include_article_tags_label' => '包含订阅源中的文章标签',
+			'include_user_labels_label' => '包含用户标签，前缀为：',
+			'order' => '排序方式',
 			'search' => '表达式',
 			'shareOpml' => '启用相应类别和 feed 的 OPML 分享',
 			'shareRss' => '启用 HTML 和 RSS 分享',
@@ -202,28 +254,21 @@ return array(
 				'_' => '已禁用',
 				'title' => '分享',
 			),
-			'greader' => 'GReader JSON 的分享链接',	// DIRTY
+			'greader' => 'GReader JSON 的可分享链接',
 			'help' => '获取此自定义查询的分享链接',
 			'html' => 'HTML 页面的分享链接',
 			'opml' => '订阅源 OPML 的分享链接',
 			'rss' => 'RSS feed 的分享链接',
 		),
-		'state_0' => '显示所有文章',
-		'state_1' => '显示已读文章',
-		'state_2' => '显示未读文章',
-		'state_3' => '显示所有文章',
-		'state_4' => '显示收藏文章',
-		'state_5' => '显示已读的收藏文章',
-		'state_6' => '显示未读的收藏文章',
-		'state_7' => '显示收藏文章',
-		'state_8' => '显示未收藏文章',
-		'state_9' => '显示已读的未收藏文章',
-		'state_10' => '显示未读的未收藏文章',
-		'state_11' => '显示未收藏文章',
-		'state_12' => '显示所有文章',
-		'state_13' => '显示已读文章',
-		'state_14' => '显示未读文章',
-		'state_15' => '显示所有文章',
+		'state_all' => '显示所有文章',
+		'state_favorite' => '显示收藏文章',
+		'state_not_favorite' => '显示未收藏文章',
+		'state_read' => '显示已读文章',
+		'state_read_favorite' => '显示已读的收藏文章',
+		'state_read_not_favorite' => '显示已读的未收藏文章',
+		'state_unread' => '显示未读文章',
+		'state_unread_favorite' => '显示未读的收藏文章',
+		'state_unread_not_favorite' => '显示未读的未收藏文章',
 		'title' => '自定义查询',
 	),
 	'reading' => array(
@@ -231,37 +276,6 @@ return array(
 		'after_onread' => '“全部标记为已读”后',
 		'always_show_favorites' => '默认显示收藏夹中所有的文章',
 		'apply_to_individual_feed' => '单独应用于各订阅源',
-		'article' => array(
-			'authors_date' => array(
-				'_' => '作者和日期',
-				'both' => '页脚与页眉',
-				'footer' => '页脚',
-				'header' => '页眉',
-				'none' => '不显示',
-			),
-			'feed_name' => array(
-				'above_title' => '在标题/标签上方',
-				'none' => '不显示',
-				'with_authors' => '与作者和日期一行',
-			),
-			'feed_title' => '订阅源标题',
-			'icons' => array(
-				'_' => '文章图标位置<br /><small>（仅阅读视图）</small>',
-				'above_title' => '标题之上',
-				'with_authors' => '与作者和日期在同一行',
-			),
-			'tags' => array(
-				'_' => '文章标签',
-				'both' => '页脚与页眉',
-				'footer' => '页脚',
-				'header' => '页眉',
-				'none' => '不显示',
-			),
-			'tags_max' => array(
-				'_' => '标签最多显示个数',
-				'help' => '0 表示：显示所有标签且不折叠',
-			),
-		),
 		'articles_per_page' => '每页文章数',
 		'auto_load_more' => '在页面底部载入更多文章',
 		'auto_remove_article' => '阅读后隐藏文章',
@@ -270,7 +284,6 @@ return array(
 		'display_categories_unfolded' => '展开的分类',
 		'headline' => array(
 			'articles' => '文章：打开/关闭',
-			'articles_header_footer' => '文章: 页眉/页脚',
 			'categories' => '左侧导航栏：分类',
 			'mark_as_read' => '标为已读选项',
 			'misc' => '其它',
@@ -290,7 +303,7 @@ return array(
 			'upon_gone' => '在被原订阅源被移除后',
 			'upon_reception' => '在接收文章后',
 			'when' => '何时将文章标记为已读',
-			'when_same_guid_in_category' => 'if an identical GUID already exists in the top <i>n</i> newest articles of the category',	// TODO
+			'when_same_guid_in_category' => '如果该分类最新的前 <i>n</i> 篇文章中已存在相同的 GUID',
 			'when_same_title_in_category' => '如果分类中已经存在相同标题的最新 <i>n</i> 篇文章',
 			'when_same_title_in_feed' => '如果订阅源中已经存在相同标题的最新 <i>n</i> 篇文章',
 		),
@@ -314,6 +327,7 @@ return array(
 		'sticky_sort' => '导航时保持手动排序',
 		'sticky_sort_help' => '决定保持最近一次手动排序，还是让每个分类或订阅源始终使用各自的默认或全局设置。',
 		'title' => '阅读',
+		'title_opens_website' => '点击文章标题时在原网站打开',
 		'view' => array(
 			'default' => '默认视图',
 			'global' => '全屏视图',

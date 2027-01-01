@@ -32,8 +32,7 @@ sécurité](01_Installation.md#conseils-de-securite), il est recommandé de
 faire pointer un nom de domaine vers ce sous-répertoire afin que seule la
 partie publique ne soit accessible par un navigateur web. De cette manière
 <https://demo.freshrss.org/> pointe vers le répertoire ```./p``` et le
-```robots.txt``` se trouve bien à la racine du site :
-<https://demo.freshrss.org/robots.txt>
+```robots.txt``` se trouve bien à la racine du site.
 
 L’explication est la même pour les fichiers ```favicon.ico``` et
 ```.htaccess```.
@@ -49,9 +48,6 @@ dans un premier temps déterminer la cause du problème.Voici la liste des
 1. __Vérifier la validité du flux__ grâce à l’[outil en ligne du
 	W3C](https://validator.w3.org/feed/ "Validateur en ligne de flux RSS et
 	Atom"). Si ça ne fonctionne pas, nous ne pouvons rien faire.
-1. __Vérifier la reconnaissance par SimplePie__ grâce à l’[outil en ligne de
-	SimplePie](https://simplepie.org/demo/ "Démo officielle de
-	SimplePie"). Si ça ne fonctionne pas, nous ne pouvons rien faire.
 1. __Vérifier l’intégration dans FreshRSS__ grâce à la
 	[démo](https://demo.freshrss.org "Démo officielle de FreshRSS"). Si ça ne
 	fonctionne pas, il faut [créer un ticket sur
@@ -75,10 +71,10 @@ terminal. Il est bon de noter que celui-ci doit avoir un accès à PHP en
 ligne de commande. Pour cela, il suffit d’ouvrir son terminal et de saisir
 la commande suivante :
 ```sh
-./cli/update_user.php --user <username> --password <password>
+./cli/update-user.php --user <username> --password <password>
 ```
 Pour plus d’information à ce sujet, il existe la [documentation
-dédiée](../../cli/README.md).
+dédiée](https://github.com/FreshRSS/FreshRSS/blob/edge/cli/README.md).
 
 ## Gérer les permissions sous SELinux
 

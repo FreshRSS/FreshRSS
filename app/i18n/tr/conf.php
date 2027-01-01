@@ -32,11 +32,46 @@ return array(
 	),
 	'display' => array(
 		'_' => 'Görüntüleme',
+		'article' => array(
+			'authors_date' => array(
+				'_' => 'Yazarlar ve tarih',
+				'both' => 'Başlıkta ve altbilgide',
+				'footer' => 'Altbilgide',
+				'header' => 'Başlıkta',
+				'none' => 'Yok',
+			),
+			'feed_name' => array(
+				'above_title' => 'Başlık/etiketlerin üstünde',
+				'none' => 'Yok',
+				'with_authors' => 'Yazarlar ve tarih satırında',
+			),
+			'feed_title' => 'Besleme başlığı',
+			'icons' => array(
+				'_' => 'Makale simgelerinin konumu<br /><small>(Yalnızca okuma görünümünde)</small>',
+				'above_title' => 'Başlığın üstünde',
+				'with_authors' => 'Yazarlar ve tarih satırında',
+			),
+			'tags' => array(
+				'_' => 'Etiketler',
+				'both' => 'Başlıkta ve altbilgide',
+				'footer' => 'Altbilgide',
+				'header' => 'Başlıkta',
+				'none' => 'Yok',
+			),
+			'tags_max' => array(
+				'_' => 'Gösterilecek maksimum etiket sayısı',
+				'help' => '0: tüm etiketleri göster ve daraltma',
+			),
+		),
 		'darkMode' => array(
 			'_' => 'Otomatik karanlık mod',
 			'auto' => 'Otomatik',
 			'help' => 'Yalnızca uyumlu temalar için',
 			'no' => 'Hayır',
+		),
+		'display_enclosures' => 'Ek dosyaları göster',
+		'headline' => array(
+			'articles_header_footer' => 'Makaleler: başlık/altbilgi',
 		),
 		'icon' => array(
 			'bottom_line' => 'Alt satır',
@@ -62,12 +97,28 @@ return array(
 			'important_locked' => 'Önemli beslemeler her zaman okunmamış öğe sayılarını gösterir.',
 			'none' => 'Asla',
 		),
-		'sidebar_hidden_by_default' => 'Yan paneli her zaman gizle',
+		'sidebar_hidden_by_default' => 'Yan paneli varsayılan olarak gizle',
 		'theme' => array(
 			'_' => 'Tema',
 			'deprecated' => array(
 				'_' => 'Kullanımdan kaldırıldı',
 				'description' => 'Bu tema artık desteklenmiyor ve FreshRSS’nin <a href="https://freshrss.github.io/FreshRSS/en/users/05_Configuration.html#theme" target="_blank">gelecek bir sürümünde</a> kullanılamayacak.',
+			),
+			'description' => array(
+				'alternative_dark' => 'Save my eyes!!!',	// TODO
+				'ansum' => 'Sandy theme',	// TODO
+				'atelier' => 'Modern light and dark theme in neutral colors',	// TODO
+				'dark' => 'The dark side of the “Origine” theme with low contrast colors.',	// TODO
+				'dark_pink' => 'Nice dawk pink theme. &gt;_&lt; UwU',	// TODO
+				'flat' => 'Flat theme for FreshRSS',	// TODO
+				'mapco' => 'Theme for FreshRSS',	// TODO
+				'nord' => 'A simple theme based on Nord’s color scheme',	// TODO
+				'origine' => 'The default theme for FreshRSS',	// TODO
+				'origine_compact' => 'A theme that tries to use the screen size more efficiently, based on Origine',	// TODO
+				'pafat' => 'A theme for FreshRSS',	// TODO
+				'reed' => 'Calm, warm theme with automatic dark mode',	// TODO
+				'reed_compact' => 'Reed with one-line article rows',	// TODO
+				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// TODO
 			),
 		),
 		'theme_not_available' => '“%s” teması artık mevcut değil. Lütfen başka bir tema seçin.',
@@ -141,7 +192,7 @@ return array(
 			'check_link' => 'API durumunu şu adresten kontrol et: <kbd><a href="../api/" target="_blank">%s</a></kbd>',
 			'disabled' => 'API erişimi devre dışı.',
 			'documentation_link' => '<a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target="_blank">Belgeleri ve bilinen uygulamaların listesini</a> gör',
-			'help' => '<a href="http://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target="_blank">Belgeleri</a> gör',
+			'help' => '<a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target="_blank">Belgeleri</a> gör',
 			'security_warning' => 'HTTPS kullanın. API parolası düz metin olarak iletilir ve GET isteğiyle gönderilmesi durumunda sunucu günlüklerinde görünebilir.',
 		),
 		'change_password' => 'Parolayı değiştir',
@@ -166,8 +217,9 @@ return array(
 			'_' => 'Uygulanan filtre:',
 			'categories' => 'Kategoriye göre göster',
 			'feeds' => 'Beslemeye göre göster',
-			'order' => 'Tarihe göre sırala',
-			'publish_labels_instead_of_tags' => 'Paylaşılan RSS içindeki <i>feed tags</i>, <i>user labels</i> tarafından değiştirilmeli',
+			'include_article_tags_label' => 'Beslemelerden gelen makale etiketlerini dahil et',
+			'include_user_labels_label' => 'Kullanıcı etiketlerini şu ön ekle dahil et:',
+			'order' => 'Sıralama ölçütü',
 			'search' => 'İfade',
 			'shareOpml' => 'İlgili kategori ve beslemelerin OPML ile paylaşımını etkinleştir',
 			'shareRss' => 'HTML ve RSS ile paylaşımı etkinleştir',
@@ -208,22 +260,15 @@ return array(
 			'opml' => 'Besleme listesinin OPML’sine paylaşılabilir bağlantı',
 			'rss' => 'RSS beslemesine paylaşılabilir bağlantı',
 		),
-		'state_0' => 'Tüm makaleleri göster',
-		'state_1' => 'Okunmuş makaleleri göster',
-		'state_2' => 'Okunmamış makaleleri göster',
-		'state_3' => 'Tüm makaleleri göster',
-		'state_4' => 'Favori makaleleri göster',
-		'state_5' => 'Okunmuş favori makaleleri göster',
-		'state_6' => 'Okunmamış favori makaleleri göster',
-		'state_7' => 'Favori makaleleri göster',
-		'state_8' => 'Favori olmayan makaleleri göster',
-		'state_9' => 'Okunmuş favori olmayan makaleleri göster',
-		'state_10' => 'Okunmamış favori olmayan makaleleri göster',
-		'state_11' => 'Favori olmayan makaleleri göster',
-		'state_12' => 'Tüm makaleleri göster',
-		'state_13' => 'Okunmuş makaleleri göster',
-		'state_14' => 'Okunmamış makaleleri göster',
-		'state_15' => 'Tüm makaleleri göster',
+		'state_all' => 'Tüm makaleleri göster',
+		'state_favorite' => 'Favori makaleleri göster',
+		'state_not_favorite' => 'Favori olmayan makaleleri göster',
+		'state_read' => 'Okunmuş makaleleri göster',
+		'state_read_favorite' => 'Okunmuş favori makaleleri göster',
+		'state_read_not_favorite' => 'Okunmuş favori olmayan makaleleri göster',
+		'state_unread' => 'Okunmamış makaleleri göster',
+		'state_unread_favorite' => 'Okunmamış favori makaleleri göster',
+		'state_unread_not_favorite' => 'Okunmamış favori olmayan makaleleri göster',
 		'title' => 'Kullanıcı sorguları',
 	),
 	'reading' => array(
@@ -231,37 +276,6 @@ return array(
 		'after_onread' => '“Tümünü okundu olarak işaretle”den sonra,',
 		'always_show_favorites' => 'Varsayılan olarak favorilerdeki tüm makaleleri göster',
 		'apply_to_individual_feed' => 'Beslemelere bireysel olarak uygula',
-		'article' => array(
-			'authors_date' => array(
-				'_' => 'Yazarlar ve tarih',
-				'both' => 'Başlıkta ve altbilgide',
-				'footer' => 'Altbilgide',
-				'header' => 'Başlıkta',
-				'none' => 'Yok',
-			),
-			'feed_name' => array(
-				'above_title' => 'Başlık/etiketlerin üstünde',
-				'none' => 'Yok',
-				'with_authors' => 'Yazarlar ve tarih satırında',
-			),
-			'feed_title' => 'Besleme başlığı',
-			'icons' => array(
-				'_' => 'Makale simgelerinin konumu<br /><small>(Yalnızca okuma görünümünde)</small>',
-				'above_title' => 'Başlığın üstünde',
-				'with_authors' => 'Yazarlar ve tarih satırında',
-			),
-			'tags' => array(
-				'_' => 'Etiketler',
-				'both' => 'Başlıkta ve altbilgide',
-				'footer' => 'Altbilgide',
-				'header' => 'Başlıkta',
-				'none' => 'Yok',
-			),
-			'tags_max' => array(
-				'_' => 'Gösterilecek maksimum etiket sayısı',
-				'help' => '0: tüm etiketleri göster ve daraltma',
-			),
-		),
 		'articles_per_page' => 'Sayfa başına makale sayısı',
 		'auto_load_more' => 'Sayfanın altından daha fazla makale yükle',
 		'auto_remove_article' => 'Okuduktan sonra makaleleri gizle',
@@ -270,7 +284,6 @@ return array(
 		'display_categories_unfolded' => 'Açılacak kategoriler',
 		'headline' => array(
 			'articles' => 'Makaleler: Aç/Kapat',
-			'articles_header_footer' => 'Makaleler: başlık/altbilgi',
 			'categories' => 'Sol gezinme: Kategoriler',
 			'mark_as_read' => 'Makaleyi okundu olarak işaretle',
 			'misc' => 'Çeşitli',
@@ -287,7 +300,7 @@ return array(
 			'focus' => 'odaklandığında (önemli beslemeler hariç)',
 			'keep_max_n_unread' => 'Okunmamış olarak tutulacak maksimum makale sayısı',
 			'scroll' => 'kaydırırken (önemli beslemeler hariç)',
-			'upon_gone' => 'artık上游 haber akışında olmadığında',
+			'upon_gone' => 'artık kaynak haber akışında olmadığında',
 			'upon_reception' => 'makale alındığında',
 			'when' => 'Bir makaleyi okundu olarak işaretle…',
 			'when_same_guid_in_category' => 'eğer kategorinin en yeni <i>n</i> makalesi arasında aynı GUID zaten varsa',
@@ -311,9 +324,10 @@ return array(
 			'when' => 'Bir makaleyi favori olarak işaretle…',
 		),
 		'sticky_post' => 'Makale açıldığında üstte sabitle',
-		'sticky_sort' => 'Gezinme sırasında el ile belirlenen sıralama düzenini koru',	// DIRTY
-		'sticky_sort_help' => 'Son el ile belirlenen sıralama düzeninin etkin kalıp kalmayacağını ya da her kategori veya beslemenin her zaman kendi varsayılan veya genel ayarını kullanacağını belirler.',	// DIRTY
+		'sticky_sort' => 'Gezinme sırasında el ile belirlenen sıralama düzenini koru',
+		'sticky_sort_help' => 'Son el ile belirlenen sıralama düzeninin etkin kalıp kalmayacağını ya da her kategori veya beslemenin her zaman kendi varsayılan veya genel ayarını kullanacağını belirler.',
 		'title' => 'Okuma',
+		'title_opens_website' => 'Makale başlığına tıklamak, makaleyi orijinal web sitesinde açar',
 		'view' => array(
 			'default' => 'Varsayılan görünüm',
 			'global' => 'Genel görünüm',
@@ -370,9 +384,9 @@ return array(
 		'see_on_website' => 'Orijinal web sitesinde gör',
 		'shift_for_all_read' => '+ <kbd>Alt ⎇</kbd> önceki makaleleri okundu olarak işaretlemek için<br />+ <kbd>⇧ Shift</kbd> tüm makaleleri okundu olarak işaretlemek için',
 		'skip_next_article' => 'Açmadan sonrakine odaklan',
-		'skip_previous_article' => 'Açmadan öncesine odaklan',
+		'skip_previous_article' => 'Açmadan öncekine odaklan',
 		'title' => 'Kısayollar',
-		'toggle_aside' => 'Yan paneli aç',
+		'toggle_aside' => 'Yan paneli aç/kapat',
 		'toggle_media' => 'Medyayı oynat/duraklat',
 		'user_filter' => 'Kullanıcı sorgularına eriş',
 		'user_filter_help' => 'Eğer yalnızca bir kullanıcı sorgusu varsa, o kullanılır. Aksi takdirde, sorgular numaralarıyla erişilebilir.',

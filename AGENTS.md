@@ -20,6 +20,30 @@ More information can be found in [README](README.md) and in the [documentation](
 * **`AGENTS.md`** is the entry point description for AI coding agents and contributors, referencing other documents such as instructions and skills.
 * Favour standard conventions over vendor-specific ones.
 * To reduce duplication, refer to enforceable configuration files instead of excessive free-text repetitions.
+* **Note:** Please limit AI-assisted pull requests to **10 open at a time** per contributor, and send them directly without filing an issue first, to reduce noise.
+* When reporting or fixing a bug, state in the issue or pull request (optional for security reports), to help prioritize the bugs that people encounter:
+	* How it was found: “By a user of FreshRSS (no AI assistance)”, “By a user of FreshRSS (with AI assistance)” or “Not by a user of FreshRSS (e.g. by looking for bugs with an AI agent or in the code)”.
+		Never claim “By a user” for a bug that an agent found without human involvement, even if the agent was using FreshRSS or reproduced it afterwards.
+	* Whether it was reproduced on a real FreshRSS instance: “Yes, on a running FreshRSS instance” or “No, only from reading the code”.
+		Reproduce it on an instance if at all possible, and never claim it without having done it. A unit test alone does not count.
+
+## Pull requests
+
+Maintainers review every changed line, so the best pull request is the smallest diff that solves the problem.
+
+* Change only the lines needed for the task at hand: one topic per pull request.
+* Do not refactor, rename, reformat, reorder, or fix unrelated issues in passing: mention them in the pull request description instead.
+* Prefer adapting an existing line over adding new code, and do not add abstractions, options, or defensive checks that the task does not require.
+* Do not add comments, unless the code would otherwise be misleading to a maintainer.
+	In particular, no comments that restate the code or describe the change, the bug, or its history: that belongs in the pull request description.
+* Do not edit or remove existing comments unless the change makes them wrong.
+* Keep tests minimal: cover the changed behaviour once, preferably by extending an existing test, and do not test each function individually.
+	Excessive tests bury reviewers and make the code harder to change.
+* Before submitting, review the full diff (`git diff edge...HEAD`) once more, to simplify it: a first working version can usually be made considerably smaller.
+	Revert every hunk that is not strictly needed.
+* When maintaining a pull request, merge `edge` when there are conflicts to resolve, and avoid force-push or rewrite.
+	See [Working with pull requests](docs/en/developers/04_Pull_requests.md#how-to-sync-your-pr-with-the-edge-branch).
+* Read [`_general.instructions.md`](.github/instructions/_general.instructions.md), and the instructions in the same folder matching the types of the files changed.
 
 ## Code structure
 
@@ -74,7 +98,7 @@ FreshRSS_Factory::createEntryDao();
 # Runs all tests: PHPUnit, PHPCS, PHPStan, typos
 make test-all
 
-# Auto-fix all trivial issues: whitespace, RTL CSS, translations
+# Auto-fix all trivial issues: whitespace, RTL CSS, translations, SVG image optimization
 make fix-all
 
 # See a list of commands:
@@ -110,3 +134,7 @@ or at least re-apply the file permissions after CLI operations:
 ```sh
 cli/access-permissions.sh
 ```
+
+## Security scanning
+
+Review [`SECURITY.md`](SECURITY.md) and [`docs/threat_model.md`](docs/threat_model.md) for more information.

@@ -72,6 +72,8 @@ class FreshRSS_tag_Controller extends FreshRSS_ActionController {
 			if ($id_tag !== 0) {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tagDAO->deleteTag($id_tag);
+				FreshRSS_Context::userConf()->queries = FreshRSS_UserQuery::remove_query_by_get('t_' . $id_tag, FreshRSS_Context::userConf()->queries);
+				FreshRSS_Context::userConf()->save();
 			}
 		} else {
 			Minz_Error::error(405);
@@ -145,7 +147,7 @@ class FreshRSS_tag_Controller extends FreshRSS_ActionController {
 	}
 
 	public function getTagsForEntryAction(): void {
-		if (!FreshRSS_Auth::hasAccess() && !FreshRSS_Context::systemConf()->allow_anonymous) {
+		if (!FreshRSS_Auth::hasAccess() && !FreshRSS_Auth::allowAnonymous()) {
 			Minz_Error::error(403);
 		}
 		$this->view->_layout(null);
@@ -153,7 +155,11 @@ class FreshRSS_tag_Controller extends FreshRSS_ActionController {
 		header('Cache-Control: private, no-cache, no-store, must-revalidate');
 		$id_entry = Minz_Request::paramString('id_entry');
 		$tagDAO = FreshRSS_Factory::createTagDao();
-		$this->view->tagsForEntry = $tagDAO->getTagsForEntry($id_entry);
+		$tagsForEntry = $tagDAO->getTagsForEntry($id_entry);
+		foreach ($tagsForEntry as $key => $tag) {
+			$tagsForEntry[$key]['name'] = htmlspecialchars_decode($tag['name'], ENT_QUOTES);
+		}
+		$this->view->tagsForEntry = $tagsForEntry;
 	}
 
 	public function addAction(): void {
@@ -240,7 +246,6 @@ class FreshRSS_tag_Controller extends FreshRSS_ActionController {
 	}
 
 	public static function escapeForSearch(string $tag): string {
-		$tag = htmlspecialchars_decode($tag, ENT_QUOTES);
-		return str_replace([' ', '(', ')'], ['+', '\\(', '\\)'], $tag);
+		return FreshRSS_Search::quote(htmlspecialchars_decode($tag, ENT_QUOTES));
 	}
 }

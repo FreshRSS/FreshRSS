@@ -51,18 +51,22 @@ return array(
 			'ok' => 'data 目录权限正常',
 		),
 		'database-connection' => array(
-			'nok' => 'Database connection error.',	// TODO
-			'ok' => 'Database connection is good.',	// TODO
+			'nok' => '数据库连接错误。',
+			'ok' => '数据库连接正常。',
 		),
 		'database-table' => array(
-			'nok' => 'Database table "%s" is incomplete.',	// TODO
-			'ok' => 'Database table "%s" is good.',	// TODO
+			'nok' => '数据库表 "%s" 不完整。',
+			'ok' => '数据库表 "%s" 正常。',
 		),
 		'database-tables' => array(
-			'nok' => 'Some database tables are missing.',	// TODO
-			'ok' => 'All database tables exist.',	// TODO
+			'nok' => '缺少部分数据库表。',
+			'ok' => '所有数据库表都存在。',
 		),
-		'database-title' => 'Database',	// TODO
+		'database-title' => '数据库',
+		'docroot' => array(
+			'nok' => '你的 Web 服务器文档根目录似乎没有指向 <code>./p/</code> 文件夹。<code>./data/</code> 等其他文件夹可能会被公开访问。',
+			'ok' => '你的 Web 服务器文档根目录正确指向 <code>./p/</code> 文件夹。',
+		),
 		'dom' => array(
 			'nok' => '找不到用于浏览 DOM 的库（php-xml 包）',
 			'ok' => '已找到用于浏览 DOM 的库',
@@ -76,6 +80,14 @@ return array(
 			'ok' => '已找到 fileinfo 库',
 		),
 		'files' => '文件相关',
+		'gmp' => array(
+			'nok' => '找不到 32 位 PHP 所需的 GMP 扩展（php-gmp 软件包）。',
+			'ok' => '你已安装 32 位 PHP 所需的 GMP 扩展。',
+		),
+		'intl-data' => array(
+			'nok' => '推荐的 php-intl 扩展已安装，但区域设置数据集不完整。建议安装 <code>icu-data-full</code> 软件包，以支持更多语言。',
+			'ok' => '已安装推荐的 php-intl 扩展，且区域设置数据集完整。',
+		),
 		'intl' => array(
 			'nok' => '无法找到推荐用于国际化支持的 php-intl 扩展。',
 			'ok' => '已找到推荐用于国际化支持的 php-intl 扩展。',
@@ -141,7 +153,7 @@ return array(
 	'congratulations' => '恭喜！',
 	'default_user' => array(
 		'_' => '默认用户名',
-		'max_char' => '最多 16 个数字或字母',
+		'max_char' => '1-39 个字符：字母、数字和 <code>. _ @ -</code>',
 	),
 	'fix_errors_before' => '请在继续下一步前修复错误',
 	'javascript_is_better' => '启用 JavaScript 会使 FreshRSS 工作得更好',

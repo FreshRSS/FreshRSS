@@ -4,19 +4,19 @@
 ?>
 <?= '<?xml version="1.0" encoding="UTF-8" ?>'; ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/" <?=
-	$this->rss_base === '' ? '' : ' xml:base="' . $this->rss_base . '"' ?>>
+	$this->rss_base === '' ? '' : ' xml:base="' . xml_encode_html_text($this->rss_base) . '"' ?>>
 	<channel>
-		<title><?= $this->rss_title ?></title>
-		<link><?= $this->html_url ?></link>
-		<description><?= $this->description ?: _t('index.feed.rss_of', $this->rss_title) ?></description>
+		<title><?= xml_encode_html_text($this->rss_title) ?></title>
+		<link><?= xml_encode_html_text($this->html_url) ?></link>
+		<description><?= xml_encode_html_text($this->description ?: _t('index.feed.rss_of', $this->rss_title)) ?></description>
 		<pubDate><?= date('D, d M Y H:i:s O') ?></pubDate>
 		<lastBuildDate><?= gmdate('D, d M Y H:i:s') ?> GMT</lastBuildDate>
-		<atom:link href="<?= $this->rss_url ?>" rel="self" type="application/rss+xml" />
+		<atom:link href="<?= xml_encode_html_text($this->rss_url) ?>" rel="self" type="application/rss+xml" />
 		<?php if ($this->image_url !== ''): ?>
 		<image>
-			<url><?= $this->image_url ?></url>
-			<title><?= $this->rss_title ?></title>
-			<link><?= $this->html_url ?></link>
+			<url><?= xml_encode_html_text($this->image_url) ?></url>
+			<title><?= xml_encode_html_text($this->rss_title) ?></title>
+			<link><?= xml_encode_html_text($this->html_url) ?></link>
 		</image>
 		<?php endif; ?>
 <?php
@@ -30,28 +30,30 @@ foreach ($this->entries as $item) {
 	}
 ?>
 		<item>
-			<title><?= $item->title() ?></title>
-			<link><?= $item->link() ?></link>
+			<title><?= xml_encode_html_text($item->title()) ?></title>
+			<link><?= xml_encode_html_text($item->link()) ?></link>
 			<?php
 				$authors = $item->authors();
 				if (is_array($authors)) {
 					foreach ($authors as $author) {
-						echo "\t\t\t", '<dc:creator>', $author, '</dc:creator>', "\n";
+						echo "\t\t\t", '<dc:creator>', xml_encode_html_text($author), '</dc:creator>', "\n";
 					}
 				}
 
-				if ($this->publishLabelsInsteadOfTags) {
+				if ($this->includeUserLabels) {
 					$categories = $this->entryIdsTagNames['e_' . $item->id()] ?? [];
 					if (is_array($categories)) {
 						foreach ($categories as $category) {
-							echo "\t\t\t", '<category>', $category, '</category>', "\n";
+							echo "\t\t\t", '<category>', xml_encode_html_text(htmlspecialchars($this->userLabelPrefix, ENT_NOQUOTES, 'UTF-8') . $category), '</category>', "\n";
 						}
 					}
-				} else {
+				}
+
+				if (!$this->excludeArticleTags) {
 					$categories = $item->tags();
 					if (is_array($categories)) {
 						foreach ($categories as $category) {
-							echo "\t\t\t", '<category>', $category, '</category>', "\n";
+							echo "\t\t\t", '<category>', xml_encode_html_text($category), '</category>', "\n";
 						}
 					}
 				}
@@ -60,10 +62,10 @@ foreach ($this->entries as $item) {
 				$thumbnail = $item->thumbnail(false);
 				if (!empty($thumbnail['url'])) {
 					// https://www.rssboard.org/media-rss#media-thumbnails
-					echo "\t\t\t", '<media:thumbnail url="' . $thumbnail['url']
-						. (empty($thumbnail['width']) ? '' : '" width="' . $thumbnail['width'])
-						. (empty($thumbnail['height']) ? '' : '" height="' . $thumbnail['height'])
-						. (empty($thumbnail['time']) ? '' : '" time="' . $thumbnail['time'])
+					echo "\t\t\t", '<media:thumbnail url="' . xml_encode_html_text($thumbnail['url'])
+						. (empty($thumbnail['width']) ? '' : '" width="' . xml_encode_html_text($thumbnail['width']))
+						. (empty($thumbnail['height']) ? '' : '" height="' . xml_encode_html_text($thumbnail['height']))
+						. (empty($thumbnail['time']) ? '' : '" time="' . xml_encode_html_text($thumbnail['time']))
 						. '" />', "\n";
 					// Mostly for MailChimp + Feedbro which do not support <media:thumbnail> https://mailchimp.com/help/rss-merge-tags/
 					$thumbnail['medium'] ??= 'image';
@@ -83,27 +85,39 @@ foreach ($this->entries as $item) {
 					}
 					$mediaCredits = '';
 					foreach ($credits as $credit) {
-						$mediaCredits = '<media:credit>' . $credit . '</media:credit>';
+						$mediaCredits .= '<media:credit>' . xml_encode_html_text($credit) . '</media:credit>';
 					}
 
 					// https://www.rssboard.org/media-rss
-					echo "\t\t\t", '<media:content url="' . $enclosure['url']
-						. (empty($enclosure['medium']) ? '' : '" medium="' . $enclosure['medium'])
-						. (empty($enclosure['type']) ? '' : '" type="' . $enclosure['type'])
-						. (empty($enclosure['length']) ? '' : '" length="' . $enclosure['length'])
-						. (empty($enclosure['height']) ? '' : '" height="' . $enclosure['height'])
-						. (empty($enclosure['width']) ? '' : '" width="' . $enclosure['width'])
+					echo "\t\t\t", '<media:content url="' . xml_encode_html_text($enclosure['url'])
+						. (empty($enclosure['medium']) ? '' : '" medium="' . xml_encode_html_text($enclosure['medium']))
+						. (empty($enclosure['type']) ? '' : '" type="' . xml_encode_html_text($enclosure['type']))
+						. (empty($enclosure['length']) ? '' : '" length="' . xml_encode_html_text($enclosure['length']))
+						. (empty($enclosure['height']) ? '' : '" height="' . xml_encode_html_text($enclosure['height']))
+						. (empty($enclosure['width']) ? '' : '" width="' . xml_encode_html_text($enclosure['width']))
 						. '">'
-						. (empty($enclosure['title']) ? '' : '<media:title type="html">' . $enclosure['title'] . '</media:title>')
+						. (empty($enclosure['title']) ? '' : '<media:title type="html">' . xml_encode_html_text($enclosure['title']) . '</media:title>')
 						. $mediaCredits
 						. '</media:content>', "\n";
+					// RSS 2.0 <enclosure> for BitTorrent clients that ignore Media RSS (e.g. qBittorrent)
+					// https://www.rssboard.org/rss-specification#ltenclosuregtSubelementOfLtitemgt
+					$enclosureUrl = (string)$enclosure['url'];
+					$enclosureType = strtolower((string)($enclosure['type'] ?? ''));
+					if ($enclosureType === 'application/x-bittorrent' || preg_match('~^magnet:|\.torrent(\?|#|$)~i', $enclosureUrl) === 1) {
+						echo "\t\t\t", '<enclosure url="' . xml_encode_html_text($enclosureUrl) . '" type="application/x-bittorrent"'
+							. (empty($enclosure['length']) ? '' : ' length="' . xml_encode_html_text($enclosure['length']) . '"')
+							. '/>', "\n";
+					}
 				}
 			?>
 			<description><![CDATA[<?php
-	echo $item->content(false);
+	// A CDATA section cannot contain `]]>`, which is split into two sections
+	echo str_replace(']]>', ']]]]><![CDATA[>', xml_strip_invalid_chars($item->attributeString('diff') ?? $item->content(false)));
 ?>]]></description>
+			<?php if ($item->explicitDate() !== null): ?>
 			<pubDate><?= date('D, d M Y H:i:s O', $item->date(true)) ?></pubDate>
-			<guid isPermaLink="false"><?= $item->id() > 0 ? $item->id() : $item->guid() ?></guid>
+			<?php endif; ?>
+			<guid isPermaLink="false"><?= $item->id() > 0 ? $item->id() : xml_encode_html_text($item->guid()) ?></guid>
 		</item>
 <?php } ?>
 

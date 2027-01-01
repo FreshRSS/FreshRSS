@@ -32,11 +32,46 @@ return array(
 	),
 	'display' => array(
 		'_' => 'Zobrazení',
+		'article' => array(
+			'authors_date' => array(
+				'_' => 'Autoři a datum',
+				'both' => 'V záhlaví a zápatí',
+				'footer' => 'V zápatí',
+				'header' => 'V záhlaví',
+				'none' => 'Žádný',
+			),
+			'feed_name' => array(
+				'above_title' => 'Nad názvem/štítky',
+				'none' => 'Žádný',
+				'with_authors' => 'V řádku s autory a datem',
+			),
+			'feed_title' => 'Název feedu',
+			'icons' => array(
+				'_' => 'Article icons position<br /><small>(Reading view only)</small>',	// TODO
+				'above_title' => 'Above title',	// TODO
+				'with_authors' => 'In authors and date row',	// TODO
+			),
+			'tags' => array(
+				'_' => 'Štítky',
+				'both' => 'V záhlaví a zápatí',
+				'footer' => 'V zápatí',
+				'header' => 'V záhlaví',
+				'none' => 'Žádné',
+			),
+			'tags_max' => array(
+				'_' => 'Maximální počet zobrazených štítků',
+				'help' => '0 znamená: zobrazit všechny značky a nesbalovat je.',
+			),
+		),
 		'darkMode' => array(
 			'_' => 'Automatický tmavý režim',
 			'auto' => 'Automatický',
 			'help' => 'For compatible themes only',	// TODO
 			'no' => 'Ne',
+		),
+		'display_enclosures' => 'Show enclosures',	// TODO
+		'headline' => array(
+			'articles_header_footer' => 'Články: záhlaví/zápatí',
 		),
 		'icon' => array(
 			'bottom_line' => 'Spodní řádek',
@@ -68,6 +103,22 @@ return array(
 			'deprecated' => array(
 				'_' => 'Zastaralý',
 				'description' => 'Tento motiv již není podporován a v <a href="https://freshrss.github.io/FreshRSS/en/users/05_Configuration.html#theme" target="_blank">budoucí verzi FreshRSS</a> již nebude dostupný.',
+			),
+			'description' => array(
+				'alternative_dark' => 'Save my eyes!!!',	// TODO
+				'ansum' => 'Sandy theme',	// TODO
+				'atelier' => 'Modern light and dark theme in neutral colors',	// TODO
+				'dark' => 'The dark side of the “Origine” theme with low contrast colors.',	// TODO
+				'dark_pink' => 'Nice dawk pink theme. &gt;_&lt; UwU',	// TODO
+				'flat' => 'Flat theme for FreshRSS',	// TODO
+				'mapco' => 'Theme for FreshRSS',	// TODO
+				'nord' => 'A simple theme based on Nord’s color scheme',	// TODO
+				'origine' => 'The default theme for FreshRSS',	// TODO
+				'origine_compact' => 'A theme that tries to use the screen size more efficiently, based on Origine',	// TODO
+				'pafat' => 'A theme for FreshRSS',	// TODO
+				'reed' => 'Calm, warm theme with automatic dark mode',	// TODO
+				'reed_compact' => 'Reed with one-line article rows',	// TODO
+				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// TODO
 			),
 		),
 		'theme_not_available' => 'Motiv „%s“ již není dostupný. Zvolte jiný motiv, prosím.',
@@ -109,7 +160,7 @@ return array(
 		),
 	),
 	'mark_read_button' => array(
-		'_' => '„označit vše jako přečtené“ button',	// DIRTY
+		'_' => '„označit vše jako přečtené“ button',	// DIRTY - “Mark all as read” button
 		'big' => 'Big',	// TODO
 		'none' => 'None',	// TODO
 		'small' => 'Small',	// TODO
@@ -141,7 +192,7 @@ return array(
 			'check_link' => 'Check API status via: <kbd><a href="../api/" target="_blank">%s</a></kbd>',	// TODO
 			'disabled' => 'The API access is disabled.',	// TODO
 			'documentation_link' => 'See the <a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target="_blank">documentation and list of known apps</a>',	// TODO
-			'help' => 'See <a href="http://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target=_blank>documentation</a>',	// TODO
+			'help' => 'See <a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target=_blank>documentation</a>',	// TODO
 			'security_warning' => 'Use HTTPS. The API password is transmitted in clear text and may appear in server logs if sent via GET.',	// TODO
 		),
 		'change_password' => 'Change password',	// TODO
@@ -166,8 +217,9 @@ return array(
 			'_' => 'Použitý filtr:',
 			'categories' => 'Zobrazit podle kategorie',
 			'feeds' => 'Zobrazit podle kanálu',
-			'order' => 'Seřadit podle data',
-			'publish_labels_instead_of_tags' => 'Replace <i>feed tags</i> by <i>user labels</i> in the shared RSS',	// TODO
+			'include_article_tags_label' => 'Include article tags from feeds',	// TODO
+			'include_user_labels_label' => 'Include user labels, with prefix:',	// TODO
+			'order' => 'Sort by',	// TODO
 			'search' => 'Výraz',
 			'shareOpml' => 'Povolit sdílení příslušných kategorií a kanálů pomocí OPML',
 			'shareRss' => 'Povolit sdílení pomocí HTML &amp; RSS',
@@ -208,22 +260,15 @@ return array(
 			'opml' => 'Odkaz na seznam kanálů OPML, který lze sdílet',
 			'rss' => 'Odkaz na kanál RSS, který lze sdílet',
 		),
-		'state_0' => 'Zobrazit všechny články',
-		'state_1' => 'Zobrazit přečtené články',
-		'state_2' => 'Zobrazit nepřečtené články',
-		'state_3' => 'Zobrazit všechny články',
-		'state_4' => 'Zobrazit oblíbené články',
-		'state_5' => 'Zobrazit přečtené oblíbené články',
-		'state_6' => 'Zobrazit nepřečtené oblíbené články',
-		'state_7' => 'Zobrazit oblíbené články',
-		'state_8' => 'Zobrazit neoblíbené články',
-		'state_9' => 'Zobrazit přečtené neoblíbené články',
-		'state_10' => 'Zobrazit nepřečtené neoblíbené články',
-		'state_11' => 'Zobrazit neoblíbené články',
-		'state_12' => 'Zobrazit všechny články',
-		'state_13' => 'Zobrazit přečtené články',
-		'state_14' => 'Zobrazit nepřečtené články',
-		'state_15' => 'Zobrazit všechny články',
+		'state_all' => 'Zobrazit všechny články',
+		'state_favorite' => 'Zobrazit oblíbené články',
+		'state_not_favorite' => 'Zobrazit neoblíbené články',
+		'state_read' => 'Zobrazit přečtené články',
+		'state_read_favorite' => 'Zobrazit přečtené oblíbené články',
+		'state_read_not_favorite' => 'Zobrazit přečtené neoblíbené články',
+		'state_unread' => 'Zobrazit nepřečtené články',
+		'state_unread_favorite' => 'Zobrazit nepřečtené oblíbené články',
+		'state_unread_not_favorite' => 'Zobrazit nepřečtené neoblíbené články',
 		'title' => 'Uživatelské dotazy',
 	),
 	'reading' => array(
@@ -231,37 +276,6 @@ return array(
 		'after_onread' => 'Po „označit vše jako přečtené“',
 		'always_show_favorites' => 'Ve výchozím nastavení zobrazit všechny články v oblíbených',
 		'apply_to_individual_feed' => 'Applies to feeds individually',	// TODO
-		'article' => array(
-			'authors_date' => array(
-				'_' => 'Autoři a datum',
-				'both' => 'V záhlaví a zápatí',
-				'footer' => 'V zápatí',
-				'header' => 'V záhlaví',
-				'none' => 'Žádný',
-			),
-			'feed_name' => array(
-				'above_title' => 'Nad názvem/štítky',
-				'none' => 'Žádný',
-				'with_authors' => 'V řádku s autory a datem',
-			),
-			'feed_title' => 'Název feedu',
-			'icons' => array(
-				'_' => 'Article icons position<br /><small>(Reading view only)</small>',	// TODO
-				'above_title' => 'Above title',	// TODO
-				'with_authors' => 'In authors and date row',	// TODO
-			),
-			'tags' => array(
-				'_' => 'Štítky',
-				'both' => 'V záhlaví a zápatí',
-				'footer' => 'V zápatí',
-				'header' => 'V záhlaví',
-				'none' => 'Žádné',
-			),
-			'tags_max' => array(
-				'_' => 'Maximální počet zobrazených štítků',
-				'help' => '0 znamená: zobrazit všechny značky a nesbalovat je.',
-			),
-		),
 		'articles_per_page' => 'Počet článků na stránku',
 		'auto_load_more' => 'Načítat další články dole na stránce',
 		'auto_remove_article' => 'Po přečtení články skrýt',
@@ -270,7 +284,6 @@ return array(
 		'display_categories_unfolded' => 'Kategorii, které rozbalovat',
 		'headline' => array(
 			'articles' => 'Články: Otevřít/zavřít',
-			'articles_header_footer' => 'Články: záhlaví/zápatí',
 			'categories' => 'Navigace vlevo: Kategorie',
 			'mark_as_read' => 'Označit článek jako přečtený',
 			'misc' => 'Různé',
@@ -286,13 +299,13 @@ return array(
 			'article_viewed' => 'když je článek zobrazen',
 			'focus' => 'při zaměření (kromě důležitých kanálů)',
 			'keep_max_n_unread' => 'Maximální počet článků, které ponechat jako nepřečtené',
-			'scroll' => 'během posouvání (kromě důležitých kanálů)',	// DIRTY
+			'scroll' => 'během posouvání (kromě důležitých kanálů)',	// DIRTY - while scrolling (except for important feeds)
 			'upon_gone' => 'když se již nenachází v upstreamu zpráv.',
 			'upon_reception' => 'po obdržení článku',
 			'when' => 'Označit článek jako přečtený…',
 			'when_same_guid_in_category' => 'if an identical GUID already exists in the top <i>n</i> newest articles of the category',	// TODO
 			'when_same_title_in_category' => 'if an identical title already exists in the top <i>n</i> newest articles of the category',	// TODO
-			'when_same_title_in_feed' => 'když shodný název již existuje v top <i>n</i> nejnovějších článcích (of the feed)',	// DIRTY
+			'when_same_title_in_feed' => 'když shodný název již existuje v top <i>n</i> nejnovějších článcích (of the feed)',	// DIRTY - if an identical title already exists in the top <i>n</i> newest articles of the feed
 		),
 		'show' => array(
 			'_' => 'Počet zobrazených článků',
@@ -311,9 +324,10 @@ return array(
 			'when' => 'Mark an article as favourite…',	// TODO
 		),
 		'sticky_post' => 'Při otevření připnout článek na začátek',
-		'sticky_sort' => 'Zachovat ruční řazení při navigaci',	// DIRTY
-		'sticky_sort_help' => 'Určuje, zda se zachová poslední ruční řazení, nebo zda každá kategorie či kanál vždy použije vlastní výchozí nebo globální nastavení.',	// DIRTY
+		'sticky_sort' => 'Zachovat ruční řazení při navigaci',	// DIRTY - Keep custom sort order during navigation
+		'sticky_sort_help' => 'Určuje, zda se zachová poslední ruční řazení, nebo zda každá kategorie či kanál vždy použije vlastní výchozí nebo globální nastavení.',	// DIRTY - Determines whether the last custom sort order is kept active or whether each category or feed always uses its own default or global setting.
 		'title' => 'Čtení',
+		'title_opens_website' => 'Clicking on the article title opens it on its original website',	// TODO
 		'view' => array(
 			'default' => 'Výchozí zobrazení',
 			'global' => 'Zobrazení přehledu',

@@ -153,6 +153,7 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 			if (Minz_Request::hasParam('show_unread_count')) {
 				$feed->_attribute('show_unread_count', Minz_Request::paramTernary('show_unread_count'));
 			}
+			$feed->_attribute('display_enclosures', Minz_Request::paramTernary('display_enclosures'));
 
 			$keep_max_n_unread = Minz_Request::paramTernary('keep_max_n_unread') === true ? Minz_Request::paramInt('keep_max_n_unread') : null;
 			$feed->_attribute('keep_max_n_unread', $keep_max_n_unread >= 0 ? $keep_max_n_unread : null);
@@ -173,6 +174,7 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 			$max_redirs = Minz_Request::paramInt('curl_params_redirects');
 			$useragent = Minz_Request::paramString('curl_params_useragent', plaintext: true);
 			$proxy_address = Minz_Request::paramString('curl_params', plaintext: true);
+			$proxy_address = preg_replace('#^.*://#', '', $proxy_address) ?? $proxy_address;
 			$proxy_type = Minz_Request::paramIntNull('proxy_type');
 			$request_method = Minz_Request::paramString('curl_method', plaintext: true);
 			$request_fields = Minz_Request::paramString('curl_fields', plaintext: true);
@@ -269,6 +271,8 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 					$xPathSettings['itemTimestamp'] = Minz_Request::paramString('xPathItemTimestamp', true);
 				if (Minz_Request::paramString('xPathItemTimeFormat') != '')
 					$xPathSettings['itemTimeFormat'] = Minz_Request::paramString('xPathItemTimeFormat', true);
+				if (Minz_Request::paramString('xPathItemTimeLanguage') != '')
+					$xPathSettings['itemTimeLanguage'] = Minz_Request::paramString('xPathItemTimeLanguage', true);
 				if (Minz_Request::paramString('xPathItemThumbnail') != '')
 					$xPathSettings['itemThumbnail'] = Minz_Request::paramString('xPathItemThumbnail', true);
 				if (Minz_Request::paramString('xPathItemCategories') != '')
@@ -325,10 +329,9 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 			$feed->_attribute('path_entries_conditions', empty($conditions) ? null : $conditions);
 			$feed->_attribute('path_entries_filter', Minz_Request::paramString('path_entries_filter', true));
 
-			// @phpstan-ignore offsetAccess.nonOffsetAccessible
-			$favicon_path = isset($_FILES['newFavicon']) ? $_FILES['newFavicon']['tmp_name'] : '';
-			// @phpstan-ignore offsetAccess.nonOffsetAccessible
-			$favicon_size = isset($_FILES['newFavicon']) ? $_FILES['newFavicon']['size'] : 0;
+			$newFavicon = $_FILES['newFavicon'] ?? null;
+			$favicon_path = is_array($newFavicon) && is_string($newFavicon['tmp_name'] ?? null) ? $newFavicon['tmp_name'] : '';
+			$favicon_size = is_array($newFavicon) && is_int($newFavicon['size'] ?? null) ? $newFavicon['size'] : 0;
 
 			$favicon_uploaded = $favicon_path !== '';
 
@@ -397,7 +400,7 @@ class FreshRSS_subscription_Controller extends FreshRSS_ActionController {
 					return;
 				}
 				try {
-					$feed->setCustomFavicon(tmpPath: is_string($favicon_path) ? $favicon_path : '', values: $values);
+					$feed->setCustomFavicon(tmpPath: $favicon_path, values: $values);
 				} catch (FreshRSS_UnsupportedImageFormat_Exception $_) {
 					Minz_Request::bad(_t('feedback.sub.feed.favicon.unsupported_format'), $url_redirect);
 					return;

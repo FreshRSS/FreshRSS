@@ -1,9 +1,9 @@
 # Setting up Pocket ID
 
-**[Pocket ID](https://github.com/stonith404/pocket-id)** is a simple OIDC provider that allows users to authenticate with their passkeys to your services.
+**[Pocket ID](https://github.com/pocket-id/pocket-id)** is a simple OIDC provider that allows users to authenticate with their passkeys to your services.
 (See [FreshRSS’ OpenID Connect documentation](16_OpenID-Connect.md)).
 
-You can find more information in the [Pocket ID documentation](https://docs.pocket-id.org/introduction).
+You can find more information in the [Pocket ID documentation](https://pocket-id.org/docs/introduction).
 
 ## 1. Create OAuth2/OpenID Provider
 
@@ -12,7 +12,7 @@ Click on **Add OIDC Client** in the Pocket ID Web UI:
 ![pocket-id-1](../img/admins/pocket-id-1.png)
 
 Give the client a name. Under callback URLs, put the URL for your FreshRSS instance as such:
-`https://freshrss.your.domain/i/oidc/`.
+`https://freshrss.example.net/i/oidc/`.
 (Optional) Upload a logo for the client. Click Save.
 
 OIDC credentials for the client will be generated. Click *Show more details* to view all generated fields.
@@ -29,7 +29,7 @@ This is an example docker-compose file for FreshRSS with OIDC enabled.
 ```yaml
 services:
   freshrss:
-    image: freshrss/freshrss
+    image: freshrss/freshrss:edge
     container_name: freshrss
     ports:
       - 8080:80
@@ -42,7 +42,7 @@ services:
       OIDC_ENABLED: 1
       OIDC_CLIENT_ID: <POCKET_ID_CLIENT_ID>
       OIDC_CLIENT_SECRET: <POCKET_ID_SECRET>
-      OIDC_PROVIDER_METADATA_URL: https://pocketid.your.domain/.well-known/openid-configuration
+      OIDC_PROVIDER_METADATA_URL: https://pocketid.example.net/.well-known/openid-configuration
       OIDC_SCOPES: openid email profile
       OIDC_X_FORWARDED_HEADERS: X-Forwarded-Proto X-Forwarded-Host
       OIDC_REMOTE_USER_CLAIM: preferred_username
@@ -65,5 +65,7 @@ Back in your Pocket ID window, once your Pocket ID credentials are copied over, 
 
 If you are setting up a new instance of FreshRSS, simply start the container with the OIDC variables and navigate to your FreshRSS URL.
 If you are adding OIDC to an existing FreshRSS instance, recreate the container with the docker-compose file with the OIDC variables in it and navigate to your FreshRSS URL.
+If after adding to existing it still redirects to a login form after successful PocketID login, you will need to login as an admin and change the Authentication Method.
+Go to Settings->Administration->Authentication and if not already set change the Authentication Method to “HTTP”.
 
 See [FreshRSS’ OpenID Connect documentation](16_OpenID-Connect.md) for more information.

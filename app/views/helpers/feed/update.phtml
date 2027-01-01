@@ -173,6 +173,17 @@
 				</div>
 			</div>
 
+			<div class="form-group">
+				<label class="group-name" for="display_enclosures"><?= _t('conf.display.display_enclosures') ?></label>
+				<div class="group-controls">
+					<select name="display_enclosures" id="display_enclosures" class="w50">
+						<option value=""<?= $this->feed->attributeBoolean('display_enclosures') === null ? ' selected="selected"' : '' ?>><?= _t('gen.short.by_default') ?></option>
+						<option value="0"<?= $this->feed->attributeBoolean('display_enclosures') === false ? ' selected="selected"' : '' ?>><?= _t('gen.short.no') ?></option>
+						<option value="1"<?= $this->feed->attributeBoolean('display_enclosures') === true ? ' selected="selected"' : '' ?>><?= _t('gen.short.yes') ?></option>
+					</select>
+				</div>
+			</div>
+
 			<?php
 				$feedDefaultSort = $this->feed->defaultSort();
 				$feedDefaultOrder = $this->feed->defaultOrder();
@@ -258,12 +269,21 @@
 				</div>
 			</div>
 
-			<?php if ($this->feed->pubSubHubbubEnabled()) { ?>
+			<?php
+			if ($this->feed->pubSubHubbubEnabled()) {
+				$websub = _t('sub.feed.websub');
+			} elseif ($this->feed->pubSubHubbubPending()) {
+				$websub = _t('sub.feed.websub_pending');
+			} else {
+				$websub = '';
+			}
+			if ($websub !== '') {
+				?>
 				<div class="form-group">
 					<div class="group-controls">
 						<label class="checkbox" for="pubsubhubbub">
 							<input type="checkbox" name="pubsubhubbub" id="pubsubhubbub" disabled="disabled" value="1" checked="checked" />
-							<?= _t('sub.feed.websub') ?>
+							<?= $websub ?>
 						</label>
 					</div>
 				</div>
@@ -274,11 +294,14 @@
 					<button type="submit" class="btn btn-important"><?= _t('gen.action.submit') ?></button>
 					<button type="reset" class="btn"><?= _t('gen.action.cancel') ?></button>
 					<?php
-					if ($from === '') {
-						$url = _url('feed', 'delete', 'id', $this->feed->id());
-					} else {
-						$url = _url('feed', 'delete', 'id', $this->feed->id(), 'from', $from);
+					$deleteParams = ['id', $this->feed->id()];
+					if ($from !== '') {
+						array_push($deleteParams, 'from', $from);
 					}
+					if (Minz_Request::paramBoolean('error')) {
+						array_push($deleteParams, 'error', 1);
+					}
+					$url = _url('feed', 'delete', ...$deleteParams);
 					?>
 					<button type="submit" class="btn btn-attention confirm"
 						data-str-confirm="<?= _t('gen.js.confirm_action_feed_cat') ?>"
@@ -548,6 +571,7 @@
 							data-show="json_dotnotation"><?= _t('sub.feed.kind.json_dotnotation') ?></option>
 						<option value="<?= FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION ?>" <?= $this->feed->kind() === FreshRSS_Feed::KIND_HTML_XPATH_JSON_DOTNOTATION ? 'selected="selected"' : '' ?>
 							data-show="json_dotnotation xPathToJsonGroup"><?= _t('sub.feed.kind.html_json') ?></option>
+						<option value="<?= FreshRSS_Feed::KIND_PLAIN_TEXT ?>" <?= $this->feed->kind() === FreshRSS_Feed::KIND_PLAIN_TEXT ? 'selected="selected"' : '' ?>><?= _t('sub.feed.kind.plain_text') ?></option>
 					</select>
 				</div>
 			</div>
@@ -621,6 +645,22 @@
 				<div class="group-controls">
 					<textarea class="w100" name="xPathItemTimeFormat" id="xPathItemTimeFormat" rows="2" cols="64" spellcheck="false"><?= $xpath['itemTimeFormat'] ?? '' ?></textarea>
 					<p class="help"><?= _i('help') ?> <?= _t('sub.feed.kind.html_xpath.item_timeFormat.help') ?></p>
+				</div>
+			</div>
+			<div class="form-group">
+				<label class="group-name" for="xPathItemTimeLanguage">
+					<?= _t('sub.feed.kind.html_xpath.item_timeLanguage') ?></label>
+				<div class="group-controls">
+					<?php $itemTimeLanguage = $xpath['itemTimeLanguage'] ?? ''; ?>
+					<?php $languages = date_languages(); ?>
+					<?php if ($itemTimeLanguage != '' && !isset($languages[$itemTimeLanguage])) { $languages[$itemTimeLanguage] = $itemTimeLanguage; } ?>
+					<select name="xPathItemTimeLanguage" id="xPathItemTimeLanguage">
+						<option value=""<?= $itemTimeLanguage === '' ? ' selected="selected"' : '' ?>><?= _t('gen.short.by_default') ?></option>
+						<?php foreach ($languages as $lang => $label) { ?>
+						<option value="<?= $lang ?>"<?= $itemTimeLanguage === $lang ? ' selected="selected"' : '' ?>><?= $label ?></option>
+						<?php } ?>
+					</select>
+					<p class="help"><?= _i('help') ?> <?= _t('sub.feed.kind.html_xpath.item_timeLanguage.help') ?></p>
 				</div>
 			</div>
 			<div class="form-group">

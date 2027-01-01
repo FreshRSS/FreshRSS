@@ -27,17 +27,17 @@ final class FreshRSS_dotNotation_Util
 			return $array;
 		}
 
+		// Escape `&` operator
+		$key = preg_replace_callback('/(?P<delim>[\'"])(?P<text>.*?)(?P=delim)/',
+			fn(array $matches): string => str_replace('&', '＆', $matches[0]),
+			$key) ?? $key;
+
 		// If the key is a simple string, return the text
 		if (preg_match('/^(?P<delim>[\'"])(?P<text>[^&]*)(?P=delim)$/', $key, $matches)) {
 			$text = $matches['text'];
 			$text = str_replace('＆', '&', $text);	// Unescape `&`
 			return $text;
 		}
-
-		// Escape `&` operator
-		$key = preg_replace_callback('/(?P<delim>[\'"])(?P<text>.*?)(?P=delim)/',
-			fn(array $matches): string => str_replace('&', '＆', $matches[0]),
-			$key) ?? $key;
 
 		// If the key contains string concatenations with `&`, process them
 		$concats = explode('&', $key);
@@ -53,7 +53,7 @@ final class FreshRSS_dotNotation_Util
 		}
 
 		// Compatibility with brackets path such as `items[0].value`
-		$key = preg_replace('/\[(\d+)\]/', '.$1', $key);
+		$key = preg_replace(['/^\[(\d+)\]/', '/\[(\d+)\]/'], ['$1', '.$1'], $key);
 		if ($key === null) {
 			return null;
 		}
@@ -153,26 +153,31 @@ final class FreshRSS_dotNotation_Util
 		foreach ($jsonItems as $jsonItem) {
 			$rssItem = [];
 			$rssItem['link'] = isset($dotNotation['itemUri']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemUri']) ?? '' : '';
-			if (empty($rssItem['link'])) {
-				continue;
-			}
 			$rssItem['title'] = isset($dotNotation['itemTitle']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTitle']) ?? '' : '';
 			$rssItem['author'] = isset($dotNotation['itemAuthor']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemAuthor']) ?? '' : '';
+			$jsonItemAuthors = isset($dotNotation['itemAuthors']) ? FreshRSS_dotNotation_Util::get($jsonItem, $dotNotation['itemAuthors']) : null;
+			if (is_array($jsonItemAuthors) && $jsonItemAuthors !== []) {
+				$rssItem['author'] = implode('; ', array_filter(array_column($jsonItemAuthors, 'name'), is_string(...)));
+			}
 			$rssItem['timestamp'] = isset($dotNotation['itemTimestamp']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTimestamp']) ?? '' : '';
 
 			//get simple content, but if a path for HTML content has been provided, replace the simple content with HTML content
 			$rssItem['content'] = isset($dotNotation['itemContent']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContent']) ?? '' : '';
-			$rssItem['content'] = isset($dotNotation['itemContentHTML'])
-				? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContentHTML']) ?? ''
-				: $rssItem['content'];
+			if (isset($dotNotation['itemContentHTML'])) {
+				$htmlContent = FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemContentHTML']);
+				$rssItem['content'] = $htmlContent ?? Minz_Helper::htmlspecialchars_utf8($rssItem['content']);
+			}
 
 			if (isset($dotNotation['itemTimeFormat']) && is_string($dotNotation['itemTimeFormat'])) {
 				if ($dotNotation['itemTimeFormat'] === 'U' && strlen($rssItem['timestamp']) > 10) {
 					// Compatibility with Unix timestamp in milliseconds
 					$rssItem['timestamp'] = substr($rssItem['timestamp'], 0, -3);
 				}
-				$dateTime = DateTime::createFromFormat($dotNotation['itemTimeFormat'], $rssItem['timestamp']);
+				$dateTime = str_contains($rssItem['timestamp'], "\0") ? false : DateTime::createFromFormat($dotNotation['itemTimeFormat'], $rssItem['timestamp']);
 				if ($dateTime != false) {
+					if (date_parse_from_format($dotNotation['itemTimeFormat'], $rssItem['timestamp'])['hour'] === false) {
+						$dateTime->setTime(0, 0);
+					}
 					$rssItem['timestamp'] = $dateTime->format(DateTime::ATOM);
 				}
 			}
@@ -194,22 +199,31 @@ final class FreshRSS_dotNotation_Util
 			$rssItem['thumbnail'] = isset($dotNotation['itemThumbnail']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemThumbnail']) ?? '' : '';
 
 			//Enclosures?
+			$enclosures = [];
 			if (isset($dotNotation['itemAttachment'])) {
 				$jsonItemAttachments = FreshRSS_dotNotation_Util::get($jsonItem, $dotNotation['itemAttachment']);
-				if (is_array($jsonItemAttachments) && count($jsonItemAttachments) > 0) {
-					$rssItem['attachments'] = [];
+				if (is_array($jsonItemAttachments)) {
 					foreach ($jsonItemAttachments as $attachment) {
-						$rssAttachment = [];
-						$rssAttachment['url'] = isset($dotNotation['itemAttachmentUrl'])
-							? FreshRSS_dotNotation_Util::getString($attachment, $dotNotation['itemAttachmentUrl'])
+						$url = isset($dotNotation['itemAttachmentUrl'])
+							? FreshRSS_dotNotation_Util::getString($attachment, $dotNotation['itemAttachmentUrl']) ?? ''
 							: '';
-						$rssAttachment['type'] = isset($dotNotation['itemAttachmentType'])
-							? FreshRSS_dotNotation_Util::getString($attachment, $dotNotation['itemAttachmentType'])
+						if ($url === '') {
+							continue;
+						}
+						$enclosure = ['url' => Minz_Helper::htmlspecialchars_utf8($url)];
+						$type = isset($dotNotation['itemAttachmentType'])
+							? FreshRSS_dotNotation_Util::getString($attachment, $dotNotation['itemAttachmentType']) ?? ''
 							: '';
-						$rssAttachment['length'] = isset($dotNotation['itemAttachmentLength'])
-							? FreshRSS_dotNotation_Util::get($attachment, $dotNotation['itemAttachmentLength'])
+						if ($type !== '') {
+							$enclosure['type'] = Minz_Helper::htmlspecialchars_utf8($type);
+						}
+						$length = isset($dotNotation['itemAttachmentLength'])
+							? FreshRSS_dotNotation_Util::getString($attachment, $dotNotation['itemAttachmentLength']) ?? ''
 							: '';
-						$rssItem['attachments'][] = $rssAttachment;
+						if (is_numeric($length)) {
+							$enclosure['length'] = (int)$length;
+						}
+						$enclosures[] = $enclosure;
 					}
 				}
 			}
@@ -225,11 +239,16 @@ final class FreshRSS_dotNotation_Util
 			if ($rssItem['title'] != '' || $rssItem['content'] != '' || $rssItem['link'] != '') {
 				// HTML-encoding/escaping of the relevant fields (all except 'content')
 				foreach (['author', 'guid', 'link', 'thumbnail', 'timestamp', 'tags', 'title'] as $key) {
-					if (!empty($rssItem[$key]) && is_string($rssItem[$key])) {
+					if (!empty($rssItem[$key])) {
 						$rssItem[$key] = Minz_Helper::htmlspecialchars_utf8($rssItem[$key]);
 					}
 				}
-				$view->entries[] = FreshRSS_Entry::fromArray($rssItem);
+				$rssItem['content'] = str_replace(']]>', ']]&gt;', $rssItem['content']);
+				$entry = FreshRSS_Entry::fromArray($rssItem);
+				if (!empty($enclosures)) {
+					$entry->_attribute('enclosures', $enclosures);
+				}
+				$view->entries[] = $entry;
 			}
 		}
 

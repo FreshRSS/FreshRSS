@@ -12,9 +12,9 @@ $extensionName = is_string($_GET['ext'] ?? null) ? $_GET['ext'] : '';
 
 if ($extensionName === '') {
 	$pathInfo = '';
-	if (empty($_SERVER['PATH_INFO']) || !is_string($_SERVER['PATH_INFO'] ?? null)) {
+	if (empty($_SERVER['PATH_INFO']) || !is_string($_SERVER['PATH_INFO'])) {
 		if (!empty($_SERVER['ORIG_PATH_INFO']) && is_string($_SERVER['ORIG_PATH_INFO'])) {
-			// Compatibility https://php.net/reserved.variables.server
+			// Compatibility https://www.php.net/reserved.variables.server
 			$pathInfo = $_SERVER['ORIG_PATH_INFO'];
 		}
 	} else {
@@ -58,7 +58,7 @@ if (empty(FreshRSS_Context::systemConf()->extensions_enabled[$extensionName])) {
 }
 
 // Only enable the extension that is being called
-FreshRSS_Context::systemConf()->extensions_enabled = [$extensionName => true];
+FreshRSS_Context::systemConf()->_temporaryAttribute('extensions_enabled', [$extensionName => true]);
 Minz_ExtensionManager::init();
 
 Minz_Translate::init();

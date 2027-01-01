@@ -25,10 +25,10 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 			}
 		}
 
-		$redirects = $curl_options[CURLOPT_MAXREDIRS] ?? null;
-		if (!is_int($redirects)) {
-			$redirects = 4;
-		} elseif ($redirects < 0) {
+		if (is_int($curl_options[CURLOPT_MAXREDIRS] ?? null)) {
+			$redirects = $curl_options[CURLOPT_MAXREDIRS];
+		}
+		if ($redirects < 0) {
 			$redirects = -1;	// infinite redirects
 		}
 		if (isset($curl_options[CURLOPT_FOLLOWLOCATION])) {
@@ -49,8 +49,25 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 		return FreshRSS_http_Util::getCurlResolveInfo($url);
 	}
 
+	/**
+	 * Called by SimplePie with `CURLOPT_PREREQFUNCTION` (PHP 8.4+ with cURL 7.80+), once cURL is connected.
+	 * Only complements `get_curl_resolve_info()`, which refuses an address before connecting (see `FreshRSS_http_Util::isAllowedConnection()`)
+	 */
+	#[\Override]
+	protected function is_curl_connection_allowed(string $url, string $ip, int $port): bool {
+		return FreshRSS_http_Util::isAllowedConnection($url, $ip, $port);
+	}
+
 	#[\Override]
 	protected function on_http_response($response, array $curl_options = []): void {
+		if (!\SimplePie\Misc::is_remote_uri($this->get_final_requested_uri())) {
+			$this->set_status_code(0);
+			$this->set_body_content('');
+			$this->error = 'Fetching non-remote URLs is not permitted: “' . $this->get_final_requested_uri() . '“';
+			$this->success = false;
+			$response = '';
+		}
+
 		if (FreshRSS_Context::systemConf()->simplepie_syslog_enabled) {
 			syslog(LOG_INFO, 'FreshRSS SimplePie GET ' . $this->get_status_code() . ' ' . \SimplePie\Misc::url_remove_credentials($this->get_final_requested_uri()));
 		}

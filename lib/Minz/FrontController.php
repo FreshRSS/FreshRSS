@@ -16,7 +16,7 @@ declare(strict_types=1);
 # GNU Affero General Public License for more details.
 #
 # You should have received a copy of the GNU Affero General Public License
-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
 # ***** END LICENSE BLOCK *****
 
@@ -30,21 +30,23 @@ class Minz_FrontController {
 	protected Minz_Dispatcher $dispatcher;
 
 	/**
-	 * Constructeur
-	 * Initialise le dispatcher, met à jour la Request
+	 * Initializes the dispatcher and updates the request
 	 */
 	public function __construct() {
 		try {
-			$this->setReporting();
+			self::setReporting();
 
 			Minz_Request::init();
 
-			$url = Minz_Url::build();
-			$url['params'] = array_merge(
-				empty($url['params']) || !is_array($url['params']) ? [] : $url['params'],
-				array_filter($_POST, 'is_string', ARRAY_FILTER_USE_KEY)
-			);
-			Minz_Request::forward($url);
+			// Build the current request's URL and forward to it directly.
+			// If needed, a redirect is issued instead to correct the public relative path.
+			// Only GET parameters are part of the URL, and hence of the original request or of a redirect.
+			Minz_Request::forward(Minz_Url::build(), redirect: Minz_Request::pathInfo() !== '');
+
+			// POST parameters (which may contain passwords) are added afterwards so that they never end up in a URL.
+			$post = array_filter($_POST, is_string(...), ARRAY_FILTER_USE_KEY);
+			unset($post['rid']);	// Request ID is only taken from GET
+			Minz_Request::_params(array_merge(Minz_Request::params(), $post));
 		} catch (Minz_Exception $e) {
 			Minz_Log::error($e->getMessage());
 			self::killApp($e->getMessage());
@@ -54,12 +56,21 @@ class Minz_FrontController {
 	}
 
 	/**
-	 * Démarre l'application (lance le dispatcher et renvoie la réponse)
+	 * Starts the application (runs the dispatcher and sends the response)
+	 * @throws Minz_Exception
 	 */
 	public function run(): void {
 		try {
 			$this->dispatcher->run();
+		} catch (Minz_BadRequestException $e) {
+			if (PHP_SAPI === 'cli') {
+				throw $e;
+			}
+			Minz_Error::error(400, ['error' => [$e->getMessage()]], redirect: true);
 		} catch (Minz_Exception $e) {
+			if (PHP_SAPI === 'cli') {
+				throw $e;
+			}
 			try {
 				Minz_Log::error($e->getMessage());
 			} catch (Minz_PermissionDeniedException $e) {
@@ -89,7 +100,7 @@ class Minz_FrontController {
 		die('### Application problem ###<br />' . "\n" . $txt);
 	}
 
-	private function setReporting(): void {
+	public static function setReporting(): void {
 		$envType = getenv('FRESHRSS_ENV');
 		if ($envType == '') {
 			$conf = Minz_Configuration::get('system');

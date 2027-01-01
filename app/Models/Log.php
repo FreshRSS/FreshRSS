@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 class FreshRSS_Log extends Minz_Model {
 
-	private string $date;
+	private string $date = '';
 	/** @property 'error'|'warning'|'notice'|'debug'|'info' $level */
-	private string $level;
-	private string $information;
+	private string $level = '';
+	private string $information = '';
 
 	public function date(): string {
 		return $this->date;

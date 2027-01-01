@@ -62,8 +62,18 @@ class PHPMailer
     const RFC822_DATE_FORMAT = 'D, j M Y H:i:s O';
 
     /**
-     * Email priority.
-     * Options: null (default), 1 = High, 3 = Normal, 5 = low.
+     * RFC 5322 atext characters, plus space and quoting characters.
+     *
+     * @var string
+     */
+    const PHRASE_ATOM_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&\'*+/=?^_`{|}~ -';
+
+    /**
+     * Message priority.
+     * This is mapped to the non-standard X-Priority header.
+     * @see https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcmail/2bb19f1b-b35e-4966-b1cb-1afd044e83ab
+     * Options: null (default), integer 1–5 where 1 = Highest, 3 = Normal, 5 = lowest.
+     * Any other value will result in the header being omitted.
      * When null, the header is not set at all.
      *
      * @var int|null
@@ -150,10 +160,10 @@ class PHPMailer
 
     /**
      * An iCal message part body.
-     * Only supported in simple alt or alt_inline message types
-     * To generate iCal event structures, use classes like EasyPeasyICS or iCalcreator.
+     * Only included in messages that have an AltBody.
+     * To generate iCal event structures, use a library such as spatie/icalendar-generator.
      *
-     * @see https://kigkonsult.se/iCalcreator/
+     * @see https://github.com/spatie/icalendar-generator
      *
      * @var string
      */
@@ -400,7 +410,7 @@ class PHPMailer
      * @see SMTP::DEBUG_CLIENT: Client messages
      * @see SMTP::DEBUG_SERVER: Client and server messages
      * @see SMTP::DEBUG_CONNECTION: As SERVER plus connection status
-     * @see SMTP::DEBUG_LOWLEVEL: Noisy, low-level data output, rarely needed
+     * @see SMTP::DEBUG_LOWLEVEL: Noisy, low-level data output, includes unredacted credentials, rarely needed
      *
      * @see SMTP::$do_debug
      *
@@ -769,7 +779,7 @@ class PHPMailer
      *
      * @var string
      */
-    const VERSION = '7.1.1';
+    const VERSION = '7.4.1';
 
     /**
      * Error severity: message only, continue processing.
@@ -802,6 +812,14 @@ class PHPMailer
      * "Folding White Space" a white space string used for line folding.
      */
     const FWS = ' ';
+
+    /**
+     * The character list trimmed by default.
+     * This matches the default charlist of trim(), rtrim(), and ltrim()
+     * before PHP 8.6, which added the form feed character (\f) to it.
+     * Passing this explicitly keeps behavior consistent across PHP versions.
+     */
+    const TRIM_CHARACTERS = " \n\r\t\v\x00";
 
     /**
      * SMTP RFC standard line ending; Carriage Return, Line Feed.
@@ -952,8 +970,9 @@ class PHPMailer
                     str_replace(
                         "\n",
                         "\n                   \t                  ",
-                        trim($str)
-                    )
+                        trim($str, self::TRIM_CHARACTERS)
+                    ),
+                    self::TRIM_CHARACTERS
                 ),
                 "\n";
         }
@@ -998,7 +1017,7 @@ class PHPMailer
      */
     private function parseSendmailPath($sendmailPath)
     {
-        $sendmailPath = trim((string)$sendmailPath);
+        $sendmailPath = trim((string)$sendmailPath, self::TRIM_CHARACTERS);
         if ($sendmailPath === '') {
             return $sendmailPath;
         }
@@ -1143,7 +1162,7 @@ class PHPMailer
     {
         $pos = false;
         if ($address !== null) {
-            $address = trim($address);
+            $address = trim($address, self::TRIM_CHARACTERS);
             $pos = strrpos($address, '@');
         }
         if (false === $pos) {
@@ -1163,7 +1182,7 @@ class PHPMailer
             return false;
         }
         if ($name !== null && is_string($name)) {
-            $name = trim(preg_replace('/[\r\n]+/', '', $name)); //Strip breaks and trim
+            $name = trim(preg_replace('/[\r\n]+/', '', $name), self::TRIM_CHARACTERS); //Strip breaks and trim
         } else {
             $name = '';
         }
@@ -1288,7 +1307,8 @@ class PHPMailer
      * the deprecated $useimap argument is truthy.
      * Note that quotes in the name part are removed.
      *
-     * @see https://www.andrew.cmu.edu/user/agreen1/testing/mrbs/web/Mail/RFC822.php A more careful implementation
+     * @deprecated This method will be removed in the next major release of PHPMailer.
+     * @see https://github.com/pear/Mail/blob/master/Mail/RFC822.php A more careful implementation
      *
      * @param string $addrstr The address list string
      * @param bool|null $useimap Deprecated in PHPMailer 6.11.0.
@@ -1300,11 +1320,11 @@ class PHPMailer
      */
     public static function parseAddresses($addrstr, $useimap = null, $charset = self::CHARSET_ISO88591)
     {
-        if ($useimap == true) {
+        if ($useimap) {
             trigger_error(self::lang('deprecated_argument') . '$useimap', E_USER_DEPRECATED);
         }
         $addresses = [];
-        if ($useimap == true && function_exists('imap_rfc822_parse_adrlist')) {
+        if ($useimap !== false && function_exists('imap_rfc822_parse_adrlist')) {
             //Use this built-in parser if it's available
             // phpcs:ignore PHPCompatibility.FunctionUse.RemovedFunctions.imap_rfc822_parse_adrlistRemoved -- wrapped in function_exists()
             $list = imap_rfc822_parse_adrlist($addrstr, '');
@@ -1342,7 +1362,7 @@ class PHPMailer
     /**
      * Parse a string containing one or more RFC822-style comma-separated email addresses
      * with the form "display name <address>" into an array of name/address pairs.
-     * Uses a simpler parser that does not require the IMAP extension but doesnt support
+     * Uses a simpler parser that does not require the IMAP extension but doesn't support
      * the full RFC822 spec. For full RFC822 support, use the PHP IMAP extension.
      *
      * @param string $addrstr The address list string
@@ -1352,13 +1372,10 @@ class PHPMailer
      */
     protected static function parseSimplerAddresses($addrstr, $charset)
     {
-        // Emit a runtime notice to recommend using the IMAP extension for full RFC822 parsing
-        trigger_error(self::lang('imap_recommended'), E_USER_NOTICE);
-
         $addresses = [];
         $list = explode(',', $addrstr);
         foreach ($list as $address) {
-            $address = trim($address);
+            $address = trim($address, self::TRIM_CHARACTERS);
             //Is there a separate name part?
             if (strpos($address, '<') === false) {
                 //No separate name, just use the whole thing
@@ -1395,7 +1412,7 @@ class PHPMailer
      */
     private static function parseEmailString($input)
     {
-        $input = trim((string)$input);
+        $input = trim((string)$input, self::TRIM_CHARACTERS);
 
         if ($input === '') {
             return ['name' => '', 'email' => ''];
@@ -1412,10 +1429,10 @@ class PHPMailer
                 $name = $matches[2];
             // Simplest scenario, name and email are in the format "Name <email>".
             } elseif (isset($matches[3])) {
-                $name = trim($matches[3]);
+                $name = trim($matches[3], self::TRIM_CHARACTERS);
             }
 
-            return ['name' => $name, 'email' => trim($matches[4])];
+            return ['name' => $name, 'email' => trim($matches[4], self::TRIM_CHARACTERS)];
         }
 
         return ['name' => '', 'email' => $input];
@@ -1438,8 +1455,8 @@ class PHPMailer
             //Helps avoid a deprecation warning in the preg_replace() below
             $name = '';
         }
-        $address = trim((string)$address);
-        $name = trim(preg_replace('/[\r\n]+/', '', $name)); //Strip breaks and trim
+        $address = trim((string)$address, self::TRIM_CHARACTERS);
+        $name = trim(preg_replace('/[\r\n]+/', '', $name), self::TRIM_CHARACTERS); //Strip breaks and trim
         //Don't validate now addresses with IDN. Will be done in send().
         $pos = strrpos($address, '@');
         if (
@@ -1486,8 +1503,8 @@ class PHPMailer
      * Check that a string looks like an email address.
      * Validation patterns supported:
      * * `auto` Pick best pattern automatically;
-     * * `pcre8` Use the squiloople.com pattern, requires PCRE > 8.0;
-     * * `pcre` Use old PCRE implementation;
+     * * `pcre8` (deprecated, will convert to PHP validator) Use the squiloople.com pattern, requires PCRE > 8.0
+     * * `pcre` (deprecated, will convert to PHP validator) Use old PCRE implementation, kept for BC;
      * * `php` Use PHP built-in FILTER_VALIDATE_EMAIL;
      * * `html5` Use the pattern given by the HTML5 spec for 'email' type form input elements.
      * * `eai` Use a pattern similar to the HTML5 spec for 'email' and to firefox, extended to support EAI (RFC6530).
@@ -1503,7 +1520,8 @@ class PHPMailer
      * You can also set the PHPMailer::$validator static to a callable, allowing built-in methods to use your validator.
      *
      * @param string          $address       The email address to check
-     * @param string|callable $patternselect Which pattern to use
+     * @param string|callable $patternselect Which pattern to use;
+     *                                        the `pcre` and `pcre8` patterns are deprecated
      *
      * @return bool
      */
@@ -1521,7 +1539,7 @@ class PHPMailer
             return false;
         }
         switch ($patternselect) {
-            case 'pcre': //Kept for BC
+            case 'pcre': //Deprecated, kept for BC
             case 'pcre8':
                 /*
                  * A more complex and more permissive version of the RFC5322 regex on which FILTER_VALIDATE_EMAIL
@@ -1620,10 +1638,17 @@ class PHPMailer
             static::idnSupported()
         ) {
             $domain = substr($address, ++$pos);
+            $charset = $this->CharSet;
+            if (
+                strtolower($charset) === self::CHARSET_ISO88591 &&
+                mb_check_encoding($domain, self::CHARSET_UTF8)
+            ) {
+                $charset = self::CHARSET_UTF8;
+            }
             //Verify CharSet string is a valid one, and domain properly encoded in this CharSet.
-            if ($this->has8bitChars($domain) && @mb_check_encoding($domain, $this->CharSet)) {
+            if ($this->has8bitChars($domain) && @mb_check_encoding($domain, $charset)) {
                 //Convert the domain from whatever charset it's in to UTF-8
-                $domain = mb_convert_encoding($domain, self::CHARSET_UTF8, $this->CharSet);
+                $domain = mb_convert_encoding($domain, self::CHARSET_UTF8, $charset);
                 //Ignore IDE complaints about this line - method signature changed in PHP 5.4
                 $errorcode = 0;
                 if (defined('INTL_IDNA_VARIANT_UTS46')) {
@@ -1718,7 +1743,7 @@ class PHPMailer
             //while remaining compatible with legacy SMTP servers to
             //the greatest degree possible: If the message uses
             //Unicode in the local parts of any addresses, it is sent
-            //using SMTPUTF8. If not, it it sent using
+            //using SMTPUTF8. If not, it is sent using
             //punycode-encoded domains and plain SMTP.
             if (
                 static::CHARSET_UTF8 === strtolower($this->CharSet) &&
@@ -1746,7 +1771,7 @@ class PHPMailer
                     $this->{$address_kind} = '';
                     continue;
                 }
-                $this->{$address_kind} = trim($this->{$address_kind});
+                $this->{$address_kind} = trim($this->{$address_kind}, self::TRIM_CHARACTERS);
                 if (empty($this->{$address_kind})) {
                     continue;
                 }
@@ -1775,13 +1800,12 @@ class PHPMailer
 
             $this->setMessageType();
             //Refuse to send an empty message unless we are specifically allowing it
-            if (!$this->AllowEmpty && empty($this->Body)) {
+            if (!$this->AllowEmpty && empty($this->Body) && '0' !== $this->Body) {
                 throw new Exception(self::lang('empty_message'), self::STOP_CRITICAL);
             }
 
             //Trim subject consistently
-            $this->Subject = trim($this->Subject);
-
+            $this->Subject = trim($this->Subject, self::TRIM_CHARACTERS);
 
             //Create body before headers in case body makes changes to headers (e.g. altering transfer encoding)
             $this->MIMEHeader = '';
@@ -1805,7 +1829,13 @@ class PHPMailer
                 );
             }
 
-            //Sign with DKIM if enabled
+            //Sign with DKIM if enabled and params are valid
+            if (!static::isValidHost($this->DKIM_domain)) {
+                $this->DKIM_domain = '';
+            }
+            if (!$this->validateDKIMSelector($this->DKIM_selector)) {
+                $this->DKIM_selector = '';
+            }
             if (
                 !empty($this->DKIM_domain)
                 && !empty($this->DKIM_selector)
@@ -1930,7 +1960,7 @@ class PHPMailer
 
         $resultArgs = (empty($sendmailArgs) ? '' : ' ' . implode(' ', $sendmailArgs));
 
-        $sendmail = trim(escapeshellcmd($this->Sendmail) . $resultArgs);
+        $sendmail = trim(escapeshellcmd($this->Sendmail) . $resultArgs, self::TRIM_CHARACTERS);
         $this->edebug('Sendmail path: ' . $this->Sendmail);
         $this->edebug('Sendmail command: ' . $sendmail);
         $this->edebug('Envelope sender: ' . $this->Sender);
@@ -2089,7 +2119,8 @@ class PHPMailer
         foreach ($this->to as $toaddr) {
             $toArr[] = $this->addrFormat($toaddr);
         }
-        $to = trim(implode(', ', $toArr));
+        //Fold long lists the same way as the To header, mail() keeps CRLF + WSP folds intact
+        $to = trim(substr($this->addrAppend('To', $this->to), strlen('To:')), self::TRIM_CHARACTERS);
 
         //If there are no To-addresses (e.g. when sending only to BCC-addresses)
         //the following should be added to get a correct DKIM-signature.
@@ -2191,12 +2222,17 @@ class PHPMailer
      */
     public function setSMTPXclientAttribute($name, $value)
     {
-        if (!in_array($name, SMTP::$xclient_allowed_attributes)) {
+        if (!in_array($name, SMTP::$xclient_allowed_attributes, true)) {
             return false;
         }
         if (isset($this->SMTPXClient[$name]) && $value === null) {
             unset($this->SMTPXClient[$name]);
         } elseif ($value !== null) {
+            if (!is_string($value)) {
+                //Reject invalid XCLIENT attributes
+                return false;
+            }
+            //Values are stored raw and xtext-encoded at send time
             $this->SMTPXClient[$name] = $value;
         }
 
@@ -2247,7 +2283,17 @@ class PHPMailer
             $smtp_from = $this->Sender;
         }
         if (count($this->SMTPXClient)) {
-            $this->smtp->xclient($this->SMTPXClient);
+            if (!$this->smtp->xclient($this->SMTPXClient)) {
+                throw new Exception($this->smtp->getError()['error'], self::STOP_CRITICAL);
+            }
+            //XCLIENT success resets the session to the greeting protocol stage,
+            //so the client must send EHLO again before starting a transaction.
+            if ($this->Helo) {
+                $hello = $this->Helo;
+            } else {
+                $hello = $this->serverHostname();
+            }
+            $this->smtp->hello($hello);
         }
         if (!$this->smtp->mail($smtp_from)) {
             $this->setError(self::lang('from_failed') . $smtp_from . ' : ' . implode(',', $this->smtp->getError()));
@@ -2353,11 +2399,11 @@ class PHPMailer
             if (
                 !preg_match(
                     '/^(?:(ssl|tls):\/\/)?(.+?)(?::(\d+))?$/',
-                    trim($hostentry),
+                    trim($hostentry, self::TRIM_CHARACTERS),
                     $hostinfo
                 )
             ) {
-                $this->edebug(self::lang('invalid_hostentry') . ' ' . trim($hostentry));
+                $this->edebug(self::lang('invalid_hostentry') . ' ' . trim($hostentry, self::TRIM_CHARACTERS));
                 //Not a valid host entry
                 continue;
             }
@@ -2441,7 +2487,7 @@ class PHPMailer
                             $this->oauth
                         )
                     ) {
-                        throw new Exception(self::lang('authenticate'));
+                        throw new Exception($this->getSmtpErrorMessage('authenticate'));
                     }
 
                     return true;
@@ -2646,7 +2692,22 @@ class PHPMailer
             $addresses[] = $this->addrFormat($address);
         }
 
-        return $type . ': ' . implode(', ', $addresses) . static::$LE;
+        //Fold between addresses so that no line exceeds the RFC 2822 line length limit
+        $header = $type . ': ' . array_shift($addresses);
+        $lineLength = strlen($header);
+        foreach ($addresses as $address) {
+            //The address goes after ', ' and must still leave room for the ',' that ends
+            //the line if the next address gets folded
+            if ($lineLength + strlen(', ') + strlen($address) + strlen(',') > static::MAX_LINE_LENGTH) {
+                $header .= ',' . static::$LE . ' ' . $address;
+                $lineLength = strlen(' ') + strlen($address);
+            } else {
+                $header .= ', ' . $address;
+                $lineLength += strlen(', ') + strlen($address);
+            }
+        }
+
+        return $header . static::$LE;
     }
 
     /**
@@ -2663,8 +2724,12 @@ class PHPMailer
             return $this->secureHeader($addr[0]);
         }
 
-        return $this->encodeHeader($this->secureHeader($addr[1]), 'phrase') .
-            ' <' . $this->secureHeader($addr[0]) . '>';
+        $name = $this->encodeHeader($this->secureHeader($addr[1]), 'phrase');
+        if ('' === $name) { //Nothing left after removing control characters
+            return $this->secureHeader($addr[0]);
+        }
+
+        return $name . ' <' . $this->secureHeader($addr[0]) . '>';
     }
 
     /**
@@ -2740,6 +2805,11 @@ class PHPMailer
                         } elseif ('=' === substr($word, $len - 2, 1)) {
                             $len -= 2;
                         }
+                        if ($len < 1) {
+                            //A run of continuation bytes as long as the line has no character boundary to
+                            //break at; break at the full length, otherwise this loop never ends
+                            $len = $length;
+                        }
                         $part = substr($word, 0, $len);
                         $word = (string) substr($word, $len);
 
@@ -2807,6 +2877,10 @@ class PHPMailer
                 } elseif ($dec < 192) {
                     //Middle byte of a multi byte character, look further back
                     $lookBack += 3;
+                    if ($lookBack > $maxLength) {
+                        //No character starts within the line, so there is no boundary to split at
+                        return 0;
+                    }
                 }
             } else {
                 //No encoded character found
@@ -2859,6 +2933,9 @@ class PHPMailer
         //The To header is created automatically by mail(), so needs to be omitted here
         if ('mail' !== $this->Mailer) {
             if ($this->SingleTo) {
+                //Rebuild the list on every call, otherwise recipients from earlier messages
+                //(or from earlier calls for the same message) would be sent to again
+                $this->SingleToArray = [];
                 foreach ($this->to as $toaddr) {
                     $this->SingleToArray[] = $this->addrFormat($toaddr);
                 }
@@ -2868,7 +2945,7 @@ class PHPMailer
                 $result .= $this->headerLine('To', 'undisclosed-recipients:;');
             }
         }
-        $result .= $this->addrAppend('From', [[trim($this->From), $this->FromName]]);
+        $result .= $this->addrAppend('From', [[trim($this->From, self::TRIM_CHARACTERS), $this->FromName]]);
 
         //sendmail and mail() extract Cc from the header before sending
         if (count($this->cc) > 0) {
@@ -2912,6 +2989,7 @@ class PHPMailer
             $this->lastMessageID = sprintf('<%s@%s>', $this->uniqueid, $this->serverHostname());
         }
         $result .= $this->headerLine('Message-ID', $this->lastMessageID);
+        $this->Priority = self::sanitisePriority($this->Priority);
         if (null !== $this->Priority) {
             $result .= $this->headerLine('X-Priority', $this->Priority);
         }
@@ -2921,9 +2999,9 @@ class PHPMailer
                 'X-Mailer',
                 'PHPMailer ' . self::VERSION . ' (https://github.com/PHPMailer/PHPMailer)'
             );
-        } elseif (is_string($this->XMailer) && trim($this->XMailer) !== '') {
+        } elseif (is_string($this->XMailer) && trim($this->XMailer, self::TRIM_CHARACTERS) !== '') {
             //Some string
-            $result .= $this->headerLine('X-Mailer', $this->secureHeader(trim($this->XMailer)));
+            $result .= $this->headerLine('X-Mailer', $this->secureHeader(trim($this->XMailer, self::TRIM_CHARACTERS)));
         } //Other values result in no X-Mailer header
 
         if ('' !== $this->ConfirmReadingTo) {
@@ -2933,8 +3011,8 @@ class PHPMailer
         //Add custom headers
         foreach ($this->CustomHeader as $header) {
             $result .= $this->headerLine(
-                trim($header[0]),
-                $this->encodeHeader(trim($header[1]))
+                trim($header[0], self::TRIM_CHARACTERS),
+                $this->encodeHeader(trim($header[1], self::TRIM_CHARACTERS))
             );
         }
         if (!$this->sign_key_file) {
@@ -3149,20 +3227,7 @@ class PHPMailer
                 $body .= $this->encodeString($this->Body, $bodyEncoding);
                 $body .= static::$LE;
                 if (!empty($this->Ical)) {
-                    $method = static::ICAL_METHOD_REQUEST;
-                    foreach (static::$IcalMethods as $imethod) {
-                        if (stripos($this->Ical, 'METHOD:' . $imethod) !== false) {
-                            $method = $imethod;
-                            break;
-                        }
-                    }
-                    $body .= $this->getBoundary(
-                        $this->boundary[1],
-                        '',
-                        static::CONTENT_TYPE_TEXT_CALENDAR . '; method=' . $method,
-                        ''
-                    );
-                    $body .= $this->encodeString($this->Ical, $this->Encoding);
+                    $body .= $this->getIcalPart($this->boundary[1]);
                     $body .= static::$LE;
                 }
                 $body .= $this->endBoundary($this->boundary[1]);
@@ -3192,6 +3257,10 @@ class PHPMailer
                 $body .= static::$LE;
                 $body .= $this->attachAll('inline', $this->boundary[2]);
                 $body .= static::$LE;
+                if (!empty($this->Ical)) {
+                    $body .= $this->getIcalPart($this->boundary[1]);
+                    $body .= static::$LE;
+                }
                 $body .= $this->endBoundary($this->boundary[1]);
                 break;
             case 'alt_attach':
@@ -3217,20 +3286,7 @@ class PHPMailer
                 $body .= $this->encodeString($this->Body, $bodyEncoding);
                 $body .= static::$LE;
                 if (!empty($this->Ical)) {
-                    $method = static::ICAL_METHOD_REQUEST;
-                    foreach (static::$IcalMethods as $imethod) {
-                        if (stripos($this->Ical, 'METHOD:' . $imethod) !== false) {
-                            $method = $imethod;
-                            break;
-                        }
-                    }
-                    $body .= $this->getBoundary(
-                        $this->boundary[2],
-                        '',
-                        static::CONTENT_TYPE_TEXT_CALENDAR . '; method=' . $method,
-                        ''
-                    );
-                    $body .= $this->encodeString($this->Ical, $this->Encoding);
+                    $body .= $this->getIcalPart($this->boundary[2]);
                 }
                 $body .= $this->endBoundary($this->boundary[2]);
                 $body .= static::$LE;
@@ -3265,6 +3321,10 @@ class PHPMailer
                 $body .= static::$LE;
                 $body .= $this->attachAll('inline', $this->boundary[3]);
                 $body .= static::$LE;
+                if (!empty($this->Ical)) {
+                    $body .= $this->getIcalPart($this->boundary[2]);
+                    $body .= static::$LE;
+                }
                 $body .= $this->endBoundary($this->boundary[2]);
                 $body .= static::$LE;
                 $body .= $this->attachAll('attachment', $this->boundary[1]);
@@ -3319,8 +3379,9 @@ class PHPMailer
                     @unlink($signed);
                     //The message returned by openssl contains both headers and body, so need to split them up
                     $parts = explode("\n\n", $body, 2);
-                    $this->MIMEHeader .= $parts[0] . static::$LE . static::$LE;
-                    $body = $parts[1];
+                    //openssl emits bare LF breaks, which SMTP servers may reject
+                    $this->MIMEHeader .= static::normalizeBreaks($parts[0]) . static::$LE . static::$LE;
+                    $body = static::normalizeBreaks($parts[1]);
                 } else {
                     @unlink($signed);
                     throw new Exception(self::lang('signing') . openssl_error_string());
@@ -3380,6 +3441,32 @@ class PHPMailer
         $result .= static::$LE;
 
         return $result;
+    }
+
+    /**
+     * Return the iCal part of a multipart/alternative message: its boundary, headers and encoded body.
+     * The method in the Content-Type header is taken from the METHOD property of the iCal body.
+     *
+     * @param string $boundary
+     *
+     * @return string
+     */
+    protected function getIcalPart($boundary)
+    {
+        $method = static::ICAL_METHOD_REQUEST;
+        foreach (static::$IcalMethods as $imethod) {
+            if (stripos($this->Ical, 'METHOD:' . $imethod) !== false) {
+                $method = $imethod;
+                break;
+            }
+        }
+
+        return $this->getBoundary(
+            $boundary,
+            '',
+            static::CONTENT_TYPE_TEXT_CALENDAR . '; method=' . $method,
+            ''
+        ) . $this->encodeString($this->Ical, $this->Encoding);
     }
 
     /**
@@ -3569,14 +3656,14 @@ class PHPMailer
                 if (!empty($name)) {
                     $mime[] = sprintf(
                         'Content-Type: %s; name=%s%s',
-                        $type,
+                        static::secureHeader($type),
                         static::quotedString($this->encodeHeader($this->secureHeader($name))),
                         static::$LE
                     );
                 } else {
                     $mime[] = sprintf(
                         'Content-Type: %s%s',
-                        $type,
+                        static::secureHeader($type),
                         static::$LE
                     );
                 }
@@ -3710,6 +3797,26 @@ class PHPMailer
     }
 
     /**
+     * Quote and escape a string for use as an RFC 5322 phrase (for example,
+     * an address display name), without encoding it.
+     *
+     * @param string $str The string to quote
+     *
+     * @return string
+     */
+    private static function quotePhrase($str)
+    {
+        //Escape just the characters that need it in a quoted-string: backslash and double quote;
+        //control characters have already been stripped by the caller
+        $encoded = addcslashes($str, "\\\"");
+        if (($str === $encoded) && strlen($str) === strspn($str, self::PHRASE_ATOM_CHARS)) {
+            return $encoded;
+        }
+
+        return "\"$encoded\"";
+    }
+
+    /**
      * Encode a header value (not including its label) optimally.
      * Picks shortest of Q, B, or none. Result includes folding if needed.
      * See RFC822 definitions for phrase, comment and text positions,
@@ -3723,21 +3830,36 @@ class PHPMailer
     public function encodeHeader($str, $position = 'text')
     {
         $position = strtolower($position);
+        if ('phrase' === $position) {
+            //RFC 5322 only allows control characters in a display name in its obsolete syntax, which must not be
+            //generated, so strip them; tab is allowed. ESC is kept for 7-bit charsets such as ISO-2022-JP,
+            //which use it in their escape sequences.
+            $str = preg_replace(
+                $this->is7bitStatefulCharset() ? '/[\000-\010\012-\032\034-\037\177]/' : '/[\000-\010\012-\037\177]/',
+                '',
+                $str
+            );
+        }
         if ($this->UseSMTPUTF8 && !("comment" === $position)) {
-            return trim(static::normalizeBreaks($str));
+            //Sending unencoded UTF-8 is legal when SMTPUTF8 is used.
+            //The phrase position has already been sanitised above, so the raw
+            //text can be returned for all positions except comment.
+            if ('phrase' === $position) {
+                //Under SMTPUTF8, RFC 6532 permits raw UTF-8 in a quoted string,
+                //so quote rather than Q/B-encode; the phrase must still be
+                //quoted and escaped to prevent address-list injection.
+                return self::quotePhrase($str);
+            }
+
+            return trim(static::normalizeBreaks($str), self::TRIM_CHARACTERS);
         }
 
         $matchcount = 0;
-        switch (strtolower($position)) {
+        switch ($position) {
             case 'phrase':
-                if (!preg_match('/[\200-\377]/', $str)) {
-                    //Can't use addslashes as we don't know the value of magic_quotes_sybase
-                    $encoded = addcslashes($str, "\0..\37\177\\\"");
-                    if (($str === $encoded) && !preg_match('/[^A-Za-z0-9!#$%&\'*+\/=?^_`{|}~ -]/', $str)) {
-                        return $encoded;
-                    }
-
-                    return "\"$encoded\"";
+                //A tab can stay in a quoted-string; ESC is only left for 7-bit stateful charsets, which need encoding
+                if (!preg_match('/[\033\200-\377]/', $str)) {
+                    return self::quotePhrase($str);
                 }
                 $matchcount = preg_match_all('/[^\040\041\043-\133\135-\176]/', $str, $matches);
                 break;
@@ -3751,7 +3873,9 @@ class PHPMailer
                 break;
         }
 
-        if ($this->has8bitChars($str)) {
+        //7-bit charsets such as ISO-2022-JP or UTF-7 write non-ASCII text with ASCII bytes,
+        //so only an ASCII-compatible charset can be relabelled as us-ascii
+        if ($this->has8bitChars($str) || $this->is7bitStatefulCharset()) {
             $charset = $this->CharSet;
         } else {
             $charset = static::CHARSET_ASCII;
@@ -3790,21 +3914,21 @@ class PHPMailer
                 } else {
                     $encoded = base64_encode($str);
                     $maxlen -= $maxlen % 4;
-                    $encoded = trim(chunk_split($encoded, $maxlen, "\n"));
+                    $encoded = trim(chunk_split($encoded, $maxlen, "\n"), self::TRIM_CHARACTERS);
                 }
                 $encoded = preg_replace('/^(.*)$/m', ' =?' . $charset . "?$encoding?\\1?=", $encoded);
                 break;
             case 'Q':
                 $encoded = $this->encodeQ($str, $position);
                 $encoded = $this->wrapText($encoded, $maxlen, true);
-                $encoded = str_replace('=' . static::$LE, "\n", trim($encoded));
+                $encoded = str_replace('=' . static::$LE, "\n", trim($encoded, self::TRIM_CHARACTERS));
                 $encoded = preg_replace('/^(.*)$/m', ' =?' . $charset . "?$encoding?\\1?=", $encoded);
                 break;
             default:
                 return $str;
         }
 
-        return trim(static::normalizeBreaks($encoded));
+        return trim(static::normalizeBreaks($encoded), self::TRIM_CHARACTERS);
     }
 
     /**
@@ -3858,6 +3982,17 @@ class PHPMailer
 
         //Assume no multibytes (we can't handle without mbstring functions anyway)
         return false;
+    }
+
+    /**
+     * Is the message charset a 7-bit charset such as ISO-2022-JP or UTF-7, which writes non-ASCII text
+     * with ASCII bytes and so can't be relabelled as us-ascii?
+     *
+     * @return bool
+     */
+    protected function is7bitStatefulCharset()
+    {
+        return (bool) preg_match('/^(iso-2022-|utf-7|hz-gb-2312)/i', $this->CharSet);
     }
 
     /**
@@ -4359,8 +4494,8 @@ class PHPMailer
             //Value passed in as name:value
             list($name, $value) = explode(':', $name, 2);
         }
-        $name = trim($name);
-        $value = (null === $value) ? null : trim($value);
+        $name = trim($name, self::TRIM_CHARACTERS);
+        $value = (null === $value) ? null : trim($value, self::TRIM_CHARACTERS);
 
         foreach ($this->CustomHeader as $k => $pair) {
             if ($pair[0] == $name) {
@@ -4391,8 +4526,8 @@ class PHPMailer
             //Value passed in as name:value
             list($name, $value) = explode(':', $name, 2);
         }
-        $name = trim($name);
-        $value = (null === $value) ? '' : trim($value);
+        $name = trim($name, self::TRIM_CHARACTERS);
+        $value = (null === $value) ? '' : trim($value, self::TRIM_CHARACTERS);
 
         $replaced = false;
         foreach ($this->CustomHeader as $k => $pair) {
@@ -4501,6 +4636,23 @@ class PHPMailer
     }
 
     /**
+     * Sanitise and validate an X-Priority header value.
+     * @see https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcmail/2bb19f1b-b35e-4966-b1cb-1afd044e83ab
+     *
+     * @param $priority
+     *
+     * @return int|null
+     */
+    private static function sanitisePriority($priority)
+    {
+        if ($priority === null || (is_int($priority) && $priority >= 1 && $priority <= 5)) {
+            return $priority;
+        }
+
+        return null;
+    }
+
+    /**
      * Get the server hostname.
      * Returns 'localhost.localdomain' if unknown.
      *
@@ -4554,8 +4706,40 @@ class PHPMailer
             //Is it a valid IPv4 address?
             return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false;
         }
+        //Empty labels are invalid, but some PHP versions' URL validation accepts them
+        if (strpos($host, '..') !== false || $host[0] === '.') {
+            return false;
+        }
         //Is it a syntactically valid hostname (when embedded in a URL)?
         return filter_var('https://' . $host, FILTER_VALIDATE_URL) !== false;
+    }
+
+    /**
+     * Validate a DKIM selector.
+     * RFC 6376 defers to RFC5321's `Domain` ABNF syntax for the selector,
+     * which is a series of one or more dot-separated `sub-domain`s.
+     * Underscores are allowed as `atext` characters, as selectors are
+     * commonly served from the `_domainkey` sub-domain.
+     * @see https://www.rfc-editor.org/info/rfc6376/#section-3.1
+     * @see https://www.rfc-editor.org/info/rfc5321/#section-4.1.2
+     * UTF-8 is supported indirectly through punyencode
+     *
+     * @param string $selector
+     *
+     * @return bool
+     */
+    protected function validateDKIMSelector($selector)
+    {
+        if (is_string($selector) && $this->has8bitChars($selector)) {
+            $selector = $this->punyencodeAddress($selector);
+        }
+
+        return is_string($selector)
+            && $selector !== ''
+            && preg_match(
+                '/^[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?)*$/',
+                $selector
+            );
     }
 
     /**
@@ -4595,7 +4779,6 @@ class PHPMailer
     {
         return $this->UseSMTPUTF8;
     }
-
 
     /**
      * Get an error message in the current language.
@@ -4672,8 +4855,8 @@ class PHPMailer
             //Value passed in as name:value
             list($name, $value) = explode(':', $name, 2);
         }
-        $name = trim($name);
-        $value = (null === $value) ? '' : trim($value);
+        $name = trim($name, self::TRIM_CHARACTERS);
+        $value = (null === $value) ? '' : trim($value, self::TRIM_CHARACTERS);
         //Ensure name is not empty, and that neither name nor value contain line breaks
         if (empty($name) || strpbrk($name . $value, "\r\n") !== false) {
             if ($this->exceptions) {
@@ -4705,11 +4888,14 @@ class PHPMailer
      * $basedir is prepended when handling relative URLs, e.g. <img src="/images/a.png"> and must not be empty
      * will look for an image file in $basedir/images/a.png and convert it to inline.
      * If you don't provide a $basedir, relative paths will be left untouched (and thus probably break in email)
+     * Instead of a directory, $basedir can be a callable that receives each relative URL and returns
+     * an array with the image `data`, and optionally its `name` and MIME `type`, or null to leave the URL untouched.
      * Converts data-uri images into embedded attachments.
      * If you don't want to apply these transformations to your HTML, just set Body and AltBody directly.
      *
      * @param string        $message    HTML message string
-     * @param string        $basedir    Absolute path to a base directory to prepend to relative paths to images
+     * @param string|callable $basedir  Absolute path to a base directory to prepend to relative paths to images,
+     *                                  or a callable that returns the image for a relative URL
      * @param bool|callable $advanced   Whether to use the internal HTML to text converter
      *                                  or your own custom converter
      * @return string The transformed message body
@@ -4728,6 +4914,11 @@ class PHPMailer
 
         preg_match_all('/(?<!-)(src|background)=["\'](.*)["\']/Ui', $message, $images);
         if (array_key_exists(2, $images)) {
+            $resolver = null;
+            if (!is_string($basedir) && is_callable($basedir)) {
+                $resolver = $basedir;
+                $basedir = '';
+            }
             if (strlen($basedir) > 1 && '/' !== substr($basedir, -1)) {
                 //Ensure $basedir has a trailing /
                 $basedir .= '/';
@@ -4766,8 +4957,8 @@ class PHPMailer
                     continue;
                 }
                 if (
-                    //Only process relative URLs if a basedir is provided (i.e. no absolute local paths)
-                    !empty($basedir)
+                    //Only process relative URLs if a basedir or resolver is provided (i.e. no absolute local paths)
+                    (!empty($basedir) || null !== $resolver)
                     //Ignore URLs containing parent dir traversal (..)
                     && (strpos($url, '..') === false)
                     //Do not change urls that are already inline images
@@ -4782,21 +4973,34 @@ class PHPMailer
                     }
                     //RFC2392 S 2
                     $cid = substr(hash('sha256', $url), 0, 32) . '@' . $cid_domain;
-                    if (strlen($basedir) > 1 && '/' !== substr($basedir, -1)) {
-                        $basedir .= '/';
-                    }
-                    if (strlen($directory) > 1 && '/' !== substr($directory, -1)) {
-                        $directory .= '/';
-                    }
-                    if (
-                        $this->addEmbeddedImage(
+                    if (null !== $resolver) {
+                        $image = $resolver($url);
+                        $added = is_array($image) && isset($image['data'])
+                            && $this->addStringEmbeddedImage(
+                                $image['data'],
+                                $cid,
+                                isset($image['name']) ? $image['name'] : $filename,
+                                static::ENCODING_BASE64,
+                                isset($image['type']) ? $image['type'] : static::_mime_types(
+                                    (string) static::mb_pathinfo($filename, PATHINFO_EXTENSION)
+                                )
+                            );
+                    } else {
+                        if (strlen($basedir) > 1 && '/' !== substr($basedir, -1)) {
+                            $basedir .= '/';
+                        }
+                        if (strlen($directory) > 1 && '/' !== substr($directory, -1)) {
+                            $directory .= '/';
+                        }
+                        $added = $this->addEmbeddedImage(
                             $basedir . $directory . $filename,
                             $cid,
                             $filename,
                             static::ENCODING_BASE64,
                             static::_mime_types((string) static::mb_pathinfo($filename, PATHINFO_EXTENSION))
-                        )
-                    ) {
+                        );
+                    }
+                    if ($added) {
                         $message = preg_replace(
                             '/' . $images[1][$imgindex] . '=["\']' . preg_quote($url, '/') . '["\']/Ui',
                             $images[1][$imgindex] . '="cid:' . $cid . '"',
@@ -4848,8 +5052,22 @@ class PHPMailer
             return call_user_func($advanced, $html);
         }
 
+        //Drop the entire head section before stripping tags; its content is not useful in plain text.
+        //An earlier implementation also removed in-body script and style tags,
+        //but they are not valid, so not our problem; use the `$advanced` option if you want more control.
+        $headEnd = stripos($html, '</head>');
+        if (false !== $headEnd) {
+            $html = substr($html, $headEnd + strlen('</head>'));
+        }
+        //Likewise, drop anything after the end of the body section, which is
+        //where trailing script tags may lurk.
+        $bodyEnd = stripos($html, '</body>');
+        if (false !== $bodyEnd) {
+            $html = substr($html, 0, $bodyEnd);
+        }
+
         return html_entity_decode(
-            trim(strip_tags(preg_replace('/<(head|title|style|script)[^>]*>.*?<\/\\1>/si', '', $html))),
+            trim(strip_tags($html), self::TRIM_CHARACTERS),
             ENT_QUOTES,
             $this->CharSet
         );
@@ -5090,7 +5308,7 @@ class PHPMailer
      */
     public function secureHeader($str)
     {
-        return trim(str_replace(["\r", "\n"], '', $str));
+        return trim(str_replace(["\r", "\n"], '', $str), self::TRIM_CHARACTERS);
     }
 
     /**
@@ -5429,7 +5647,18 @@ class PHPMailer
         //Base64 of packed binary SHA-256 hash of body
         $DKIMb64 = base64_encode(pack('H*', hash('sha256', $body)));
         $ident = '';
-        if ('' !== $this->DKIM_identity) {
+        if (
+            '' !== $this->DKIM_identity &&
+            (
+                //Identity can be an email address
+                self::validateAddress($this->DKIM_identity) ||
+                (
+                    //Or it can be a domain name, prefixed with @
+                    '@' === $this->DKIM_identity[0] &&
+                    self::isValidHost(substr($this->DKIM_identity, 1))
+                )
+            )
+        ) {
             $ident = ' i=' . $this->DKIM_identity . ';' . static::$LE;
         }
         //The DKIM-Signature header is included in the signature *except for* the value of the `b` tag
@@ -5452,7 +5681,10 @@ class PHPMailer
             $headerValues . static::$LE . $dkimSignatureHeader
         );
         $signature = $this->DKIM_Sign($canonicalizedHeaders);
-        $signature = trim(chunk_split($signature, self::STD_LINE_LENGTH - 3, static::$LE . self::FWS));
+        $signature = trim(
+            chunk_split($signature, self::STD_LINE_LENGTH - 3, static::$LE . self::FWS),
+            self::TRIM_CHARACTERS
+        );
 
         return static::normalizeBreaks($dkimSignatureHeader . $signature);
     }
@@ -5472,7 +5704,7 @@ class PHPMailer
 
     /**
      * If a string contains any "special" characters, double-quote the name,
-     * and escape any double quotes with a backslash.
+     * and escape any double quotes and backslashes with a backslash.
      *
      * @param string $str
      *
@@ -5482,10 +5714,10 @@ class PHPMailer
      */
     public static function quotedString($str)
     {
-        if (preg_match('/[ ()<>@,;:"\/\[\]?=]/', $str)) {
+        if (preg_match('/[ ()<>@,;:"\/\[\]?=\\\\]/', $str)) {
             //If the string contains any of these chars, it must be double-quoted
-            //and any double quotes must be escaped with a backslash
-            return '"' . str_replace('"', '\\"', $str) . '"';
+            //and any double quotes or backslashes must be escaped with a backslash
+            return '"' . addcslashes($str, '\\"') . '"';
         }
 
         //Return the string untouched, it doesn't need quoting
@@ -5494,57 +5726,121 @@ class PHPMailer
 
     /**
      * Allows for public read access to 'to' property.
-     * Before the send() call, queued addresses (i.e. with IDN) are not yet included.
+     * Before the send() call, queued addresses (i.e. with IDN) are not yet included,
+     * unless $includeQueued is true; queued addresses are returned as they were added,
+     * without punycode conversion.
+     *
+     * @param bool $includeQueued Whether to include addresses queued until send()
      *
      * @return array
      */
-    public function getToAddresses()
+    public function getToAddresses($includeQueued = false)
     {
-        return $this->to;
+        if (!$includeQueued) {
+            return $this->to;
+        }
+
+        return $this->mergeQueuedAddresses($this->to, $this->RecipientsQueue, 'to');
     }
 
     /**
      * Allows for public read access to 'cc' property.
-     * Before the send() call, queued addresses (i.e. with IDN) are not yet included.
+     * Before the send() call, queued addresses (i.e. with IDN) are not yet included,
+     * unless $includeQueued is true; queued addresses are returned as they were added,
+     * without punycode conversion.
+     *
+     * @param bool $includeQueued Whether to include addresses queued until send()
      *
      * @return array
      */
-    public function getCcAddresses()
+    public function getCcAddresses($includeQueued = false)
     {
-        return $this->cc;
+        if (!$includeQueued) {
+            return $this->cc;
+        }
+
+        return $this->mergeQueuedAddresses($this->cc, $this->RecipientsQueue, 'cc');
     }
 
     /**
      * Allows for public read access to 'bcc' property.
-     * Before the send() call, queued addresses (i.e. with IDN) are not yet included.
+     * Before the send() call, queued addresses (i.e. with IDN) are not yet included,
+     * unless $includeQueued is true; queued addresses are returned as they were added,
+     * without punycode conversion.
+     *
+     * @param bool $includeQueued Whether to include addresses queued until send()
      *
      * @return array
      */
-    public function getBccAddresses()
+    public function getBccAddresses($includeQueued = false)
     {
-        return $this->bcc;
+        if (!$includeQueued) {
+            return $this->bcc;
+        }
+
+        return $this->mergeQueuedAddresses($this->bcc, $this->RecipientsQueue, 'bcc');
     }
 
     /**
      * Allows for public read access to 'ReplyTo' property.
-     * Before the send() call, queued addresses (i.e. with IDN) are not yet included.
+     * Before the send() call, queued addresses (i.e. with IDN) are not yet included,
+     * unless $includeQueued is true; queued addresses are returned as they were added,
+     * without punycode conversion.
+     *
+     * @param bool $includeQueued Whether to include addresses queued until send()
      *
      * @return array
      */
-    public function getReplyToAddresses()
+    public function getReplyToAddresses($includeQueued = false)
     {
-        return $this->ReplyTo;
+        if (!$includeQueued) {
+            return $this->ReplyTo;
+        }
+
+        return $this->mergeQueuedAddresses($this->ReplyTo, $this->ReplyToQueue, 'Reply-To');
     }
 
     /**
      * Allows for public read access to 'all_recipients' property.
-     * Before the send() call, queued addresses (i.e. with IDN) are not yet included.
+     * Before the send() call, queued addresses (i.e. with IDN) are not yet included,
+     * unless $includeQueued is true; queued addresses are returned as they were added,
+     * without punycode conversion.
+     *
+     * @param bool $includeQueued Whether to include addresses queued until send()
      *
      * @return array
      */
-    public function getAllRecipientAddresses()
+    public function getAllRecipientAddresses($includeQueued = false)
     {
-        return $this->all_recipients;
+        if (!$includeQueued) {
+            return $this->all_recipients;
+        }
+        $recipients = $this->all_recipients;
+        foreach ($this->RecipientsQueue as $params) {
+            $recipients[strtolower($params[1])] = true;
+        }
+
+        return $recipients;
+    }
+
+    /**
+     * Append the queued addresses of one kind to a list of [address, name] pairs.
+     *
+     * @param array  $addresses List of [address, name] pairs
+     * @param array  $queue     A queue of [kind, address, name] entries
+     * @param string $kind      One of 'to', 'cc', 'bcc', or 'Reply-To'
+     *
+     * @return array
+     */
+    protected function mergeQueuedAddresses(array $addresses, array $queue, $kind)
+    {
+        foreach ($queue as $params) {
+            if ($params[0] === $kind) {
+                $addresses[] = [$params[1], $params[2]];
+            }
+        }
+
+        return $addresses;
     }
 
     /**

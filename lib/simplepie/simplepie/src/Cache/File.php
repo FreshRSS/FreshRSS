@@ -85,7 +85,10 @@ class File implements Base
     public function load()
     {
         if (file_exists($this->name) && is_readable($this->name)) {
-            return unserialize((string) file_get_contents($this->name));
+            $data = unserialize((string) file_get_contents($this->name), ['allowed_classes' => false]);
+            if (is_array($data)) {
+                return $data;
+            }
         }
         return false;
     }

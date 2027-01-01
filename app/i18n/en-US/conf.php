@@ -32,11 +32,46 @@ return array(
 	),
 	'display' => array(
 		'_' => 'Display',	// IGNORE
+		'article' => array(
+			'authors_date' => array(
+				'_' => 'Authors and date',	// IGNORE
+				'both' => 'In header and footer',	// IGNORE
+				'footer' => 'In footer',	// IGNORE
+				'header' => 'In header',	// IGNORE
+				'none' => 'None',	// IGNORE
+			),
+			'feed_name' => array(
+				'above_title' => 'Above title/tags',	// IGNORE
+				'none' => 'None',	// IGNORE
+				'with_authors' => 'In authors and date row',	// IGNORE
+			),
+			'feed_title' => 'Feed title',	// IGNORE
+			'icons' => array(
+				'_' => 'Article icons position<br /><small>(Reading view only)</small>',	// IGNORE
+				'above_title' => 'Above title',	// IGNORE
+				'with_authors' => 'In authors and date row',	// IGNORE
+			),
+			'tags' => array(
+				'_' => 'Tags',	// IGNORE
+				'both' => 'In header and footer',	// IGNORE
+				'footer' => 'In footer',	// IGNORE
+				'header' => 'In header',	// IGNORE
+				'none' => 'None',	// IGNORE
+			),
+			'tags_max' => array(
+				'_' => 'Max number of tags shown',	// IGNORE
+				'help' => '0 means: show all tags and do not collapse them',	// IGNORE
+			),
+		),
 		'darkMode' => array(
 			'_' => 'Automatic dark mode',	// IGNORE
 			'auto' => 'Auto',	// IGNORE
 			'help' => 'For compatible themes only',	// IGNORE
 			'no' => 'No',	// IGNORE
+		),
+		'display_enclosures' => 'Show enclosures',	// IGNORE
+		'headline' => array(
+			'articles_header_footer' => 'Articles: header/footer',	// IGNORE
 		),
 		'icon' => array(
 			'bottom_line' => 'Bottom line',	// IGNORE
@@ -68,6 +103,22 @@ return array(
 			'deprecated' => array(
 				'_' => 'Deprecated',	// IGNORE
 				'description' => 'This theme is no longer supported and will be not available anymore in a <a href="https://freshrss.github.io/FreshRSS/en/users/05_Configuration.html#theme" target="_blank">future release of FreshRSS</a>',	// IGNORE
+			),
+			'description' => array(
+				'alternative_dark' => 'Save my eyes!!!',	// IGNORE
+				'ansum' => 'Sandy theme',	// IGNORE
+				'atelier' => 'Modern light and dark theme in neutral colors',	// IGNORE
+				'dark' => 'The dark side of the “Origine” theme with low contrast colors.',	// IGNORE
+				'dark_pink' => 'Nice dawk pink theme. &gt;_&lt; UwU',	// IGNORE
+				'flat' => 'Flat theme for FreshRSS',	// IGNORE
+				'mapco' => 'Theme for FreshRSS',	// IGNORE
+				'nord' => 'A simple theme based on Nord’s color scheme',	// IGNORE
+				'origine' => 'The default theme for FreshRSS',	// IGNORE
+				'origine_compact' => 'A theme that tries to use the screen size more efficiently, based on Origine',	// IGNORE
+				'pafat' => 'A theme for FreshRSS',	// IGNORE
+				'reed' => 'Calm, warm theme with automatic dark mode',	// IGNORE
+				'reed_compact' => 'Reed with one-line article rows',	// IGNORE
+				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// IGNORE
 			),
 		),
 		'theme_not_available' => 'The “%s” theme is not available anymore. Please choose another theme.',	// IGNORE
@@ -141,7 +192,7 @@ return array(
 			'check_link' => 'Check API status via: <kbd><a href="../api/" target="_blank">%s</a></kbd>',	// IGNORE
 			'disabled' => 'The API access is disabled.',	// IGNORE
 			'documentation_link' => 'See the <a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target="_blank">documentation and list of known apps</a>',	// IGNORE
-			'help' => 'See <a href="http://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target=_blank>documentation</a>',	// IGNORE
+			'help' => 'See <a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target=_blank>documentation</a>',	// IGNORE
 			'security_warning' => 'Use HTTPS. The API password is transmitted in clear text and may appear in server logs if sent via GET.',	// IGNORE
 		),
 		'change_password' => 'Change password',	// IGNORE
@@ -166,8 +217,9 @@ return array(
 			'_' => 'Filter applied:',	// IGNORE
 			'categories' => 'Display by category',	// IGNORE
 			'feeds' => 'Display by feed',	// IGNORE
-			'order' => 'Sort by date',	// IGNORE
-			'publish_labels_instead_of_tags' => 'Replace <i>feed tags</i> by <i>user labels</i> in the shared RSS',	// IGNORE
+			'include_article_tags_label' => 'Include article tags from feeds',	// IGNORE
+			'include_user_labels_label' => 'Include user labels, with prefix:',	// IGNORE
+			'order' => 'Sort by',	// IGNORE
 			'search' => 'Expression',	// IGNORE
 			'shareOpml' => 'Enable sharing by OPML of corresponding categories and feeds',	// IGNORE
 			'shareRss' => 'Enable sharing by HTML &amp; RSS',	// IGNORE
@@ -208,22 +260,15 @@ return array(
 			'opml' => 'Shareable link to the OPML list of feeds',	// IGNORE
 			'rss' => 'Shareable link to the RSS feed',	// IGNORE
 		),
-		'state_0' => 'Display all articles',	// IGNORE
-		'state_1' => 'Display read articles',	// IGNORE
-		'state_2' => 'Display unread articles',	// IGNORE
-		'state_3' => 'Display all articles',	// IGNORE
-		'state_4' => 'Display favorite articles',
-		'state_5' => 'Display read favorite articles',
-		'state_6' => 'Display unread favorite articles',
-		'state_7' => 'Display favorite articles',
-		'state_8' => 'Display not favorite articles',
-		'state_9' => 'Display read not favorite articles',
-		'state_10' => 'Display unread not favorite articles',
-		'state_11' => 'Display not favorite articles',
-		'state_12' => 'Display all articles',	// IGNORE
-		'state_13' => 'Display read articles',	// IGNORE
-		'state_14' => 'Display unread articles',	// IGNORE
-		'state_15' => 'Display all articles',	// IGNORE
+		'state_all' => 'Display all articles',	// IGNORE
+		'state_favorite' => 'Display favorite articles',
+		'state_not_favorite' => 'Display not favorite articles',
+		'state_read' => 'Display read articles',	// IGNORE
+		'state_read_favorite' => 'Display read favorite articles',
+		'state_read_not_favorite' => 'Display read not favorite articles',
+		'state_unread' => 'Display unread articles',	// IGNORE
+		'state_unread_favorite' => 'Display unread favorite articles',
+		'state_unread_not_favorite' => 'Display unread not favorite articles',
 		'title' => 'User queries',	// IGNORE
 	),
 	'reading' => array(
@@ -231,37 +276,6 @@ return array(
 		'after_onread' => 'After “mark all as read”,',	// IGNORE
 		'always_show_favorites' => 'Show all articles in favorites by default',
 		'apply_to_individual_feed' => 'Applies to feeds individually',	// IGNORE
-		'article' => array(
-			'authors_date' => array(
-				'_' => 'Authors and date',	// IGNORE
-				'both' => 'In header and footer',	// IGNORE
-				'footer' => 'In footer',	// IGNORE
-				'header' => 'In header',	// IGNORE
-				'none' => 'None',	// IGNORE
-			),
-			'feed_name' => array(
-				'above_title' => 'Above title/tags',	// IGNORE
-				'none' => 'None',	// IGNORE
-				'with_authors' => 'In authors and date row',	// IGNORE
-			),
-			'feed_title' => 'Feed title',	// IGNORE
-			'icons' => array(
-				'_' => 'Article icons position<br /><small>(Reading view only)</small>',	// IGNORE
-				'above_title' => 'Above title',	// IGNORE
-				'with_authors' => 'In authors and date row',	// IGNORE
-			),
-			'tags' => array(
-				'_' => 'Tags',	// IGNORE
-				'both' => 'In header and footer',	// IGNORE
-				'footer' => 'In footer',	// IGNORE
-				'header' => 'In header',	// IGNORE
-				'none' => 'None',	// IGNORE
-			),
-			'tags_max' => array(
-				'_' => 'Max number of tags shown',	// IGNORE
-				'help' => '0 means: show all tags and do not collapse them',	// IGNORE
-			),
-		),
 		'articles_per_page' => 'Number of articles per page',	// IGNORE
 		'auto_load_more' => 'Load more articles at the bottom of the page',	// IGNORE
 		'auto_remove_article' => 'Hide articles after reading',	// IGNORE
@@ -270,7 +284,6 @@ return array(
 		'display_categories_unfolded' => 'Categories to unfold',	// IGNORE
 		'headline' => array(
 			'articles' => 'Articles: Open/Close',	// IGNORE
-			'articles_header_footer' => 'Articles: header/footer',	// IGNORE
 			'categories' => 'Left navigation: Categories',	// IGNORE
 			'mark_as_read' => 'Mark article as read',	// IGNORE
 			'misc' => 'Miscellaneous',	// IGNORE
@@ -314,6 +327,7 @@ return array(
 		'sticky_sort' => 'Keep custom sort order during navigation',	// IGNORE
 		'sticky_sort_help' => 'Determines whether the last custom sort order is kept active or whether each category or feed always uses its own default or global setting.',	// IGNORE
 		'title' => 'Reading',	// IGNORE
+		'title_opens_website' => 'Clicking on the article title opens it on its original website',	// IGNORE
 		'view' => array(
 			'default' => 'Default view',	// IGNORE
 			'global' => 'Global view',	// IGNORE

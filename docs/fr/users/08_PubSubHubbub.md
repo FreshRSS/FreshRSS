@@ -18,7 +18,7 @@ Pour pouvoir être notifié, les abonnés doivent fournir une adresse accessible
 ## Activer WebSub dans FreshRSS
 
 FreshRSS supporte nativement WebSub, mais requiert une addresse publique (lu depuis la configuration `base_url`),
-et requiert aussi aussi que le répertoire `./FreshRSS/p/api/` soit accessible publiquement (comme pour les autres APIs de FreshRSS).
+et requiert aussi que le répertoire `./FreshRSS/p/api/` soit accessible publiquement (comme pour les autres APIs de FreshRSS).
 
 Durant l’installation Web initiale, le support de WebSub est activé si le serveur semble avoir une adresse publique.
 Dans tous les cas, vérifiez votre `./data/config.php` pour :
@@ -27,6 +27,8 @@ Dans tous les cas, vérifiez votre `./data/config.php` pour :
 'base_url' => 'https://freshrss.example.net/',
 'pubsubhubbub_enabled' => true,
 ```
+
+Avec `'pubsubhubbub_enabled' => false`, FreshRSS ne s’abonne pas aux hubs et refuse leurs notifications (HTTP 503), et actualise les flux en les récupérant lui-même.
 
 Des logs supplémentaires relatifs à WebSub sont consultables dans `./FreshRSS/data/users/_/log_pshb.txt`
 

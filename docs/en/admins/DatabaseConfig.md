@@ -16,7 +16,7 @@ CREATE STATISTICS freshrss_entry_stats ON title, content FROM freshrss_entry;
 ANALYZE freshrss_entry;
 ```
 
-Where `freshrss_entry` needs to be adapted to the name of the *entry* of a given use, e.g., `freshrss_alice_entry`.
+Where `freshrss_entry` needs to be adapted to the name of the *entry* table of a given user, e.g., `freshrss_alice_entry` (see [Database schema](../developers/03_Backend/01_Database_schema.md)).
 
 Such an index on the `entry.title` column makes searches such as `intitle:Hello` much faster.
 General searches such as `Something` search both on `entry.title` and `entry.content` and therefore require the two indexes shown above.

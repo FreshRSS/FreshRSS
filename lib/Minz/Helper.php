@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * MINZ - Copyright 2011 Marien Fressinaud
- * Sous licence AGPL3 <http://www.gnu.org/licenses/>
+ * Licensed under AGPL3 <https://www.gnu.org/licenses/>
 */
 
 /**
@@ -16,8 +16,8 @@ final class Minz_Helper {
 	 * Force UTF-8 value and can be used on array too.
 	 *
 	 * @phpstan-template T of mixed
-	 * @phpstan-param T $var
-	 * @phpstan-return T
+	 * @param T $var
+	 * @return T
 	 */
 	public static function htmlspecialchars_utf8(mixed $var, int $flags = ENT_COMPAT): mixed {
 		if (is_array($var)) {

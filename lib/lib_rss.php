@@ -1,8 +1,12 @@
 <?php
 declare(strict_types=1);
 
+// Polyfill PHP 8.4+ `Dom\` classes, including the CSS selector API,
+// maintained together with the vendored SimplePie fork:
+require_once LIB_PATH . '/simplepie/simplepie/compat/dom.php';
+
 if (!function_exists('mb_strcut')) {
-	function mb_strcut(string $str, int $start, ?int $length = null, string $encoding = 'UTF-8'): string {
+	function mb_strcut(string $str, int $start, ?int $length = null, string $_encoding = 'UTF-8'): string {
 		return substr($str, $start, $length) ?: '';
 	}
 }
@@ -11,7 +15,7 @@ if (!function_exists('syslog')) {
 	if (COPY_SYSLOG_TO_STDERR && !defined('STDERR')) {
 		define('STDERR', fopen('php://stderr', 'w'));
 	}
-	function syslog(int $priority, string $message): bool {
+	function syslog(int $_priority, string $message): bool {
 		if (COPY_SYSLOG_TO_STDERR && defined('STDERR') && is_resource(STDERR)) {
 			return fwrite(STDERR, $message . "\n") != false;
 		}
@@ -37,43 +41,80 @@ function join_path(...$path_parts): string {
 	return join(DIRECTORY_SEPARATOR, $path_parts);
 }
 
+/**
+ * Build the mutex path for an actualisation run.
+ *
+ * The data path identifies a FreshRSS instance, while the temporary path only
+ * determines where its mutex is stored.
+ */
+function actualize_mutex_file(string $tmpPath, string $dataPath): string {
+	return $tmpPath . '/actualize.' . hash('sha256', realpath($dataPath) ?: $dataPath) . '.freshrss.lock';
+}
+
+/**
+ * Disable stream wrappers that the application does not need.
+ *
+ * For temporary usage of a previously unregistered wrapper, `stream_wrapper_restore()` can be used.
+ */
+function unregister_unsafe_protocols(): void {
+	$registered_wrappers = stream_get_wrappers();
+	$allowed_wrappers = ['file', 'php'];
+	if (defined('__PHPSTAN_RUNNING__')) {
+		// Needed for PHPStan compatibility PHP < 8.4
+		$allowed_wrappers[] = 'phar';
+	}
+	foreach ($registered_wrappers as $protocol) {
+		if (!in_array($protocol, $allowed_wrappers, true)) {
+			stream_wrapper_unregister($protocol);
+		}
+	}
+}
+
+if (!defined('WITH_COMPOSER')) {
+	unregister_unsafe_protocols();
+}
+
 //<Auto-loading>
 function classAutoloader(string $class): void {
+	$include = '';
 	if (str_starts_with($class, 'FreshRSS')) {
 		$components = explode('_', $class);
 		switch (count($components)) {
 			case 1:
-				include APP_PATH . '/' . $components[0] . '.php';
-				return;
+				$include = APP_PATH . '/' . $components[0] . '.php';
+				break;
 			case 2:
-				include APP_PATH . '/Models/' . $components[1] . '.php';
-				return;
+				$include = APP_PATH . '/Models/' . $components[1] . '.php';
+				break;
 			case 3:	//Controllers, Exceptions
-				include APP_PATH . '/' . $components[2] . 's/' . $components[1] . $components[2] . '.php';
-				return;
+				$include = APP_PATH . '/' . $components[2] . 's/' . $components[1] . $components[2] . '.php';
+				break;
 		}
 	} elseif (str_starts_with($class, 'Minz')) {
-		include LIB_PATH . '/' . str_replace('_', '/', $class) . '.php';
+		$include = LIB_PATH . '/' . str_replace('_', '/', $class) . '.php';
 	} elseif (str_starts_with($class, 'SimplePie\\')) {
 		$prefix = 'SimplePie\\';
 		$base_dir = LIB_PATH . '/simplepie/simplepie/src/';
 		$relative_class_name = substr($class, strlen($prefix));
-		include $base_dir . str_replace('\\', '/', $relative_class_name) . '.php';
-	} elseif (str_starts_with($class, 'Gt\\CssXPath\\')) {
-		$prefix = 'Gt\\CssXPath\\';
+		$include = $base_dir . str_replace('\\', '/', $relative_class_name) . '.php';
+	} elseif (str_starts_with($class, 'GT\\CssXPath\\')) {
+		$prefix = 'GT\\CssXPath\\';
 		$base_dir = LIB_PATH . '/phpgt/cssxpath/src/';
 		$relative_class_name = substr($class, strlen($prefix));
-		include $base_dir . str_replace('\\', '/', $relative_class_name) . '.php';
+		$include = $base_dir . str_replace('\\', '/', $relative_class_name) . '.php';
 	} elseif (str_starts_with($class, 'marienfressinaud\\LibOpml\\')) {
 		$prefix = 'marienfressinaud\\LibOpml\\';
 		$base_dir = LIB_PATH . '/marienfressinaud/lib_opml/src/LibOpml/';
 		$relative_class_name = substr($class, strlen($prefix));
-		include $base_dir . str_replace('\\', '/', $relative_class_name) . '.php';
+		$include = $base_dir . str_replace('\\', '/', $relative_class_name) . '.php';
 	} elseif (str_starts_with($class, 'PHPMailer\\PHPMailer\\')) {
 		$prefix = 'PHPMailer\\PHPMailer\\';
 		$base_dir = LIB_PATH . '/phpmailer/phpmailer/src/';
 		$relative_class_name = substr($class, strlen($prefix));
-		include $base_dir . str_replace('\\', '/', $relative_class_name) . '.php';
+		$include = $base_dir . str_replace('\\', '/', $relative_class_name) . '.php';
+	}
+	if ($include !== '' && is_file($include)) {
+		include $include;
 	}
 }
 
@@ -145,8 +186,21 @@ function echoJson($json, int $optimisationDepth = -1): void {
 	}
 }
 
-function safe_ascii(?string $text): string {
-	return $text === null ? '' : (filter_var($text, FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH) ?: '');
+/**
+ * @param int $maxLength Maximum length of the returned string
+ * @param bool $trunc Set to true to truncate the string if it exceeds the maximum length (unsafe for URLs),
+ * 	false (default) for failing with an empty string
+ */
+function safe_ascii(?string $text, int $maxLength = -1, bool $trunc = false): string {
+	$text = $text === null ? '' : (filter_var($text, FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH) ?: '');
+	if ($maxLength >= 0 && strlen($text) > $maxLength) {
+		if ($trunc) {
+			$text = substr($text, 0, $maxLength);
+		} else {
+			$text = '';
+		}
+	}
+	return $text;
 }
 
 if (function_exists('mb_convert_encoding')) {
@@ -173,8 +227,8 @@ function escapeToUnicodeAlternative(string $text, bool $extended = true): string
 
 	// https://raw.githubusercontent.com/mihaip/google-reader-api/master/wiki/StreamId.wiki
 	if ($extended) {
-		$problem += ["'", '"', '^', '?', '\\', '/', ',', ';'];
-		$replace += ["’", '＂', '＾', '？', '＼', '／', '，', '；'];
+		$problem = array_merge($problem, ["'", '"', '^', '?', '\\', '/', ',', ';']);
+		$replace = array_merge($replace, ["’", '＂', '＾', '？', '＼', '／', '，', '；']);
 	}
 
 	return trim(str_replace($problem, $replace, $text));
@@ -250,18 +304,78 @@ function timeago(int $timestamp, ?int $baseTimestamp = null): string {
 }
 
 /**
+ * List of languages supported by IntlDateFormatter for parsing dates, indexed by locale code, with native display names.
+ * Exclude regional variants whose date formatting (month names, digits, day/month order) is unchanged.
+ * @return array<string,string> Empty list if the recommended PHP intl extension is not available.
+ */
+function date_languages(): array {
+	if (!class_exists(ResourceBundle::class)) {
+		return [];
+	}
+	$locales = ResourceBundle::getLocales('');
+	if ($locales === false) {
+		return [];
+	}
+	$names = [];
+	$months = array_map(static fn(int $month): int => (int)gmmktime(12, 0, 0, $month, 15, 2026), range(1, 12));
+	/** @var array<string,array<string,true>> $formats Formatting signatures of the already-kept locales, per language subtag */
+	$formats = [];
+	$format = static function (string $locale) use ($months): string {
+		$formatter = new IntlDateFormatter($locale, IntlDateFormatter::LONG, IntlDateFormatter::NONE, 'UTC');
+		$formatter->setPattern($formatter->getPattern() . ' MMM');
+		$formatText = '';
+		foreach ($months as $month) {
+			$formatText .= $formatter->format($month) ?: '';
+		}
+		return $formatText;
+	};
+	foreach ($locales as $locale) {
+		if (!is_string($locale)) {
+			continue;
+		}
+		$cut = (int)strpos($locale . '_', '_');
+		$language = substr($locale, 0, $cut);
+		$formatText = $format($locale);
+		if (isset($formats[$language][$formatText])) {
+			continue;
+		}
+		$formats[$language][$formatText] = true;
+		$names[$locale] = Locale::getDisplayName($locale, $locale) ?: $locale;
+	}
+	return $names;
+}
+
+/**
  * Decode HTML entities but preserve XML entities.
  */
 function html_only_entity_decode(?string $text): string {
 	/** @var array<string,string>|null $htmlEntitiesOnly */
 	static $htmlEntitiesOnly = null;
-	if ($htmlEntitiesOnly === null) {
-		$htmlEntitiesOnly = array_flip(array_diff(
-			get_html_translation_table(HTML_ENTITIES, ENT_NOQUOTES, 'UTF-8'),	//Decode HTML entities
-			get_html_translation_table(HTML_SPECIALCHARS, ENT_NOQUOTES, 'UTF-8')	//Preserve XML entities
-		));
-	}
+	$htmlEntitiesOnly ??= array_flip(array_diff(
+		get_html_translation_table(HTML_ENTITIES, ENT_NOQUOTES, 'UTF-8'),	//Decode HTML entities
+		get_html_translation_table(HTML_SPECIALCHARS, ENT_NOQUOTES, 'UTF-8')	//Preserve XML entities
+	));
 	return $text == null ? '' : strtr($text, $htmlEntitiesOnly);
+}
+
+/**
+ * Remove the characters that XML 1.0 does not allow, not even escaped, such as most control characters.
+ * https://www.w3.org/TR/xml/#charsets
+ */
+function xml_strip_invalid_chars(string $text): string {
+	$invalidChars = '/[^\x{09}\x{0A}\x{0D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+/u';
+	return preg_replace($invalidChars, '', $text) ?? preg_replace($invalidChars, '', safe_utf8($text)) ?? '';
+}
+
+/**
+ * Encode a text that is normally already HTML-encoded (as FreshRSS stores titles, links, tags…),
+ * as a text node or an attribute value of an XML document.
+ * Decoding it first ensures a well-formed result also with unencoded `<` or `&`, entities that only HTML knows,
+ * or entities cut by a length limit, without encoding twice the texts that were correctly encoded.
+ */
+function xml_encode_html_text(string|int|float|bool|null $text): string {
+	$text = html_entity_decode((string)$text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+	return htmlspecialchars(xml_strip_invalid_chars($text), ENT_COMPAT | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 /**
@@ -306,24 +420,29 @@ function cleanCache(int $hours = 720): void {
 }
 
 /**
- * Add support of image lazy loading
- * Move content from src/poster attribute to data-original
+ * Add native lazy loading by inserting a `loading=lazy` attribute right after
+ * the tag name of img/image/iframe elements that do not have one,
+ * and use `data-original` attribute for video/track elements and their poster/src attributes.
  * @param string $content is the text we want to parse
  */
 function lazyimg(string $content): string {
-	return preg_replace([
-			'/<((?:img|image|iframe|track)[^>]+?)src="([^"]+)"([^>]*)>/i',
-			"/<((?:img|image|iframe|track)[^>]+?)src='([^']+)'([^>]*)>/i",
-			'/<((?:video)[^>]+?)poster="([^"]+)"([^>]*)>/i',
-			"/<((?:video)[^>]+?)poster='([^']+)'([^>]*)>/i",
+	$content = preg_replace(
+		'/<(img|image|iframe)(?=[\t\n\f\r ]++[^=]|>)(?![^>]{0,1000}\b(?:loading|data-original)=)([^>]{0,1000}+)>/i',
+		'<$1 loading=lazy$2>',	// Do not use quotes around "lazy" to reduce risks of breaking HTML
+		$content
+	) ?? $content;
+
+	$placeholder = Minz_Url::display('/themes/icons/grey.gif');
+	return preg_replace(
+		[
+			'/<(video)(?=[\t\n\f\r ]++[^=])(?![^>]{0,1000}\bdata-original=)([^>]{1,1000}?)(?<![\w\'"-])poster=(?=["\'])/i',
+			'/<(track)(?=[\t\n\f\r ]++[^=])(?![^>]{0,1000}\bdata-original=)([^>]{1,1000}?)(?<![\w\'"-])src=(?=["\'])/i',
 		], [
-			'<$1src="' . Minz_Url::display('/themes/icons/grey.gif') . '" data-original="$2"$3>',
-			"<$1src='" . Minz_Url::display('/themes/icons/grey.gif') . "' data-original='$2'$3>",
-			'<$1poster="' . Minz_Url::display('/themes/icons/grey.gif') . '" data-original="$2"$3>',
-			"<$1poster='" . Minz_Url::display('/themes/icons/grey.gif') . "' data-original='$2'$3>",
+			'<$1 poster=' . $placeholder . '$2data-original=',
+			'<$1 src=' . $placeholder . '$2data-original=',
 		],
 		$content
-	) ?? '';
+	) ?? $content;
 }
 
 /** @return numeric-string */
@@ -353,7 +472,7 @@ function checkTrustedIP(): bool {
 
 /**
  * Remove a directory recursively.
- * From http://php.net/rmdir#110489
+ * From https://www.php.net/rmdir#110489
  */
 function recursive_unlink(string $dir): bool {
 	if (!is_dir($dir)) {

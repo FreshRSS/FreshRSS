@@ -26,7 +26,7 @@ return array(
 		'archiving' => 'Archivierung',
 		'dynamic_opml' => array(
 			'_' => 'Dynamisches OPML',
-			'help' => 'URL zu einer <a href="http://opml.org/" target="_blank">OPML Datei</a>, um die Kategorie dynamisch mit Feeds zu befüllen',
+			'help' => 'URL zu einer <a href="https://opml.org/" target="_blank">OPML Datei</a>, um die Kategorie dynamisch mit Feeds zu befüllen',
 		),
 		'empty' => 'Leere Kategorie',
 		'error' => 'Diese dynamische OPML-Kategorie hat ein Problem. Prüfen Sie, ob die OPML-URL noch erreichbar ist und die maximale Anzahl an Feeds pro Nutzer nicht überschritten ist.',
@@ -83,6 +83,7 @@ return array(
 			'help' => 'Ein Suchfilter pro Zeile. Operatoren <a href="https://freshrss.github.io/FreshRSS/en/users/10_filter.html#with-the-search-field" target="_blank">siehe Dokumentation</a>.',
 			'view_filter' => 'Filter für vorhandene Artikel in der Vorschau anzeigen (neues Fenster)',
 		),
+		'global_hint' => '<a href="%s">Die globale Ansicht</a> verwenden, um zu sehen, wie viele Artikel in jedem Feed einem Status oder einem Suchausdruck entsprechen',
 		'http_headers' => 'HTTP-Header',
 		'http_headers_help' => 'Header werden durch einen Zeilenumbruch getrennt. Name und Wert eines Headers werden durch einen Doppelpunkt getrennt, z. B. <kbd><code>Accept: application/atom+xml<br />Authorization: Bearer some-token</code></kbd>.',
 		'icon' => 'Icon',	// IGNORE
@@ -124,15 +125,19 @@ return array(
 				),
 				'item_timeFormat' => array(
 					'_' => 'Benutzerdefiniertes Datum/Zeit-Format',
-					'help' => 'Optional. Ein Format unterstützt von <a href="https://php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a>, wie zum Beispiel <code>d-m-Y H:i:s</code>',
+					'help' => 'Optional. Ein Format unterstützt von <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a>, wie zum Beispiel <code>d-m-Y H:i:s</code>',
+				),
+				'item_timeLanguage' => array(
+					'_' => 'Date language',	// TODO
+					'help' => 'Optional. Language code such as <code>de</code>, to parse dates such as <code>12. März 2026</code>. The custom date/time format must then be an <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> with day, month and year such as <code>d. MMMM y</code>, or be left empty to use the long date format of the language.',	// TODO
 				),
 				'item_timestamp' => array(
 					'_' => 'Artikel-Datum',
-					'help' => 'Das Ergebnis wird durch <a href="https://php.net/strtotime" target="_blank"><code>strtotime()</code></a> geparst',
+					'help' => 'Das Ergebnis wird durch <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a> geparst',
 				),
 				'item_title' => array(
 					'_' => 'Artikel-Titel',
-					'help' => 'Insbesondere <a href="https://developer.mozilla.org/docs/Web/XPath/Axes" target="_blank">XPath axis</a> <code>descendant::</code> nutzen, wie z.B. <code>descendant::h2</code>',
+					'help' => 'Insbesondere <a href="https://developer.mozilla.org/docs/Web/XML/XPath/Reference/Axes" target="_blank">XPath axis</a> <code>descendant::</code> nutzen, wie z.B. <code>descendant::h2</code>',
 				),
 				'item_uid' => array(
 					'_' => 'Eindeutige ID des Artikels',
@@ -168,11 +173,11 @@ return array(
 				),
 				'item_timeFormat' => array(
 					'_' => 'Benutzerdefiniertes Datum/Zeit-Format',
-					'help' => 'Optional. Format, das von <a href="https://php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a> unterstützt wird, wie z.B. <code>d-m-Y H:i:s</code>',
+					'help' => 'Optional. Format, das von <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a> unterstützt wird, wie z.B. <code>d-m-Y H:i:s</code>',
 				),
 				'item_timestamp' => array(
 					'_' => 'Datum des Eintrags',
-					'help' => 'Das Ergebnis wird von <a href="https://php.net/strtotime" target="_blank"><code>strtotime()</code></a> geparst.',
+					'help' => 'Das Ergebnis wird von <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a> geparst.',
 				),
 				'item_title' => 'Titel des Eintrags',
 				'item_uid' => 'Eindeutige ID des Eintrags',
@@ -184,6 +189,7 @@ return array(
 				'relative' => 'Punktnotierter Pfad (relativ zum Item) für:',
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
+			'plain_text' => 'Plain text (show diff)',	// TODO
 			'rss' => 'RSS / Atom (Standard)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
@@ -265,6 +271,7 @@ return array(
 		'validator' => 'Gültigkeit des Feeds überprüfen',
 		'website' => 'Website-URL',
 		'websub' => 'Sofortbenachrichtigung mit WebSub',
+		'websub_pending' => 'WebSub abonniert. Warte auf die Benachrichtigung.',
 	),
 	'import_export' => array(
 		'export' => array(

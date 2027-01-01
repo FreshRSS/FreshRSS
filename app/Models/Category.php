@@ -4,9 +4,6 @@ declare(strict_types=1);
 class FreshRSS_Category extends Minz_Model {
 	use FreshRSS_AttributesTrait, FreshRSS_FilterActionsTrait;
 
-	/**
-	 * Normal
-	 */
 	public const KIND_NORMAL = 0;
 
 	/**
@@ -16,7 +13,7 @@ class FreshRSS_Category extends Minz_Model {
 
 	private int $id = 0;
 	private int $kind = 0;
-	private string $name;
+	private string $name = '';
 	private int $nbFeeds = -1;
 	/** Number of unread articles in feeds with visibility FreshRSS_Feed::PRIORITY_FEED */
 	private int $nbNotRead = -1;
@@ -73,7 +70,11 @@ class FreshRSS_Category extends Minz_Model {
 		return $this->error;
 	}
 
-	public function _error(bool|int $value): void {
+	/**
+	 * @param bool|int|numeric-string $value
+	 * 32-bit systems provide a string and will fail in year 2038
+	 */
+	public function _error(bool|int|string $value): void {
 		$this->error = (bool)$value;
 	}
 	public function isDefault(): bool {
@@ -187,9 +188,7 @@ class FreshRSS_Category extends Minz_Model {
 	 * To manually add feeds to this category (not committing to database).
 	 */
 	public function addFeed(FreshRSS_Feed $feed): void {
-		if ($this->feeds === null) {
-			$this->feeds = [];
-		}
+		$this->feeds ??= [];
 		$feed->_category($this);
 		if ($feed->id() === 0) {
 			// Feeds created on a dry run do not have an ID
@@ -209,13 +208,16 @@ class FreshRSS_Category extends Minz_Model {
 		return CACHE_PATH . '/' . $filename . '.opml.xml';
 	}
 
-	public function refreshDynamicOpml(): bool {
+	public function refreshDynamicOpml(bool $noCache = false): bool {
 		$url = $this->attributeString('opml_url');
 		if ($url == null) {
 			return false;
 		}
 		$ok = true;
 		$cachePath = $this->cacheFilename($url);
+		if ($noCache) {
+			@unlink($cachePath);
+		}
 		$opml = FreshRSS_http_Util::httpGet($url, $cachePath, 'opml', $this->attributes(), $this->curlOptions())['body'];
 		if ($opml == '') {
 			Minz_Log::warning('Error getting dynamic OPML for category ' . $this->id() . '! ' .
@@ -224,7 +226,7 @@ class FreshRSS_Category extends Minz_Model {
 		} else {
 			$dryRunCategory = new FreshRSS_Category();
 			$importService = new FreshRSS_Import_Service();
-			$importService->importOpml($opml, $dryRunCategory, true);
+			$importService->importOpml($opml, $dryRunCategory, dry_run: true, trusted_source: false);
 			if ($importService->lastStatus()) {
 				$feedDAO = FreshRSS_Factory::createFeedDao();
 				$limits = FreshRSS_Context::systemConf()->limits;
@@ -249,10 +251,15 @@ class FreshRSS_Category extends Minz_Model {
 						]) !== false);
 					}
 				}
+				// Also the feeds of the other categories, so that feeds moved to another category keep their settings
+				foreach ($feedDAO->listFeeds() as $otherFeed) {
+					$existingFeeds[$otherFeed->url()] ??= $otherFeed;
+				}
 
 				foreach ($dryRunCategory->feeds() as $dryRunFeed) {
-					if (empty($existingFeeds[$dryRunFeed->url()])) {
-						// The feed does not exist in the current category, so add that feed
+					$existingFeed = $existingFeeds[$dryRunFeed->url()] ?? null;
+					if ($existingFeed === null) {
+						// The feed does not exist in any category, so add that feed
 						if ($maxFeeds > 0 && $nbFeeds >= $maxFeeds) {
 							// Respect the per-user maximum number of feeds
 							Minz_Log::warning(_t('feedback.sub.feed.over_max', $maxFeeds) .
@@ -268,10 +275,9 @@ class FreshRSS_Category extends Minz_Model {
 						}
 						$existingFeeds[$dryRunFeed->url()] = $dryRunFeed;
 					} else {
-						$existingFeed = $existingFeeds[$dryRunFeed->url()];
 						if ($existingFeed->mute()) {
-							// The feed already exists in the current category but was muted (disabled), so unmute (enable) again
-							$existingFeed->_mute(false);
+							// The feed already exists but was muted (disabled), so unmute (enable) again
+							$existingFeed->_ttl($existingFeed->ttl());
 							$ok &= ($feedDAO->updateFeed($existingFeed->id(), [
 								'ttl' => $existingFeed->ttl(true),
 							]) !== false);

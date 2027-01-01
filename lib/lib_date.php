@@ -4,9 +4,9 @@ declare(strict_types=1);
 /**
  * Author: Alexandre Alapetite https://alexandre.alapetite.fr
  * 2014-06-01
- * License: GNU AGPLv3 http://www.gnu.org/licenses/agpl-3.0.html
+ * License: GNU AGPLv3 https://www.gnu.org/licenses/agpl-3.0.html
  *
- * Parser of ISO 8601 time intervals http://en.wikipedia.org/wiki/ISO_8601#Time_intervals
+ * Parser of ISO 8601 time intervals https://en.wikipedia.org/wiki/ISO_8601#Time_intervals
  *	Examples: "2014-02/2014-04", "2014-02/04", "2014-06", "P1M"
  */
 
@@ -46,13 +46,25 @@ function example(string $dateInterval): void {
 
 function _dateFloor(string $isoDate): string {
 	$x = explode('T', $isoDate, 2);
-	$t = isset($x[1]) ? str_pad($x[1], 6, '0') : '000000';
+	$t = $x[1] ?? '';
+	$timezone = '';
+	if (preg_match('/([+-]\d{4}|Z)$/i', $t, $matches)) {
+		$timezone = $matches[1];
+		$t = substr($t, 0, -strlen($timezone));
+	}
+	$t = str_pad($t, 6, '0') . $timezone;
 	return str_pad($x[0], 8, '01') . 'T' . $t;
 }
 
 function _dateCeiling(string $isoDate): string {
 	$x = explode('T', $isoDate, 2);
-	$t = isset($x[1]) && strlen($x[1]) > 1 ? str_pad($x[1], 6, '59') : '235959';
+	$t = $x[1] ?? '';
+	$timezone = '';
+	if (preg_match('/([+-]\d{4}|Z)$/i', $t, $matches)) {
+		$timezone = $matches[1];
+		$t = substr($t, 0, -strlen($timezone));
+	}
+	$t = strlen($t) > 1 ? str_pad($t, 6, '59') . $timezone : '235959' . $timezone;
 	switch (strlen($x[0])) {
 		case 4:
 			return $x[0] . '1231T' . $t;
@@ -65,9 +77,19 @@ function _dateCeiling(string $isoDate): string {
 	return $x[0] . 'T' . $t;
 }
 
-/** @phpstan-return ($isoDate is null ? null : ($isoDate is '' ? null : string)) */
+/** @return ($isoDate is null ? null : ($isoDate is '' ? null : string)) */
 function _noDelimit(?string $isoDate): ?string {
-	return $isoDate === null || $isoDate === '' ? null : str_replace(['-', ':'], '', $isoDate);	//FIXME: Bug with negative time zone
+	if ($isoDate === null || $isoDate === '') {
+		return null;
+	}
+
+	$timezone = '';
+	if (preg_match('/([+-]\d{2}:?\d{2}|Z)$/i', $isoDate, $matches)) {
+		$timezone = $matches[1];
+		$isoDate = substr($isoDate, 0, -strlen($timezone));
+	}
+
+	return str_replace(['-', ':'], '', $isoDate) . str_replace(':', '', $timezone);
 }
 
 function _dateRelative(?string $d1, ?string $d2): ?string {
@@ -78,7 +100,12 @@ function _dateRelative(?string $d1, ?string $d2): ?string {
 		$y2 = substr($d2, 0, 4);
 		if (strlen($y2) < 4 || !ctype_digit($y2)) {	//Does not start by a year
 			$d2 = _noDelimit($d2);
-			return substr($d1, 0, -strlen($d2)) . $d2;	//Add prefix from $d1
+			// Splice without time zones. The end inherits the time zone of the start, unless it has its own.
+			$timezone1 = preg_match('/([+-]\d{4}|Z)$/', $d1, $matches) ? $matches[1] : '';
+			$timezone2 = preg_match('/([+-]\d{4}|Z)$/', $d2, $matches) ? $matches[1] : '';
+			$d1 = substr($d1, 0, strlen($d1) - strlen($timezone1));
+			$d2 = substr($d2, 0, strlen($d2) - strlen($timezone2));
+			return substr($d1, 0, strlen($d1) - strlen($d2)) . $d2 . ($timezone2 !== '' ? $timezone2 : $timezone1);	//Add prefix from $d1
 		}
 	}
 	return _noDelimit($d2);
@@ -99,42 +126,31 @@ function parseDateInterval(string $dateInterval): array {
 	$d1 = _noDelimit($x[0]);
 	$d2 = _dateRelative($d1, count($x) > 1 ? $x[1] : null);
 	if ($d1 !== null && $d1[0] !== 'P') {
-		$min = @strtotime(_dateFloor($d1));
+		$dt1 = @date_create(_dateFloor($d1));
+		$min = $dt1 === false ? false : $dt1->getTimestamp();
 	}
 	if ($d2 !== null) {
 		if ($d2[0] === 'P') {
 			try {
 				$di2 = new DateInterval($d2);
-				$dt1 = @date_create();	//new DateTime() would create an Exception if the default time zone is not defined
-				if ($dt1 === false) {
-					$max = false;
-				} else {
-					if ($min !== null && $min !== false) {
-						$dt1->setTimestamp($min);
-					}
-					$max = $dt1->add($di2)->getTimestamp() - 1;
-				}
+				$dt1 = ($dt1 ?? false) ?: @date_create();	//new DateTime() would create an Exception if the default time zone is not defined
+				$max = $dt1 === false ? false : $dt1->add($di2)->getTimestamp() - 1;
 			} catch (Exception $e) {
 				$max = false;
 			}
 		} elseif ($d1 === null || $d1[0] !== 'P') {
 			$max = @strtotime(_dateCeiling($d2));
 		} else {
-			$max = @strtotime($d2);
+			// A year or a month alone is read as a time, such as 201405 as 20:14:05
+			$dt2 = @date_create(preg_match('/^(\d{4}(?:\d{2})?)(Z|[+-]\d{4})?$/', $d2, $m) ? _dateFloor($m[1]) . ($m[2] ?? '') : $d2);
+			$max = $dt2 === false ? false : $dt2->getTimestamp();
 		}
 	}
 	if ($d1 !== null && $d1[0] === 'P') {
 		try {
 			$di1 = new DateInterval($d1);
-			$dt2 = @date_create();
-			if ($dt2 === false) {
-				$min = false;
-			} else {
-				if ($max !== null && $max !== false) {
-					$dt2->setTimestamp($max);
-				}
-				$min = $dt2->sub($di1)->getTimestamp() + 1;
-			}
+			$dt2 = ($dt2 ?? false) ?: @date_create();
+			$min = $dt2 === false ? false : $dt2->sub($di1)->getTimestamp() + 1;
 		} catch (Exception $e) {
 			$min = false;
 		}

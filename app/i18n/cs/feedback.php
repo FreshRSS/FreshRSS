@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'Jste odhlášeni',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',	// TODO
 	),
 	'conf' => array(
 		'error' => 'Během ukládání nastavení došlo k chybě',
@@ -58,11 +59,11 @@ return array(
 	),
 	'import_export' => array(
 		'export_no_zip_extension' => 'Na serveru není přítomno rozšíření ZIP. Zkuste exportovat soubory jeden po druhém.',
-		'feeds_imported' => 'Vaše kanály byly naimportovány a budou nyní aktualizovány / Your feeds have been imported. If you are done importing, you can now click the <i>Update feeds</i> button.',	// DIRTY
-		'feeds_imported_with_errors' => 'Vaše kanály byly naimportovány, došlo ale k nějakým chybám / Your feeds have been imported, but some errors occurred. If you are done importing, you can now click the <i>Update feeds</i> button.',	// DIRTY
+		'feeds_imported' => 'Vaše kanály byly naimportovány a budou nyní aktualizovány / Your feeds have been imported. If you are done importing, you can now click the <i>Update feeds</i> button.',	// DIRTY - Your feeds have been imported. If you are done importing, you can now click the <i>Update feeds</i> button.
+		'feeds_imported_with_errors' => 'Vaše kanály byly naimportovány, došlo ale k nějakým chybám / Your feeds have been imported, but some errors occurred. If you are done importing, you can now click the <i>Update feeds</i> button.',	// DIRTY - Your feeds have been imported, but some errors occurred. If you are done importing, you can now click the <i>Update feeds</i> button.
 		'file_cannot_be_uploaded' => 'Soubor nelze nahrát!',
 		'no_zip_extension' => 'Na serveru není přítomno rozšíření ZIP.',
-		'zip_error' => 'Během importu ZIP došlo k chybě.',	// DIRTY
+		'zip_error' => 'Během importu ZIP došlo k chybě.',	// DIRTY - An error occurred during ZIP processing.
 	),
 	'profile' => array(
 		'error' => 'Váš profil nelze změnit',
@@ -80,12 +81,14 @@ return array(
 			'deleted' => 'Kategorie byla odstraněna.',
 			'emptied' => 'Kategorie byla vyprázdněna',
 			'error' => 'Kategorii nelze aktualizovat',
+			'muted' => 'Feeds of the category have been muted',	// TODO
 			'name_exists' => 'Název kategorie již existuje.',
 			'no_id' => 'Musíte zadat ID kategorie.',
 			'no_name' => 'Název kategorie nemůže být prázdný.',
 			'not_delete_default' => 'Nemůžete odstranit výchozí kategorii!',
 			'not_exist' => 'Tato kategorie neexistuje!',
 			'over_max' => 'Dosáhli jste maximálního počtu kategorií (%d)',
+			'unmuted' => 'Feeds of the category have been unmuted',	// TODO
 			'updated' => 'Kategorie byla aktualizována.',
 		),
 		'feed' => array(

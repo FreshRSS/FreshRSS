@@ -17,8 +17,11 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 	public const MAX_VARIABLE_NUMBER = 998;
 
 	//MySQL InnoDB maximum index length for UTF8MB4
-	//https://dev.mysql.com/doc/refman/8.0/en/innodb-restrictions.html
+	// https://dev.mysql.com/doc/refman/26.7/en/innodb-restrictions-limitations.html
 	public const LENGTH_INDEX_UNICODE = 191;
+
+	/** Maximum length in bytes of some text fields: using the limit of `TEXT` in MySQL (not enforced by PostgreSQL and SQLite) */
+	public const LENGTH_TEXT = 65535;
 
 	public function create(): string {
 		require_once APP_PATH . '/SQL/install.sql.' . $this->pdo->dbType() . '.php';
@@ -59,13 +62,7 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			SELECT * FROM `_entry` LIMIT 1
 			SQL;
 		$stm = $this->pdo->query($sql);
-		if ($stm !== false) {
-			$res = $stm->fetchAll(PDO::FETCH_COLUMN, 0);
-			if ($res !== false) {
-				return true;
-			}
-		}
-		return false;
+		return $stm !== false;
 	}
 
 	public function tablesAreCorrect(): bool {
@@ -98,7 +95,6 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 	/**
 	 * Verify that database table has at least the given columns
 	 *
-	 * @param string $table
 	 * @param array<string> $expectedColumns
 	 */
 	public function checkTable(string $table, array $expectedColumns): bool {
@@ -330,8 +326,8 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			if ($this->pdo->dbType() === 'mysql') {
 				$isMariaDB = $this->isMariaDB();
 				if (!$isMariaDB) {
-					// MySQL does not support `DROP INDEX IF EXISTS` yet https://dev.mysql.com/doc/refman/8.3/en/drop-index.html
-					// but MariaDB does https://mariadb.com/kb/en/drop-index/
+					// MySQL does not support `DROP INDEX IF EXISTS` yet https://dev.mysql.com/doc/refman/26.7/en/drop-index.html
+					// but MariaDB does https://mariadb.com/docs/server/reference/sql-statements/data-definition/drop/drop-index
 					$sql = str_replace('DROP INDEX IF EXISTS', 'DROP INDEX', $sql);
 				}
 			}
@@ -401,8 +397,6 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			return self::stdError($error);
 		}
 
-		$sqlite = null;
-
 		try {
 			$sqlite = new Minz_PdoSqlite('sqlite:' . $filename);
 			$sqlite->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
@@ -420,14 +414,14 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 
 		switch ($mode) {
 			case self::SQLITE_EXPORT:
-				$userFrom = $userDAO; $userTo = $userDAOSQLite;
+				$userTo = $userDAOSQLite;
 				$catFrom = $catDAO; $catTo = $categoryDAOSQLite;
 				$feedFrom = $feedDAO; $feedTo = $feedDAOSQLite;
 				$entryFrom = $entryDAO; $entryTo = $entryDAOSQLite;
 				$tagFrom = $tagDAO; $tagTo = $tagDAOSQLite;
 				break;
 			case self::SQLITE_IMPORT:
-				$userFrom = $userDAOSQLite; $userTo = $userDAO;
+				$userTo = $userDAO;
 				$catFrom = $categoryDAOSQLite; $catTo = $catDAO;
 				$feedFrom = $feedDAOSQLite; $feedTo = $feedDAO;
 				$entryFrom = $entryDAOSQLite; $entryTo = $entryDAO;
@@ -496,7 +490,9 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 				fwrite(STDERR, "\033[0G" . $n . '/' . $nbEntries . ($brokenEntries > 0 ? " ($brokenEntries broken)" : '') . PHP_EOL);
 			}
 		}
-		$entryTo->commit();
+		if ($entryTo->inTransaction()) {
+			$entryTo->commit();
+		}
 		$feedTo->updateCachedValues();
 
 		$idMaps = [];

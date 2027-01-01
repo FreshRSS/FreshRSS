@@ -32,11 +32,46 @@ return array(
 	),
 	'display' => array(
 		'_' => 'Προβολή',
+		'article' => array(
+			'authors_date' => array(
+				'_' => 'Συντάκτες και ημερομηνία',
+				'both' => 'Στην κεφαλίδα και στο υποσέλιδο',
+				'footer' => 'Στο υποσέλιδο',
+				'header' => 'Στην κεφαλίδα',
+				'none' => 'Καμία',
+			),
+			'feed_name' => array(
+				'above_title' => 'Πάνω από τίτλο/ετικέτες',
+				'none' => 'Καμία',
+				'with_authors' => 'Στη γραμμή συντακτών και ημερομηνίας',
+			),
+			'feed_title' => 'Τίτλος ροής',
+			'icons' => array(
+				'_' => 'Θέση εικονιδίων άρθρου<br /><small>(Μόνο στην προβολή ανάγνωσης)</small>',
+				'above_title' => 'Πάνω από τον τίτλο',
+				'with_authors' => 'Στη γραμμή συντακτών και ημερομηνίας',
+			),
+			'tags' => array(
+				'_' => 'Ετικέτες',
+				'both' => 'Στην κεφαλίδα και στο υποσέλιδο',
+				'footer' => 'Στο υποσέλιδο',
+				'header' => 'Στην κεφαλίδα',
+				'none' => 'Καμία',
+			),
+			'tags_max' => array(
+				'_' => 'Μέγιστος αριθμός εμφανιζόμενων ετικετών',
+				'help' => '0 σημαίνει: εμφάνιση όλων των ετικετών χωρίς σύμπτυξη',
+			),
+		),
 		'darkMode' => array(
 			'_' => 'Αυτόματη σκοτεινή λειτουργία',
 			'auto' => 'Αυτόματο',
 			'help' => 'Μόνο για συμβατά θέματα',
 			'no' => 'Όχι',
+		),
+		'display_enclosures' => 'Show enclosures',	// TODO
+		'headline' => array(
+			'articles_header_footer' => 'Άρθρα: κεφαλίδα/υποσέλιδο',
 		),
 		'icon' => array(
 			'bottom_line' => 'Κάτω γραμμή',
@@ -68,6 +103,22 @@ return array(
 			'deprecated' => array(
 				'_' => 'Καταργημένο',
 				'description' => 'Αυτό το θέμα δεν υποστηρίζεται πλέον και δεν θα είναι διαθέσιμο σε μια <a href="https://freshrss.github.io/FreshRSS/en/users/05_Configuration.html#theme" target="_blank">μελλοντική έκδοση του FreshRSS</a>',
+			),
+			'description' => array(
+				'alternative_dark' => 'Save my eyes!!!',	// TODO
+				'ansum' => 'Sandy theme',	// TODO
+				'atelier' => 'Modern light and dark theme in neutral colors',	// TODO
+				'dark' => 'The dark side of the “Origine” theme with low contrast colors.',	// TODO
+				'dark_pink' => 'Nice dawk pink theme. &gt;_&lt; UwU',	// TODO
+				'flat' => 'Flat theme for FreshRSS',	// TODO
+				'mapco' => 'Theme for FreshRSS',	// TODO
+				'nord' => 'A simple theme based on Nord’s color scheme',	// TODO
+				'origine' => 'The default theme for FreshRSS',	// TODO
+				'origine_compact' => 'A theme that tries to use the screen size more efficiently, based on Origine',	// TODO
+				'pafat' => 'A theme for FreshRSS',	// TODO
+				'reed' => 'Calm, warm theme with automatic dark mode',	// TODO
+				'reed_compact' => 'Reed with one-line article rows',	// TODO
+				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// TODO
 			),
 		),
 		'theme_not_available' => 'Το θέμα «%s» δεν είναι πλέον διαθέσιμο. Παρακαλούμε επιλέξτε άλλο θέμα.',
@@ -141,7 +192,7 @@ return array(
 			'check_link' => 'Ελέγξτε την κατάσταση του API μέσω: <kbd><a href="../api/" target="_blank">%s</a></kbd>',
 			'disabled' => 'Η πρόσβαση στο API είναι απενεργοποιημένη.',
 			'documentation_link' => 'Δείτε την <a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target="_blank">τεκμηρίωση και τη λίστα γνωστών εφαρμογών</a>',
-			'help' => 'Δείτε την <a href="http://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target=_blank>τεκμηρίωση</a>',
+			'help' => 'Δείτε την <a href="https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html#access-via-mobile-app" target=_blank>τεκμηρίωση</a>',
 			'security_warning' => 'Χρησιμοποιήστε HTTPS. Ο κωδικός πρόσβασης API μεταδίδεται σε καθαρό κείμενο και μπορεί να εμφανίζεται στα αρχεία καταγραφής του διακομιστή αν αποσταλεί μέσω GET.',
 		),
 		'change_password' => 'Αλλαγή κωδικού πρόσβασης',
@@ -166,8 +217,9 @@ return array(
 			'_' => 'Εφαρμοσμένο φίλτρο:',
 			'categories' => 'Προβολή ανά κατηγορία',
 			'feeds' => 'Προβολή ανά ροή',
-			'order' => 'Ταξινόμηση κατά ημερομηνία',
-			'publish_labels_instead_of_tags' => 'Αντικατάσταση των <i>ετικετών ροής</i> από <i>ετικέτες χρήστη</i> στο κοινοποιημένο RSS',
+			'include_article_tags_label' => 'Include article tags from feeds',	// TODO
+			'include_user_labels_label' => 'Include user labels, with prefix:',	// TODO
+			'order' => 'Sort by',	// TODO
 			'search' => 'Έκφραση',
 			'shareOpml' => 'Ενεργοποίηση κοινοποίησης μέσω OPML των αντίστοιχων κατηγοριών και ροών',
 			'shareRss' => 'Ενεργοποίηση κοινοποίησης μέσω HTML &amp; RSS',
@@ -208,22 +260,15 @@ return array(
 			'opml' => 'Κοινοποιήσιμος σύνδεσμος προς τη λίστα ροών OPML',
 			'rss' => 'Κοινοποιήσιμος σύνδεσμος προς τη ροή RSS',
 		),
-		'state_0' => 'Εμφάνιση όλων των άρθρων',
-		'state_1' => 'Εμφάνιση αναγνωσμένων άρθρων',
-		'state_2' => 'Εμφάνιση μη αναγνωσμένων άρθρων',
-		'state_3' => 'Εμφάνιση όλων των άρθρων',
-		'state_4' => 'Εμφάνιση αγαπημένων άρθρων',
-		'state_5' => 'Εμφάνιση αναγνωσμένων αγαπημένων άρθρων',
-		'state_6' => 'Εμφάνιση μη αναγνωσμένων αγαπημένων άρθρων',
-		'state_7' => 'Εμφάνιση αγαπημένων άρθρων',
-		'state_8' => 'Εμφάνιση μη αγαπημένων άρθρων',
-		'state_9' => 'Εμφάνιση αναγνωσμένων μη αγαπημένων άρθρων',
-		'state_10' => 'Εμφάνιση μη αναγνωσμένων μη αγαπημένων άρθρων',
-		'state_11' => 'Εμφάνιση μη αγαπημένων άρθρων',
-		'state_12' => 'Εμφάνιση όλων των άρθρων',
-		'state_13' => 'Εμφάνιση αναγνωσμένων άρθρων',
-		'state_14' => 'Εμφάνιση μη αναγνωσμένων άρθρων',
-		'state_15' => 'Εμφάνιση όλων των άρθρων',
+		'state_all' => 'Εμφάνιση όλων των άρθρων',
+		'state_favorite' => 'Εμφάνιση αγαπημένων άρθρων',
+		'state_not_favorite' => 'Εμφάνιση μη αγαπημένων άρθρων',
+		'state_read' => 'Εμφάνιση αναγνωσμένων άρθρων',
+		'state_read_favorite' => 'Εμφάνιση αναγνωσμένων αγαπημένων άρθρων',
+		'state_read_not_favorite' => 'Εμφάνιση αναγνωσμένων μη αγαπημένων άρθρων',
+		'state_unread' => 'Εμφάνιση μη αναγνωσμένων άρθρων',
+		'state_unread_favorite' => 'Εμφάνιση μη αναγνωσμένων αγαπημένων άρθρων',
+		'state_unread_not_favorite' => 'Εμφάνιση μη αναγνωσμένων μη αγαπημένων άρθρων',
 		'title' => 'Ερωτήματα χρήστη',
 	),
 	'reading' => array(
@@ -231,37 +276,6 @@ return array(
 		'after_onread' => 'Μετά τη «Σήμανση όλων ως αναγνωσμένα»,',
 		'always_show_favorites' => 'Εμφάνιση όλων των άρθρων στα αγαπημένα από προεπιλογή',
 		'apply_to_individual_feed' => 'Εφαρμόζεται σε κάθε ροή ξεχωριστά',
-		'article' => array(
-			'authors_date' => array(
-				'_' => 'Συντάκτες και ημερομηνία',
-				'both' => 'Στην κεφαλίδα και στο υποσέλιδο',
-				'footer' => 'Στο υποσέλιδο',
-				'header' => 'Στην κεφαλίδα',
-				'none' => 'Καμία',
-			),
-			'feed_name' => array(
-				'above_title' => 'Πάνω από τίτλο/ετικέτες',
-				'none' => 'Καμία',
-				'with_authors' => 'Στη γραμμή συντακτών και ημερομηνίας',
-			),
-			'feed_title' => 'Τίτλος ροής',
-			'icons' => array(
-				'_' => 'Θέση εικονιδίων άρθρου<br /><small>(Μόνο στην προβολή ανάγνωσης)</small>',
-				'above_title' => 'Πάνω από τον τίτλο',
-				'with_authors' => 'Στη γραμμή συντακτών και ημερομηνίας',
-			),
-			'tags' => array(
-				'_' => 'Ετικέτες',
-				'both' => 'Στην κεφαλίδα και στο υποσέλιδο',
-				'footer' => 'Στο υποσέλιδο',
-				'header' => 'Στην κεφαλίδα',
-				'none' => 'Καμία',
-			),
-			'tags_max' => array(
-				'_' => 'Μέγιστος αριθμός εμφανιζόμενων ετικετών',
-				'help' => '0 σημαίνει: εμφάνιση όλων των ετικετών χωρίς σύμπτυξη',
-			),
-		),
 		'articles_per_page' => 'Αριθμός άρθρων ανά σελίδα',
 		'auto_load_more' => 'Φόρτωση περισσότερων άρθρων στο κάτω μέρος της σελίδας',
 		'auto_remove_article' => 'Απόκρυψη άρθρων μετά την ανάγνωση',
@@ -270,7 +284,6 @@ return array(
 		'display_categories_unfolded' => 'Κατηγορίες προς ανάπτυξη',
 		'headline' => array(
 			'articles' => 'Άρθρα: Άνοιγμα/Κλείσιμο',
-			'articles_header_footer' => 'Άρθρα: κεφαλίδα/υποσέλιδο',
 			'categories' => 'Αριστερή πλοήγηση: Κατηγορίες',
 			'mark_as_read' => 'Σήμανση άρθρου ως αναγνωσμένου',
 			'misc' => 'Διάφορα',
@@ -311,9 +324,10 @@ return array(
 			'when' => 'Σήμανση άρθρου ως αγαπημένου…',
 		),
 		'sticky_post' => 'Καρφίτσωμα του άρθρου στην κορυφή όταν ανοίγεται',
-		'sticky_sort' => 'Διατήρηση της χειροκίνητης ταξινόμησης κατά την πλοήγηση',	// DIRTY
-		'sticky_sort_help' => 'Καθορίζει αν διατηρείται η τελευταία χειροκίνητη ταξινόμηση ή αν κάθε κατηγορία ή ροή χρησιμοποιεί πάντα τη δική της προεπιλεγμένη ή καθολική ρύθμιση.',	// DIRTY
+		'sticky_sort' => 'Διατήρηση της χειροκίνητης ταξινόμησης κατά την πλοήγηση',	// DIRTY - Keep custom sort order during navigation
+		'sticky_sort_help' => 'Καθορίζει αν διατηρείται η τελευταία χειροκίνητη ταξινόμηση ή αν κάθε κατηγορία ή ροή χρησιμοποιεί πάντα τη δική της προεπιλεγμένη ή καθολική ρύθμιση.',	// DIRTY - Determines whether the last custom sort order is kept active or whether each category or feed always uses its own default or global setting.
 		'title' => 'Ανάγνωση',
+		'title_opens_website' => 'Clicking on the article title opens it on its original website',	// TODO
 		'view' => array(
 			'default' => 'Προεπιλεγμένη προβολή',
 			'global' => 'Καθολική προβολή',

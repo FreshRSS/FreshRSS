@@ -52,7 +52,7 @@ return array(
 		),
 		'database-connection' => array(
 			'nok' => 'Veritabanı bağlantı hatası.',
-			'ok' => 'Veritabanı bağlantısı sabit.',
+			'ok' => 'Veritabanı bağlantısı sorunsuz.',
 		),
 		'database-table' => array(
 			'nok' => 'Veritabanı tablosu "%s" eksik.',
@@ -63,6 +63,10 @@ return array(
 			'ok' => 'Veritabanı tabloları mevcut.',
 		),
 		'database-title' => 'Veritabanı',
+		'docroot' => array(
+			'nok' => 'Web sunucunuzun belge kökü <code>./p/</code> klasörüne işaret etmiyor gibi görünüyor. <code>./data/</code> gibi diğer klasörler herkese açık olabilir.',
+			'ok' => 'Web sunucunuzun belge kökü doğru şekilde <code>./p/</code> klasörüne işaret ediyor.',
+		),
 		'dom' => array(
 			'nok' => 'DOM’u taramak için gerekli kütüphane bulunamadı.',
 			'ok' => 'DOM’u taramak için gerekli kütüphaneniz var.',
@@ -76,13 +80,21 @@ return array(
 			'ok' => 'Fileinfo kütüphaneniz var.',
 		),
 		'files' => 'Dosya kurulumu',
+		'gmp' => array(
+			'nok' => '32 bit PHP için gerekli GMP eklentisi bulunamadı (php-gmp paketi).',
+			'ok' => '32 bit PHP için gerekli GMP eklentisine sahipsiniz.',
+		),
+		'intl-data' => array(
+			'nok' => 'The recommended PHP library php-intl is present, but with a reduced locale dataset. Consider installing the package <code>icu-data-full</code> to support more languages.',	// TODO
+			'ok' => 'You have the recommended PHP library php-intl with a complete locale dataset.',	// TODO
+		),
 		'intl' => array(
 			'nok' => 'Uluslararasılaştırma için önerilen php-intl kütüphanesi bulunamadı.',
 			'ok' => 'Uluslararasılaştırma için önerilen php-intl kütüphanesine sahipsiniz.',
 		),
 		'json' => array(
-			'nok' => 'JSON ayrıştırmak için önerilen kütüphane bulunamadı.',
-			'ok' => 'JSON ayrıştırmak için önerilen kütüphaneniz var.',
+			'nok' => 'JSON ayrıştırmak için gerekli kütüphane bulunamadı.',
+			'ok' => 'JSON ayrıştırmak için gerekli kütüphaneniz var.',
 		),
 		'mbstring' => array(
 			'nok' => 'Unicode için önerilen mbstring kütüphanesi bulunamadı.',
@@ -141,7 +153,7 @@ return array(
 	'congratulations' => 'Tebrikler!',
 	'default_user' => array(
 		'_' => 'Varsayılan kullanıcının kullanıcı adı',
-		'max_char' => 'en fazla 16 alfanümerik karakter',
+		'max_char' => '1-39 karakter: harfler, rakamlar ve <code>. _ @ -</code>',
 	),
 	'fix_errors_before' => 'Lütfen bir sonraki adıma geçmeden önce hataları düzeltin.',
 	'javascript_is_better' => 'FreshRSS, JavaScript etkinleştirildiğinde daha keyifli',

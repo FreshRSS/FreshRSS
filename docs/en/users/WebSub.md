@@ -30,6 +30,8 @@ In any case, check your `./data/config.php` for:
 'pubsubhubbub_enabled' => true,
 ```
 
+With `'pubsubhubbub_enabled' => false`, FreshRSS neither subscribes to hubs nor accepts their notifications (HTTP 503), and refreshes the feeds by pulling them.
+
 Additional logs about WebSub are available in `./FreshRSS/data/users/_/log_pshb.txt`
 
 ## Test WebSub compatibility of your FreshRSS instance

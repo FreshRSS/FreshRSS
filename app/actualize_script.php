@@ -19,7 +19,7 @@ $_SERVER['HTTP_HOST'] = '';
 $app = new FreshRSS();
 
 FreshRSS_Context::initSystem();
-FreshRSS_Context::systemConf()->auth_type = 'none';  // avoid necessity to be logged in (not saved!)
+FreshRSS_Context::systemConf()->_temporaryAttribute('auth_type', 'none');	// avoid necessity to be logged in (not saved)
 define('SIMPLEPIE_SYSLOG_ENABLED', FreshRSS_Context::systemConf()->simplepie_syslog_enabled);
 
 /**
@@ -38,7 +38,7 @@ function notice(string $message): void {
 
 // <Mutex>
 // Avoid having multiple actualization processes at the same time
-$mutexFile = TMP_PATH . '/actualize.freshrss.lock';
+$mutexFile = actualize_mutex_file(TMP_PATH, DATA_PATH);
 $mutexTtl = 900; // seconds (refreshed before each new feed)
 if (file_exists($mutexFile) && ((time() - (@filemtime($mutexFile) ?: 0)) > $mutexTtl)) {
 	unlink($mutexFile);
@@ -50,7 +50,7 @@ if (($handle = @fopen($mutexFile, 'x')) === false) {
 }
 fclose($handle);
 
-register_shutdown_function(static function () use ($mutexFile) {
+register_shutdown_function(static function () use ($mutexFile): void {
 	unlink($mutexFile);
 });
 // </Mutex>
@@ -93,40 +93,51 @@ foreach ($users as $user) {
 
 	FreshRSS_Auth::giveAccess();
 
-	// NB: Extensions and hooks are reinitialised there
-	$app->init();
+	notice('FreshRSS actualize ' . $user . '…');
+	echo $user, ' ';	//Buffered
 
 	/**
 	 * Count new and updated articles per feed, to report them on the output
 	 * @var array<int,array{name:string,new:int,updated:int}> $feedStatistics
 	 */
 	$feedStatistics = [];
+	try {
+		// NB: Extensions and hooks are reinitialised there
+		$app->init();
 
-	Minz_ExtensionManager::addHook(Minz_HookType::FeedBeforeActualize, static function (FreshRSS_Feed $feed) use ($mutexFile, &$feedStatistics) {
-		touch($mutexFile);
-		$feedStatistics[$feed->id()] = [
-			'name' => $feed->name() ?: $feed->url(false),
-			'new' => 0,
-			'updated' => 0,
-		];
-		return $feed;
-	});
-	Minz_ExtensionManager::addHook(Minz_HookType::EntryBeforeAdd, static function (FreshRSS_Entry $entry) use (&$feedStatistics) {
-		if (isset($feedStatistics[$entry->feedId()])) {
-			$feedStatistics[$entry->feedId()]['new'] = $feedStatistics[$entry->feedId()]['new'] + 1;
-		}
-		return $entry;
-	});
-	Minz_ExtensionManager::addHook(Minz_HookType::EntryBeforeUpdate, static function (FreshRSS_Entry $entry) use (&$feedStatistics) {
-		if (isset($feedStatistics[$entry->feedId()])) {
-			$feedStatistics[$entry->feedId()]['updated'] = $feedStatistics[$entry->feedId()]['updated'] + 1;
-		}
-		return $entry;
-	});
+		Minz_ExtensionManager::addHook(Minz_HookType::FeedBeforeActualize, static function (FreshRSS_Feed $feed) use ($mutexFile, &$feedStatistics): FreshRSS_Feed {
+			touch($mutexFile);
+			$feedStatistics[$feed->id()] = [
+				'name' => $feed->name() ?: $feed->url(false),
+				'new' => 0,
+				'updated' => 0,
+			];
+			return $feed;
+		});
+		Minz_ExtensionManager::addHook(Minz_HookType::EntryBeforeAdd, static function (FreshRSS_Entry $entry) use (&$feedStatistics): FreshRSS_Entry {
+			if (isset($feedStatistics[$entry->feedId()])) {
+				$feedStatistics[$entry->feedId()]['new'] = $feedStatistics[$entry->feedId()]['new'] + 1;
+			}
+			return $entry;
+		});
+		Minz_ExtensionManager::addHook(Minz_HookType::EntryBeforeUpdate, static function (FreshRSS_Entry $entry) use (&$feedStatistics): FreshRSS_Entry {
+			if (isset($feedStatistics[$entry->feedId()])) {
+				$feedStatistics[$entry->feedId()]['updated'] = $feedStatistics[$entry->feedId()]['updated'] + 1;
+			}
+			return $entry;
+		});
 
-	notice('FreshRSS actualize ' . $user . '…');
-	echo $user, ' ';	//Buffered
-	$app->run();
+		$app->run();
+	} catch (Throwable $e) {
+		$message = 'FreshRSS error while actualizing ' . $user . ': ' . get_class($e) . ': ' . $e->getMessage() .
+			' (' . basename($e->getFile()) . ':' . $e->getLine() . ')';
+		Minz_Log::error($message);
+		Minz_Log::error($message, ADMIN_LOG);
+		if (defined('STDERR')) {
+			fwrite(STDERR, $message . "\n");
+		}
+		echo 'ERROR', "\n";	//Buffered
+	}
 
 	// Sort by descending total number of articles, then alphabetically by feed name
 	usort($feedStatistics, static fn(array $a, array $b): int =>

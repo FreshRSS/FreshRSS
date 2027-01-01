@@ -12,13 +12,17 @@
 		{
 			"type": "git",
 			"url": "https://framagit.org/marienfressinaud/lib_opml.git"
+		},
+		{
+			"type": "git",
+			"url": "https://github.com/phpgt/CssXPath.git"
 		}
 	],
 	"require": {
 		"marienfressinaud/lib_opml": "dev-main#f0e850b6394af90b898daf0e65fcc7363457b844",
-		"phpgt/cssxpath": "v1.5.0",
-		"phpmailer/phpmailer": "7.1.1",
-		"simplepie/simplepie": "dev-freshrss#2d4c5b99b8f851b1e416b84f6a9a1e85097b9012"
+		"phpgt/cssxpath": "dev-master#9d416ccddb048aebd92724c4f8e92f88e3bfc412",
+		"phpmailer/phpmailer": "7.4.1",
+		"simplepie/simplepie": "dev-freshrss#dccfc44c56d65d732f3209808b774303606d6aa4"
 	},
 	"config": {
 		"sort-packages": true,

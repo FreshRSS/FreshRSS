@@ -42,15 +42,17 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 
 	/**
 	 * Fetch extension list from GitHub
-	 * @phpstan-return list<ExtensionFullMetadata>
+	 * @return list<ExtensionFullMetadata>
 	 */
 	protected function getAvailableExtensionList(): array {
 		$extensionListUrl = 'https://raw.githubusercontent.com/FreshRSS/Extensions/refs/heads/main/extensions.json';
 
 		$cacheFile = CACHE_PATH . '/extension_list.json';
+		$fetchResult = null;
 		if (FreshRSS_Context::userConf()->retrieve_extension_list === true) {
 			if (!file_exists($cacheFile) || (time() - (filemtime($cacheFile) ?: 0) > 86400)) {
-				$json = FreshRSS_http_Util::httpGet($extensionListUrl, $cacheFile, 'json')['body'];
+				$fetchResult = FreshRSS_http_Util::httpGet($extensionListUrl, $cacheFile, 'json');
+				$json = $fetchResult['body'];
 			} else {
 				$json = @file_get_contents($cacheFile) ?: '';
 			}
@@ -61,7 +63,13 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 
 		// we ran into problems, simply ignore them
 		if ($json === '') {
-			Minz_Log::error('Could not fetch available extension from GitHub');
+			$details = '';
+			if (is_array($fetchResult)) {
+				$status = $fetchResult['status'];
+				$error = $fetchResult['error'];
+				$details = ' (HTTP status ' . $status . ($error !== '' ? '; ' . $error : '') . ')';
+			}
+			Minz_Log::error('Could not fetch available extension list from GitHub' . $details);
 			return [];
 		}
 
@@ -89,7 +97,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 			}
 			$keys = ['author', 'description', 'directory', 'entrypoint', 'method', 'name', 'type', 'url', 'version', 'compatibility'];
 			$extension = array_intersect_key($extension, array_flip($keys));	// Keep only valid keys
-			$extension = array_filter($extension, 'is_string');
+			$extension = array_filter($extension, is_string(...));
 			foreach ($keys as $key) {
 				if (empty($extension[$key])) {
 					continue 2;
@@ -102,9 +110,9 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 			$extensions[] = $extension;
 		}
 
-		return array_map(static function (array $extension) {
+		return array_map(static function (array $extension): array {
 			if ($extension['compatibility'] !== '✔') {
-				$extension['compatibility'] = version_compare($extension['compatibility'], FRESHRSS_VERSION, '>=') ? '✔' : '✘';
+				$extension['compatibility'] = version_compare(FRESHRSS_VERSION, $extension['compatibility'], '>=') ? '✔' : '✘';
 			}
 			return $extension;
 		}, $extensions);
@@ -128,7 +136,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 			$this->view->_path('extension/index.phtml');
 		}
 
-		$ext_name = urldecode(Minz_Request::paramString('e'));
+		$ext_name = urldecode(Minz_Request::paramString('e', plaintext: true));
 		$ext = Minz_ExtensionManager::findExtension($ext_name);
 
 		if ($ext === null) {
@@ -144,9 +152,12 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 		$this->view->extension = $ext;
 		try {
 			$this->view->extension->handleConfigureAction();
-		} catch (Minz_Exception $e) {	// @phpstan-ignore catch.neverThrown (Thrown by extensions)
+		} catch (Minz_Exception $e) {
 			Minz_Log::error('Error while configuring extension ' . $ext->getName() . ': ' . $e->getMessage());
-			Minz_Request::bad(_t('feedback.extensions.enable.ko', $ext_name, _url('index', 'logs')), ['c' => 'extension', 'a' => 'index']);
+			Minz_Request::bad(
+				_t('feedback.extensions.enable.ko', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8'), _url('index', 'logs')),
+				['c' => 'extension', 'a' => 'index']
+			);
 		}
 	}
 
@@ -163,21 +174,21 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 		$url_redirect = ['c' => 'extension', 'a' => 'index'];
 
 		if (Minz_Request::isPost()) {
-			$ext_name = urldecode(Minz_Request::paramString('e'));
+			$ext_name = urldecode(Minz_Request::paramString('e', plaintext: true));
 			$ext = Minz_ExtensionManager::findExtension($ext_name);
 
 			if (is_null($ext)) {
-				Minz_Request::bad(_t('feedback.extensions.not_found', $ext_name), $url_redirect);
+				Minz_Request::bad(_t('feedback.extensions.not_found', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')), $url_redirect);
 				return;
 			}
 
 			if ($ext->isEnabled()) {
-				Minz_Request::bad(_t('feedback.extensions.already_enabled', $ext_name), $url_redirect);
+				Minz_Request::bad(_t('feedback.extensions.already_enabled', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')), $url_redirect);
 			}
 
 			$type = $ext->getType();
 			if ($type !== 'user' && !FreshRSS_Auth::hasAccess('admin')) {
-				Minz_Request::bad(_t('feedback.extensions.no_access', $ext_name), $url_redirect);
+				Minz_Request::bad(_t('feedback.extensions.no_access', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')), $url_redirect);
 				return;
 			}
 
@@ -192,7 +203,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 
 			if ($conf !== null && $res === true) {
 				$ext_list = $conf->extensions_enabled;
-				$ext_list = array_filter($ext_list, static function (string $key) use ($type) {
+				$ext_list = array_filter($ext_list, static function (string $key) use ($type): bool {
 					// Remove from list the extensions that have disappeared or changed type
 					$extension = Minz_ExtensionManager::findExtension($key);
 					return $extension !== null && $extension->getType() === $type;
@@ -203,13 +214,13 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 				$conf->save();
 
 				Minz_Request::good(
-					_t('feedback.extensions.enable.ok', $ext_name),
+					_t('feedback.extensions.enable.ok', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')),
 					$url_redirect,
 					showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
 				);
 			} else {
 				Minz_Log::warning('Cannot enable extension ' . $ext_name . ': ' . $res);
-				Minz_Request::bad(_t('feedback.extensions.enable.ko', $ext_name, _url('index', 'logs')), $url_redirect);
+				Minz_Request::bad(_t('feedback.extensions.enable.ko', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8'), _url('index', 'logs')), $url_redirect);
 			}
 		}
 
@@ -229,21 +240,21 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 		$url_redirect = ['c' => 'extension', 'a' => 'index'];
 
 		if (Minz_Request::isPost()) {
-			$ext_name = urldecode(Minz_Request::paramString('e'));
+			$ext_name = urldecode(Minz_Request::paramString('e', plaintext: true));
 			$ext = Minz_ExtensionManager::findExtension($ext_name);
 
 			if (is_null($ext)) {
-				Minz_Request::bad(_t('feedback.extensions.not_found', $ext_name), $url_redirect);
+				Minz_Request::bad(_t('feedback.extensions.not_found', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')), $url_redirect);
 				return;
 			}
 
 			if (!$ext->isEnabled()) {
-				Minz_Request::bad(_t('feedback.extensions.not_enabled', $ext_name), $url_redirect);
+				Minz_Request::bad(_t('feedback.extensions.not_enabled', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')), $url_redirect);
 			}
 
 			$type = $ext->getType();
 			if ($type !== 'user' && !FreshRSS_Auth::hasAccess('admin')) {
-				Minz_Request::bad(_t('feedback.extensions.no_access', $ext_name), $url_redirect);
+				Minz_Request::bad(_t('feedback.extensions.no_access', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')), $url_redirect);
 				return;
 			}
 
@@ -258,7 +269,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 
 			if ($conf !== null && $res === true) {
 				$ext_list = $conf->extensions_enabled;
-				$ext_list = array_filter($ext_list, static function (string $key) use ($type) {
+				$ext_list = array_filter($ext_list, static function (string $key) use ($type): bool {
 					// Remove from list the extensions that have disappeared or changed type
 					$extension = Minz_ExtensionManager::findExtension($key);
 					return $extension !== null && $extension->getType() === $type;
@@ -269,13 +280,13 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 				$conf->save();
 
 				Minz_Request::good(
-					_t('feedback.extensions.disable.ok', $ext_name),
+					_t('feedback.extensions.disable.ok', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')),
 					$url_redirect,
 					showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
 				);
 			} else {
 				Minz_Log::warning('Cannot disable extension ' . $ext_name . ': ' . $res);
-				Minz_Request::bad(_t('feedback.extensions.disable.ko', $ext_name, _url('index', 'logs')), $url_redirect);
+				Minz_Request::bad(_t('feedback.extensions.disable.ko', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8'), _url('index', 'logs')), $url_redirect);
 			}
 		}
 
@@ -286,6 +297,7 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 	 * This action handles deletion of an extension.
 	 *
 	 * Only administrator can remove an extension.
+	 * Core extensions cannot be removed.
 	 * This action must be reached by a POST request.
 	 *
 	 * Parameter is:
@@ -299,23 +311,23 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 		$url_redirect = ['c' => 'extension', 'a' => 'index'];
 
 		if (Minz_Request::isPost()) {
-			$ext_name = urldecode(Minz_Request::paramString('e'));
+			$ext_name = urldecode(Minz_Request::paramString('e', plaintext: true));
 			$ext = Minz_ExtensionManager::findExtension($ext_name);
 
 			if (is_null($ext)) {
-				Minz_Request::bad(_t('feedback.extensions.not_found', $ext_name), $url_redirect);
+				Minz_Request::bad(_t('feedback.extensions.not_found', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')), $url_redirect);
 				return;
 			}
 
-			$res = recursive_unlink($ext->getPath());
+			$res = !$ext->isCore() && recursive_unlink($ext->getPath());
 			if ($res) {
 				Minz_Request::good(
-					_t('feedback.extensions.removed', $ext_name),
+					_t('feedback.extensions.removed', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')),
 					$url_redirect,
 					showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
 				);
 			} else {
-				Minz_Request::bad(_t('feedback.extensions.cannot_remove', $ext_name), $url_redirect);
+				Minz_Request::bad(_t('feedback.extensions.cannot_remove', htmlspecialchars($ext_name, ENT_COMPAT, 'UTF-8')), $url_redirect);
 			}
 		}
 
@@ -339,11 +351,13 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 		$mimeType = pathinfo($filename, PATHINFO_EXTENSION);
 		if ($extensionName === '' || $filename === '' || $mimeType === '' || empty(self::MIME_TYPES[$mimeType])) {
 			header('HTTP/1.1 400 Bad Request');
+			header('Content-Type: text/plain; charset=UTF-8');
 			die('Bad Request!');
 		}
 		$extension = Minz_ExtensionManager::findExtension($extensionName);
 		if ($extension === null || !$extension->isEnabled() || ($mtime = $extension->mtimeFile($filename)) === null) {
 			header('HTTP/1.1 404 Not Found');
+			header('Content-Type: text/plain; charset=UTF-8');
 			die('Not Found!');
 		}
 
@@ -352,9 +366,11 @@ class FreshRSS_extension_Controller extends FreshRSS_ActionController {
 		$content_type = self::MIME_TYPES[$mimeType];
 		header("Content-Type: {$content_type}");
 		header("Content-Disposition: inline; filename='{$filename}'");
+		header('X-Content-Type-Options: nosniff');
 		header('Referrer-Policy: same-origin');
-		if (file_exists(DATA_PATH . '/no-cache.txt') || !httpConditional($mtime, cacheSeconds: 604800, cachePrivacy: 2)) {
-			echo $extension->getFile($filename);
+		if (file_exists(DATA_PATH . '/no-cache.txt') || !httpConditional($mtime, cacheSeconds: 604800, cachePrivacy: 0)) {
+			$contents = $extension->getFile($filename);
+			$this->view->content = is_string($contents) ? $contents : '';
 		}
 	}
 }

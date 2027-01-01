@@ -1,7 +1,8 @@
 {
 	"name": "Flat design",
 	"author": "Marien Fressinaud",
-	"description": "Thème plat pour FreshRSS",
+	"description": "Flat theme for FreshRSS",
+	"description-i18n": "conf.display.theme.description.flat",
 	"version": 0.2,
 	"files": ["_frss.css", "flat.css"],
 	"theme-color": "#34495e"

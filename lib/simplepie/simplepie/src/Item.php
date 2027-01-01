@@ -630,7 +630,8 @@ class Item implements RegistryAware
      * Get the posting date/time for the item
      *
      * Uses `<atom:published>`, `<atom:updated>`, `<atom:issued>`,
-     * `<atom:modified>`, `<pubDate>` or `<dc:date>`
+     * `<atom:modified>`, `<pubDate>`, `<dc:date>`,
+     * `<dc:created>` or `<dc:modified>`
      *
      * Note: obeys PHP's timezone setting. To get a UTC date/time, use
      * {@see get_gmdate}
@@ -643,29 +644,39 @@ class Item implements RegistryAware
     public function get_date(string $date_format = 'j F Y, g:i a')
     {
         if (!isset($this->data['date'])) {
-            if ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_ATOM_10, 'published')) {
-                $this->data['date']['raw'] = $return[0]['data'];
-            } elseif ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_RSS_20, 'pubDate')) {
-                $this->data['date']['raw'] = $return[0]['data'];
-            } elseif ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_DC_11, 'date')) {
-                $this->data['date']['raw'] = $return[0]['data'];
-            } elseif ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_DC_10, 'date')) {
-                $this->data['date']['raw'] = $return[0]['data'];
-            } elseif ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_ATOM_10, 'updated')) {
-                $this->data['date']['raw'] = $return[0]['data'];
-            } elseif ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_ATOM_03, 'issued')) {
-                $this->data['date']['raw'] = $return[0]['data'];
-            } elseif ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_ATOM_03, 'created')) {
-                $this->data['date']['raw'] = $return[0]['data'];
-            } elseif ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_ATOM_03, 'modified')) {
-                $this->data['date']['raw'] = $return[0]['data'];
-            }
+            $candidates = [
+                [\SimplePie\SimplePie::NAMESPACE_ATOM_10, 'published'],
+                [\SimplePie\SimplePie::NAMESPACE_RSS_20, 'pubDate'],
+                [\SimplePie\SimplePie::NAMESPACE_DC_11, 'date'],
+                [\SimplePie\SimplePie::NAMESPACE_DC_10, 'date'],
+                [\SimplePie\SimplePie::NAMESPACE_ATOM_10, 'updated'],
+                [\SimplePie\SimplePie::NAMESPACE_ATOM_03, 'issued'],
+                [\SimplePie\SimplePie::NAMESPACE_ATOM_03, 'created'],
+                [\SimplePie\SimplePie::NAMESPACE_ATOM_03, 'modified'],
+                [\SimplePie\SimplePie::NAMESPACE_DC_11, 'created'],
+                [\SimplePie\SimplePie::NAMESPACE_DC_10, 'created'],
+                [\SimplePie\SimplePie::NAMESPACE_DC_11, 'modified'],
+                [\SimplePie\SimplePie::NAMESPACE_DC_10, 'modified'],
+            ];
 
-            if (!empty($this->data['date']['raw'])) {
-                $parser = $this->registry->call(Parse\Date::class, 'get');
-                $this->data['date']['parsed'] = $parser->parse($this->data['date']['raw']) ?: null;
-            } else {
-                $this->data['date'] = null;
+            $parser = $this->registry->call(Parse\Date::class, 'get');
+            $first = null;
+            $this->data['date'] = null;
+            foreach ($candidates as [$namespace, $tag]) {
+                if (!($return = $this->get_item_tags($namespace, $tag))) {
+                    continue;
+                }
+                $raw = $return[0]['data'];
+                if ($first === null) {
+                    $first = $raw;
+                }
+                if (!empty($raw) && ($parsed = $parser->parse($raw))) {
+                    $this->data['date'] = ['raw' => $raw, 'parsed' => $parsed];
+                    break;
+                }
+            }
+            if ($this->data['date'] === null && !empty($first)) {
+                $this->data['date'] = ['raw' => $first, 'parsed' => null];
             }
         }
         if ($this->data['date']) {
@@ -687,7 +698,7 @@ class Item implements RegistryAware
     /**
      * Get the update date/time for the item
      *
-     * Uses `<atom:updated>`
+     * Uses `<atom:updated>` or `<dc:modified>`
      *
      * Note: obeys PHP's timezone setting. To get a UTC date/time, use
      * {@see get_gmdate}
@@ -699,6 +710,10 @@ class Item implements RegistryAware
     {
         if (!isset($this->data['updated'])) {
             if ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_ATOM_10, 'updated')) {
+                $this->data['updated']['raw'] = $return[0]['data'];
+            } elseif ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_DC_11, 'modified')) {
+                $this->data['updated']['raw'] = $return[0]['data'];
+            } elseif ($return = $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_DC_10, 'modified')) {
                 $this->data['updated']['raw'] = $return[0]['data'];
             }
 
@@ -726,6 +741,28 @@ class Item implements RegistryAware
     }
 
     /**
+     * Get the unparsed posting date/time string for the item
+     */
+    public function get_date_raw(): ?string
+    {
+        return $this->get_date('');
+    }
+
+    /**
+     * Get the posting date/time for the item as a DateTime
+     *
+     * Obeys PHP's timezone setting, like {@see get_date}.
+     */
+    public function get_datetime(): ?\DateTime
+    {
+        if (($date = $this->get_date('U')) === null) {
+            return null;
+        }
+
+        return (new \DateTime())->setTimestamp($date);
+    }
+
+    /**
      * Get the localized posting date/time for the item
      *
      * Returns the date formatted in the localized language. To display in
@@ -734,6 +771,7 @@ class Item implements RegistryAware
      * localizations depend on which ones are installed on your web server.
      *
      * @since 1.0
+     * @deprecated since SimplePie 1.10.0, `strftime()` is deprecated in PHP 8.1 and will be removed in PHP 9. Use {@see get_datetime} or {@see get_date_raw} and format the result in your application.
      *
      * @param string $date_format Supports any PHP date format from {@see http://php.net/strftime} (empty for the raw data)
      * @return string|null|false see `strftime` for when this can return `false`
@@ -800,10 +838,12 @@ class Item implements RegistryAware
     public function get_permalink()
     {
         $link = $this->get_link();
-        $enclosure = $this->get_enclosure(0);
         if ($link !== null) {
             return $link;
-        } elseif ($enclosure !== null) {
+        }
+
+        $enclosure = $this->get_enclosure(0);
+        if ($enclosure !== null) {
             return $enclosure->get_link();
         }
 
@@ -932,9 +972,11 @@ class Item implements RegistryAware
      * @since Beta 2
      * @todo Add support for end-user defined sorting of enclosures by type/handler (so we can prefer the faster-loading FLV over MP4).
      * @todo If an element exists at a level, but its value is empty, we should fall back to the value from the parent (if it exists).
+     * @param bool $excludeMediaGroupAlternatives When true, only one `<media:content>` is kept per `<media:group>`
+     *   (the one marked `isDefault="true"`, or the first one), skipping the redundant alternative representations.
      * @return \SimplePie\Enclosure[]|null List of \SimplePie\Enclosure items
      */
-    public function get_enclosures()
+    public function get_enclosures(bool $excludeMediaGroupAlternatives = false)
     {
         if (!isset($this->data['enclosures'])) {
             $this->data['enclosures'] = [];
@@ -2294,11 +2336,70 @@ class Item implements RegistryAware
 
             $this->data['enclosures'] = array_values(array_unique($this->data['enclosures']));
         }
-        if (!empty($this->data['enclosures'])) {
-            return $this->data['enclosures'];
+
+        $enclosures = $this->data['enclosures'];
+        if ($excludeMediaGroupAlternatives && $enclosures !== []) {
+            $alternativeUrls = $this->get_media_group_alternative_urls();
+            if ($alternativeUrls !== []) {
+                $enclosures = array_values(array_filter(
+                    $enclosures,
+                    static function (\SimplePie\Enclosure $enclosure) use ($alternativeUrls): bool {
+                        return empty($alternativeUrls[$enclosure->get_link() ?? '']);
+                    }
+                ));
+            }
+        }
+        if (!empty($enclosures)) {
+            return $enclosures;
         }
 
         return null;
+    }
+
+    /**
+     * List the URLs of the redundant `<media:content>` alternatives inside `<media:group>` elements.
+     *
+     * A `<media:group>` gathers different representations of the same content (e.g. several video
+     * resolutions), so only one element per group should normally be shown: the one marked with
+     * `isDefault="true"`, or the first one otherwise.
+     *
+     * @link https://www.rssboard.org/media-rss#media-group
+     * @return array<string, true> URLs (as keys) of the media alternatives that should be skipped
+     */
+    private function get_media_group_alternative_urls(): array
+    {
+        $alternativeUrls = [];
+        foreach ((array) $this->get_item_tags(\SimplePie\SimplePie::NAMESPACE_MEDIARSS, 'group') as $group) {
+            $contents = $group['child'][\SimplePie\SimplePie::NAMESPACE_MEDIARSS]['content'] ?? null;
+            if (!is_array($contents) || count($contents) < 2) {
+                continue;
+            }
+            $urls = [];
+            $defaultUrl = null;
+            foreach ($contents as $content) {
+                if (!isset($content['attribs']['']['url'])) {
+                    continue;
+                }
+                // Same URL processing as when building the enclosures above, so the URLs can be compared
+                $url = $this->sanitize($content['attribs']['']['url'], \SimplePie\SimplePie::CONSTRUCT_IRI, $this->get_own_base($content));
+                if ($url === '') {
+                    continue;
+                }
+                $urls[] = $url;
+                if ($defaultUrl === null && ($content['attribs']['']['isDefault'] ?? '') === 'true') {
+                    $defaultUrl = $url;
+                }
+            }
+            if ($defaultUrl === null) {
+                $defaultUrl = $urls[0] ?? '';
+            }
+            foreach ($urls as $url) {
+                if ($url !== $defaultUrl) {
+                    $alternativeUrls[$url] = true;
+                }
+            }
+        }
+        return $alternativeUrls;
     }
 
     /**

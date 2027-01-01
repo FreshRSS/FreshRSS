@@ -51,9 +51,9 @@ You can use the search field to further refine results:
 * by title: `intitle:keyword` or `intitle:'composed keyword'`
 * by text (content): `intext:keyword` or `intext:'composed keyword'`
 * by URL: `inurl:keyword` or `inurl:'composed keyword'`
-* by tag: `#tag` or `#tag+with+whitespace` or `#'tag with whitespace'`
+* by tag: `#tag` or `#tag+with+whitespace` or `#'tag with whitespace'` (use quotes for a tag containing a plus sign: `#'A+B'`)
 * by free-text: `keyword` or `'composed keyword'`
-* by date of discovery, using the [ISO 8601 time interval format](http://en.wikipedia.org/wiki/ISO_8601#Time_intervals): `date:<date-interval>`
+* by date of discovery, using the [ISO 8601 time interval format](https://en.wikipedia.org/wiki/ISO_8601#Time_intervals): `date:<date-interval>`
 	* From a specific day, or month, or year:
 		* `date:2014-03-30`
 		* `date:2014-03` or `date:201403`
@@ -76,6 +76,7 @@ You can use the search field to further refine results:
 		* `date:2014-03/P1W`
 	* For a specific duration before a given date:
 		* `date:P1W/2014-05-25T23:59:59`
+		* `date:P1M/2014-05` (the month before May 2014)
 	* For the past duration before now (the trailing slash is optional):
 		* `date:P1Y/` or `date:P1Y` (past year)
 		* `date:P2M/` (past two months)
@@ -149,11 +150,11 @@ As opposed to normal searches, special XML characters `<&">` are not escaped in 
 
 ⚠️ Advanced regex syntax details depend on the regex engine used:
 
-* FreshRSS filter actions such as auto-mark-as-read and auto-favourite use [PHP preg_match](https://php.net/function.preg-match).
+* FreshRSS filter actions such as auto-mark-as-read and auto-favourite use [PHP preg_match](https://www.php.net/function.preg-match).
 * Regex searches depend on which database you are using:
-	* For SQLite, [PHP preg_match](https://php.net/function.preg-match) is used;
+	* For SQLite, [PHP preg_match](https://www.php.net/function.preg-match) is used;
 	* [For PostgreSQL](https://www.postgresql.org/docs/current/functions-matching.html#FUNCTIONS-POSIX-REGEXP);
-	* [For MariaDB](https://mariadb.com/kb/en/pcre/);
+	* [For MariaDB](https://mariadb.com/docs/server/reference/sql-functions/string-functions/regular-expressions-functions/pcre);
 	* [For MySQL](https://dev.mysql.com/doc/refman/9.0/en/regexp.html#function_regexp-like).
 
 > ℹ️ Even with PostgreSQL, you are welcome to use `\b` for word boundary (and `\B` for the opposite), as there is an automatic translation to `\y` and `\Y`.

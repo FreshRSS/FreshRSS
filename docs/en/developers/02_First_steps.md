@@ -8,7 +8,7 @@ We assume here that you use a GNU/Linux distribution, capable of running Docker.
 
 The commands that follow have to be executed in a console. They start by `$` when commands need to be executed as normal user, and by `#` when they need to be executed as root user. You don’t have to type these characters. A path may be indicated before these characters to help you identify where they need to be executed. For instance, `app$ echo 'Hello World'` indicates that you have to execute `echo` command in the `app/` directory.
 
-First, you need to install [Docker](https://docs.docker.com/install/linux/docker-ce/ubuntu/).
+First, you need to install [Docker](https://docs.docker.com/engine/install/ubuntu/).
 
 Once you’re done, clone the repository with:
 
@@ -85,7 +85,7 @@ This requires `make` and `npm` in addition to the FreshRSS requirements. See bel
 
 ### Debian / Ubuntu
 
-> ℹ️ Also applies to [Microsoft Windows](https://docs.microsoft.com/windows/wsl/install-win10) thanks to [WSL](https://ubuntu.com/wsl).
+> ℹ️ Also applies to [Microsoft Windows](https://learn.microsoft.com/en-us/windows/wsl/install) thanks to [WSL](https://ubuntu.com/wsl).
 
 Here are the dependencies that need to be manually installed prior to running the fixes & tests.
 
@@ -102,12 +102,12 @@ yum install -y git make npm php-cli php-curl php-mbstring php-xml php-pdo unzip 
 ### Alpine Linux
 
 ```sh
-apk add git make npm php-cli php-curl php-ctype php-dom php-mbstring php-openssl php-phar php-simplexml php-xml php-pdo php-tokenizer php-xmlreader php-xmlwriter unzip wget
+apk add git make npm php-cli php-curl php-ctype php-dom php-mbstring php-openssl php-phar php-simplexml php-xml php-pdo php-tokenizer php-xmlwriter unzip wget
 ```
 
 ### Partial fixes & tests
 
-- composer-based: `npm run fix && npm test` or see the [`scripts` section of `composer.json`](https://github.com/FreshRSS/FreshRSS/blob/edge/composer.json) for individual tests or fixes such as `composer phpstan`
+- composer-based: `composer fix && composer test` or see the [`scripts` section of `composer.json`](https://github.com/FreshRSS/FreshRSS/blob/edge/composer.json) for individual tests or fixes such as `composer phpstan`
 - npm-based: `npm run fix && npm test` or see the [`scripts` section of `package.json`](https://github.com/FreshRSS/FreshRSS/blob/edge/package.json) for individual tests or fixes such as `npm run rtlcss`
 
 ### Tests summary
@@ -121,10 +121,10 @@ A short (not complete) summary:
 > ℹ Check [`php.instructions.md`](https://github.com/FreshRSS/FreshRSS/blob/edge/.github/instructions/php.instructions.md) for detailed coding conventions (both for humans and AI agents).
 
 - Syntax of `php` and `phtml` files is checked.
-- translation files (`i18n`) are checked ([more information about i18n files](../internationalization.html)).
+- translation files (`i18n`) are checked ([more information about i18n files](../internationalization.md)).
 - unit test (`tests`) are run by [PHPunit](https://phpunit.de/).
 - Linter:
-  - [PHP_Codesniffer (phpcs)](https://github.com/squizlabs/PHP_CodeSniffer)
+  - [PHP_CodeSniffer (phpcs)](https://github.com/PHPCSStandards/PHP_CodeSniffer)
   - [PHPstan](https://github.com/phpstan/phpstan)
 
 ### CSS
@@ -132,8 +132,7 @@ A short (not complete) summary:
 > ℹ Check [`css.instructions.md`](https://github.com/FreshRSS/FreshRSS/blob/edge/.github/instructions/css.instructions.md) for detailed coding conventions (both for humans and AI agents).
 
 - Linter:
-  - [PHP_Codesniffer (phpcs)](https://github.com/squizlabs/PHP_CodeSniffer)
-  - via npm `.styleintrc.json`
+  - [stylelint](https://stylelint.io/) via npm `.stylelintrc.json`
   - check that RTL (right-to-left) CSS files match to standard CSS files
 
 ### JavaScript
@@ -141,7 +140,7 @@ A short (not complete) summary:
 > ℹ Check [`javascript.instructions.md`](https://github.com/FreshRSS/FreshRSS/blob/edge/.github/instructions/javascript.instructions.md) for detailed coding conventions (both for humans and AI agents).
 
 - Linter:
-  - via npm `.styleintrc.json` ([ECMAScript 2017](https://en.wikipedia.org/wiki/ECMAScript#8th_Edition_%E2%80%93_ECMAScript_2017))
+  - [ESLint](https://eslint.org/) via npm `eslint.config.js` ([ECMAScript 2020](https://en.wikipedia.org/wiki/ECMAScript_version_history#11th_edition_%E2%80%93_ECMAScript_2020): the scripts use e.g. `?.` and `??`)
 
 ### Markdown
 

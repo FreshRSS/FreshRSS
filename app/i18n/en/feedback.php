@@ -32,6 +32,7 @@ return array(
 		'logout' => array(
 			'success' => 'You are disconnected',
 		),
+		'password_not_set' => 'Set a password for “%s” before using the Web form, e.g. with ./cli/update-user.php',
 	),
 	'conf' => array(
 		'error' => 'An error occurred while saving configuration',
@@ -80,12 +81,14 @@ return array(
 			'deleted' => 'Category has been deleted.',
 			'emptied' => 'Category has been emptied',
 			'error' => 'Category cannot be updated',
+			'muted' => 'Feeds of the category have been muted',
 			'name_exists' => 'Category name already exists.',
 			'no_id' => 'You must specify the id of the category.',
 			'no_name' => 'Category name cannot be empty.',
 			'not_delete_default' => 'You cannot delete the default category!',
 			'not_exist' => 'The category does not exist!',
 			'over_max' => 'You have reached your limit of categories (%d)',
+			'unmuted' => 'Feeds of the category have been unmuted',
 			'updated' => 'Category has been updated.',
 		),
 		'feed' => array(
@@ -130,7 +133,7 @@ return array(
 	'update' => array(
 		'can_apply' => 'An update of FreshRSS is available: <strong>Version %s</strong>.',
 		'error' => 'The update process has encountered an error: %s',
-		'file_is_nok' => 'An update of FreshRSS is available (<strong>Version %s</strong>), but check permissions on <em>%s</em> directory. HTTP server must have have write permission',
+		'file_is_nok' => 'An update of FreshRSS is available (<strong>Version %s</strong>), but check permissions on <em>%s</em> directory. HTTP server must have write permission',
 		'finished' => 'Update complete!',
 		'none' => 'No update available',
 		'server_not_found' => 'Update server cannot be found. [%s]',

@@ -20,7 +20,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 
 		// Fallback to 'normal' if the preferred mode was not found
 		if ($viewMode === null) {
-			Minz_Request::setBadNotification(_t('feedback.extensions.invalid_view_mode', $preferred_output));
+			Minz_Request::setBadNotification(_t('feedback.extensions.invalid_view_mode', htmlspecialchars($preferred_output, ENT_COMPAT, 'UTF-8')));
 			$viewMode = FreshRSS_ViewMode::getAllModes()['normal'];
 		}
 
@@ -35,16 +35,21 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 	 */
 	private static function dayRelative(int $timestamp, bool $mayBeFuture): string {
 		static $today = null;
+		static $yesterday = 0;
+		static $tomorrow = 0;
 		if (!is_int($today)) {
-			$today = strtotime('today') ?: 0;
+			$requestTime = $_SERVER['REQUEST_TIME'] ?? null;
+			$today = strtotime('today', is_int($requestTime) ? $requestTime : null) ?: 0;
+			$yesterday = strtotime('yesterday', $today) ?: $today - 86400;
+			$tomorrow = strtotime('tomorrow', $today) ?: $today + 86400;
 		}
 		if ($today <= 0) {
 			return '';
-		} elseif ($mayBeFuture && ($timestamp >= $today + 86400)) {
+		} elseif ($mayBeFuture && ($timestamp >= $tomorrow)) {
 			return '.future';
 		} elseif ($timestamp >= $today) {
 			return '.today';
-		} elseif ($timestamp >= $today - 86400) {
+		} elseif ($timestamp >= $yesterday) {
 			return '.yesterday';
 		}
 		return '';
@@ -102,14 +107,17 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 	 * This action displays the normal view of FreshRSS.
 	 */
 	public function normalAction(): void {
-		$allow_anonymous = FreshRSS_Context::systemConf()->allow_anonymous;
-		if (!FreshRSS_Auth::hasAccess() && !$allow_anonymous) {
-			Minz_Request::forward(['c' => 'auth', 'a' => 'login']);
+		if (!FreshRSS_Auth::hasAccess() && !FreshRSS_Auth::allowAnonymous()) {
+			if (Minz_Request::paramString('user') !== '') {
+				Minz_Error::error(403, redirect: false);
+			} else {
+				Minz_Request::forward(['c' => 'auth', 'a' => 'login']);
+			}
 			return;
 		}
 
 		$id = Minz_Request::paramInt('id');
-		if ($id !== 0) {
+		if ($id !== 0 && FreshRSS_Auth::hasAccess()) {
 			if (Minz_Request::paramString('type') === 'tag') {
 				$tagDAO = FreshRSS_Factory::createTagDao();
 				$tag = $tagDAO->searchById($id);
@@ -146,7 +154,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 			$title = '“' . htmlspecialchars($search, ENT_COMPAT, 'UTF-8') . '”';
 		}
 		if (FreshRSS_Context::userConf()->show_title_unread && FreshRSS_Context::$get_unread > 0) {
-			$title = '(' . FreshRSS_Context::$get_unread . ') ' . $title;
+			$title = '(' . format_number(FreshRSS_Context::$get_unread) . ') ' . $title;
 		}
 		if (strlen($title) > 0) {
 			FreshRSS_View::prependTitle($title . ' · ');
@@ -156,7 +164,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 			FreshRSS_Context::$id_max = uTimeString();
 		}
 
-		$this->view->callbackBeforeFeeds = static function (FreshRSS_View $view) {
+		$this->view->callbackBeforeFeeds = static function (FreshRSS_View $view): void {
 			$view->nbUnreadTags = 0;
 			if (Minz_Request::paramBoolean('ajax')) {
 				// Disable label counts for AJAX requests: faster and not needed
@@ -169,7 +177,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 			}
 		};
 
-		$this->view->callbackBeforeEntries = static function (FreshRSS_View $view) {
+		$this->view->callbackBeforeEntries = static function (FreshRSS_View $view): void {
 			try {
 				// +1 to account for paging logic
 				$view->entries = FreshRSS_index_Controller::listEntriesByContext(FreshRSS_Context::$number + 1);
@@ -183,7 +191,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 			}
 		};
 
-		$this->view->callbackBeforePagination = static function (?FreshRSS_View $view, int $nbEntries, FreshRSS_Entry $lastEntry) {
+		$this->view->callbackBeforePagination = static function (?FreshRSS_View $view, int $nbEntries, FreshRSS_Entry $lastEntry): void {
 			if ($nbEntries > FreshRSS_Context::$number) {
 				//We have enough entries: we discard the last one to use it for the next articles' page
 				ob_clean();
@@ -208,9 +216,12 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 	 * This action displays the global view of FreshRSS.
 	 */
 	public function globalAction(): void {
-		$allow_anonymous = FreshRSS_Context::systemConf()->allow_anonymous;
-		if (!FreshRSS_Auth::hasAccess() && !$allow_anonymous) {
-			Minz_Request::forward(['c' => 'auth', 'a' => 'login']);
+		if (!FreshRSS_Auth::hasAccess() && !FreshRSS_Auth::allowAnonymous()) {
+			if (Minz_Request::paramString('user') !== '') {
+				Minz_Error::error(403, redirect: false);
+			} else {
+				Minz_Request::forward(['c' => 'auth', 'a' => 'login']);
+			}
 			return;
 		}
 
@@ -224,11 +235,16 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		}
 
 		$this->view->categories = FreshRSS_Context::categories();
+		// Filter feed list when searching or when a restrictive state filter is active
+		if (FreshRSS_Context::$search->toString() !== '' || FreshRSS_Context::isStateConsequential(FreshRSS_Context::$state)) {
+			$entryDAO = FreshRSS_Factory::createEntryDao();
+			$this->view->feedIdsMatching = $entryDAO->listFeedIdsMatching(FreshRSS_Context::$state, FreshRSS_Context::$search);
+		}
 
 		$this->view->rss_title = FreshRSS_Context::$name . ' | ' . FreshRSS_View::title();
 		$title = _t('index.feed.title_global');
 		if (FreshRSS_Context::userConf()->show_title_unread && FreshRSS_Context::$get_unread > 0) {
-			$title = '(' . FreshRSS_Context::$get_unread . ') ' . $title;
+			$title = '(' . format_number(FreshRSS_Context::$get_unread) . ') ' . $title;
 		}
 		FreshRSS_View::prependTitle($title . ' · ');
 
@@ -246,10 +262,8 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 	 * @deprecated See user query RSS sharing instead
 	 */
 	public function rssAction(): void {
-		$allow_anonymous = FreshRSS_Context::systemConf()->allow_anonymous;
-
 		// Check if user has access.
-		if (!FreshRSS_Auth::hasAccess() && !$allow_anonymous && !Minz_Request::tokenIsOk()) {
+		if (!FreshRSS_Auth::hasAccess() && !FreshRSS_Auth::allowAnonymous() && !Minz_Request::tokenIsOk()) {
 			Minz_Error::error(403, redirect: false);
 			return;
 		}
@@ -283,10 +297,8 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 	}
 
 	public function opmlAction(): void {
-		$allow_anonymous = FreshRSS_Context::systemConf()->allow_anonymous;
-
 		// Check if user has access.
-		if (!FreshRSS_Auth::hasAccess() && !$allow_anonymous && !Minz_Request::tokenIsOk()) {
+		if (!FreshRSS_Auth::hasAccess() && !FreshRSS_Auth::allowAnonymous() && !Minz_Request::tokenIsOk()) {
 			Minz_Error::error(403, redirect: false);
 			return;
 		}
@@ -382,7 +394,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 					'date' => $pagingEntry->date(raw: true),
 					'f.name' => $pagingEntry->feed()?->name(raw: true) ?? '',
 					'link' => $pagingEntry->link(raw: true),
-					'title' => $pagingEntry->title(),
+					'title' => $pagingEntry->title(raw: true),
 					'lastUserModified' => $pagingEntry->lastUserModified() ?? 0,
 					'length' => $pagingEntry->sqlContentLength() ?? 0,
 				};
@@ -396,7 +408,7 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 						'id' => $pagingEntry->id(),
 						'date' => $pagingEntry->date(raw: true),
 						'link' => $pagingEntry->link(raw: true),
-						'title' => $pagingEntry->title(),
+						'title' => $pagingEntry->title(raw: true),
 					};
 				}
 			} elseif (FreshRSS_Context::$sort === 'rand') {
@@ -452,11 +464,19 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		}
 
 		$logs = FreshRSS_LogDAO::lines();	//TODO: ask only the necessary lines
+		$search = trim(Minz_Request::paramString('search', plaintext: true));
+		if ($search !== '') {
+			$logs = array_values(array_filter($logs, static fn(FreshRSS_Log $log): bool =>
+				stripos($log->level(), $search) !== false ||
+				stripos($log->date(), $search) !== false ||
+				stripos($log->info(), $search) !== false));
+		}
+		$this->view->logSearch = $search;
 
-		//gestion pagination
+		// Pagination handling
 		$page = Minz_Request::paramInt('page') ?: 1;
 		$this->view->logsPaginator = new Minz_Paginator($logs);
-		$this->view->logsPaginator->_nbItemsPerPage(50);
+		$this->view->logsPaginator->_itemsPerPage(50);
 		$this->view->logsPaginator->_currentPage($page);
 	}
 }
