@@ -35,7 +35,7 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		recursive_unlink(USERS_PATH . '/' . $this->username);
 	}
 
-	private function refresh(string $published, string $subtitle = '', string $summary = ''): FreshRSS_Entry {
+	private function refresh(string $published, string $subtitle = '', string $summary = '', string $title = 'Scheduled video'): FreshRSS_Entry {
 		$publishedTag = $published === '' ? '' : "<published>$published</published>";
 		$subtitleTag = $subtitle === '' ? '' : "<subtitle>$subtitle</subtitle>";
 		$summaryTag = $summary === '' ? '' : "<summary>$summary</summary>";
@@ -46,7 +46,7 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 				$subtitleTag
 				<entry>
 					<id>video-001</id>
-					<title>Scheduled video</title>
+					<title>$title</title>
 					<link href="https://example.net/video"/>
 					$publishedTag
 					$summaryTag
@@ -124,6 +124,23 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($before->id(), $after->id());
 		self::assertSame($before->date(raw: true), $after->date(raw: true));
 		self::assertTrue($after->isRead());
+	}
+
+	#[TestWith(['2024', '2024', true])]
+	#[TestWith(['2024', '0', false])]
+	public function testSameTitleAsReadWithNumericTitles(string $existingTitle, string $newTitle, bool $expected): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$feed = $feedDAO->searchById($this->feedId);
+		self::assertNotNull($feed);
+		$feed->_attribute('read_when_same_title_in_feed', 10);
+		$feedDAO->updateFeed($this->feedId, ['attributes' => $feed->attributes()]);
+		$existing = new FreshRSS_Entry($this->feedId, 'existing', $existingTitle);
+		$existing->_id(uTimeString());
+		$existing->_lastSeen(time());
+		FreshRSS_Factory::createEntryDao()->addEntry($existing->toArray());
+		FreshRSS_feed_Controller::commitNewEntries();
+
+		self::assertSame($expected, $this->refresh('', title: $newTitle)->isRead());
 	}
 
 	public function testUnreadCountWhenAFilterMarksAnUpdatedArticleAsRead(): void {
