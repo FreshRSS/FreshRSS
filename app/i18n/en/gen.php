@@ -305,6 +305,7 @@ return array(
 		'email' => 'Email',
 		'email-webmail-firefox-fix' => 'Email (webmail - fix for Firefox)',
 		'facebook' => 'Facebook',
+		'firesidefolio' => 'Fireside Folio',
 		'gnusocial' => 'GNU social',
 		'jdh' => 'Journal du hacker',
 		'lemmy' => 'Lemmy',
