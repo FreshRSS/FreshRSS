@@ -128,8 +128,8 @@ return array(
 					'help' => 'वैकल्पिक। <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a> से समर्थित कोई फ़ॉर्मेट, जैसे <code>d-m-Y H:i:s</code>',
 				),
 				'item_timeLanguage' => array(
-					'_' => 'Date language',	// TODO
-					'help' => 'Optional. Language code such as <code>de</code>, to parse dates such as <code>12. März 2026</code>. The custom date/time format must then be an <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> with day, month and year such as <code>d. MMMM y</code>, or be left empty to use the long date format of the language.',	// TODO
+					'_' => 'तारीख की भाषा',
+					'help' => 'वैकल्पिक। भाषा का कोड, जैसे <code>de</code>, ताकि <code>12. März 2026</code> जैसी तारीखें पार्स की जा सकें। तब कस्टम तारीख/समय फ़ॉर्मेट दिन, महीने और साल वाला <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU फ़ॉर्मेट</a> होना चाहिए, जैसे <code>d. MMMM y</code>, या भाषा के लंबे तारीख फ़ॉर्मेट का इस्तेमाल करने के लिए उसे खाली छोड़ दें।',
 				),
 				'item_timestamp' => array(
 					'_' => 'आइटम की तारीख',
@@ -189,7 +189,7 @@ return array(
 				'relative' => 'इसके लिए डॉट नोटेशन वाला पाथ (आइटम के सापेक्ष):',
 			),
 			'jsonfeed' => 'JSON Feed',	// IGNORE
-			'plain_text' => 'Plain text (show diff)',	// TODO
+			'plain_text' => 'सादा टेक्स्ट (अंतर दिखाएं)',
 			'rss' => 'RSS / Atom (डिफ़ॉल्ट)',
 			'xml_xpath' => 'XML + XPath',	// IGNORE
 		),
