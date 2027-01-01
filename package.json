@@ -39,7 +39,7 @@
 		"@stylistic/stylelint-plugin": "^6.1.1",
 		"eslint": "^10.15.0",
 		"globals": "^17.14.0",
-		"markdownlint-cli2": "^0.24.2",
+		"markdownlint-cli2": "^0.25.0",
 		"neostandard": "^0.14.1",
 		"rtlcss": "^4.6.0",
 		"stylelint": "^18.1.0",
