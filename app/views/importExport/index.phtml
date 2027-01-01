@@ -34,6 +34,25 @@
 		</div>
 	</form>
 
+	<form method="post" action="<?= _url('importExport', 'import') ?>" data-auto-leave-validation="1">
+		<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
+		<div class="form-group">
+			<label class="group-name" for="opml_url"><?= _t('sub.category.opml_url') ?></label>
+			<div class="group-controls">
+				<div class="stick">
+					<input id="opml_url" name="opml_url" type="url" required="required" autocomplete="off" class="long" />
+					<a class="btn open-url" target="_blank" rel="noreferrer" href="" data-input="opml_url" title="<?= _t('gen.action.open_url') ?>"><?= _i('link') ?></a>
+				</div>
+			</div>
+		</div>
+
+		<div class="form-group form-actions">
+			<div class="group-controls">
+				<button type="submit" class="btn btn-important"><?= _t('gen.action.import') ?></button>
+			</div>
+		</div>
+	</form>
+
 	<h2><?= _t('sub.import_export.export') ?></h2>
 	<?php if ($this->feedCount > 0) { ?>
 	<form method="post" action="<?= _url('importExport', 'export') ?>" data-auto-leave-validation="1">
