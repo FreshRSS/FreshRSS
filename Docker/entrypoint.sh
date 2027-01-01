@@ -108,6 +108,10 @@ if [ "$OIDC_ENABLED" = 1 ]; then
 		OIDC_SCOPES=$(echo "$OIDC_SCOPES" | tr ':' ' ')
 		export OIDC_SCOPES
 	fi
+
+	if [ -n "$OIDC_PROVIDER_END_SESSION_ENDPOINT" ]; then
+		export OIDC_PROVIDER_END_SESSION_ENDPOINT_SET=1
+	fi
 fi
 
 if [ -n "$CRON_MIN" ]; then
