@@ -28,6 +28,14 @@ final class textUtilTest extends PHPUnit\Framework\TestCase {
 				['<b>'], [],
 				"➖\n&lt;b&gt;",
 			],
+			'duplicated line added' => [
+				['a', 'b', 'c'], ['a', 'b', 'b', 'c'],
+				"➕\nb",
+			],
+			'duplicated line removed' => [
+				['a', 'b', 'b', 'c'], ['a', 'b', 'c'],
+				"➖\nb",
+			],
 		];
 	}
 

@@ -19,8 +19,24 @@ final class FreshRSS_text_Util {
 			return $diff;
 		}
 
-		$insertions = array_diff($lines, $previousLines);
-		$deletions = array_diff($previousLines, $lines);
+		$previousCounts = array_count_values($previousLines);
+		$insertions = [];
+		foreach ($lines as $line) {
+			if (($previousCounts[$line] ?? 0) > 0) {
+				$previousCounts[$line]--;
+			} else {
+				$insertions[] = $line;
+			}
+		}
+		$lineCounts = array_count_values($lines);
+		$deletions = [];
+		foreach ($previousLines as $line) {
+			if (($lineCounts[$line] ?? 0) > 0) {
+				$lineCounts[$line]--;
+			} else {
+				$deletions[] = $line;
+			}
+		}
 		$diff = '';
 		if ($insertions !== []) {
 			$diff .= "➕\n" . implode("\n", $insertions);
