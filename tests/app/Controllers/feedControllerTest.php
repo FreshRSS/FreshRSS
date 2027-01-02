@@ -111,6 +111,36 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame(1, $refreshed->nbNotRead());
 	}
 
+	public function testLeftoverArticlesAreCommittedWithoutNewArticles(): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$feed = new FreshRSS_Feed('https://example.net/other.xml', validate: false);
+		$feed->_categoryId(1);
+		$feed->_attribute('keep_max_n_unread', 2);
+		$otherId = $feedDAO->addFeedObject($feed);
+		self::assertIsInt($otherId);
+
+		$ownXml = '<rss version="2.0"><channel><title>Videos</title><item>' .
+			'<guid>a</guid><title>A</title><pubDate>Thu, 01 Feb 2024 12:30:00 +0000</pubDate></item></channel></rss>';
+		$otherXml = '<rss version="2.0"><channel><title>Other</title>' .
+			'<item><guid isPermaLink="false">other-1</guid><title>Other 1</title></item>' .
+			'<item><guid isPermaLink="false">other-2</guid><title>Other 2</title></item>' .
+			'<item><guid isPermaLink="false">other-3</guid><title>Other 3</title></item></channel></rss>';
+
+		FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId, simplePiePush: self::simplePie($ownXml));
+		// The web interface refreshes the other feed without commit, and was closed before its final commit
+		FreshRSS_feed_Controller::actualizeFeeds($otherId, simplePiePush: self::simplePie($otherXml));
+		self::assertSame(3, FreshRSS_Factory::createEntryDao()->countNewEntries());
+
+		// Re-refreshing the unchanged feed adds no new article: the pending articles of the other feed must still be committed and counted
+		FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId, simplePiePush: self::simplePie($ownXml));
+
+		self::assertSame(0, FreshRSS_Factory::createEntryDao()->countNewEntries());
+		$other = $feedDAO->searchById($otherId);
+		self::assertNotNull($other);
+		self::assertSame(3, $other->nbEntries());
+		self::assertSame(2, $other->nbNotRead());
+	}
+
 	public function testRefreshContainsAnUnexpectedErrorToTheFeed(): void {
 		$simplePie = new FreshRSS_SimplePieCustom();
 		$simplePie->enable_cache(false);

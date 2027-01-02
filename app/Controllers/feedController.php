@@ -963,7 +963,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 		[$nbUpdatedFeeds, $feed, $nbNewArticles, $feedsCacheToRefresh] =
 			FreshRSS_feed_Controller::actualizeFeeds($feed_id, $feed_url, $maxFeeds, $simplePiePush, $selfUrl);
 		$nbCommitted = 0;
-		if ($nbNewArticles > 0) {
+		if ($nbNewArticles > 0 || $entryDAO->countNewEntries() > 0) {
 			$entryDAO->beginTransaction();
 			$nbCommitted = FreshRSS_feed_Controller::commitNewEntries();
 		}
@@ -1033,7 +1033,7 @@ class FreshRSS_feed_Controller extends FreshRSS_ActionController {
 			[$nbUpdatedFeeds, $feed, $nbNewArticles, $feedsCacheToRefresh] = self::actualizeFeeds($id, $url, $maxFeeds);
 			if (!$noCommit) {
 				$nbCommitted = 0;
-				if ($nbNewArticles > 0) {
+				if ($nbNewArticles > 0 || $entryDAO->countNewEntries() > 0) {
 					$entryDAO->beginTransaction();
 					$nbCommitted = FreshRSS_feed_Controller::commitNewEntries();
 				}
