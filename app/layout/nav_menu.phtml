@@ -5,7 +5,7 @@
 <nav class="nav_menu">
 	<?php if ($actual_view === 'normal' || $actual_view === 'reader') { ?>
 		<div id="nav_menu_toggle_aside" class="group">
-			<button class="btn<?= $actual_view === 'normal' ? ' active' : '' ?>" title="<?= _t('conf.shortcut.toggle_aside') ?>">
+			<button class="btn<?= $actual_view === 'normal' ? ' active' : '' ?>" title="<?= _t('conf.shortcut.toggle_aside') ?>" aria-label="<?= _t('conf.shortcut.toggle_aside') ?>">
 				<?= _i('category') ?>
 			</button>
 		</div>
@@ -32,6 +32,7 @@
 			class="btn <?= $state_enabled ? 'active' : '' ?>"
 			role="checkbox" aria-checked="<?= $state_enabled ? 'true' : 'false' ?>"
 			title="<?= _t('index.menu.' . $state_str) ?>"
+			aria-label="<?= _t('index.menu.' . $state_str) ?>"
 			href="<?= Minz_Url::display($url_state) ?>"><?= _i($state_str) ?></a>
 		<?php } ?>
 
@@ -39,7 +40,7 @@
 			<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
 			<div id="dropdown-search" class="dropdown-target"></div>
 
-			<a id="toggle-search" class="dropdown-toggle btn<?= FreshRSS_Context::$search->toString() !== '' ? ' active' : ''; ?>" title="<?= _t('gen.menu.search') ?>"
+			<a id="toggle-search" class="dropdown-toggle btn<?= FreshRSS_Context::$search->toString() !== '' ? ' active' : ''; ?>" title="<?= _t('gen.menu.search') ?>" aria-label="<?= _t('gen.menu.search') ?>"
 				href="#dropdown-search"><?= _i('search') ?></a>
 			<ul class="dropdown-menu">
 				<li class="item">
@@ -57,7 +58,7 @@
 							<div class="stick search">
 								<input type="search" name="search"
 									value="<?= htmlspecialchars(FreshRSS_Context::$search->toString(), ENT_COMPAT, 'UTF-8') ?>"
-									placeholder="<?= _t('gen.menu.search') ?>" title="<?= _t('gen.menu.search') ?>" /><button class="btn" type="submit" title="<?= _t('index.menu.search_short') ?>"><?= _i('search') ?></button>
+									placeholder="<?= _t('gen.menu.search') ?>" title="<?= _t('gen.menu.search') ?>" /><button class="btn" type="submit" title="<?= _t('index.menu.search_short') ?>" aria-label="<?= _t('index.menu.search_short') ?>"><?= _i('search') ?></button>
 							</div>
 							<p class="help"><?= _i('help') ?> <a href="<?= _url('search', 'index') ?>"><?= _t('gen.menu.advanced_search') ?></a></p>
 						</form>
@@ -70,11 +71,11 @@
 		<div id="nav_menu_queries" class="dropdown">
 			<div id="dropdown-query" class="dropdown-target"></div>
 
-			<a id="toggle-userqueries" class="dropdown-toggle btn" href="#dropdown-query" title="<?= _t('index.menu.queries') ?>"><?= _i('bookmark-tag') ?></a>
+			<a id="toggle-userqueries" class="dropdown-toggle btn" href="#dropdown-query" title="<?= _t('index.menu.queries') ?>" aria-label="<?= _t('index.menu.queries') ?>"><?= _i('bookmark-tag') ?></a>
 			<ul class="dropdown-menu">
 				<li class="dropdown-header">
 					<?= _t('index.menu.queries') ?>
-					<a href="<?= _url('configure', 'queries') ?>"><?= _i('configure') ?></a>
+					<a href="<?= _url('configure', 'queries') ?>" aria-label="<?= _t('gen.menu.configuration') ?>"><?= _i('configure') ?></a>
 				</li>
 
 				<?php foreach (FreshRSS_Context::userConf()->queries as $raw_query): ?>
@@ -151,7 +152,7 @@
 			<input type="hidden" name="_csrf" value="<?= FreshRSS_Auth::csrfToken() ?>" />
 			<div id="dropdown-read" class="dropdown-target"></div>
 
-			<a class="dropdown-toggle btn" href="#dropdown-read"><?= _i('down') ?></a>
+			<a class="dropdown-toggle btn" href="#dropdown-read" aria-label="<?= _t('gen.action.menu.open') ?>"><?= _i('down') ?></a>
 			<ul class="dropdown-menu">
 				<li class="item">
 					<button class="as-link <?= $confirm ?>"
@@ -209,10 +210,14 @@
 
 		/** @var FreshRSS_ReadingMode $mode */
 		foreach ($readingModes as $mode) {
+			$mode_name = $mode->getName();
+			$mode_title = $mode->getTitle();
+			$is_default_icon = $mode_name === _i($mode->getId());
+			$mode_aria_label = $is_default_icon && $mode_title !== '' ? ' aria-label="' . $mode_title . '"' : '';
 			?>
 			<a class="<?= $mode->getId() ?> btn <?= $mode->isActive() ? 'active' : '' ?>" title="<?=
-				$mode->getTitle() ?>" href="<?= Minz_Url::display($mode->getUrlParams()) ?>">
-				<?= $mode->getName() ?>
+				$mode_title ?>"<?= $mode_aria_label ?> href="<?= Minz_Url::display($mode->getUrlParams()) ?>">
+				<?= $mode_name ?>
 			</a>
 			<?php
 		}
@@ -283,7 +288,7 @@
 
 	<?php if (FreshRSS_Auth::hasAccess() || FreshRSS_Auth::allowAnonymousRefresh()) { ?>
 		<div id="nav_menu_actualize" class="group">
-			<a id="actualize" class="btn" href="<?= _url('feed', 'actualize') ?>" title="<?= _t('gen.action.actualize') ?>"><?= _i('refresh') ?></a>
+			<a id="actualize" class="btn" href="<?= _url('feed', 'actualize') ?>" title="<?= _t('gen.action.actualize') ?>" aria-label="<?= _t('gen.action.actualize') ?>"><?= _i('refresh') ?></a>
 		</div>
 	<?php } ?>
 </nav>

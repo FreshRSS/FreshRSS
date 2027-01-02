@@ -1010,6 +1010,8 @@ class FreshRSS_Feed extends Minz_Model {
 			'feedTitle' => 'title',
 			'feedImage' => 'icon',
 			'feedImageFallback' => 'favicon',
+			'feedAuthor' => 'author.name',
+			'feedAuthors' => 'authors',
 			'item' => 'items',
 			'itemTitle' => 'title',
 			'itemContent' => 'content_text',

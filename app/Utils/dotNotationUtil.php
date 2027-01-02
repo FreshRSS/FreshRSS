@@ -145,6 +145,12 @@ final class FreshRSS_dotNotation_Util
 		}
 		$view->image_url = htmlspecialchars($imageUrl, ENT_COMPAT, 'UTF-8');
 
+		$feedAuthor = isset($dotNotation['feedAuthor']) ? FreshRSS_dotNotation_Util::getString($jf, $dotNotation['feedAuthor']) ?? '' : '';
+		$jsonFeedAuthors = isset($dotNotation['feedAuthors']) ? FreshRSS_dotNotation_Util::get($jf, $dotNotation['feedAuthors']) : null;
+		if (is_array($jsonFeedAuthors) && $jsonFeedAuthors !== []) {
+			$feedAuthor = implode('; ', array_filter(array_column($jsonFeedAuthors, 'name'), is_string(...)));
+		}
+
 		$jsonItems = FreshRSS_dotNotation_Util::get($jf, $dotNotation['item']);
 		if (!is_array($jsonItems) || count($jsonItems) === 0) {
 			return null;
@@ -158,6 +164,9 @@ final class FreshRSS_dotNotation_Util
 			$jsonItemAuthors = isset($dotNotation['itemAuthors']) ? FreshRSS_dotNotation_Util::get($jsonItem, $dotNotation['itemAuthors']) : null;
 			if (is_array($jsonItemAuthors) && $jsonItemAuthors !== []) {
 				$rssItem['author'] = implode('; ', array_filter(array_column($jsonItemAuthors, 'name'), is_string(...)));
+			} elseif (isset($dotNotation['feedAuthors']) && !is_array($jsonItemAuthors) &&
+					FreshRSS_dotNotation_Util::get($jsonItem, 'author') === null) {
+				$rssItem['author'] = $feedAuthor;
 			}
 			$rssItem['timestamp'] = isset($dotNotation['itemTimestamp']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTimestamp']) ?? '' : '';
 

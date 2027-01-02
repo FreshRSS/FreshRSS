@@ -1406,7 +1406,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 
 
 	/**
-	 * @param array<int,array{search:string,name?:string}> $queries
+	 * @param array<int,array{search:string,name?:string,get?:string}> $queries
 	 */
 	#[DataProvider('provideBooleanSearchToStringExpansion')]
 	public static function testBooleanSearchToStringExpansion(array $queries, string $input,
@@ -1426,7 +1426,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * @return array<string,array{0:array<int,array{search:string,name?:string}>,1:string,2:string,3:string}>
+	 * @return array<string,array{0:array<int,array{search:string,name?:string,get?:string}>,1:string,2:string,3:string}>
 	 */
 	public static function provideBooleanSearchToStringExpansion(): array {
 		$overlappingQueries = array_fill(0, 11, ['search' => 'author:Unused']);
@@ -1445,6 +1445,18 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'search:"News & Politics"',
 				'search:"News & Politics"',
 				'intitle:World',
+			],
+			'Feed applies to all terms of a saved search' => [
+				[1 => ['get' => 'f_7', 'search' => 'muting OR weekend']],
+				'S:1',
+				'S:1',
+				'f:7 (muting OR weekend)',
+			],
+			'Category without search terms' => [
+				[['get' => 'c_3', 'name' => 'News', 'search' => '']],
+				'search:News',
+				'search:News',
+				'c:3',
 			],
 			'Not found ID' => [
 				[
