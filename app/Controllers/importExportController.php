@@ -242,13 +242,20 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 	 *
 	 * It must be reached by a POST request.
 	 *
-	 * Parameter is:
+	 * Parameters are:
 	 *   - file (default: nothing!)
+	 *   - opml_url (default: nothing!), used instead of file
 	 * Available file types are: zip, json or xml.
 	 */
 	public function importAction(): void {
 		if (!Minz_Request::isPost()) {
 			Minz_Request::forward(['c' => 'importExport', 'a' => 'index'], true);
+		}
+
+		$opml_url = Minz_Request::paramString('opml_url', plaintext: true);
+		if ($opml_url !== '') {
+			$this->importOpmlUrl($opml_url);
+			return;
 		}
 
 		$file = $_FILES['file'] ?? null;
@@ -284,6 +291,27 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 		$content_notif = $error ? _t('feedback.import_export.feeds_imported_with_errors') : _t('feedback.import_export.feeds_imported');
 		Minz_Request::good(
 			$content_notif,
+			showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
+		);
+	}
+
+	/**
+	 * @param non-empty-string $url
+	 */
+	private function importOpmlUrl(string $url): void {
+		$opml = FreshRSS_http_Util::httpGet($url, type: 'opml')['body'];
+		if (!str_contains($opml, '<opml')) {
+			Minz_Request::bad(
+				_t('feedback.sub.feed.not_added', htmlspecialchars($url, ENT_COMPAT, 'UTF-8')),
+				['c' => 'importExport', 'a' => 'index']
+			);
+			return;
+		}
+
+		$importService = new FreshRSS_Import_Service();
+		$importService->importOpml($opml);
+		Minz_Request::good(
+			$importService->lastStatus() ? _t('feedback.import_export.feeds_imported') : _t('feedback.import_export.feeds_imported_with_errors'),
 			showNotification: FreshRSS_Context::userConf()->good_notification_timeout > 0
 		);
 	}

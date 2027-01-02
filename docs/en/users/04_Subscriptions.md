@@ -159,6 +159,9 @@ See [SQLite export/import]( https://github.com/FreshRSS/FreshRSS/tree/edge/cli) 
 2. Click on “Browse” and select your OPML or archive file on your computer.
 3. Click on “Import”
 
+You can also enter the URL of a remote OPML file, for instance to add a feed with the [scraping settings](./11_website_scraping.md) shared by someone else.
+The OPML is imported once, unlike with a dynamic OPML category, and its cURL options (such as cookies or HTTP headers) are ignored.
+
 > **Important**: you can not import directly a list of feeds from a text file.
 > You need to convert it beforehand to _OPML_.
 > Here is some tools you could use :
