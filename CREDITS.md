@@ -29,6 +29,7 @@ People are sorted by name so please keep this order.
 * [Ali Gündoğar](https://github.com/aligundogar): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:aligundogar)
 * [Ali Moslemi](https://github.com/Deioces120): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Deioces120)
 * [Alwaysin](https://github.com/Alwaysin): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Alwaysin)
+* [Amanat Singh](https://github.com/deolamanat8-blip): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:deolamanat8-blip)
 * [Amaury Carrade](https://github.com/AmauryCarrade): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:AmauryCarrade), [Web](https://amaury.carrade.eu/)
 * [AmirHossein Marjani](https://github.com/Marjani): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Marjani)
 * [Amrul Izwan](https://github.com/amrulizwan): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:amrulizwan)
