@@ -35,7 +35,7 @@ return array(
 		'menu' => array(
 			'open' => 'Abrir menu',
 		),
-		'mute_all_feeds' => 'Mute all feeds',	// TODO
+		'mute_all_feeds' => 'Silenciar todos os feeds',
 		'nav_buttons' => array(
 			'next' => 'Próximo artigo',
 			'prev' => 'Artigo anterior',
@@ -51,7 +51,7 @@ return array(
 		'see_website' => 'Ver o site',
 		'submit' => 'Enviar',
 		'truncate' => 'Deletar todos os artigos',
-		'unmute_all_feeds' => 'Unmute all feeds',	// TODO
+		'unmute_all_feeds' => 'Reativar todos os feeds',
 		'update' => 'Atualizar',
 	),
 	'auth' => array(
