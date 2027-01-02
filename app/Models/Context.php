@@ -603,6 +603,9 @@ final class FreshRSS_Context {
 					foreach (self::$categories as $cat) {
 						$sameCat = false;
 						foreach ($cat->feeds() as $feed) {
+							if ($feed->priority() < FreshRSS_Feed::PRIORITY_FEED && $feed->id() !== self::$current_get['feed']) {
+								continue;
+							}
 							if ($found_current_get) {
 								if ($feed->nbNotRead() > 0) {
 									$another_unread_id = $feed->id();
