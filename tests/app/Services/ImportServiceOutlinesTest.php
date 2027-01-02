@@ -18,10 +18,11 @@ final class ImportServiceOutlinesTest extends PHPUnit\Framework\TestCase {
 	private static function loadFromOutlines(string $opml): array {
 		$libopml = new \marienfressinaud\LibOpml\LibOpml(strict: false);
 		$opml_array = $libopml->parseString($opml);
+		$labels = [];
 		$importService = new FreshRSS_Import_Service();
 		$method = new ReflectionMethod($importService, 'loadFromOutlines');
 		/** @var array{0:array<array-key,array<string,string>>,1:array<array-key,list<array<string,string>>>} */
-		return $method->invoke($importService, $opml_array['body'], '');
+		return $method->invokeArgs($importService, [$opml_array['body'], '', &$labels]);
 	}
 
 	/**

@@ -42,19 +42,25 @@ trait FreshRSS_FilterActionsTrait {
 
 	/** @return list<FreshRSS_BooleanSearch> */
 	public function filtersAction(string $action): array {
-		$action = trim($action);
-		if ($action == '') {
-			return [];
-		}
 		$filters = [];
-		$filterActions = $this->filterActions();
-		for ($i = count($filterActions) - 1; $i >= 0; $i--) {
-			$filterAction = $filterActions[$i];
-			if (in_array($action, $filterAction->actions(), true)) {
-				$filters[] = $filterAction->booleanSearch();
-			}
+		foreach ($this->filterActionsFor($action) as $filterAction) {
+			$filters[] = $filterAction->booleanSearch();
 		}
 		return $filters;
+	}
+
+	/** @return list<FreshRSS_FilterAction> The filter actions that include the given action, in reverse storage order. */
+	public function filterActionsFor(string $action): array {
+		$filterActionsFor = [];
+		$action = trim($action);
+		if ($action != '') {
+			foreach (array_reverse($this->filterActions()) as $filterAction) {
+				if (in_array($action, $filterAction->actions(), true)) {
+					$filterActionsFor[] = $filterAction;
+				}
+			}
+		}
+		return $filterActionsFor;
 	}
 
 	/**
