@@ -41,6 +41,7 @@ final class TagDAOTest extends \PHPUnit\Framework\TestCase {
 		$dao = new FreshRSS_TagDAOSQLite(currentPdo: $pdo);
 
 		self::assertFalse($dao->updateTagName(1, 'News'));
+		self::assertFalse($dao->updateTagName(1, ' '));
 		self::assertSame('Reading', $dao->searchById(1)?->name());
 
 		self::assertSame(1, $dao->updateTagName(1, 'Books'));

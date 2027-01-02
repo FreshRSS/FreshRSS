@@ -161,11 +161,14 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		$json = <<<json
 		{
 			"version": "https://jsonfeed.org/version/1.1",
+			"authors": [{"name": "Feed & Co"}],
+			"author": {"name": "Legacy Feed"},
 			"items": [
 				{"title": "1.1", "url": "https://example.net/1", "authors": [{"name": "Ann & Co"}, {"url": "https://example.net/"}, {"name": "Bob"}]},
 				{"title": "1.0", "url": "https://example.net/2", "author": {"name": "Carol"}},
 				{"title": "Both", "url": "https://example.net/3", "authors": [{"name": "Dan"}], "author": {"name": "Dan"}},
-				{"title": "None", "url": "https://example.net/4"}
+				{"title": "None", "url": "https://example.net/4"},
+				{"title": "Nameless", "url": "https://example.net/5", "author": {"url": "https://example.net/"}}
 			]
 		}
 		json;
@@ -177,7 +180,26 @@ final class dotNotationUtilTest extends \PHPUnit\Framework\TestCase {
 		self::assertIsArray($dotNotation);
 		$rss = FreshRSS_dotNotation_Util::convertJsonToRss($jf, 'https://example.net/feed.json', $dotNotation, 'Test');
 		self::assertIsString($rss);
+		preg_match_all('%<item>.*?</item>%s', $rss, $items);
+		$creators = [];
+		foreach ($items[0] as $item) {
+			preg_match('%<title>(.*?)</title>%', $item, $title);
+			preg_match_all('%<dc:creator>(.*?)</dc:creator>%', $item, $matches);
+			$creators[$title[1] ?? ''] = $matches[1];
+		}
+		self::assertSame([
+			'1.1' => ['Ann &amp; Co', 'Bob'],
+			'1.0' => ['Carol'],
+			'Both' => ['Dan'],
+			'None' => ['Feed &amp; Co'],
+			'Nameless' => [],
+		], $creators);
+
+		unset($jf['authors']);
+		$jf['items'] = [['title' => 'Feed 1.0', 'url' => 'https://example.net/5']];
+		$rss = FreshRSS_dotNotation_Util::convertJsonToRss($jf, 'https://example.net/feed.json', $dotNotation, 'Test');
+		self::assertIsString($rss);
 		preg_match_all('%<dc:creator>(.*)</dc:creator>%', $rss, $matches);
-		self::assertSame(['Ann &amp; Co', 'Bob', 'Carol', 'Dan'], $matches[1]);
+		self::assertSame(['Legacy Feed'], $matches[1]);
 	}
 }
