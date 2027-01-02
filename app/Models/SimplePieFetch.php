@@ -28,8 +28,9 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 		if (is_int($curl_options[CURLOPT_MAXREDIRS] ?? null)) {
 			$redirects = $curl_options[CURLOPT_MAXREDIRS];
 		}
-		if ($redirects < 0) {
-			$redirects = -1;	// infinite redirects
+		$redirects = FreshRSS_http_Util::maxRedirects($redirects);
+		if (isset($curl_options[CURLOPT_MAXREDIRS])) {
+			$curl_options[CURLOPT_MAXREDIRS] = $redirects;
 		}
 		if (isset($curl_options[CURLOPT_FOLLOWLOCATION])) {
 			if ($curl_options[CURLOPT_FOLLOWLOCATION] == true) {

@@ -134,6 +134,19 @@ Complementary tools can be used to retrieve full article content, such as:
 * [RSS-Bridge](https://github.com/RSS-Bridge/rss-bridge)
 * [Full-Text RSS](https://bitbucket.org/fivefilters/full-text-rss)
 
+#### HTTP request options
+
+The “Advanced” section also sets how the feed is fetched: cookies, user agent, HTTP headers, proxy, maximum number of HTTP redirects, and timeout.
+The same limits apply to these options in an imported OPML file:
+
+* The cookies, the user agent, and each HTTP header must be on one line.
+* Some HTTP headers are not sent: `Host`, the headers about the connection or the length of the request, which only cURL may set
+	(`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Transfer-Encoding`, `Upgrade`, `Content-Length`),
+	and the headers trusted for [HTTP authentication](../admins/09_AccessControl.md) (`Remote-User`, `X-WebAuth-User`).
+* The proxy address is at most 2048 characters long.
+* At most 20 HTTP redirects are followed (-1, which used to mean unlimited, now means 20).
+* The timeout is at most 900 seconds, or the default timeout of the instance if it is longer (`limits.timeout` in `data/config.php`).
+
 ### Filter
 
 Articles can be automatically marked as read based on some search terms. See [filtering](./10_filter.md) for more information on how to create these filters.
