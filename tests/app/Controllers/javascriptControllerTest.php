@@ -52,4 +52,29 @@ final class javascriptControllerTest extends \PHPUnit\Framework\TestCase {
 			self::assertSame($categoryId === $dynamicId ? [$dynamicId] : [], array_keys($view->categories));
 		}
 	}
+
+	public function testNotificationListsTheLatestUnreadTitles(): void {
+		$feed = new FreshRSS_Feed('https://example.net/feed.xml', validate: false);
+		$feed->_name('News &amp; more');
+		$feed->_categoryId(FreshRSS_CategoryDAO::DEFAULTCATEGORYID);
+		$feedId = FreshRSS_Factory::createFeedDao()->addFeedObject($feed);
+		self::assertIsInt($feedId);
+		$entryDAO = FreshRSS_Factory::createEntryDao();
+		foreach (['1' => 'Old', '2' => 'Recent', '3' => '&lt;b&gt; &quot;Latest&quot;'] as $id => $title) {
+			$entry = new FreshRSS_Entry($feedId, "guid-$id", $title, pubdate: time());
+			$entry->_id((string)$id);
+			self::assertTrue($entryDAO->addEntry($entry->toArray(), useTmpTable: false));
+		}
+		FreshRSS_Factory::createFeedDao()->updateCachedValues();
+
+		Minz_Request::_params(['previous_unread' => '1']);
+		$controller = new FreshRSS_javascript_Controller();
+		$controller->nbUnreadsPerFeedAction();
+		$view = $controller->view();
+		$view->_path('javascript/nbUnreadsPerFeed.phtml');
+		$json = json_decode($view->renderToString(), true);
+		self::assertIsArray($json);
+		self::assertIsString($json['notifBody']);
+		self::assertSame(['News & more: <b> "Latest"', 'News & more: Recent'], array_slice(explode("\n", $json['notifBody']), 1));
+	}
 }
