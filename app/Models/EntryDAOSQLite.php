@@ -48,7 +48,7 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 	private function regexImpl(string $pattern, string $text): bool {
 		$matches = preg_match($pattern, $text) === 1;
 		$error = preg_last_error();
-		if ($error === PREG_BACKTRACK_LIMIT_ERROR || $error === PREG_RECURSION_LIMIT_ERROR || $error === PREG_JIT_STACKLIMIT_ERROR) {
+		if (in_array($error, [PREG_BACKTRACK_LIMIT_ERROR, PREG_RECURSION_LIMIT_ERROR, PREG_JIT_STACKLIMIT_ERROR], true)) {
 			// Stop further execution of query
 			throw new FreshRSS_RegexLimit_Exception($pattern, preg_last_error_msg());
 		}
@@ -193,13 +193,13 @@ class FreshRSS_EntryDAOSQLite extends FreshRSS_EntryDAO {
 			Minz_Log::debug('Calling markReadTag(0) is deprecated!');
 		}
 
-		$tagCondition = $id == 0 ? '' : 'WHERE et.id_tag = ?';
+		$tagCondition = $id === 0 ? '' : 'WHERE et.id_tag = ?';
 		$sql = <<<SQL
 			UPDATE `_entry` SET is_read = ?, `lastUserModified` = ? WHERE is_read <> ? AND id <= ?
 			AND id IN (SELECT et.id_entry FROM `_entrytag` et {$tagCondition})
 			SQL;
 		$values = [$is_read ? 1 : 0, time(), $is_read ? 1 : 0, $idMax];
-		if ($id != 0) {
+		if ($id !== 0) {
 			$values[] = $id;
 		}
 

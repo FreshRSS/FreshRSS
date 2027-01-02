@@ -159,7 +159,7 @@ class FreshRSS_UserQuery {
 			'userLabelPrefix' => $this->userLabelPrefix,
 			'description' => $this->description,
 			'imageUrl' => $this->imageUrl,
-		], fn($v): bool => $v !== '' && $v !== 0 && $v !== false);
+		], fn($v): bool => !in_array($v, ['', 0, false], true));
 	}
 
 	/**
@@ -241,10 +241,7 @@ class FreshRSS_UserQuery {
 		if ($this->order !== '' && $this->order !== FreshRSS_Context::userConf()->sort_order) {
 			return true;
 		}
-		if ($this->sort !== '' && $this->sort !== FreshRSS_Context::userConf()->sort) {
-			return true;
-		}
-		return false;
+		return $this->sort !== '' && $this->sort !== FreshRSS_Context::userConf()->sort;
 	}
 
 	/**

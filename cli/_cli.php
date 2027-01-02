@@ -91,7 +91,7 @@ function performRequirementCheck(string $databaseType): void {
 	$requirements = checkRequirements($databaseType);
 	$message = '';
 
-	if (in_array('warn', array_values($requirements), true)) {
+	if (in_array('warn', $requirements, true)) {
 		$message .= 'FreshRSS failed recommendations:' . "\n";
 		foreach ($requirements as $requirement => $check) {
 			if ($check === 'warn') {
@@ -104,7 +104,7 @@ function performRequirementCheck(string $databaseType): void {
 	if ($requirements['all'] !== 'ok') {
 		$message .= 'FreshRSS failed requirements:' . "\n";
 		foreach ($requirements as $requirement => $check) {
-			if ($check === 'ko' && !in_array($requirement, ['all'], true)) {
+			if ($check === 'ko' && $requirement !== 'all') {
 				$message .= '❌ ' . $requirement . ': ' . requirementStatus($requirement, $check) . "\n";
 			}
 		}

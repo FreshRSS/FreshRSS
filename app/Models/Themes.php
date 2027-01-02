@@ -168,7 +168,7 @@ class FreshRSS_Themes extends Minz_Model {
 
 	public static function icon(string $name, int $type = self::ICON_DEFAULT): string {
 		$alt = self::alt($name);
-		if ($alt == '') {
+		if ($alt === '') {
 			return '';
 		}
 
@@ -181,11 +181,11 @@ class FreshRSS_Themes extends Minz_Model {
 		$url = isset(self::$themeIcons[$url]) ? (self::$themeIconsUrl . $url) : (self::$defaultIconsUrl . $url);
 
 		$title = self::title($name);
-		if ($title != '') {
+		if ($title !== '') {
 			$title = ' title="' . _t($title) . '"';
 		}
 
-		if ($type == self::ICON_DEFAULT) {
+		if ($type === self::ICON_DEFAULT) {
 			if ((FreshRSS_Context::hasUserConf() && FreshRSS_Context::userConf()->icons_as_emojis)
 				// default to emoji alternate for some icons
 			) {

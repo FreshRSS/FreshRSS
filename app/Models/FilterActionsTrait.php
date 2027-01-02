@@ -43,7 +43,7 @@ trait FreshRSS_FilterActionsTrait {
 	/** @return list<FreshRSS_BooleanSearch> */
 	public function filtersAction(string $action): array {
 		$action = trim($action);
-		if ($action == '') {
+		if ($action === '') {
 			return [];
 		}
 		$filters = [];

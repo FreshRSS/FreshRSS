@@ -393,7 +393,7 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 				$error = 'Invalid copy mode!';
 				break;
 		}
-		if ($error != '') {
+		if ($error !== '') {
 			return self::stdError($error);
 		}
 

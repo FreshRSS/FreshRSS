@@ -17,13 +17,13 @@ final class CliOption {
 
 	/** Sets this option to be treated as a flag. */
 	public function withValueNone(): self {
-		$this->valueTaken = static::VALUE_NONE;
+		$this->valueTaken = self::VALUE_NONE;
 		return $this;
 	}
 
 	/** Sets this option to always require a value when used. */
 	public function withValueRequired(): self {
-		$this->valueTaken = static::VALUE_REQUIRED;
+		$this->valueTaken = self::VALUE_REQUIRED;
 		return $this;
 	}
 
@@ -32,7 +32,7 @@ final class CliOption {
 	 * @param string $optionalValueDefault When this option is used as a flag it receives this value as input.
 	 */
 	public function withValueOptional(string $optionalValueDefault = ''): self {
-		$this->valueTaken = static::VALUE_OPTIONAL;
+		$this->valueTaken = self::VALUE_OPTIONAL;
 		$this->optionalValueDefault = $optionalValueDefault;
 		return $this;
 	}

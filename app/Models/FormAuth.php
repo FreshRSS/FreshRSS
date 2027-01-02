@@ -16,10 +16,7 @@ class FreshRSS_FormAuth {
 		if ($enforceMinLength && strlen($passwordPlain) < self::MIN_PASSWORD_LENGTH) {
 			return false;
 		}
-		if (trim($passwordPlain) === '') {
-			return false;
-		}
-		return true;
+		return trim($passwordPlain) !== '';
 	}
 
 	public static function checkCredentials(string $username, #[\SensitiveParameter] string $hash, #[\SensitiveParameter] string $passwordPlain): bool {
