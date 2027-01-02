@@ -776,7 +776,7 @@ final class GReaderAPI {
 
 			TXT;
 		foreach ($items as $item) {
-			if (!is_array($item) || empty($item)) {
+			if (!is_array($item) || $item === []) {
 				continue;
 			}
 			if ($nbItems > 0) {
@@ -869,7 +869,7 @@ final class GReaderAPI {
 			$ids = array_slice($ids, 0, $count);
 		}
 
-		if (empty($ids) && isset($_GET['client']) && $_GET['client'] === 'newsplus') {
+		if ($ids === [] && isset($_GET['client']) && $_GET['client'] === 'newsplus') {
 			$ids = [ 0 ];	//For News+ bug https://github.com/noinnion/newsplus/issues/84#issuecomment-57834632
 		}
 		$nbItems = 0;
@@ -938,7 +938,7 @@ final class GReaderAPI {
 
 			TXT;
 		foreach ($items as $item) {
-			if (!is_array($item) || empty($item)) {
+			if (!is_array($item) || $item === []) {
 				continue;
 			}
 			if ($nbItems > 0) {

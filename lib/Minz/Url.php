@@ -21,7 +21,7 @@ class Minz_Url {
 		$isArray = is_array($url);
 
 		if ($isArray) {
-			if (!empty($amend)) {
+			if ($amend !== []) {
 				/** @var array{c?:string,a?:string,params?:array<string,mixed>} $url */
 				$url = array_replace_recursive($url, $amend);
 			}

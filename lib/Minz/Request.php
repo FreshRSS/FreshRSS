@@ -424,7 +424,7 @@ class Minz_Request {
 
 		$fqdn = rtrim($hostname, '.') . '.';	// Ensure fully qualified domain name
 		$records = @dns_get_record($fqdn, DNS_A + DNS_AAAA);
-		if (!is_array($records) || empty($records)) {
+		if (!is_array($records) || $records === []) {
 			return null;
 		}
 
@@ -507,7 +507,7 @@ class Minz_Request {
 		Minz_Session::lock();
 		/** @var array<string,array{time:int,notification:array{type:string,content:string,notificationName:string}}> */
 		$requests = Minz_Session::paramArray('requests');
-		if (!empty($requests)) {
+		if ($requests !== []) {
 			//Delete abandoned notifications
 			$requests = array_filter($requests, static function (array $r): bool { return $r['time'] > time() - 3600; });
 

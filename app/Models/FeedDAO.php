@@ -596,7 +596,7 @@ class FreshRSS_FeedDAO extends Minz_ModelPdo {
 	 * Update cached values for selected feeds, or all feeds if no feed ID is provided.
 	 */
 	public function updateCachedValues(int ...$feedIds): int|false {
-		if (empty($feedIds)) {
+		if ($feedIds === []) {
 			$whereFeedIds = 'true';
 			$whereEntryIdFeeds = 'true';
 		} else {
