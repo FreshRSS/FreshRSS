@@ -168,8 +168,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	}
 
 	private static function hasOpenDoubleQuote(string $segment, bool $firstPart): bool {
-		$quotes = substr_count($segment, '"') + substr_count($segment, '&quot;');
-		if ($quotes % 2 === 0) {
+		if (substr_count($segment, '"') % 2 === 0) {
 			return false;
 		}
 		// Avoid re-scanning an unfinished phrase after each OR.
@@ -179,7 +178,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		// A double quote in a single-quoted phrase like '13" monitor' is literal.
 		$unescaped = self::unescapeLiterals($segment);
 		$outside = preg_replace('%(?<=[\\s(:#!-]|^)(?<![\\\\]|date:)\'[^\'\\\\\r\n]++\'(?=[\\s()]|$)%', ' ', $unescaped) ?? $segment;
-		return (substr_count($outside, '"') + substr_count($outside, '&quot;')) % 2 !== 0;
+		return substr_count($outside, '"') % 2 !== 0;
 	}
 
 	/**
