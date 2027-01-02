@@ -210,10 +210,14 @@
 
 		/** @var FreshRSS_ReadingMode $mode */
 		foreach ($readingModes as $mode) {
+			$mode_name = $mode->getName();
+			$mode_title = $mode->getTitle();
+			$is_default_icon = $mode_name === _i($mode->getId());
+			$mode_aria_label = $is_default_icon && $mode_title !== '' ? ' aria-label="' . $mode_title . '"' : '';
 			?>
 			<a class="<?= $mode->getId() ?> btn <?= $mode->isActive() ? 'active' : '' ?>" title="<?=
-				$mode->getTitle() ?>" aria-label="<?= $mode->getTitle() ?>" href="<?= Minz_Url::display($mode->getUrlParams()) ?>">
-				<?= $mode->getName() ?>
+				$mode_title ?>"<?= $mode_aria_label ?> href="<?= Minz_Url::display($mode->getUrlParams()) ?>">
+				<?= $mode_name ?>
 			</a>
 			<?php
 		}

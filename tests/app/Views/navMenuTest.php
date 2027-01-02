@@ -41,6 +41,53 @@ final class navMenuTest extends \PHPUnit\Framework\TestCase {
 		return new Dom\XPath($doc);
 	}
 
+	/**
+	 * @param list<FreshRSS_ReadingMode> $modes
+	 * @return list<FreshRSS_ReadingMode>
+	 */
+	private static function addCustomReadingModes(array $modes): array {
+		foreach ($modes as $mode) {
+			if ($mode->getId() === 'view-reader') {
+				$mode->setName('<span>Magazine</span>');
+			}
+		}
+		$modes[] = (new FreshRSS_ReadingMode(
+			'view-weekly',
+			'Open weekly archives',
+			['c' => 'index', 'a' => 'normal', 'params' => ['search' => 'weekly']],
+			false
+		))->setName('Weekly digest');
+		$modes[] = new FreshRSS_ReadingMode(
+			'starred',
+			'Starred articles',
+			['c' => 'index', 'a' => 'normal', 'params' => ['state' => 2]],
+			false
+		);
+		return $modes;
+	}
+
+	public function testReadingModeHookTextLabelsStayTheAccessibleName(): void {
+		Minz_ExtensionManager::addHook(Minz_HookType::NavReadingModes, self::addCustomReadingModes(...));
+		$xpath = self::renderNavMenu();
+		$labels = [
+			'view-reader' => 'Magazine',
+			'view-weekly' => 'Weekly digest',
+		];
+		foreach ($labels as $class => $label) {
+			$nodes = $xpath->query('//div[@id="nav_menu_views"]/a[contains(concat(" ", normalize-space(@class), " "), " ' . $class . ' ")]');
+			self::assertSame(1, $nodes->length, $class);
+			$node = $nodes->item(0);
+			self::assertInstanceOf(Dom\Element::class, $node, $class);
+			self::assertNull($node->getAttribute('aria-label'), $class);
+			self::assertSame($label, trim($node->textContent ?? ''), $class);
+		}
+		$nodes = $xpath->query('//div[@id="nav_menu_views"]/a[contains(concat(" ", normalize-space(@class), " "), " starred ")]');
+		self::assertSame(1, $nodes->length);
+		$node = $nodes->item(0);
+		self::assertInstanceOf(Dom\Element::class, $node);
+		self::assertSame('Starred articles', $node->getAttribute('aria-label'));
+	}
+
 	public function testIconOnlyControlsHaveAccessibleNames(): void {
 		$xpath = self::renderNavMenu();
 		$names = [
