@@ -315,11 +315,16 @@ async function send_mark_read_queue(queue, asRead, callback) {
 }
 
 let send_mark_read_queue_timeout = 0;
+let next_mark_read_batch = 0;
 
 function send_mark_queue_tick(callback) {
+	clearTimeout(send_mark_read_queue_timeout);
 	send_mark_read_queue_timeout = 0;
 	const queue = mark_read_queue.slice(0);
 	mark_read_queue = [];
+	if (queue.length > 0) {
+		next_mark_read_batch = performance.now() + 1000;
+	}
 	send_mark_read_queue(queue, true, callback);
 }
 const delayedFunction = send_mark_queue_tick;
@@ -349,7 +354,8 @@ function mark_read(div, only_not_read, asBatch) {
 	if (asRead && asBatch) {
 		mark_read_queue.push(entryId);
 		if (send_mark_read_queue_timeout == 0) {
-			send_mark_read_queue_timeout = setTimeout(function () { send_mark_queue_tick(null); }, 1000);
+			const delay = Math.max(0, Math.ceil(next_mark_read_batch - performance.now()));
+			send_mark_read_queue_timeout = setTimeout(function () { send_mark_queue_tick(null); }, delay);
 		}
 	} else {
 		const queue = [entryId];
@@ -2349,7 +2355,9 @@ function load_more_posts() {
 		const readAll = document.querySelector('.nav_menu_read_all .read_all');
 		if (readAll && bigMarkAsRead && bigMarkAsRead.formAction) {
 			if (context.display_order === 'ASC') {
-				readAll.formAction = bigMarkAsRead.formAction;
+				document.querySelectorAll('.nav_menu_read_all .read_all, #nav_menu_read li:first-child button').forEach(function (button) {
+					button.formAction = bigMarkAsRead.formAction;
+				});
 			} else {
 				bigMarkAsRead.formAction = readAll.formAction;
 			}
@@ -2550,7 +2558,6 @@ function init_normal() {
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'hidden') {
 			if (mark_read_queue && mark_read_queue.length > 0) {
-				clearTimeout(send_mark_read_queue_timeout);
 				send_mark_queue_tick(null);
 			}
 		}
