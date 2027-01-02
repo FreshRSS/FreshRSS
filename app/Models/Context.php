@@ -105,7 +105,7 @@ final class FreshRSS_Context {
 		self::$categories = [];
 		self::$tags = [];
 		if (!isset($_SESSION)) {
-			Minz_Session::init('FreshRSS');
+			FreshRSS_Auth::initSession();
 		}
 
 		Minz_Session::lock();

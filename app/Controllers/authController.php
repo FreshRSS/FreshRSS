@@ -182,7 +182,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			);
 			if ($ok) {
 				try {
-					Minz_Session::regenerateID('FreshRSS');
+					Minz_Session::regenerateID(FreshRSS_Auth::sessionName());
 				} catch (RuntimeException $e) {
 					Minz_Log::error("Session could not be regenerated during login for user={$username}, ip_address={$ip_address}: {$e->getMessage()}");
 					self::loginFailed(500, _t('install.session.nok'));
@@ -249,7 +249,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 				return;
 			} else {
 				try {
-					Minz_Session::regenerateID('FreshRSS');
+					Minz_Session::regenerateID(FreshRSS_Auth::sessionName());
 					Minz_Session::_params([
 						'lastReauth' => time(),
 						'lastReauthUser' => $username,
@@ -280,7 +280,7 @@ class FreshRSS_auth_Controller extends FreshRSS_ActionController {
 			FreshRSS_Auth::removeAccess();
 			Minz_Session::_param('csrf', false);
 			try {
-				Minz_Session::regenerateID('FreshRSS');
+				Minz_Session::regenerateID(FreshRSS_Auth::sessionName());
 			} catch (RuntimeException $e) {
 				Minz_Log::error('Session could not be regenerated during logout! ' . $e->getMessage());
 			}

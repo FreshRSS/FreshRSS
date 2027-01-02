@@ -31,7 +31,7 @@ if (!file_exists(INSTALLED_FILENAME)) {
 	require APP_PATH . '/install.php';
 } else {
 	session_cache_limiter('');
-	Minz_Session::init('FreshRSS');
+	FreshRSS_Auth::initSession();
 	Minz_Session::_param('keepAlive', 1);	//To prevent the PHP session from expiring
 
 	require LIB_PATH . '/http-conditional.php';
