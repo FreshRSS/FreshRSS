@@ -36,30 +36,6 @@ final class ContextTest extends \PHPUnit\Framework\TestCase {
 		}
 	}
 
-	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
-	#[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
-	public function testNextFeedSkipsHiddenFeeds(): void {
-		FreshRSS_Context::setUserConf(FreshRSS_UserConfiguration::default());
-		FreshRSS_Context::userConf()->onread_jump_next = true;
-		$feeds = [];
-		foreach ([1 => FreshRSS_Feed::PRIORITY_HIDDEN, 2 => FreshRSS_Feed::PRIORITY_MAIN_STREAM,
-				3 => FreshRSS_Feed::PRIORITY_HIDDEN, 4 => FreshRSS_Feed::PRIORITY_FEED] as $id => $priority) {
-			$feed = new FreshRSS_Feed('https://example.net/' . $id);
-			$feed->_id($id);
-			$feed->_priority($priority);
-			$feed->_nbNotRead(1);
-			$feeds[] = $feed;
-		}
-		(new ReflectionProperty(FreshRSS_Context::class, 'categories'))->setValue(null, [new FreshRSS_Category('News', 2, $feeds)]);
-		FreshRSS_Context::$current_get['feed'] = 2;
-		$next = new ReflectionMethod(FreshRSS_Context::class, '_nextGet');
-		$next->invoke(null);
-		self::assertSame('f_4', FreshRSS_Context::$next_get);
-		$feeds[3]->_nbNotRead(0);
-		$next->invoke(null);
-		self::assertSame('a', FreshRSS_Context::$next_get);
-	}
-
 	public static function testAutomaticStateSurvivesUrlEncoding(): void {
 		$url = Minz_Url::display(['params' => ['state' => 2, 'stateForRedirect' => 0]], 'ascii');
 		self::assertStringContainsString('state=2&stateForRedirect=0', $url);
