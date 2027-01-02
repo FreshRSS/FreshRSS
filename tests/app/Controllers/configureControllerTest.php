@@ -84,6 +84,22 @@ final class configureControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame([3 => ['get' => 'a']], FreshRSS_Context::userConf()->queries);
 	}
 
+	public function testAddingALabelNamedLikeACategoryFails(): void {
+		self::assertIsInt(FreshRSS_Factory::createCategoryDao()->addCategory(['name' => 'News']));
+		// In another process, because the action ends with a redirection
+		$params = ['name_tag' => 'News', 'id_entry' => '1', 'checked' => '1', 'ajax' => '1'];
+		$code = 'require ' . var_export(dirname(__DIR__, 2) . '/bootstrap.php', true) . ';' .
+			'FreshRSS_Context::systemConf()->db = ["type" => "sqlite"] + FreshRSS_Context::systemConf()->db;' .
+			'FreshRSS_Context::systemConf()->auth_type = "none";' .
+			'Minz_Session::init("FreshRSS", volatile: true);' .
+			'FreshRSS_Context::initUser(' . var_export($this->username, true) . ');' .
+			'FreshRSS_Auth::giveAccess();' .
+			'$_SERVER["REQUEST_METHOD"] = "POST";' .
+			'Minz_Request::_params(' . var_export($params, true) . ');' .
+			'(new FreshRSS_tag_Controller())->tagEntryAction();';
+		self::assertStringContainsString('<title>400</title>', (string)shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code)));
+	}
+
 	public function testSharedQueryCanExcludeArticleTags(): void {
 		FreshRSS_Context::systemConf()->api_enabled = true;
 		$view = new FreshRSS_View();
