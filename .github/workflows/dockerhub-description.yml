@@ -20,6 +20,7 @@ jobs:
     name: dockerhub-description
     if: github.repository_owner == 'FreshRSS'
     runs-on: ubuntu-latest
+    environment: docker-hub
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:

@@ -23,6 +23,7 @@ jobs:
     permissions:
       contents: read
       packages: write # For uploading to the GitHub container registry (ghcr.io)
+      id-token: write # For logging in to Docker Hub with OpenID Connect
     strategy:
       matrix:
         include:
@@ -51,9 +52,10 @@ jobs:
     - name: Login to Docker Hub
       if: github.repository_owner == 'FreshRSS'
       uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      env:
+        DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }} # Public connection UUID
       with:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
+        username: freshrss
 
     - name: Set up QEMU
       uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -101,6 +103,7 @@ jobs:
         context: . # Switching from git context to path context, needed for .dockerignore to be applied. See: https://github.com/docker/build-push-action#git-context
         file: ${{ matrix.file }}
         platforms: linux/amd64,linux/arm/v7,linux/arm64
+        # Never pass secrets here: `provenance: mode=max` publishes the values with the image
         build-args: |
           FRESHRSS_VERSION=${{ env.FRESHRSS_VERSION }}
           SOURCE_COMMIT=${{ github.sha }}
