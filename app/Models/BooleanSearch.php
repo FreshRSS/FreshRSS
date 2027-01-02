@@ -167,6 +167,20 @@ class FreshRSS_BooleanSearch implements \Stringable {
 		return $input;
 	}
 
+	private static function hasOpenDoubleQuote(string $segment, bool $firstPart): bool {
+		if (substr_count($segment, '"') % 2 === 0) {
+			return false;
+		}
+		// Avoid re-scanning an unfinished phrase after each OR.
+		if (!$firstPart || !str_contains($segment, "'")) {
+			return true;
+		}
+		// A double quote in a single-quoted phrase like '13" monitor' is literal.
+		$unescaped = self::unescapeLiterals($segment);
+		$outside = preg_replace('%(?<=[\\s(:#!-]|^)(?<![\\\\]|date:)\'[^\'\\\\\r\n]++\'(?=[\\s()]|$)%', ' ', $unescaped) ?? $segment;
+		return substr_count($outside, '"') % 2 !== 0;
+	}
+
 	/**
 	 * Temporarily escape parentheses and 'OR' used in regex expressions or inside "quoted strings".
 	 */
@@ -222,8 +236,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 				$result .= $segment . ' ';
 				$segment = '';
 			} else {
-				$quotes = substr_count($segment, '"') + substr_count($segment, '&quot;');
-				if ($quotes % 2 === 0) {
+				if (!self::hasOpenDoubleQuote($segment, $segment === $splits[$i])) {
 					$segment = trim($segment);
 					if (in_array($segment, ['!', '-'], true)) {
 						$result .= $segment;
@@ -437,8 +450,7 @@ class FreshRSS_BooleanSearch implements \Stringable {
 			if (trim($segment) === '' || strcasecmp($segment, 'OR') === 0) {
 				$segment = '';
 			} else {
-				$quotes = substr_count($segment, '"') + substr_count($segment, '&quot;');
-				if ($quotes % 2 === 0) {
+				if (!self::hasOpenDoubleQuote($segment, $segment === $splits[$i])) {
 					$segment = trim($segment);
 					$this->searches[] = new FreshRSS_Search($segment);
 					$segment = '';
