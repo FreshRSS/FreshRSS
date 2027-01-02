@@ -1698,13 +1698,17 @@ function init_stream(stream) {
 					if (entry.classList.contains('not_read')) {
 						incUnreadsTag('t_' + tagId, isChecked ? 1 : -1);
 					}
+					if (tagId != 0) {
+						updateTitleLabels(checkboxTag.closest('div.dropdown'));
+					}
 				};
 				req.onloadend = function (e) {
 					checkboxTag.disabled = false;
 					if (tagId == 0) {
 						// new tag is added
 						forceReloadLabelsList = true;
-						loadDynamicTags(checkboxTag.closest('div.dropdown'));
+						const dropdown = checkboxTag.closest('div.dropdown');
+						loadDynamicTags(dropdown).then(() => updateTitleLabels(dropdown));
 					} else {
 						// a tag was (un)checked
 						const dropdownmenu_current = ev.target.closest('.dropdown-menu');
@@ -1881,6 +1885,17 @@ async function loadDynamicTags(div) {
 			dropdown.appendChild(emptyItem);
 		}
 	}
+}
+
+// Show the labels checked in the dropdown after the title, if that option is enabled
+function updateTitleLabels(dropdown) {
+	const checked = dropdown.querySelectorAll('.checkboxTag:checked:not(.checkboxNewTag)');
+	dropdown.closest('.flux').querySelector('.title-labels')?.replaceChildren(...Array.from(checked, function (checkbox) {
+		const label = document.createElement('span');
+		label.className = 'title-label';
+		label.textContent = checkbox.parentElement.textContent;
+		return label;
+	}));
 }
 
 // <actualize>

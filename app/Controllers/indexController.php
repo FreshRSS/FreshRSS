@@ -181,6 +181,9 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 			try {
 				// +1 to account for paging logic
 				$view->entries = FreshRSS_index_Controller::listEntriesByContext(FreshRSS_Context::$number + 1);
+				if (FreshRSS_Context::userConf()->topline_display_labels) {
+					$view->entries = FreshRSS_index_Controller::withLabels($view->entries);
+				}
 				if (!$view->entries->valid()) {	// Init the generator to catch potential exceptions
 					$view->entries = new EmptyIterator();
 				}
@@ -350,6 +353,29 @@ class FreshRSS_index_Controller extends FreshRSS_ActionController {
 		// No layout for OPML output.
 		$this->view->_layout(null);
 		header('Content-Type: application/xml; charset=utf-8');
+	}
+
+	/**
+	 * Set the labels of the entries with one query per batch, instead of one query per entry.
+	 * @param Generator<FreshRSS_Entry> $entries
+	 * @return Generator<FreshRSS_Entry>
+	 */
+	private static function withLabels(Generator $entries): Generator {
+		$tagDAO = FreshRSS_Factory::createTagDao();
+		while ($entries->valid()) {
+			$batch = [];
+			for (; $entries->valid() && count($batch) < 50; $entries->next()) {
+				$batch[] = $entries->current();
+			}
+			$labels = [];
+			foreach ($tagDAO->getTagsForEntries($batch) ?? [] as $line) {
+				$labels['e_' . $line['id_entry']][] = ['id' => $line['id_tag'], 'name' => $line['name']];
+			}
+			foreach ($batch as $entry) {
+				$entry->_labels($labels['e_' . $entry->id()] ?? []);
+				yield $entry;
+			}
+		}
 	}
 
 	/**

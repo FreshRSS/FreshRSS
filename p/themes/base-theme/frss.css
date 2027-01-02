@@ -1620,6 +1620,30 @@ a.website:hover .favicon {
 	font-weight: normal;
 }
 
+.flux .flux_header .item.titleAuthorSummaryDate:has(.title-label) {
+	grid-template-columns: minmax(0, max-content) fit-content(50%) minmax(max-content, 1fr);
+	grid-template-areas: "title labels date"
+		"summary summary .";
+}
+
+.flux .flux_header .item .title-labels {
+	grid-area: labels;
+	overflow: hidden;
+}
+
+.flux .flux_header .item .title-labels:empty {
+	display: none;
+}
+
+.flux .flux_header .item .title-label {
+	margin-right: 0.25rem;
+	padding: 0.1rem 0.5rem;
+	font-size: 0.8rem;
+	border: 1px solid;
+	border-radius: 1rem;
+	opacity: 0.8;
+}
+
 .flux .flux_header .item .date {
 	grid-area: date;
 	text-align: right;

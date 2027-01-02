@@ -123,6 +123,7 @@ return array (
 	'topline_thumbnail' => 'none',
 	'topline_summary' => false,
 	'topline_display_authors' => false,
+	'topline_display_labels' => false,
 	'topline_date' => true,
 	'topline_link' => true,
 	'bottomline_read' => true,
