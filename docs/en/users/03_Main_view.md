@@ -16,6 +16,10 @@ By default, the normal view includes six items per article. From left to right:
 * **Article date/time:** The time the article was posted.
 * **Link to original article:** A globe icon that can be clicked to go to the article on the original website.
 
+To mark the loaded articles above an article as read, hold **Shift** and click its envelope.
+The article you clicked, favourites and articles you marked unread stay unchanged.
+This also works in Reader view.
+
 ### Normal View Sidebar
 
 Clicking the gear icon next to an individual feed will display additional options for that feed.
