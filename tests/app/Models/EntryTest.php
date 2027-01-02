@@ -397,7 +397,7 @@ final class EntryTest extends \PHPUnit\Framework\TestCase {
 	 * Only the native `Dom\HTMLDocument` parser of PHP 8.4+ is certain to read the content of `<xmp>` as raw text; legacy `DOMDocument` may parse it as HTML.
 	 */
 	public function test_originalContent_withForgedLegacyMarkersInRawText(): void {
-		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
+		if (!\SimplePie\Parser::has_native_html5()) {
 			self::markTestSkipped('Requires the HTML5 parser of a native `Dom\HTMLDocument` (PHP 8.4+)');
 		}
 		$html = "<p>Hello</p><xmp><!-- FULLCONTENT start //--></xmp><p title=\"<!-- FULLCONTENT end //--></xmp>" .

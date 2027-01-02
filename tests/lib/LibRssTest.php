@@ -25,7 +25,7 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 	 */
 	#[DataProvider('provideLazyimg')]
 	public function test_lazyimg_keeps_elements(string $content, string $expected): void {
-		if (PHP_VERSION_ID < 80400 || get_parent_class(\Dom\HTMLDocument::class) === \DOMDocument::class) {
+		if (!\SimplePie\Parser::has_native_html5()) {
 			self::markTestSkipped('Requires the HTML5 parser of a native `Dom\HTMLDocument` (PHP 8.4+)');
 		}
 		self::assertSame(self::elementNames($content), self::elementNames($expected));
