@@ -2,7 +2,7 @@
 
 See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 
-## 2027-01-XX FreshRSS 1.31.2
+## 2027-01-02 FreshRSS 1.31.2
 
 * Features
 	* Read the authors in JSON Feeds [#10080](https://github.com/FreshRSS/FreshRSS/pull/10080), [#10100](https://github.com/FreshRSS/FreshRSS/pull/10100)
@@ -13,13 +13,13 @@ See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 * Security
 	* SimplePie security fixes [#10069](https://github.com/FreshRSS/FreshRSS/pull/10069), [#10102](https://github.com/FreshRSS/FreshRSS/pull/10102),
 		[FreshRSS/simplepie#123](https://github.com/FreshRSS/simplepie/pull/123),
+		[GHSA-qr6c-f686-2wjx](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-qr6c-f686-2wjx),
 		[GHSA-hcj8-j69h-mgh6](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-hcj8-j69h-mgh6),
 		[GHSA-vjgf-rcg5-2j99](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-vjgf-rcg5-2j99),
 		[GHSA-w2qj-p83h-2f86](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-w2qj-p83h-2f86),
 		[GHSA-fp37-7j8j-4f74](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-fp37-7j8j-4f74),
 		[GHSA-w874-4v5g-x7gf](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-w874-4v5g-x7gf),
-		[GHSA-4773-vmc5-c96f](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-4773-vmc5-c96f),
-		[GHSA-qr6c-f686-2wjx](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-qr6c-f686-2wjx)
+		[GHSA-4773-vmc5-c96f](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-4773-vmc5-c96f)
 	* Fix the SimplePie `Dom\` polyfill sanitizer [#10062](https://github.com/FreshRSS/FreshRSS/pull/10062), [FreshRSS/simplepie#123](https://github.com/FreshRSS/simplepie/pull/121),
 		[GHSA-66xx-32qw-39xf](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-66xx-32qw-39xf)
 	* Revert unsafe code [#10064](https://github.com/FreshRSS/FreshRSS/pull/10064), [GHSA-x87q-rc39-6jjg](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-x87q-rc39-6jjg)
