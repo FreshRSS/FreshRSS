@@ -63,5 +63,6 @@ class FreshRSS_javascript_Controller extends FreshRSS_ActionController {
 		$this->view->categories = $catDAO->listCategories(prePopulateFeeds: true, details: false);
 		$tagDAO = FreshRSS_Factory::createTagDao();
 		$this->view->tags = $tagDAO->listTags(precounts: true);
+		$this->view->entries = FreshRSS_Factory::createEntryDao()->listWhere('A', state: FreshRSS_Entry::STATE_NOT_READ, limit: 3);
 	}
 }

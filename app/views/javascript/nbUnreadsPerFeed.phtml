@@ -25,4 +25,11 @@ $result['notifBody'] = trim(
 	(Minz_Translate::plural('gen.js.feedback.body_new_articles', $nbNew) ?? _t('gen.js.feedback.body_new_articles', $nbNew)) . ' ' .
 	(Minz_Translate::plural('gen.js.feedback.body_unread_articles', $nbUnreadFeeds) ?? _t('gen.js.feedback.body_unread_articles', $nbUnreadFeeds))
 );
+foreach ($nbNew > 0 ? $this->entries : [] as $i => $entry) {
+	if ($i >= $nbNew) {
+		break;
+	}
+	$feedName = FreshRSS_Category::findFeed($this->categories, $entry->feedId())?->name() ?? '';
+	$result['notifBody'] .= "\n" . htmlspecialchars_decode($feedName . ': ' . $entry->title(), ENT_QUOTES);
+}
 echo json_encode($result);
