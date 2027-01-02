@@ -24,6 +24,7 @@ final class searchControllerTest extends \PHPUnit\Framework\TestCase {
 	public function testSpecialCharacters(): void {
 		self::assertSame('intitle:"Don\'t stop" author:AT&T', self::submit(['title' => "Don't stop", 'authors' => 'AT&T']));
 		self::assertSame('("search:News OR Neutral" OR "Other news")', self::submit(['free_text' => "search:News OR Neutral\nOther news"]));
+		// \u{3000} is full-width space character
 		self::assertSame("intitle:\"猫\u{3000}犬\"", self::submit(['title' => "猫\u{3000}犬"]));
 	}
 
