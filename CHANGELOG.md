@@ -2,6 +2,9 @@
 
 See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 
+## 2027-0X-XX FreshRSS 1.31.3-dev
+
+
 ## 2027-01-02 FreshRSS 1.31.2
 
 * Features
