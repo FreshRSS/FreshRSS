@@ -2,7 +2,116 @@
 
 See also [the FreshRSS releases](https://github.com/FreshRSS/FreshRSS/releases).
 
-## 2027-0X-XX FreshRSS 1.31.2
+## 2027-01-XX FreshRSS 1.31.2
+
+* Features
+	* Read the authors in JSON Feeds [#10080](https://github.com/FreshRSS/FreshRSS/pull/10080), [#10100](https://github.com/FreshRSS/FreshRSS/pull/10100)
+	* Add a date language to XPath scraping [#9946](https://github.com/FreshRSS/FreshRSS/pull/9946)
+	* Accept a bracket index at the start of a JSON path [#10048](https://github.com/FreshRSS/FreshRSS/pull/10048)
+	* Allow disabling article tags in shared user queries [#9955](https://github.com/FreshRSS/FreshRSS/pull/9955)
+	* Log when a fetch may be retried after HTTP 429 or 503 [#10017](https://github.com/FreshRSS/FreshRSS/pull/10017)
+* Security
+	* SimplePie security fixes [#10069](https://github.com/FreshRSS/FreshRSS/pull/10069), [#10102](https://github.com/FreshRSS/FreshRSS/pull/10102),
+		[FreshRSS/simplepie#123](https://github.com/FreshRSS/simplepie/pull/123),
+		[GHSA-hcj8-j69h-mgh6](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-hcj8-j69h-mgh6),
+		[GHSA-vjgf-rcg5-2j99](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-vjgf-rcg5-2j99),
+		[GHSA-w2qj-p83h-2f86](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-w2qj-p83h-2f86),
+		[GHSA-fp37-7j8j-4f74](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-fp37-7j8j-4f74),
+		[GHSA-w874-4v5g-x7gf](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-w874-4v5g-x7gf),
+		[GHSA-4773-vmc5-c96f](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-4773-vmc5-c96f),
+		[GHSA-qr6c-f686-2wjx](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-qr6c-f686-2wjx)
+	* Fix the SimplePie `Dom\` polyfill sanitizer [#10062](https://github.com/FreshRSS/FreshRSS/pull/10062), [FreshRSS/simplepie#123](https://github.com/FreshRSS/simplepie/pull/121),
+		[GHSA-66xx-32qw-39xf](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-66xx-32qw-39xf)
+	* Revert unsafe code [#10064](https://github.com/FreshRSS/FreshRSS/pull/10064), [GHSA-x87q-rc39-6jjg](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-x87q-rc39-6jjg)
+		* Replaced by: Keep configuration saves whole after a crash or in parallel [#10070](https://github.com/FreshRSS/FreshRSS/pull/10070)
+	* Better security of the legacy FULLCONTENT [#10072](https://github.com/FreshRSS/FreshRSS/pull/10072), [GHSA-h54r-j8mf-chgr](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-h54r-j8mf-chgr)
+	* Safer `<img loading="lazy">` [#10075](https://github.com/FreshRSS/FreshRSS/pull/10075), [GHSA-crrf-wxqx-ggmg](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-crrf-wxqx-ggmg)
+	* Keep the owner’s article states out of shared GReader JSON [#10067](https://github.com/FreshRSS/FreshRSS/pull/10067),
+		[GHSA-crrf-wxqx-ggmg](https://github.com/FreshRSS/FreshRSS/security/advisories/GHSA-98r8-9qgv-cj2g)
+	* Reject non-HTTP(S) schemes in `checkUrl()` instead of prepending `https://` [#10016](https://github.com/FreshRSS/FreshRSS/pull/10016)
+	* Refuse switching to form login when the admin has no password [#9988](https://github.com/FreshRSS/FreshRSS/pull/9988)
+	* Delete the legacy session cookie also after remember-me login [#9981](https://github.com/FreshRSS/FreshRSS/pull/9981)
+* Bug fixes
+	* GReader API: Remove the user queries of a deleted label or category [#10008](https://github.com/FreshRSS/FreshRSS/pull/10008)
+	* GReader API: Accept `user/<username>/label/` in subscription/edit [#9999](https://github.com/FreshRSS/FreshRSS/pull/9999)
+	* GReader API: Fix labels with a slash in stream/contents query form [#9998](https://github.com/FreshRSS/FreshRSS/pull/9998)
+	* GReader API: Fix labels with a slash when using the username [#9968](https://github.com/FreshRSS/FreshRSS/pull/9968)
+	* GReader API: Fix adaptive view and unread count for `get=A` and `get=Z` [#9994](https://github.com/FreshRSS/FreshRSS/pull/9994)
+	* Fever API: Return no items for a group without visible feeds [#9964](https://github.com/FreshRSS/FreshRSS/pull/9964)
+	* Keep OR working after a single-quoted phrase [#10014](https://github.com/FreshRSS/FreshRSS/pull/10014)
+	* Split search terms on full-width spaces (e.g. Japanese, Chinese) [#10101](https://github.com/FreshRSS/FreshRSS/pull/10101)
+	* Search for `%`, `_` and `\` literally [#10006](https://github.com/FreshRSS/FreshRSS/pull/10006)
+	* Fix advanced search with an apostrophe or `&` [#9963](https://github.com/FreshRSS/FreshRSS/pull/9963)
+	* Keep the time zone in date duration searches [#9958](https://github.com/FreshRSS/FreshRSS/pull/9958)
+	* Preserve quotes around text that looks like a saved search [#10000](https://github.com/FreshRSS/FreshRSS/pull/10000)
+	* Fix negated quoted searches containing other quotes [#9996](https://github.com/FreshRSS/FreshRSS/pull/9996)
+	* Match saved searches by their displayed names [#10082](https://github.com/FreshRSS/FreshRSS/pull/10082)
+	* Keep the selected feed or category when reusing a saved search [#10085](https://github.com/FreshRSS/FreshRSS/pull/10085)
+	* Keep the `#` inside article tags such as C# [#10074](https://github.com/FreshRSS/FreshRSS/pull/10074)
+	* Match author regexes after the first author [#10025](https://github.com/FreshRSS/FreshRSS/pull/10025)
+	* Fix unread dates links to use the same feed scope as the counts [#9666](https://github.com/FreshRSS/FreshRSS/pull/9666)
+	* Keep the line breaks of plain-text articles in JSON Feeds [#10081](https://github.com/FreshRSS/FreshRSS/pull/10081)
+	* Keep read state of existing articles when importing JSON [#10050](https://github.com/FreshRSS/FreshRSS/pull/10050)
+	* Preserve shared article labels across JSON files in ZIP imports [#10035](https://github.com/FreshRSS/FreshRSS/pull/10035)
+	* Fix JSON import of feeds with credentials in their URL [#9979](https://github.com/FreshRSS/FreshRSS/pull/9979)
+	* Import: Avoid warnings for Feedbin-style JSON items [#9962](https://github.com/FreshRSS/FreshRSS/pull/9962)
+	* Keep the items without a link in JSON feeds [#9957](https://github.com/FreshRSS/FreshRSS/pull/9957)
+	* Split tags when importing TT-RSS articles [#10049](https://github.com/FreshRSS/FreshRSS/pull/10049)
+	* Keep the article unicity criterion when importing OPML [#9954](https://github.com/FreshRSS/FreshRSS/pull/9954)
+	* Do not mix the old and new filters of a feed when re-importing an OPML [#10077](https://github.com/FreshRSS/FreshRSS/pull/10077)
+	* Keep muted feeds muted when re-importing OPML [#10037](https://github.com/FreshRSS/FreshRSS/pull/10037)
+	* Keep dynamic OPML categories without feeds when importing an OPML [#10039](https://github.com/FreshRSS/FreshRSS/pull/10039)
+	* Keep the full content action in OPML export and import [#10005](https://github.com/FreshRSS/FreshRSS/pull/10005)
+	* Do not use the cache when manually refreshing a dynamic OPML [#9967](https://github.com/FreshRSS/FreshRSS/pull/9967)
+	* Fix articles lost when refreshes run in parallel [#10071](https://github.com/FreshRSS/FreshRSS/pull/10071)
+	* Fix unread counts after committing the articles of an interrupted refresh [#10023](https://github.com/FreshRSS/FreshRSS/pull/10023)
+	* Contain errors during the refresh to the user concerned [#9757](https://github.com/FreshRSS/FreshRSS/pull/9757)
+	* Never save configuration values meant for one request [#9997](https://github.com/FreshRSS/FreshRSS/pull/9997)
+	* Keep articles visible while marking them unread [#10015](https://github.com/FreshRSS/FreshRSS/pull/10015)
+	* Fix the first “mark as read” menu entry after loading more articles [#10044](https://github.com/FreshRSS/FreshRSS/pull/10044)
+	* Send the first automatic read batch promptly after idle, and the following ones batched together [#10083](https://github.com/FreshRSS/FreshRSS/pull/10083)
+	* Allow retrying to mark articles as read after a network error [#10003](https://github.com/FreshRSS/FreshRSS/pull/10003)
+	* Fix unread count when a filter marks an updated article as read [#10004](https://github.com/FreshRSS/FreshRSS/pull/10004)
+	* Fix full content duplicated when an article is updated [#10001](https://github.com/FreshRSS/FreshRSS/pull/10001)
+	* Use local midnights for article date dividers across clock changes [#10041](https://github.com/FreshRSS/FreshRSS/pull/10041)
+	* Fix same-title detection with numeric titles [#10086](https://github.com/FreshRSS/FreshRSS/pull/10086)
+	* Resolve relative base URLs in XPath feeds [#10026](https://github.com/FreshRSS/FreshRSS/pull/10026)
+	* No byte order mark in plain text fetched with `httpGet()` [#10019](https://github.com/FreshRSS/FreshRSS/pull/10019)
+	* Follow HTML redirections whose URL is quoted [#10076](https://github.com/FreshRSS/FreshRSS/pull/10076)
+	* Keep the position 0 of a category when saving its settings [#10079](https://github.com/FreshRSS/FreshRSS/pull/10079)
+	* Keep the stored name of the default category when saving its settings [#10078](https://github.com/FreshRSS/FreshRSS/pull/10078)
+	* Delete custom favicons when emptying a category [#9969](https://github.com/FreshRSS/FreshRSS/pull/9969)
+	* Refuse an empty name when renaming a label, also via the GReader API [#10097](https://github.com/FreshRSS/FreshRSS/pull/10097)
+	* Always use the default user when there is no authentication [#10010](https://github.com/FreshRSS/FreshRSS/pull/10010)
+	* Fix error 404 when opening a feed with `allow_robots` [#9956](https://github.com/FreshRSS/FreshRSS/pull/9956)
+	* Statistics: Count important feeds in the main stream [#9953](https://github.com/FreshRSS/FreshRSS/pull/9953)
+	* Fix 32-bit failure in StatsDAO entry ids [#9992](https://github.com/FreshRSS/FreshRSS/pull/9992)
+	* Fix CLI values starting with a dash being reported as unknown options [#9959](https://github.com/FreshRSS/FreshRSS/pull/9959)
+	* Fix CLI create-user when the username contains a dot [#9965](https://github.com/FreshRSS/FreshRSS/pull/9965)
+	* Fix CLI db-restore reporting failures for the wrong users [#9966](https://github.com/FreshRSS/FreshRSS/pull/9966)
+	* Fix custom confirmation messages never shown [#10002](https://github.com/FreshRSS/FreshRSS/pull/10002)
+	* Restore the user configuration from its backup also when it is empty [#9973](https://github.com/FreshRSS/FreshRSS/pull/9973)
+	* Fix adaptive view and unread count of important feeds [#9972](https://github.com/FreshRSS/FreshRSS/pull/9972)
+	* Skip hidden feeds when jumping to the next unread feed [#10052](https://github.com/FreshRSS/FreshRSS/pull/10052)
+	* Fix cases of not invalidating Opcache [#10031](https://github.com/FreshRSS/FreshRSS/pull/10031)
+	* Explicit HTTP content-type and encoding [#10022](https://github.com/FreshRSS/FreshRSS/pull/10022)
+* UI
+	* New theme: Atelier [#9252](https://github.com/FreshRSS/FreshRSS/pull/9252), [#10059](https://github.com/FreshRSS/FreshRSS/pull/10059)
+	* New themes: Reed, and Reed Compact [#9514](https://github.com/FreshRSS/FreshRSS/pull/9514)
+	* Add aria-labels to the icon buttons of the header [#10073](https://github.com/FreshRSS/FreshRSS/pull/10073)
+	* Use localized names for article navigation buttons [#10084](https://github.com/FreshRSS/FreshRSS/pull/10084), and for the navigation menu icon controls [#10096](https://github.com/FreshRSS/FreshRSS/pull/10096)
+	* Fix the layout of the Atelier theme where it broke [#10043](https://github.com/FreshRSS/FreshRSS/pull/10043)
+	* Fix the space beside the feed name opening the feed in Atelier and Reed [#10055](https://github.com/FreshRSS/FreshRSS/pull/10055)
+* I18n
+	* Translatable theme descriptions [#10054](https://github.com/FreshRSS/FreshRSS/pull/10054)
+	* Improve Arabic [#9983](https://github.com/FreshRSS/FreshRSS/pull/9983), [#10030](https://github.com/FreshRSS/FreshRSS/pull/10030)
+	* Improve Chinese (zh-CN) [#10034](https://github.com/FreshRSS/FreshRSS/pull/10034), [#10060](https://github.com/FreshRSS/FreshRSS/pull/10060)
+	* Improve French [#9990](https://github.com/FreshRSS/FreshRSS/pull/9990)
+	* Improve Hindi [#10088](https://github.com/FreshRSS/FreshRSS/pull/10088)
+	* Improve Korean [#9980](https://github.com/FreshRSS/FreshRSS/pull/9980)
+* Misc.
+	* Mirror the repository to [Framagit](https://framagit.org/FreshRSS/FreshRSS) [#9993](https://github.com/FreshRSS/FreshRSS/pull/9993)
+	* Take advantage of `rtlcss` 4.6.0 `-x` function [#9995](https://github.com/FreshRSS/FreshRSS/pull/9995)
 
 
 ## 2026-12-24 FreshRSS 1.31.1
