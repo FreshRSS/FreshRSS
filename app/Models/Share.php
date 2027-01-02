@@ -103,7 +103,7 @@ class FreshRSS_Share {
 	private function __construct(
 		private readonly string $type,
 		private readonly string $url_transform,
-		private array $transforms,
+		private readonly array $transforms,
 		string $form_type,
 		private readonly string $help_url,
 		string $method,

@@ -110,7 +110,7 @@ function httpConditional(int $UnixTimeStamp, int $cacheSeconds = 0, int $cachePr
 	if ((!$is412) && is_string($_SERVER['HTTP_IF_MATCH'] ?? null)) { //rfc2616-sec14.html#sec14.24
 		$etagsClient = stripslashes($_SERVER['HTTP_IF_MATCH']);
 		$etagsClient = str_ireplace('-gzip', '', $etagsClient);
-		$is412 = (($etagsClient !== '*') && (strpos($etagsClient, $etagServer) === false));
+		$is412 = (($etagsClient !== '*') && (!str_contains($etagsClient, $etagServer)));
 	}
 	// @phpstan-ignore booleanAnd.leftAlwaysTrue
 	if ($is304 && is_string($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? null)) { //rfc2616-sec14.html#sec14.25 //rfc1945.txt

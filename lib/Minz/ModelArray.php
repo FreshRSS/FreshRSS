@@ -10,15 +10,14 @@ declare(strict_types=1);
  * The Minz_ModelArray class is the model to interact with text files containing a PHP array
  */
 class Minz_ModelArray {
-	protected string $filename;
-
 	/**
 	 * Opens the specified file and loads the array into $array
 	 * @param string $filename the name of the file containing the array
 	 * Note: $array is always an array
 	 */
-	public function __construct(string $filename) {
-		$this->filename = $filename;
+	public function __construct(
+		protected string $filename,
+	) {
 	}
 
 	/**

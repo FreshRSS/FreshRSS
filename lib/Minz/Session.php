@@ -201,7 +201,7 @@ class Minz_Session {
 			$cookie_dir .= rtrim($_SERVER['HTTP_X_FORWARDED_PREFIX'], '/ ');
 		}
 		$cookie_dir .= empty($_SERVER['REQUEST_URI']) || !is_string($_SERVER['REQUEST_URI']) ? '/' : $_SERVER['REQUEST_URI'];
-		if (substr($cookie_dir, -1) !== '/') {
+		if (!str_ends_with($cookie_dir, '/')) {
 			$cookie_dir = dirname($cookie_dir) . '/';
 		}
 		return $cookie_dir;

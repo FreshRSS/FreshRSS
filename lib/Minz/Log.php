@@ -45,7 +45,7 @@ class Minz_Log {
 			if ($env == '') {
 				$env = $conf->environment;
 			}
-		} catch (Minz_ConfigurationException $e) {
+		} catch (Minz_ConfigurationException) {
 			if ($env == '') {
 				$env = 'production';
 			}
