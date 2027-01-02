@@ -46,6 +46,10 @@ class FreshRSS_tag_Controller extends FreshRSS_ActionController {
 					} else {
 						//Create new tag
 						$id_tag = $tagDAO->addTag(['name' => $name_tag]);
+						if ($id_tag === false) {
+							Minz_Error::error(400);
+							return;
+						}
 					}
 				}
 				if ($id_tag != false) {
