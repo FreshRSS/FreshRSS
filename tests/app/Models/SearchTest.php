@@ -1386,6 +1386,10 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'-"the \'best\' deal" -\'say "hi"\' -"and / or / maybe"',
 				'-"the \'best\' deal" -\'say "hi"\' -"and / or / maybe"',
 			],
+			[
+				"猫\u{3000}OR\u{3000}\"犬\u{3000}鳥\"",
+				"猫 OR \"犬\u{3000}鳥\"",
+			],
 		];
 	}
 
