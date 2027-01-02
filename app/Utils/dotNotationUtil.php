@@ -145,6 +145,12 @@ final class FreshRSS_dotNotation_Util
 		}
 		$view->image_url = htmlspecialchars($imageUrl, ENT_COMPAT, 'UTF-8');
 
+		$feedAuthor = isset($dotNotation['feedAuthor']) ? FreshRSS_dotNotation_Util::getString($jf, $dotNotation['feedAuthor']) ?? '' : '';
+		$jsonFeedAuthors = isset($dotNotation['feedAuthors']) ? FreshRSS_dotNotation_Util::get($jf, $dotNotation['feedAuthors']) : null;
+		if (is_array($jsonFeedAuthors) && $jsonFeedAuthors !== []) {
+			$feedAuthor = implode('; ', array_filter(array_column($jsonFeedAuthors, 'name'), is_string(...)));
+		}
+
 		$jsonItems = FreshRSS_dotNotation_Util::get($jf, $dotNotation['item']);
 		if (!is_array($jsonItems) || count($jsonItems) === 0) {
 			return null;
@@ -154,10 +160,17 @@ final class FreshRSS_dotNotation_Util
 			$rssItem = [];
 			$rssItem['link'] = isset($dotNotation['itemUri']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemUri']) ?? '' : '';
 			$rssItem['title'] = isset($dotNotation['itemTitle']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTitle']) ?? '' : '';
-			$rssItem['author'] = isset($dotNotation['itemAuthor']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemAuthor']) ?? '' : '';
+			$jsonItemAuthor = isset($dotNotation['itemAuthor']) ? FreshRSS_dotNotation_Util::get($jsonItem, $dotNotation['itemAuthor']) : null;
+			$hasItemAuthor = $jsonItemAuthor !== null;
+			if (is_array($jsonItemAuthor)) {
+				$jsonItemAuthor = $jsonItemAuthor['name'] ?? null;
+			}
+			$rssItem['author'] = is_scalar($jsonItemAuthor) ? (string)$jsonItemAuthor : '';
 			$jsonItemAuthors = isset($dotNotation['itemAuthors']) ? FreshRSS_dotNotation_Util::get($jsonItem, $dotNotation['itemAuthors']) : null;
 			if (is_array($jsonItemAuthors) && $jsonItemAuthors !== []) {
 				$rssItem['author'] = implode('; ', array_filter(array_column($jsonItemAuthors, 'name'), is_string(...)));
+			} elseif (!$hasItemAuthor && !is_array($jsonItemAuthors)) {
+				$rssItem['author'] = $feedAuthor;
 			}
 			$rssItem['timestamp'] = isset($dotNotation['itemTimestamp']) ? FreshRSS_dotNotation_Util::getString($jsonItem, $dotNotation['itemTimestamp']) ?? '' : '';
 

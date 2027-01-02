@@ -1010,12 +1010,14 @@ class FreshRSS_Feed extends Minz_Model {
 			'feedTitle' => 'title',
 			'feedImage' => 'icon',
 			'feedImageFallback' => 'favicon',
+			'feedAuthor' => 'author.name',
+			'feedAuthors' => 'authors',
 			'item' => 'items',
 			'itemTitle' => 'title',
 			'itemContent' => 'content_text',
 			'itemContentHTML' => 'content_html',
 			'itemUri' => 'url',
-			'itemAuthor' => 'author.name',	// JSON Feed 1.0
+			'itemAuthor' => 'author',	// JSON Feed 1.0
 			'itemAuthors' => 'authors',	// JSON Feed 1.1
 			'itemTimestamp' => 'date_published',
 			'itemTimeFormat' => DateTimeInterface::RFC3339_EXTENDED,
