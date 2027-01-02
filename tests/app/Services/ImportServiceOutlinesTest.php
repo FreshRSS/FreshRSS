@@ -98,4 +98,21 @@ final class ImportServiceOutlinesTest extends PHPUnit\Framework\TestCase {
 		self::assertInstanceOf(FreshRSS_Feed::class, $imported);
 		self::assertSame('append', $imported->attributeString('content_action'));
 	}
+
+	/**
+	 * Every read of an attribute would expand, with no limit, the XML entities that an OPML document declares.
+	 */
+	public function test_xml_entities_are_refused(): void {
+		$this->expectException(\marienfressinaud\LibOpml\Exception::class);
+		self::loadFromOutlines(<<<'XML'
+			<?xml version="1.0" encoding="UTF-8"?>
+			<!DOCTYPE opml [<!ENTITY a "AAAAAAAAAA">]>
+			<opml version="2.0">
+				<head><title>Test</title></head>
+				<body>
+					<outline text="&a;&a;&a;" type="rss" xmlUrl="https://example.net/rss.xml" />
+				</body>
+			</opml>
+			XML);
+	}
 }

@@ -358,6 +358,11 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 			Minz_Log::warning('Error during TT-RSS articles import: ' . $ex->getMessage());
 			return false;
 		}
+		if (($dom->doctype?->entities->length ?? 0) > 0) {
+			// Every read of a value would expand, with no limit, the entities that the document declares
+			Minz_Log::warning('Error during TT-RSS articles import: XML entities are not supported');
+			return false;
+		}
 		$domElement = $dom->documentElement;
 		$table = ['items' => []];
 		if ($domElement !== null) {
@@ -375,7 +380,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				$item['updated'] = isset($item['updated']) ? strtotime($item['updated']) : '';
 				$item['published'] = $item['updated'];
 				$item['content'] = ['content' => $item['content'] ?? ''];
-				$item['categories'] = isset($item['tag_cache']) ? [$item['tag_cache']] : [];
+				$item['categories'] = is_string($item['tag_cache'] ?? null) ? array_map(trim(...), explode(',', $item['tag_cache'])) : [];
 				if (!empty($item['marked'])) {
 					$item['categories'][] = 'user/-/state/com.google/starred';
 				}
@@ -565,7 +570,7 @@ class FreshRSS_importExport_Controller extends FreshRSS_ActionController {
 				//If the article has no label, mark it as starred (old format)
 				$is_starred = empty($labels);
 			}
-			$is_read ??= $mark_as_read;
+			$is_read ??= isset($existingHashForGuids['f_' . $feed_id][trim($item['guid'])]) ? null : $mark_as_read;	// null as above
 
 			if (is_array($item['alternate'] ?? null) && is_array($item['alternate'][0] ?? null) && is_string($item['alternate'][0]['href'] ?? null)) {
 				$url = $item['alternate'][0]['href'];

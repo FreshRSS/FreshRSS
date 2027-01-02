@@ -84,6 +84,10 @@ return array(
 			'nok' => 'Nu s-a putut găsi extensia GMP necesară pentru PHP pe 32 de biți (pachetul php-gmp).',
 			'ok' => 'Ai extensia GMP necesară pentru PHP pe 32 de biți.',
 		),
+		'intl-data' => array(
+			'nok' => 'The recommended PHP library php-intl is present, but with a reduced locale dataset. Consider installing the package <code>icu-data-full</code> to support more languages.',	// TODO
+			'ok' => 'You have the recommended PHP library php-intl with a complete locale dataset.',	// TODO
+		),
 		'intl' => array(
 			'nok' => 'Nu s-a putut găsi biblioteca recomandată php-intl pentru internaționalizare.',
 			'ok' => 'Ai biblioteca recomandată php-intl pentru internaționalizare.',

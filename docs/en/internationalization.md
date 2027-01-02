@@ -88,6 +88,11 @@ The checker doesn’t list the entries marked `// DIRTY`. To find both the strin
 git grep -n -E '// (TODO|DIRTY)' app/i18n/el
 ```
 
+## Review on a running instance
+
+Make a human review of your translations on a running FreshRSS instance, to check that they make sense in their actual context: wording, length, punctuation, etc.
+Everybody can run AI nowadays, so this human review by someone fluent in the language is the most valuable part of a translation contribution.
+
 ## Acknowledge a false-positive
 
 Our tool detects if a string needs to be translated if it equals to the English version. For instance, the word “version” is the same in English and French. Thus, our tool would mark the French word to be translated. This is, in fact, the case for the `index.about.version` key. This case is considered as a false-positive because the word _is_ actually translated. To acknowledge such translations, you can run:

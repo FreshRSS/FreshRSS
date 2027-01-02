@@ -127,6 +127,10 @@ return array(
 					'_' => '自定义日期/时间格式',
 					'help' => '可选项， 格式参见 <a href="https://www.php.net/datetime.createfromformat" target="_blank"><code>DateTime::createFromFormat()</code></a> 例如 <code>d-m-Y H:i:s</code>',
 				),
+				'item_timeLanguage' => array(
+					'_' => '日期语言',
+					'help' => '可选。填写语言代码（例如 <code>de</code>），以解析类似 <code>12. März 2026</code> 的日期。此时自定义日期/时间格式必须是包含日、月和年的 <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU 模式</a>（例如 <code>d. MMMM y</code>），也可留空以使用该语言的长日期格式。',
+				),
 				'item_timestamp' => array(
 					'_' => '文章日期：',
 					'help' => '结果将被 <a href="https://www.php.net/strtotime" target="_blank"><code>strtotime()</code></a> 解析',

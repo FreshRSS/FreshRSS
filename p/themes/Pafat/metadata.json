@@ -2,6 +2,7 @@
 	"name": "Pafat",
 	"author": "Plopoyop",
 	"description": "A theme for FreshRSS",
+	"description-i18n": "conf.display.theme.description.pafat",
 	"version": 0.2,
 	"files": ["_frss.css", "pafat.css"],
 	"theme-color": "#f4f4f4"

@@ -36,7 +36,7 @@
 	--at-radius-l: var(--radius);
 	/* A segment sitting inside a 1px-bordered group needs the group's radius minus that border, or its corner paints past the one around it. */
 	--at-radius-inner: calc(var(--at-radius-m) - 1px);
-	/* One 40px control contract for buttons, fields, and segmented controls. Icon-only controls are square; labelled controls grow only inline. */
+	/* One height for buttons, fields, and segmented controls. Icon-only controls are square and labelled controls grow only inline, unless there is no room: then the filters above the articles narrow, and a label in a form wraps. */
 	--at-control-size: 2.5rem;
 	--at-control-padding-inline: 0.875rem;
 	--at-toolbar-control-height: var(--at-control-size);
@@ -52,12 +52,14 @@
 	--at-form-wide-control-width: 36rem;
 	--at-dashboard-width: 96rem;
 	--at-reading-page-width: 72rem;
-	/* One step greyer than --muted-foreground, for a label whose state is already carried by a control beside it. 94% is where it stops across the nine palettes: the mix holds 4.62:1 at its worst, on the dark accent surface of Slate, and 90% -- enough on a cool grey alone -- drops four of the nine below the 4.5:1 of WCAG 1.4.3. */
+	/* One step greyer than --muted-foreground, for a label whose state is already carried by a control beside it. It is only used on a tile and on that tile's --at-row-hover. 94% holds 4.66:1 there at its worst, on the dark row of Slate; 90% drops three of the nine palettes below the 4.5:1 of WCAG 1.4.3. */
 	--at-quiet-foreground: color-mix(in srgb, var(--muted-foreground) 94%, var(--card));
 	/* Secondary text on a solid --primary plate, where the surface is dark and the foreground is the light one that belongs to it. 80% keeps a step below the title without approaching the plate: 6.74:1 at worst across the nine palettes, against 9.42:1 for the undimmed foreground. */
 	--at-plate-foreground: color-mix(in srgb, var(--primary-foreground) 80%, var(--primary));
 	--at-row-hover: color-mix(in srgb, var(--accent) 45%, var(--card));
 	--at-row-current: color-mix(in srgb, var(--accent) 70%, var(--card));
+	/* Hover for a control that already rests on --secondary, or that sits on a row which is itself tinted under the pointer. There --accent would be the surface it has or the one around it, or stand too close to it to be seen. */
+	--at-accent-strong: color-mix(in srgb, var(--accent) 88%, var(--foreground));
 	--at-shadow-xs: 0 1px 2px rgba(9, 11, 12, 0.05);
 	--at-shadow-md: 0 1px 2px rgba(9, 11, 12, 0.05), 0 8px 24px rgba(9, 11, 12, 0.06);
 	--at-shadow-pop: 0 4px 12px rgba(9, 11, 12, 0.1), 0 12px 32px rgba(9, 11, 12, 0.08);
@@ -139,7 +141,16 @@ body {
 	background-color: var(--accent);
 }
 
-/* FreshRSS renders an icon control as a single .icon child, and its hit area should be square. The square is a minimum rather than a fixed width, because `:only-child` counts elements and not text: a button pairing an icon with a label -- "Show only feeds in error" above the subscription list, "Manage" on the statistics toolbar -- matches this selector too, and a fixed width cut it to 40px with the label clipped to whatever spilled out of the middle. The padding is small enough that an icon-only button still lands at exactly the square, since a 1rem icon between two 0.5rem flanks measures 2rem against a 2.5rem floor. */
+/* A pressed button, such as the one that shows a password. Mapco fills it with --main-first and brightens the icon, which is a light icon on a light surface in the dark scheme. */
+.btn.active {
+	background-color: var(--accent);
+}
+
+.btn.active .icon {
+	filter: none;
+}
+
+/* FreshRSS renders an icon control as a single .icon child, and its hit area should be square. The square is a minimum rather than a fixed width, because `:only-child` counts elements and not text: a button pairing an icon with a label -- "Show only feeds in error" above the subscription list, "Manage" on the statistics toolbar -- matches this selector too, and a fixed width cut it to the square with the label clipped to whatever spilled out of the middle. The padding is small enough that an icon-only button still lands at exactly the square, since a 1rem icon between two 0.5rem flanks measures 2rem against a 2.5rem floor. */
 .btn:has(> .icon:only-child),
 .btn:has(> img:only-child),
 .btn:empty {
@@ -501,13 +512,19 @@ input[type="file"]::file-selector-button {
 	margin: 0;
 	padding: 0;
 	border: none;
-	border-radius: var(--at-radius-s);
+	border-start-start-radius: 0;
+	border-start-end-radius: var(--at-radius-inner);
+	border-end-start-radius: 0;
+	border-end-end-radius: var(--at-radius-inner);
 	box-shadow: none;
 	grid-area: 1 / 1 / 2 / 2;
 	justify-self: end;
-	inline-size: var(--at-control-size);
-	block-size: var(--at-control-size);
-	min-block-size: var(--at-control-size);
+	/* The button lies on top of the field, so it stays inside the field's 1px border; at the full control size its hover surface painted over it. */
+	inline-size: calc(var(--at-control-size) - 2px);
+	block-size: calc(var(--at-control-size) - 2px);
+	min-block-size: 0;
+	min-inline-size: 0;
+	margin-inline-end: 1px;
 	background-color: transparent;
 }
 
@@ -539,6 +556,14 @@ input[type="file"]::file-selector-button {
 	text-align: start;
 }
 
+.header .item.title a {
+	transition: opacity 0.15s ease-out;
+}
+
+.header .item.title a:hover {
+	opacity: 0.75;
+}
+
 .header > .item.title a {
 	padding-inline: 0.5rem;
 }
@@ -566,6 +591,10 @@ input[type="file"]::file-selector-button {
 	inline-size: var(--at-control-size);
 	block-size: var(--at-control-size);
 	min-block-size: var(--at-control-size);
+}
+
+.header .item.configure .btn:hover {
+	background: var(--accent);
 }
 
 .header .item.configure .signin {
@@ -727,7 +756,7 @@ input[type="file"]::file-selector-button {
 	block-size: 100%;
 }
 
-/* A dropdown trigger is always icon-only, so it can take the square outright. A .btn cannot, in a group as much as anywhere else: :only-child counts elements and not text, and extensions put their own controls in these groups, so a segment pairing an icon with a label would be cut to 40px with the label clipped. The square is a minimum for those, at a padding small enough to leave an icon-only segment at exactly that size while giving a label room to breathe. */
+/* A dropdown trigger is always icon-only, so it can take the square outright. A .btn cannot, in a group as much as anywhere else: :only-child counts elements and not text, and extensions put their own controls in these groups, so a segment pairing an icon with a label would be cut to the square with the label clipped. The square is a minimum for those, at a padding small enough to leave an icon-only segment at exactly that size while giving a label room to breathe. */
 .nav_menu :is(.stick, .group) > .dropdown > a.dropdown-toggle,
 .nav_menu :is(.stick, .group) > form > .dropdown > a.dropdown-toggle {
 	inline-size: var(--at-control-size);
@@ -835,13 +864,15 @@ a.dropdown-toggle::before {
 		padding-inline-end: 0.5rem;
 	}
 
+	/* The sidebar toggle is taken out of the row and pinned to its start, so the row keeps that width free, on both sides to stay centred. Beside an open sidebar in a narrow window the groups wrap instead of sliding under the toggle. */
 	.nav_menu {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
 		gap: 0.25rem;
 		padding-block: 0.6875rem;
-		padding-inline: 0.5rem;
+		padding-inline: 3.25rem;
 	}
 
 	/* Configuration and subscription layouts emit a mobile-only sidebar control. Keep it out of the desktop grid: unlike the regular feed toolbar control, FreshRSS initializes this button as the closed-state opener and its first desktop click would therefore only synchronize the state instead of closing the already visible sidebar. */
@@ -874,6 +905,28 @@ a.dropdown-toggle::before {
 
 .aside {
 	scrollbar-color: var(--input) transparent;
+}
+
+/* FreshRSS lets the list of feeds grow to 99vh, although it starts below the header, and ends it with 18em of invisible room so that the last entries and their menus can be reached. It then scrolled while there was still space left below the last entry. Here the list reaches from where it starts to the bottom of the window, which leaves the menus the same space, and scrolls only when its entries do not fit. 6rem + 22px is what stands above it: the header, or the closing bar on a phone, and the two subscription buttons with their margins. */
+.aside_feed #sidebar {
+	--at-below-feeds: 10px;
+
+	margin-block-end: 0;
+	box-sizing: border-box;
+	block-size: calc(100vh - 6rem - 22px - var(--at-below-feeds));
+	block-size: calc(100dvh - 6rem - 22px - var(--at-below-feeds));
+	max-block-size: none;
+}
+
+@media (min-width: 841px) {
+	/* The previous and next buttons are fixed over the end of the sidebar. On a phone, the open sidebar covers them instead. */
+	.aside_feed:has(~ #nav_entries) #sidebar {
+		--at-below-feeds: calc(3rem + 4px + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+.aside_feed .tree-bottom {
+	margin-block-end: 0;
 }
 
 /* Cancel icon filters inherited from Mapco's dark sidebar. */
@@ -950,12 +1003,18 @@ a.dropdown-toggle::before {
 	content: none;
 }
 
-.aside_feed .tree-folder .tree-folder-title[data-unread]:not([data-unread="0"])::after {
-	grid-column: 3;
+/* The fixed entries at the top draw their count from the title, the only one of their data-unread attributes FreshRSS's script keeps current: a count read from the link or the list item stood still until the next page load. It floats ahead of the text, so a long translation ends in an ellipsis before it. */
+.aside_feed .category:is(.all, .important, .favorites, .tags) > .tree-folder-title > .title {
+	display: block;
+	overflow: hidden;
+	grid-column: 2 / -1;
+	text-overflow: ellipsis;
+}
+
+.aside_feed .category:is(.all, .important, .favorites, .tags) > .tree-folder-title > .title:not([data-unread="0"])::before {
+	margin-inline-start: 0.375rem;
 	content: attr(data-unread);
-	position: static;
-	inset: auto;
-	margin: 0;
+	float: inline-end;
 }
 
 /* Named categories expose their count on the list item rather than the link. Keep the nested feed list on its own row and reserve a real counter column. */
@@ -970,16 +1029,28 @@ a.dropdown-toggle::before {
 	grid-row: 1;
 }
 
+/* The labels' count sits in the title, so their heading takes the counter's column as well. */
+.aside_feed .tree-folder.category.tags[data-unread] > .tree-folder-title {
+	grid-column: 1 / -1;
+}
+
 .aside_feed .tree-folder.category[data-unread] > .tree-folder-items {
 	grid-column: 1 / -1;
 }
 
-.aside_feed .tree-folder.category[data-unread]:not([data-unread="0"])::after {
+.aside_feed .tree-folder.category[data-unread]:not(.tags, [data-unread="0"])::after {
 	grid-column: 2;
 	grid-row: 1;
 	justify-self: end;
 	content: attr(data-unread);
 	margin-inline-end: 0.75rem;
+}
+
+/* "Hide categories and feeds with no unread articles" is a display: none in the base layer, which the grids of the category rows here and of the feed rows in the global view would override. The labels are asked for the count in their title, which is the current one. */
+.aside_feed.state_unread .tree-folder.category:not(.active, .tags)[data-unread="0"],
+.aside_feed.state_unread .tree-folder.tags:not(.active):has(> .tree-folder-title > .title[data-unread="0"]),
+#stream.global.state_unread .box-content > .item.feed:not(.active)[data-unread="0"] {
+	display: none;
 }
 
 /* Feed entries use lightweight ghost rows. */
@@ -1014,9 +1085,11 @@ a.dropdown-toggle::before {
 	grid-column: 1;
 }
 
+/* The width is reset because the base layer's ".category .title:not([data-unread="0"])" means the category heading but also matches a feed's title, which carries no data-unread at all, and took 75px off a track that is already exact. */
 .aside_feed .tree-folder-items .item > .item-title > .title {
 	grid-column: 2;
 	min-inline-size: 0;
+	width: auto;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
@@ -1026,6 +1099,24 @@ a.dropdown-toggle::before {
 	position: static;
 	inset: auto;
 	margin: 0;
+}
+
+/* FreshRSS prints a label's name as bare text in the link, and only a block container can cut its own text short. The row is a block here, with the counter floated ahead of the name so that the ellipsis falls in front of it at any number of digits. */
+.aside_feed .tags .tree-folder-items .item > .item-title {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.aside_feed .tags .tree-folder-items .item > .item-title:not([data-unread="0"])::before {
+	margin-inline-start: 0.375rem;
+	content: attr(data-unread);
+	float: inline-end;
+}
+
+.aside_feed .category.tags .tree-folder-items .item > .item-title:not([data-unread="0"])::after {
+	content: none;
 }
 
 .aside_feed .tree-folder-items .item a {
@@ -1083,7 +1174,7 @@ a.dropdown-toggle::before {
 }
 
 .aside .stick .btn:hover {
-	background: var(--sidebar-accent);
+	background: var(--at-accent-strong);
 	color: var(--sidebar-accent-foreground);
 	transform: none;
 	box-shadow: none;
@@ -1104,8 +1195,9 @@ a.dropdown-toggle::before {
 }
 
 /* Unread counters use pill shapes. */
-.aside_feed .tree-folder-title[data-unread]:not([data-unread="0"])::after,
-.aside_feed .tree-folder.category[data-unread]:not([data-unread="0"])::after,
+.aside_feed .category:is(.all, .important, .favorites, .tags) > .tree-folder-title > .title:not([data-unread="0"])::before,
+.aside_feed .tree-folder.category[data-unread]:not(.tags, [data-unread="0"])::after,
+.aside_feed .tags .tree-folder-items .item > .item-title:not([data-unread="0"])::before,
 .aside_feed .feed .item-title:not([data-unread="0"])::after {
 	padding: 0.25rem 0.5rem;
 	background: var(--sidebar-accent);
@@ -1123,8 +1215,9 @@ a.dropdown-toggle::before {
 }
 
 /* FreshRSS 1.30 can hide the unread count of a feed, a category or the whole tree; it marks those [data-unread-hide] and shows a faint dot instead of the number. Here the dot is drawn as a solid disc at full strength, centred in the 2rem a pill takes, so it lines up with the counts in the rows around it. */
-.aside_feed .tree-folder .tree-folder-title[data-unread-hide]:not([data-unread="0"])::after,
-.aside_feed .tree-folder.category[data-unread-hide]:not([data-unread="0"])::after,
+.aside_feed .category:is(.all, .important, .favorites, .tags) > .tree-folder-title > .title[data-unread-hide]:not([data-unread="0"])::before,
+.aside_feed .tree-folder.category[data-unread-hide]:not(.tags, [data-unread="0"])::after,
+.aside_feed .tags .tree-folder-items .item > .item-title[data-unread-hide]:not([data-unread="0"])::before,
 .aside_feed .tree-folder-items .item > .item-title[data-unread-hide]:not([data-unread="0"])::after {
 	margin-inline: 0.75rem;
 	padding: 0;
@@ -1136,8 +1229,14 @@ a.dropdown-toggle::before {
 	opacity: 1;
 }
 
+/* A float hangs from the top of the line, so these discs are lowered to the middle of the 1.4rem a pill takes. */
+.aside_feed .category:is(.all, .important, .favorites, .tags) > .tree-folder-title > .title[data-unread-hide]:not([data-unread="0"])::before,
+.aside_feed .category.tags .tree-folder-items .item > .item-title[data-unread-hide]:not([data-unread="0"])::before {
+	margin-block-start: 0.45rem;
+}
+
 /* A category's counter sits 0.75rem in from the edge; the disc keeps that inset on top of its own. */
-.aside_feed .tree-folder.category[data-unread-hide]:not([data-unread="0"])::after {
+.aside_feed .tree-folder.category[data-unread-hide]:not(.tags, [data-unread="0"])::after {
 	margin-inline-end: 1.5rem;
 }
 
@@ -1195,7 +1294,8 @@ a.dropdown-toggle::before {
 		grid-row: 2;
 	}
 
-	/* FreshRSS restores the persisted state from sessionStorage after parsing. The resting states therefore remain transition-free. A transition is enabled only while an actual sidebar control owns focus, which preserves atomic restoration on reload while keeping explicit toggles animated. */
+	/* FreshRSS restores the persisted state from sessionStorage after parsing. The resting states therefore remain transition-free. A transition is enabled only while an actual sidebar control owns focus, which preserves atomic restoration on reload while keeping explicit toggles animated. The reader view starts without the sidebar: FreshRSS leaves it unmarked there until the toolbar toggle adds .visible, so the resting state is the absence of that class rather than .is-hidden. */
+	.reader #global > .aside:not(.visible),
 	#global > .aside.is-hidden {
 		display: block;
 		width: 0;
@@ -1207,6 +1307,7 @@ a.dropdown-toggle::before {
 		pointer-events: none;
 	}
 
+	:dir(rtl) .reader #global > .aside:not(.visible),
 	:dir(rtl) #global > .aside.is-hidden {
 		transform: translateX(0.75rem);
 	}
@@ -1299,28 +1400,51 @@ main.prompt h1,
 		text-align: start;
 	}
 
+	/* The filters, the search and the queries are one group, which cannot wrap. With a large font it is wider than a phone, so its icons move closer together instead. */
+	.nav_menu #nav_menu_actions {
+		max-inline-size: 100%;
+	}
+
+	.nav_menu #nav_menu_actions > .btn:has(> .icon:only-child),
+	.nav_menu #nav_menu_actions > .dropdown {
+		flex: 0 1 auto;
+		inline-size: var(--at-control-size);
+		min-inline-size: min-content;
+		padding-inline: 0.25rem;
+	}
+
+	.nav_menu #nav_menu_actions > .dropdown {
+		min-inline-size: 1.5rem;
+		padding-inline: 0;
+	}
+
+	.nav_menu #nav_menu_actions > .dropdown > a.dropdown-toggle {
+		inline-size: 100%;
+		min-inline-size: 0;
+	}
+
+	/* FreshRSS folds "Mark as read" into its menu on a small screen, where the same action is the first entry, and marks the trigger with a check. The id is the 1.29 name of the group. */
+	.nav_menu .group:is(.nav_menu_read_all, #nav_menu_read_all) .read_all.btn {
+		display: none;
+	}
+
+	.nav_menu .group:is(.nav_menu_read_all, #nav_menu_read_all) > form > .dropdown {
+		border-inline-start: 0;
+	}
+
+	.nav_menu .group:is(.nav_menu_read_all, #nav_menu_read_all) > form > .dropdown > a.dropdown-toggle {
+		border-radius: var(--at-radius-inner);
+	}
+
+	.nav_menu .group:is(.nav_menu_read_all, #nav_menu_read_all) > form > .dropdown > a.dropdown-toggle::before {
+		mask-image: url("icons/tick-color.svg");
+	}
+
 	/* The configuration and subscription views emit their own bar holding one sidebar button. The base layer keeps it display:block, so it never followed the centred toolbar and sat on no axis at all. Put it on the page's text axis, where the heading below it starts. */
 	.nav_menu.nav_mobile {
 		display: flex;
 		justify-content: flex-start;
 		padding-inline: 1rem;
-	}
-
-	/* Mapco paints these close bars with --main-first, so their icons sit on a primary surface and need the primary foreground, not the sidebar's filter reset. The bundled SVG stroke is step 700 of the folder's ramp — the exact light-theme --primary — so the icon rendered invisibly against its own bar. */
-	.aside .toggle_aside img.icon,
-	.dropdown-menu .toggle_aside img.icon,
-	#slider .toggle_aside img.icon {
-		filter: brightness(0) invert(1) !important;
-	}
-}
-
-/* Dark mode inverts the primary surface to a light tone, so the icon keeps its native stroke instead — the same exemption .btn.btn-important already uses. */
-
-@media (max-width: 840px) and (prefers-color-scheme: dark) {
-	:where(.darkMode_auto) .aside .toggle_aside img.icon,
-	:where(.darkMode_auto) .dropdown-menu .toggle_aside img.icon,
-	:where(.darkMode_auto) #slider .toggle_aside img.icon {
-		filter: none !important;
 	}
 }
 
@@ -1337,6 +1461,11 @@ main.prompt h1,
 
 .flux .flux_header > .item:first-child {
 	padding-inline-start: 0;
+}
+
+/* With favicons switched off FreshRSS still emits the icon-only cell, empty but for whitespace. */
+.flux .flux_header.websiteicon > .item.website:not(:has(.favicon)) {
+	display: none;
 }
 
 @media (min-width: 841px) {
@@ -1397,8 +1526,9 @@ main.prompt h1,
 		overflow: hidden;
 	}
 
-	.flux_header:is(.websitename, .websitefull) > .item.website {
-		align-self: end;
+	.flux .flux_header:is(.websitename, .websitefull) > .item.website {
+		place-self: end start;
+		width: auto;
 	}
 
 	.flux .flux_header.websiteicon > .item.website {
@@ -1536,10 +1666,16 @@ main.prompt h1,
 		padding: 0;
 	}
 
+	/* FreshRSS pads these at the sides with one class more, which pushed the icon off the middle of its surface. */
+	.flux .flux_header > .item.manage > .item-element,
+	.flux .flux_header > :is(.item.labels, .item.share) .dropdown-toggle,
+	.flux .flux_header > .item.link > .item-element {
+		padding: 0;
+	}
+
 	.flux_header > .item.manage > .item-element,
 	.flux_header > :is(.item.labels, .item.share) .dropdown-toggle,
 	.flux_header > .item.link > .item-element {
-		padding: 0;
 		display: grid;
 		color: var(--muted-foreground);
 		border-radius: var(--at-radius-s);
@@ -1547,13 +1683,21 @@ main.prompt h1,
 		box-sizing: border-box;
 		inline-size: 2rem;
 		block-size: 2rem;
-		transition: color 0.12s ease-in-out;
+		transition: color 0.12s ease-in-out, background-color 0.12s ease-in-out;
 	}
 
 	.flux_header > .item.manage > .item-element:hover,
 	.flux_header > :is(.item.labels, .item.share) .dropdown-toggle:hover,
 	.flux_header > .item.link > .item-element:hover {
+		/* The icons are external SVGs and do not follow the color, so the surface has to answer the pointer. */
+		background-color: var(--at-accent-strong);
 		color: var(--foreground);
+	}
+
+	/* The gold of a set star is fixed in its SVG and falls below 3:1 on that surface. It is outlined on the card instead, where its contrast is checked. */
+	.flux_header > .item.manage > .item-element:has(> img[src$="/starred.svg"]):hover {
+		background-color: var(--card);
+		box-shadow: inset 0 0 0 1px var(--border);
 	}
 
 	.flux_header > .item.manage > .item-element:focus-visible,
@@ -1626,8 +1770,10 @@ main.prompt h1,
 		padding-block: 0.125rem 0;
 	}
 
+	/* Without a summary the date is centred across both rows, so the title ends where the date's column begins. */
 	.flux .flux_header:is(.websitename, .websitefull):not(.has-summary) >
 	.item.titleAuthorSummaryDate > .title {
+		grid-column: 1;
 		padding-block-end: 0.625rem;
 	}
 
@@ -1643,6 +1789,88 @@ main.prompt h1,
 	.item.titleAuthorSummaryDate > .date {
 		grid-row: 1;
 		align-self: end;
+	}
+
+	/* The date never shrinks, so beside a narrow stream it would leave the title next to nothing, down to zero width with a larger font. There the row is laid out as one with a summary is: the date moves up beside the feed name and the title takes the full line. The limit is in rem so that it grows with the reader's font size; "main" is the container FreshRSS declares on the stream. */
+
+	@container main (max-width: 52rem) {
+		.flux .flux_header:is(.websitename, .websitefull):not(.has-summary) >
+		.item.titleAuthorSummaryDate > .title {
+			grid-column: 1 / -1;
+		}
+
+		.flux .flux_header:is(.websitename, .websitefull):not(.has-summary) >
+		.item.titleAuthorSummaryDate > .date {
+			grid-row: 1;
+			align-self: end;
+		}
+
+		/* The feed name keeps a minimum, and a date in a long-winded language wraps rather than pushing it out. */
+		.flux_header:is(.websitename, .websitefull) {
+			grid-template-columns: auto auto auto minmax(3.5rem, 1fr) auto auto auto auto;
+		}
+
+		.flux_header:is(.websitename, .websitefull):not(.has-thumbnail) {
+			grid-template-columns: auto auto var(--frss-padding-flux-items, 0.75rem)
+				minmax(3.5rem, 1fr) auto auto auto auto;
+		}
+
+		/* Without a feed name there is no line to share, so the date takes one of its own above the title. */
+		.flux .flux_header:not(.websitename, .websitefull) > .item.titleAuthorSummaryDate {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: "date" "title" "summary";
+		}
+
+		/* A block rather than a flex row, so the text wraps inside the padding instead of being clipped by it. A month's name is broken only where the line cannot hold it at all. */
+		.flux .flux_header .item.titleAuthorSummaryDate > .date {
+			display: block;
+			inline-size: auto;
+			padding-inline-start: 0.5rem;
+			overflow-wrap: break-word;
+			text-align: end;
+			white-space: normal;
+		}
+	}
+
+	/* On the narrowest desktop streams the feed name and the date do not fit side by side either. The date takes a last row of its own there, and a landscape preview the footprint of a square one. */
+
+	@container main (max-width: 46rem) {
+		.flux_header:is(.websitename, .websitefull).has-date {
+			--at-article-row-end: 5;
+			grid-template-rows: repeat(4, auto);
+		}
+
+		.flux_header:is(.websitename, .websitefull).has-date:not(.has-summary) {
+			--at-article-row-end: 4;
+			grid-template-rows: repeat(3, auto);
+		}
+
+		.flux .flux_header:is(.websitename, .websitefull).has-date >
+		.item.titleAuthorSummaryDate > .title {
+			padding-block-end: 0;
+		}
+
+		.flux .flux_header:is(.websitename, .websitefull).has-date >
+		.item.titleAuthorSummaryDate > .summary {
+			margin-block-end: 0;
+		}
+
+		.flux .flux_header:is(.websitename, .websitefull).has-date >
+		.item.titleAuthorSummaryDate > .date {
+			grid-column: 1 / -1;
+			grid-row: -2 / -1;
+			padding-block: 0.25rem 0.625rem;
+			padding-inline: 0;
+			text-align: start;
+		}
+
+		.flux .flux_header > .item.thumbnail.landscape {
+			width: 80px;
+		}
+
+		.flux .flux_header > .item.thumbnail.landscape.small {
+			width: 40px;
+		}
 	}
 
 	.flux .flux_header:is(.websitename, .websitefull) >
@@ -1700,7 +1928,7 @@ main.prompt h1,
 	background: color-mix(in srgb, var(--muted) 58%, var(--card));
 	display: flex;
 	color: var(--muted-foreground);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	align-items: center;
 	box-sizing: border-box;
 	min-block-size: 2.25rem;
@@ -1824,7 +2052,7 @@ main.prompt h1,
 	text-underline-offset: 0.18em;
 }
 
-/* The end of the stream: a status line and, depending on the reading settings, the action that follows from it. FreshRSS separates the two with <br> and the base layer adds 5em below the footer plus 100vh below the big button, which left the card ending in a void. One centred column with bounded padding, so the block closes the card instead of trailing off. FreshRSS 1.30 names it by class rather than by id; the list keeps both, at the weight of the id. */
+/* The end of the stream: a status line and, depending on the reading settings, the action that follows from it. FreshRSS separates the two with <br> and the base layer adds 5em below the footer plus 100vh below the big button, which left the card ending in a void. One centred column with bounded padding, so the block closes the card instead of trailing off; the viewport of room follows below the card, in the next rule. FreshRSS 1.30 names it by class rather than by id; the list keeps both, at the weight of the id. */
 :is(#stream-footer, .stream-footer) {
 	box-sizing: border-box;
 	inline-size: 100%;
@@ -1834,6 +2062,29 @@ main.prompt h1,
 	border-block-start: 1px solid var(--border);
 	color: var(--muted-foreground);
 	font-size: 0.9375rem;
+}
+
+/* FreshRSS indents the last row of an article by 3rem on either side in the reader view, which leaves a phone too little for its icons and the date. */
+
+@media (max-width: 480px) {
+	.reader .content ~ footer {
+		padding-inline: 1.5rem;
+	}
+}
+
+/* None of the entries in that row can shrink. Where they do not fit side by side, as with a large font on a phone, the last ones take a second line. */
+.flux .horizontal-list.bottom {
+	flex-wrap: wrap;
+}
+
+/* Marking as read while scrolling only reaches an article once it has left the top of the window. FreshRSS leaves a full viewport under the big button for that, and it belongs here for the same reason, on the page below the card. */
+#stream:is(.normal, .reader):has(#bigMarkAsRead.big) {
+	margin-block-end: 100vh;
+}
+
+/* The global view moves the articles and this footer into a panel that scrolls on its own, and leaves the #stream around them behind. */
+#panel:has(#bigMarkAsRead.big) > .stream-footer {
+	margin-block-end: 100vh;
 }
 
 .stream-footer-inner {
@@ -1936,7 +2187,7 @@ main.prompt h1,
 	animation: at-pop 0.16s ease-out;
 }
 
-/* The hover surface belongs to the link, not to Mapco's full-width .item. Its width has to be explicit: a button sizes to its content even at display: block, so width: auto left every button entry -- logout, the mark-as-read choices -- with a hover surface that stopped at its label. The inset plus the 4px margin equals the 1rem the settings sidebar uses for its entries and headings, so the two menus share one rhythm. */
+/* The hover surface belongs to the link, not to Mapco's full-width .item. Its width has to be explicit: a button sizes to its content even at display: block, so width: auto left every button entry -- logout, the mark-as-read choices -- with a hover surface that stopped at its label. The inset plus the margin comes to about the 1rem the settings sidebar uses for its entries and headings, so the two menus share one rhythm. */
 .dropdown-menu .item > a,
 .dropdown-menu .item > span,
 .dropdown-menu .item > button,
@@ -1947,6 +2198,12 @@ main.prompt h1,
 	border-radius: var(--at-radius-s);
 	box-sizing: border-box;
 	padding-inline: 0.75rem;
+}
+
+/* Entries that act rather than link are buttons, such as logging out, and would stand out among the links in the weight of a button. */
+.dropdown-menu .item > button,
+:is(.dropdown-menu, .aside.nav-list) .item .as-link {
+	font-weight: 400;
 }
 
 .dropdown-menu .item:hover,
@@ -2124,7 +2381,7 @@ main.prompt h1,
 	inline-size: 1rem;
 	block-size: 1rem;
 	margin-inline-end: 0.625rem;
-	vertical-align: -0.1875rem;
+	vertical-align: -0.125rem;
 	background-color: currentColor;
 	mask-position: center;
 	mask-repeat: no-repeat;
@@ -2369,13 +2626,13 @@ main.post .alert > p:last-child:has(
 	transform: none;
 }
 
-/* The base layer moves this panel in 100ms on an ease-in curve, so it accelerates into its stop -- the same 100ms the mobile sidebar uses for a drawer that travels a fraction of the distance. A surface this size should settle instead: it enters over 0.32s on a decelerating curve, and leaves quicker and accelerating, because getting out of the way is not something to wait for. Closing drops the :target while .sliding stays, which is what tells the two apart. */
+/* The base layer moves this panel in 100ms on an ease-in curve, so it accelerates into its stop -- the same 100ms the mobile sidebar uses for a drawer that travels a fraction of the distance. A surface this size should settle instead: it enters over 0.18s on a decelerating curve, and leaves quicker and accelerating, because getting out of the way is not something to wait for. It stays that short because the panel only starts moving once FreshRSS has fetched its content. Closing drops the :target while .sliding stays, which is what tells the two apart. */
 #slider.sliding {
-	transition: transform 0.32s cubic-bezier(0.05, 0.7, 0.1, 1);
+	transition: transform 0.18s cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
 #slider.sliding:not(:target) {
-	transition: transform 0.24s cubic-bezier(0.3, 0, 0.8, 0.15);
+	transition: transform 0.14s cubic-bezier(0.3, 0, 0.8, 0.15);
 }
 
 /* The scrim behind the panel arrives with it instead of in one step. The base layer paints it at #0007 in the same frame it moves it under the panel, so the page is dimmed abruptly and by a harder value than anything else here dims it; this is the tint and blur the mobile overlay already uses, faded over the panel's own duration. */
@@ -2385,14 +2642,14 @@ main.post .alert > p:last-child:has(
 	-webkit-backdrop-filter: blur(3px);
 	backdrop-filter: blur(3px);  /* stylelint-disable-line property-no-vendor-prefix */
 	opacity: 0;
-	transition: opacity 0.24s ease-in, left 0s linear 0.24s;
+	transition: opacity 0.14s ease-in, left 0s linear 0.14s, right 0s linear 0.14s;
 }
 
-/* Leaving, the fade runs first and the scrim steps back off-screen only once it is invisible: that is the zero-length transition on left carrying a delay in the rule above and none in this one. It names left because the base layer parks the scrim with that property and mirrors it in frss.rtl.css, so a logical property here would transition something the scrim never moves. */
+/* Leaving, the fade runs first and the scrim steps back off-screen only once it is invisible: that is the zero-length transition on left and right carrying a delay in the rule above and none in this one. It names both because the base layer parks the scrim with left and mirrors that to right in frss.rtl.css, so a logical property here would transition something the scrim never moves. */
 #slider.active:target + #close-slider {
 	background-color: rgba(9, 11, 12, 0.35);
 	opacity: 1;
-	transition: opacity 0.32s ease-out, left 0s linear;
+	transition: opacity 0.18s ease-out, left 0s linear, right 0s linear;
 }
 
 /* Below the base layer's own breakpoint the panel is the full width of the viewport, and its open state says so too. Stating it here as well keeps the closed panel the same width as the open one, so the exit does not resize mid-flight. */
@@ -2425,7 +2682,7 @@ main.post .alert > p:last-child:has(
 /* Render notifications as compact toasts instead of full-width banners. rtl-safe: horizontal centering is symmetric, and the physical left/translateX pair stays correct in RTL, where the logical form would flip the offset. */
 .notification {
 	background: var(--foreground);
-	max-width: min(90vw, 560px);
+	max-width: min(90vw, 620px);
 	width: auto;
 	height: auto;
 	color: var(--background);
@@ -2438,7 +2695,8 @@ main.post .alert > p:last-child:has(
 	left: 50%;
 	right: auto;
 	transform: translateX(-50%);
-	min-width: min(360px, 90vw);
+	min-width: min(420px, 90vw);
+	box-sizing: border-box;
 	padding-block: 0.75rem;
 	padding-inline: 1.25rem 3rem;
 	font-weight: 500;
@@ -2484,16 +2742,18 @@ main.post .alert > p:last-child:has(
 }
 
 .notification .close {
+	padding: 0;
+	display: grid;
+	width: 28px;
+	height: 28px;
+	border-radius: var(--at-radius-s);
 	inset-inline-start: auto;
 	inset-inline-end: 6px;
 	top: 50%;
 	bottom: auto;
 	transform: translateY(-50%);
-	padding: 0;
-	width: 28px;
-	height: 28px;
 	line-height: 28px;
-	border-radius: var(--at-radius-s);
+	place-items: center;
 }
 
 .notification .close .icon {
@@ -2620,6 +2880,44 @@ main.post .alert > p:last-child:has(
 .stick > .dropdown:only-child > .btn,
 .group > .dropdown:only-child > .btn {
 	border-radius: var(--at-radius-inner);
+}
+
+/* A field joined to its button is one control, so the group draws the field's boundary and the seam between the two; the field's own border and the quieter one of the group used to run side by side. The field keeps a transparent border, and the group the height of a field that stands alone. An invalid field shows its own state. The search fields, in the header and in the toolbar menu, frame themselves and are left out. */
+.stick:not(.search, .search *):has(> :is(input, select)) {
+	border-color: var(--at-field-border);
+	box-shadow: var(--at-shadow-xs);
+	box-sizing: border-box;
+}
+
+.stick:not(.search, .search *):has(> :is(input, select)) > :is(input, select, .btn) {
+	block-size: calc(var(--at-control-size) - 2px);
+	min-block-size: 0;
+}
+
+.stick:not(.search, .search *) > :is(input, select):not(:user-invalid) {
+	border-color: transparent;
+	box-shadow: none;
+}
+
+.stick:not(.search, .search *) > :is(input, select):not(:last-child, :user-invalid) {
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+	border-inline-end-color: var(--at-field-border);
+}
+
+.stick:not(.search, .search *) > :is(input, select):first-child {
+	border-start-start-radius: var(--at-radius-inner);
+	border-end-start-radius: var(--at-radius-inner);
+}
+
+.stick:not(.search, .search *) > :is(input, select):last-child {
+	border-start-end-radius: var(--at-radius-inner);
+	border-end-end-radius: var(--at-radius-inner);
+}
+
+.stick:not(.search, .search *):has(> :is(input, select):focus:not(:user-invalid)) {
+	border-color: var(--ring);
+	box-shadow: var(--at-ring);
 }
 
 /* The toolbar flattens its segments through .nav_menu .stick .dropdown a.dropdown-toggle, which outweighs the cap rules above, so an end-cap dropdown trigger needs its corners restated at that weight. The <form> of the mark-as-read group is transparent for this too: the segments at its ends are the group's end caps. */
@@ -2855,6 +3153,11 @@ a.dropdown-toggle {
 	container-type: inline-size;
 }
 
+/* A remark in small print, such as the one below "API password". The browser takes a sixth off the size around it, which is small already. */
+.post:not(.content) small {
+	font-size: 0.8125rem;
+}
+
 /* About and Terms carry class="post content", and .content is the article body elsewhere in FreshRSS. They inherited its 10px inset and 1.125rem reading size, which put them closer to the sidebar and in a different voice than every other page under the same sidebar; they keep the page inset and the interface size now, and only the generous measure stays. The explicit margins matter too: inherited auto margins combine with inline-size containment and collapse the grid item to its min-content width. */
 main.post.content {
 	box-sizing: border-box;
@@ -3085,18 +3388,99 @@ legend {
 	margin-block-end: 0.75rem;
 }
 
+/* The base layer keeps this row at the bottom of the window while its section is in view. It covers the fields scrolling beneath it, so its surface is the solid one of the page, or of the panel it is in. */
 .post .form-group.form-actions {
-	background: transparent;
+	background: var(--background);
 	border: 0;
 	border-radius: 0;
-	position: static;
 	min-width: 0;
-	z-index: auto;
 	margin-block: 1rem 0;
-	padding-block: 1rem 0;
+	padding-block: 0.75rem;
 	padding-inline: 0;
 	border-block-start: 1px solid var(--border);
 	backdrop-filter: none;
+}
+
+#slider .post .form-group.form-actions {
+	background: var(--card);
+}
+
+/* Only a row with a primary action, such as saving or importing, is worth keeping in view. FreshRSS also uses the class for rows of secondary and destructive actions, and in the settings of a category two of them share a fieldset: the one that deletes feeds came to lie on top of the one that mutes them. */
+.post .form-group.form-actions:not(:has(.btn-important)) {
+	position: static;
+}
+
+/* The same goes for the row that manages a user, which puts up to four such actions beside its primary one: on a phone it would take a fifth of the window, for a form short enough to need no help. */
+.post .form-group.form-actions:has(.btn-attention ~ .btn-attention) {
+	position: static;
+}
+
+/* A field reached with the keyboard must not end up behind that row. The margin gives the browser room to scroll it clear, but not every browser makes use of it for a field that is already inside the window. */
+.post .form-group:not(.form-actions) :is(input, select, textarea, button, a) {
+	scroll-margin-block-end: 8rem;
+}
+
+@container at-settings (max-width: 48rem) {
+	.post .form-group:not(.form-actions) :is(input, select, textarea, button, a) {
+		scroll-margin-block-end: 12rem;
+	}
+}
+
+/* Safari leaves a field where it is as long as it lies inside the window, behind the row or not, and in any browser a focused field can be scrolled there by hand. The focused field therefore reports its position as a view timeline, and while it is in the strip the row takes up, the row lets go of the edge of the window and waits in its own place below the fields. Everywhere else it stays, so it can be used while typing. Neither may ever be drawn over the other: a field on top of the row takes the clicks meant for its buttons. */
+
+@supports (animation-timeline: view()) and (timeline-scope: --at-focused-field) {
+	.post {
+		timeline-scope: --at-focused-field;
+	}
+
+	.post .form-group:not(.form-actions) :is(input, select, textarea, button, a):focus-visible {
+		view-timeline: --at-focused-field block;
+	}
+
+	/* Nothing moves here, so this is not for the reduced-motion rule to switch off; hence the !important. */
+	.post .form-group.form-actions:has(.btn-important) {
+		animation: at-yield linear !important;
+		animation-timeline: --at-focused-field !important;
+		animation-range: entry 0% entry calc(100% + 5rem) !important;
+	}
+
+	/* How many lines the row takes depends on its buttons and on the room there is for them, in the font size of the reader. The limits hold for every language of FreshRSS. From 42rem on, the label column takes its share of the form, so a row that had just fitted on a line wraps once more. */
+
+	@container at-settings (max-width: 20rem) {
+		.post .form-group.form-actions:has(.btn-important) {
+			animation-range: entry 0% entry calc(100% + 8rem) !important;
+		}
+	}
+
+	@container at-settings (max-width: 31rem) or ((min-width: 42rem) and (max-width: 46rem)) {
+		.post .form-group.form-actions:has(.btn-important):has(.btn ~ .btn ~ .btn) {
+			animation-range: entry 0% entry calc(100% + 8rem) !important;
+		}
+	}
+
+	@container at-settings (max-width: 16rem) {
+		.post .form-group.form-actions:has(.btn-important):has(.btn ~ .btn ~ .btn) {
+			animation-range: entry 0% entry calc(100% + 12rem) !important;
+		}
+	}
+
+	/* The shortcuts have a second primary action, which loads the defaults, and its label is by far the longest. */
+	.post .form-group.form-actions:has(.btn-important ~ .btn-important):has(.btn ~ .btn ~ .btn) {
+		animation-range: entry 0% entry calc(100% + 8rem) !important;
+	}
+
+	@container at-settings (max-width: 31rem) or ((min-width: 42rem) and (max-width: 46rem)) {
+		.post .form-group.form-actions:has(.btn-important ~ .btn-important):has(.btn ~ .btn ~ .btn) {
+			animation-range: entry 0% entry calc(100% + 12rem) !important;
+		}
+	}
+}
+
+@keyframes at-yield {
+	from,
+	to {
+		bottom: -100vh;
+	}
 }
 
 .post .form-actions .group-controls {
@@ -3104,6 +3488,18 @@ legend {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
+}
+
+/* In a narrow form a single label can be wider than the line. It may then wrap, except in a group whose segments share one height. */
+
+@container at-settings (max-width: 34rem) {
+	.post .btn:not(.stick > .btn) {
+		block-size: auto;
+		max-inline-size: 100%;
+		padding-block: 0.25rem;
+		line-height: 1.25;
+		white-space: normal;
+	}
 }
 
 @container at-settings (min-width: 42rem) {
@@ -3133,6 +3529,35 @@ legend {
 	background: var(--card);
 	color: var(--card-foreground);
 	border-bottom: 1px solid var(--border);
+}
+
+/* The table of article icons has a column for each of them and does not shrink below their labels. */
+.post .group-controls:has(> .config-articleicons) {
+	overflow-x: auto;
+}
+
+/* Mapco fills the gear of a category or feed with --main-first under the pointer and brightens its icon: light on light in the dark scheme. The row beneath is already tinted, so the gear takes the stronger step. */
+.box :is(.box-title, .box-content .item) .configure {
+	border-radius: var(--at-radius-s);
+	transition: background-color 0.12s ease-out;
+}
+
+.box :is(.box-title, .box-content .item) .configure:hover {
+	background-color: var(--at-accent-strong);
+}
+
+/* FreshRSS spaces the icons of a feed for the text beside them, and the line sets this one a little low. Both would leave it off the middle of its surface; the sums stay the same, so the row does not move. */
+.box .box-content .item .configure {
+	padding-block: 3.5px 6.5px;
+}
+
+.box .box-content .item.feed .configure .icon {
+	margin-inline: 0.375rem;
+}
+
+.box .box-title:hover .configure:hover .icon,
+.box .box-content .item .configure:hover .icon {
+	filter: none;
 }
 
 .box .box-title h1,
@@ -3192,6 +3617,16 @@ legend {
 	margin: 0;
 }
 
+/* FreshRSS gives a card a margin at its end only, for the next one to sit beside. On a small screen there is none beside it, and the card stood against one edge and ran past the other. */
+
+@media (max-width: 840px) {
+	#stream.global .box.category {
+		box-sizing: border-box;
+		max-width: calc(100% - 1rem);
+		margin-inline: 0.5rem;
+	}
+}
+
 #stream.global .box-content > .item.feed {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
@@ -3212,6 +3647,14 @@ legend {
 	align-items: center;
 	min-inline-size: 0;
 	width: auto;
+	/* The name is a bare text node, so a long one without spaces cannot be truncated; it wraps instead of running over the counter. */
+	overflow-wrap: anywhere;
+}
+
+/* FreshRSS marks a failing or muted feed with a glyph in ::before, which is a grid item of its own here and needs a column, or it takes the name's and pushes the counter onto a second line. */
+#stream.global .box-content > .item.feed:is(.error, .mute) > .item-title {
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	column-gap: 0.25rem;
 }
 
 #stream.global .box-content > .item.feed > .item-title:not([data-unread="0"])::after {
@@ -3254,7 +3697,7 @@ td {
 th {
 	background: var(--muted);
 	color: var(--muted-foreground);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	font-weight: 600;
 	letter-spacing: 0.02em;
 	text-align: start;
@@ -3329,7 +3772,7 @@ tbody tr:hover {
 	background: var(--secondary);
 	display: inline-flex;
 	color: var(--secondary-foreground);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	border: 1px solid var(--border);
 	border-radius: 999px;
 	align-items: center;
@@ -3620,6 +4063,31 @@ tbody tr:hover {
 	background: var(--accent);
 }
 
+@media (max-width: 840px) {
+	/* The bars that close a panel. Mapco painted them with --main-first, which is the lightest surface on the page in the dark scheme, but closing a panel is not its primary action: they take the secondary surface, and their icons the same stroke as every other icon. */
+	.aside .toggle_aside,
+	#overlay .close,
+	.dropdown-menu .toggle_aside,
+	#slider .toggle_aside {
+		background: var(--secondary);
+		border-radius: 0;
+	}
+
+	.aside .toggle_aside:hover,
+	#overlay .close:hover,
+	.dropdown-menu .toggle_aside:hover,
+	#slider .toggle_aside:hover {
+		background: var(--at-accent-strong);
+	}
+
+	.aside .toggle_aside .icon,
+	#overlay .close .icon,
+	.dropdown-menu .toggle_aside .icon,
+	#slider .toggle_aside .icon {
+		filter: none;
+	}
+}
+
 /* The slider's motion and shadow are set in the layout section; this is its resting surface. */
 /* stylelint-disable-next-line no-duplicate-selectors */
 #slider {
@@ -3865,6 +4333,12 @@ html.controller_stats .box .box-title .btn {
 	line-height: 1;
 }
 
+/* FreshRSS pairs an expand and a collapse button and shows one of them by :target; the display above would show both. */
+html.controller_stats .box:not(:target) .box-title .btn.target-visible,
+html.controller_stats .box:target .box-title .btn.target-hidden {
+	display: none;
+}
+
 html.controller_stats .box .box-title .btn:hover {
 	background: var(--accent);
 	color: var(--accent-foreground);
@@ -4013,5 +4487,31 @@ summary:focus-visible {
 
 	:where(.darkMode_auto) .box .box-title form .dropdown a.dropdown-toggle {
 		background-image: url("icons/more-dark.svg");
+	}
+}
+
+/*=== 21. Print =====================================================*/
+
+/* FreshRSS prints the article and nothing around it. The layout rules above outweigh its list of selectors, so the list is restated here at a weight they cannot reach, with the backdrop of an open mobile sidebar added to it. */
+
+@media print {
+	.header,
+	.aside,
+	.close-aside,
+	.nav_menu,
+	.transition,
+	.flux_header,
+	.flux_content .bottom,
+	.pagination,
+	#stream-footer,
+	.stream-footer,
+	#nav_entries,
+	.dropdown-toggle {
+		display: none !important;
+	}
+
+	/* The room for scrolling below the stream would print as an empty page. */
+	#stream:is(.normal, .reader):has(#bigMarkAsRead.big) {
+		margin-block-end: 0;
 	}
 }
