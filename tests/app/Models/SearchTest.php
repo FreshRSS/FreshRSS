@@ -1018,7 +1018,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 			],
 			[
 				'author:/^ab$/',
-				"(REPLACE(e.author, ';', '\n') ~ ?)",
+				"(REPLACE(REPLACE(CASE WHEN e.author LIKE ';%' THEN SUBSTR(e.author, 2) ELSE e.author END, '; ', ';'), ';', '\n') ~ ?)",
 				['^ab$']
 			],
 			[
@@ -1220,6 +1220,36 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 		];
 	}
 
+	/** @param list<string> $expected the authors of the matching articles, as stored */
+	#[DataProvider('provideAuthorRegex')]
+	public static function test_authorRegex_matchesStoredAuthors(string $input, array $expected): void {
+		[$values, $search] = FreshRSS_EntryDAOSQLite::sqlBooleanSearch('e.', new FreshRSS_BooleanSearch($input));
+		$pdo = new Minz_PdoSqlite('sqlite::memory:');
+		$dao = new FreshRSS_EntryDAOSQLite(currentPdo: $pdo);
+		(new ReflectionMethod($dao, 'registerSqlFunctions'))->invoke($dao, $search);
+		$pdo->exec('CREATE TABLE entry (author TEXT)');
+		$insert = $pdo->prepare('INSERT INTO entry (author) VALUES (?)');
+		self::assertNotFalse($insert);
+		foreach (['', 'ab', 'ab;cd', 'cd;ab'] as $authors) {
+			$insert->execute([(new FreshRSS_Entry(authors: $authors))->authors(true)]);
+		}
+		$select = $pdo->prepare("SELECT author FROM entry e WHERE {$search}");
+		self::assertNotFalse($select);
+		$select->execute($values);
+		self::assertSame($expected, $select->fetchAll(PDO::FETCH_COLUMN));
+	}
+
+	/** @return list<array{string,list<string>}> */
+	public static function provideAuthorRegex(): array {
+		return [
+			['author:/^ab$/', [';ab']],
+			['author:/^ab$/m', [';ab', ';ab; cd', ';cd; ab']],
+			['author:/^cd$/m', [';ab; cd', ';cd; ab']],
+			['author:/^$/m', ['']],
+			['!author:/^ab$/m', ['']],
+		];
+	}
+
 	#[DataProvider('provideToString')]
 	public static function test__toString(string $input): void {
 		$search = new FreshRSS_Search($input);
@@ -1386,7 +1416,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 
 
 	/**
-	 * @param array<int,array{search:string,name?:string}> $queries
+	 * @param array<int,array{search:string,name?:string,get?:string}> $queries
 	 */
 	#[DataProvider('provideBooleanSearchToStringExpansion')]
 	public static function testBooleanSearchToStringExpansion(array $queries, string $input,
@@ -1406,7 +1436,7 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * @return array<string,array{0:array<int,array{search:string,name?:string}>,1:string,2:string,3:string}>
+	 * @return array<string,array{0:array<int,array{search:string,name?:string,get?:string}>,1:string,2:string,3:string}>
 	 */
 	public static function provideBooleanSearchToStringExpansion(): array {
 		$overlappingQueries = array_fill(0, 11, ['search' => 'author:Unused']);
@@ -1419,6 +1449,24 @@ final class SearchTest extends \PHPUnit\Framework\TestCase {
 				'"S:1" OR "search:News"',
 				'"S:1" OR "search:News"',
 				'"S:1" OR "search:News"',
+			],
+			'Encoded saved query name' => [
+				[['name' => 'News &amp; Politics', 'search' => 'intitle:World']],
+				'search:"News & Politics"',
+				'search:"News & Politics"',
+				'intitle:World',
+			],
+			'Feed applies to all terms of a saved search' => [
+				[1 => ['get' => 'f_7', 'search' => 'muting OR weekend']],
+				'S:1',
+				'S:1',
+				'f:7 (muting OR weekend)',
+			],
+			'Category without search terms' => [
+				[['get' => 'c_3', 'name' => 'News', 'search' => '']],
+				'search:News',
+				'search:News',
+				'c:3',
 			],
 			'Not found ID' => [
 				[

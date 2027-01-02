@@ -31,7 +31,7 @@ foreach ($this->entries as $entry) {
 	$feed = $this->feed ?? FreshRSS_Category::findFeed($this->categories, $entry->feedId());
 	$entry->_feed($feed);
 
-	$article = $entry->toGReader('freshrss', $this->entryIdsTagNames['e_' . $entry->id()] ?? []);
+	$article = $entry->toGReader('freshrss', $this->entryIdsTagNames['e_' . $entry->id()] ?? [], includeUserState: $this->userQuery === null);
 
 	$line = json_encode($article, $options);
 	if ($line != '') {

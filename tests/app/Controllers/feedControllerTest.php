@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -34,7 +35,8 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		recursive_unlink(USERS_PATH . '/' . $this->username);
 	}
 
-	private function refresh(string $published, string $subtitle = '', string $summary = ''): FreshRSS_Entry {
+	private function refresh(string $published, string $subtitle = '', string $summary = '',
+		string $title = 'Scheduled video', string $guid = 'video-001'): FreshRSS_Entry {
 		$publishedTag = $published === '' ? '' : "<published>$published</published>";
 		$subtitleTag = $subtitle === '' ? '' : "<subtitle>$subtitle</subtitle>";
 		$summaryTag = $summary === '' ? '' : "<summary>$summary</summary>";
@@ -44,8 +46,8 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 				<title>Videos</title>
 				$subtitleTag
 				<entry>
-					<id>video-001</id>
-					<title>Scheduled video</title>
+					<id>$guid</id>
+					<title>$title</title>
 					<link href="https://example.net/video"/>
 					$publishedTag
 					$summaryTag
@@ -57,9 +59,40 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		$simplePie->set_raw_data($xml);
 		self::assertTrue($simplePie->init());
 		FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId, simplePiePush: $simplePie);
-		$entry = FreshRSS_Factory::createEntryDao()->searchByGuid($this->feedId, 'video-001');
+		$entry = FreshRSS_Factory::createEntryDao()->searchByGuid($this->feedId, $guid);
 		self::assertNotNull($entry);
 		return $entry;
+	}
+
+	public function testArticlesAddedInTheSameMicrosecondAreAllKept(): void {
+		$entryDAO = FreshRSS_Factory::createEntryDao();
+		$id = uTimeString();	// Two refreshes in parallel can get the same one
+		foreach (['first', 'second'] as $guid) {
+			$entry = new FreshRSS_Entry($this->feedId, $guid, $guid);
+			$entry->_id($id);
+			$entry->_lastSeen(time());
+			self::assertTrue($entryDAO->addEntry($entry->toArray()));
+		}
+		self::assertSame(2, $entryDAO->countNewEntries());
+		self::assertSame(2, FreshRSS_feed_Controller::commitNewEntries());
+		self::assertNotNull($entryDAO->searchByGuid($this->feedId, 'first'));
+		self::assertNotNull($entryDAO->searchByGuid($this->feedId, 'second'));
+	}
+
+	public function testRefreshContainsAnUnexpectedErrorToTheFeed(): void {
+		$simplePie = new FreshRSS_SimplePieCustom();
+		$simplePie->enable_cache(false);
+		$simplePie->set_raw_data('<feed xmlns="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><title>Videos</title>' .
+			'<entry><title>A</title><link rel="enclosure" href="https://example.net/a.mp3"/>' .
+			'<itunes:duration>9223372036854775807:00</itunes:duration></entry></feed>');
+		self::assertTrue($simplePie->init());
+
+		[$nbUpdatedFeeds, $feed] = FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId, simplePiePush: $simplePie);
+		self::assertSame(0, $nbUpdatedFeeds);
+		self::assertInstanceOf(FreshRSS_Feed::class, $feed);
+		self::assertTrue(FreshRSS_Factory::createFeedDao()->searchById($this->feedId)?->inError());
+		self::assertTrue($feed->lock(), 'The lock of the feed must be released');
+		$feed->unlock();
 	}
 
 	public function testRefreshAppliesChangedPublicationDateForSameGuid(): void {
@@ -92,6 +125,29 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame($before->id(), $after->id());
 		self::assertSame($before->date(raw: true), $after->date(raw: true));
 		self::assertTrue($after->isRead());
+	}
+
+	#[TestWith(['2024', '2024', true])]
+	#[TestWith(['2024', '0', false])]
+	public function testSameTitleAsReadWithNumericTitles(string $existingTitle, string $newTitle, bool $expected): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['attributes' => ['read_when_same_title_in_feed' => 10]]));
+		$this->refresh('', title: $existingTitle, guid: 'existing');
+		self::assertSame($expected, $this->refresh('', title: $newTitle)->isRead());
+	}
+
+	public function testUnreadCountWhenAFilterMarksAnUpdatedArticleAsRead(): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		$feed = $feedDAO->searchById($this->feedId);
+		self::assertNotNull($feed);
+		$feed->_filtersAction('read', ['pubdate:2024-03']);
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['attributes' => $feed->attributes()]));
+
+		self::assertFalse($this->refresh('2024-02-01T12:30:00Z')->isRead());
+		self::assertSame(1, $feedDAO->searchById($this->feedId)?->nbNotRead());
+
+		self::assertTrue($this->refresh('2024-03-01T12:30:00Z')->isRead());
+		self::assertSame(0, $feedDAO->searchById($this->feedId)?->nbNotRead());
 	}
 
 	#[TestWith(['append', 'New summary<article>Full</article>'])]
@@ -168,5 +224,32 @@ final class feedControllerTest extends \PHPUnit\Framework\TestCase {
 		$feed = $feedDAO->searchById($this->feedId);
 		self::assertNotNull($feed);
 		self::assertSame('', $feed->description());
+	}
+
+	/** @return Traversable<string,array{string}> */
+	public static function providePlainTextLines(): Traversable {
+		yield 'escape sequence' => ["\x1B[1mChapter\x1B[0m"];
+		yield 'invalid UTF-8' => ["caf\xE9"];
+	}
+
+	/** The unchanged lines must not be in the diff, although some characters are changed before storing the content */
+	#[DataProvider('providePlainTextLines')]
+	public function testPlainTextDiffOnlyHasChangedLines(string $line): void {
+		$feedDAO = FreshRSS_Factory::createFeedDao();
+		self::assertTrue($feedDAO->updateFeed($this->feedId, ['kind' => FreshRSS_Feed::KIND_PLAIN_TEXT]));
+		$feed = $feedDAO->searchById($this->feedId);
+		self::assertNotNull($feed);
+		$cacheFile = $feed->cacheFilename();
+		try {
+			foreach (["Intro\n$line", "Intro\n$line\nNew"] as $text) {
+				self::assertNotFalse(file_put_contents($cacheFile, $text));
+				self::assertTrue($feedDAO->updateFeed($this->feedId, ['lastUpdate' => 0]));
+				FreshRSS_feed_Controller::actualizeFeedsAndCommit($this->feedId);
+			}
+		} finally {
+			unlink($cacheFile);
+		}
+		$entry = FreshRSS_Factory::createEntryDao()->latestExceptGuid($this->feedId, '');
+		self::assertSame("<pre class=\"text-plain\">➕\nNew</pre>", $entry?->attributeString('diff'));
 	}
 }

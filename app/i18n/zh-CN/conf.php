@@ -104,6 +104,22 @@ return array(
 				'_' => '已弃用',
 				'description' => '这个主题已经不再被支持并且会在<a href="https://freshrss.github.io/FreshRSS/en/users/05_Configuration.html#theme" target="_blank">将来版本的 FreshRSS</a> 中删除',
 			),
+			'description' => array(
+				'alternative_dark' => 'Save my eyes!!!',	// TODO
+				'ansum' => 'Sandy theme',	// TODO
+				'atelier' => 'Modern light and dark theme in neutral colors',	// TODO
+				'dark' => 'The dark side of the “Origine” theme with low contrast colors.',	// TODO
+				'dark_pink' => 'Nice dawk pink theme. &gt;_&lt; UwU',	// TODO
+				'flat' => 'Flat theme for FreshRSS',	// TODO
+				'mapco' => 'Theme for FreshRSS',	// TODO
+				'nord' => 'A simple theme based on Nord’s color scheme',	// TODO
+				'origine' => 'The default theme for FreshRSS',	// TODO
+				'origine_compact' => 'A theme that tries to use the screen size more efficiently, based on Origine',	// TODO
+				'pafat' => 'A theme for FreshRSS',	// TODO
+				'reed' => 'Calm, warm theme with automatic dark mode',	// TODO
+				'reed_compact' => 'Reed with one-line article rows',	// TODO
+				'swage' => 'A Fresh take on the interface, inspired by the Flat Theme.',	// TODO
+			),
 		),
 		'theme_not_available' => '“%s” 主题不再可用，请选择其他主题。',
 		'thumbnail' => array(
@@ -238,7 +254,7 @@ return array(
 				'_' => '已禁用',
 				'title' => '分享',
 			),
-			'greader' => 'GReader JSON 的分享链接',	// DIRTY - Shareable link to the GReader JSON
+			'greader' => 'GReader JSON 的可分享链接',
 			'help' => '获取此自定义查询的分享链接',
 			'html' => 'HTML 页面的分享链接',
 			'opml' => '订阅源 OPML 的分享链接',

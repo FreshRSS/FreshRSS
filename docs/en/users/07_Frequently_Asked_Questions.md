@@ -38,7 +38,7 @@ Select a user, enter a password, and validate.
 Since the [1.8.0](https://github.com/FreshRSS/FreshRSS/releases/tag/1.8.0) release, admins can change user passwords using a terminal. It worth mentioning that you must have access to PHP CLI. Open a terminal, and type the following command:
 
 ```sh
-./cli/update_user.php --user <username> --password <password>
+./cli/update-user.php --user <username> --password <password>
 ```
 
 For more information on that matter, please refer to the [dedicated documentation](https://github.com/FreshRSS/FreshRSS/blob/edge/cli/README.md).

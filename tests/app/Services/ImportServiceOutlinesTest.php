@@ -63,6 +63,21 @@ final class ImportServiceOutlinesTest extends PHPUnit\Framework\TestCase {
 		self::assertSame('https://example.net/gh.xml', $categories_to_feeds['Github'][0]['xmlUrl']);
 	}
 
+	public function test_dynamic_opml_without_feeds_is_preserved(): void {
+		[$categories_elements, $categories_to_feeds] = self::loadFromOutlines(<<<'XML'
+			<?xml version="1.0" encoding="UTF-8"?>
+			<opml xmlns:frss="https://freshrss.org/opml" version="2.0">
+				<head><title>Test</title></head>
+				<body>
+					<outline text="Dynamic" frss:opmlUrl="https://example.net/list.opml" />
+				</body>
+			</opml>
+			XML);
+
+		self::assertSame('https://example.net/list.opml', $categories_elements['Dynamic']['frss:opmlUrl'] ?? null);
+		self::assertSame(['Dynamic' => []], $categories_to_feeds);
+	}
+
 	public function test_unicityCriteria_is_imported(): void {
 		$importService = new FreshRSS_Import_Service();
 		$method = new ReflectionMethod($importService, 'createFeed');
@@ -82,5 +97,22 @@ final class ImportServiceOutlinesTest extends PHPUnit\Framework\TestCase {
 		$imported = $method->invoke(new FreshRSS_Import_Service(), $outline, new FreshRSS_Category('Category'), true);
 		self::assertInstanceOf(FreshRSS_Feed::class, $imported);
 		self::assertSame('append', $imported->attributeString('content_action'));
+	}
+
+	/**
+	 * Every read of an attribute would expand, with no limit, the XML entities that an OPML document declares.
+	 */
+	public function test_xml_entities_are_refused(): void {
+		$this->expectException(\marienfressinaud\LibOpml\Exception::class);
+		self::loadFromOutlines(<<<'XML'
+			<?xml version="1.0" encoding="UTF-8"?>
+			<!DOCTYPE opml [<!ENTITY a "AAAAAAAAAA">]>
+			<opml version="2.0">
+				<head><title>Test</title></head>
+				<body>
+					<outline text="&a;&a;&a;" type="rss" xmlUrl="https://example.net/rss.xml" />
+				</body>
+			</opml>
+			XML);
 	}
 }
