@@ -8,6 +8,16 @@ FreshRSS is updated by the `./app/actualize_script.php` script. Knowing this, we
 
 **Note:** If you cannot configure a local Cronjob, [see an alternative using online cron](../users/09_refreshing_feeds.md#online-cron).
 
+## Spacing out requests
+
+If a service returns HTTP 429 when you refresh several feeds at once, set `'refresh_delay' => 1.5,` in `data/config.php`.
+This spaces the starts of feed and dynamic OPML refreshes at least 1.5 seconds apart across all sites in the same update.
+The default is `0` (no delay). Larger values make bulk updates take longer.
+
+Each cron run and each browser tab applies the delay independently.
+Cron skips the delay for cached feeds and feeds under `Retry-After`.
+The Web interface spaces its requests to FreshRSS and still allows up to `nb_parallel_refresh` requests in flight.
+
 ## Cron inside the FreshRSS Docker image
 
 Easiest, built-in solution, also used already in the examples above

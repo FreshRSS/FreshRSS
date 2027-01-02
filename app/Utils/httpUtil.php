@@ -34,6 +34,7 @@ final class FreshRSS_http_Util {
 	private static array $resolve_ok = [];
 	/** @var array<string, bool> $retry_after_domain_wide */
 	private static array $retry_after_domain_wide = [];
+	private static float $nextRefreshStart = 0.0;
 
 	private static function getRetryAfterFile(string $url, string $proxy): string {
 		$domain = parse_url($url, PHP_URL_HOST);
@@ -116,6 +117,18 @@ final class FreshRSS_http_Util {
 			return 0;
 		}
 		return $retryAfter;
+	}
+
+	public static function waitBetweenRefreshRequests(): void {
+		$delay = FreshRSS_Context::systemConf()->refresh_delay;
+		if ($delay <= 0) {
+			return;
+		}
+		$wait = self::$nextRefreshStart - hrtime(true) / 1e9;
+		if ($wait > 0) {
+			time_nanosleep((int)$wait, (int)(($wait - (int)$wait) * 1e9));
+		}
+		self::$nextRefreshStart = hrtime(true) / 1e9 + $delay;
 	}
 
 	/**
@@ -563,7 +576,7 @@ final class FreshRSS_http_Util {
 	 *   `method` is the HTTP method used for the request producing `status` ('GET' or 'POST').
 	 */
 	public static function httpGet(string $url, ?string $cachePath = null, string $type = 'html', array $attributes = [], array $curl_options = [],
-		bool $allowInternalHosts = false): array {
+		bool $allowInternalHosts = false, bool $feedRefresh = false): array {
 		$options = is_array($attributes['curl_params'] ?? null) ?
 			self::sanitizeCurlParams($attributes['curl_params']) : [];	// User-defined cURL options
 		$c_method = self::isPost($options, $curl_options) ? 'POST' : 'GET';
@@ -756,6 +769,9 @@ final class FreshRSS_http_Util {
 					'error' => 'cURL refused an option', 'method' => $c_method];
 			}
 
+			if ($feedRefresh && $redirs === 0) {
+				self::waitBetweenRefreshRequests();
+			}
 			$body = curl_exec($ch);
 			$c_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 			$c_content_type = '' . curl_getinfo($ch, CURLINFO_CONTENT_TYPE);

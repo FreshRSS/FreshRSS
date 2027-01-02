@@ -111,6 +111,10 @@ return [
 	# Faster with higher values. Reduce for server with little memory or database issues.
 	'nb_parallel_refresh' => 10,
 
+	# Minimum interval in seconds between two feed refresh requests (decimals allowed).
+	# 0 disables spacing. Increase to avoid HTTP 429 rate limits when refreshing many feeds.
+	'refresh_delay' => 0,
+
 	'limits' => [
 
 		# Duration in seconds of the login cookie.

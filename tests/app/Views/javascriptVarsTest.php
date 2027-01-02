@@ -32,4 +32,19 @@ final class javascriptVarsTest extends \PHPUnit\Framework\TestCase {
 		self::assertIsArray($vars['context'] ?? null);
 		self::assertSame($titleOpensWebsite, $vars['context']['title_opens_website'] ?? null);
 	}
+
+	public function testContextExposesRefreshDelay(): void {
+		FreshRSS_Context::initSystem();
+		Minz_Session::init('FreshRSS', volatile: true);
+		FreshRSS_Context::setUserConf(clone FreshRSS_UserConfiguration::default());
+		FreshRSS_Context::systemConf()->_attribute('refresh_delay', 1.5);
+		Minz_Translate::init('en');
+
+		$view = new FreshRSS_View();
+		$view->_path('helpers/javascript_vars.phtml');
+		$vars = json_decode($view->renderToString(), true);
+		self::assertIsArray($vars);
+		self::assertIsArray($vars['context'] ?? null);
+		self::assertSame(1.5, $vars['context']['refresh_delay'] ?? null);
+	}
 }

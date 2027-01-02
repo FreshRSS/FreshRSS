@@ -46,7 +46,11 @@ final class FreshRSS_SimplePieFetch extends \SimplePie\File
 
 	#[\Override]
 	protected function get_curl_resolve_info(string $url): array|null|false {
-		return FreshRSS_http_Util::getCurlResolveInfo($url);
+		$resolve = FreshRSS_http_Util::getCurlResolveInfo($url);
+		if (is_array($resolve)) {
+			FreshRSS_http_Util::waitBetweenRefreshRequests();
+		}
+		return $resolve;
 	}
 
 	/**
