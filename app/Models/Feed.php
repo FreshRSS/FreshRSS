@@ -125,8 +125,6 @@ class FreshRSS_Feed extends Minz_Model {
 	*
 	* @param bool $updateFeed Whether `updateFeed()` should be called immediately. If false, it must be handled manually.
 	*
-	* @return void
-	*
 	* @throws FreshRSS_Feed_Exception
 	*/
 	public function resetCustomFavicon(?array &$values = null, bool $updateFeed = true): void {

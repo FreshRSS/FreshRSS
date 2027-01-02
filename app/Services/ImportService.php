@@ -514,13 +514,17 @@ class FreshRSS_Import_Service {
 			}
 
 			unset($outline['@outlines']);
-			$categories_elements[$category_name] = array_filter($outline, static fn($value, $key) => is_string($key) && is_string($value), ARRAY_FILTER_USE_BOTH);
+			$categories_elements[$category_name] = array_filter(
+				$outline,
+				static fn($value, $key): bool => is_string($key) && is_string($value),
+				ARRAY_FILTER_USE_BOTH
+			);
 		}
 
 		// The xmlUrl means it’s a feed URL: add the outline to the array if it exists.
 		if (isset($outline['xmlUrl'])) {
 			$categories_to_feeds[$parent_category_name] ??= [];
-			$feed = array_filter($outline, static fn($value, $key) => is_string($key) && is_string($value), ARRAY_FILTER_USE_BOTH);
+			$feed = array_filter($outline, static fn($value, $key): bool => is_string($key) && is_string($value), ARRAY_FILTER_USE_BOTH);
 			$categories_to_feeds[$parent_category_name][] = $feed;
 		}
 
