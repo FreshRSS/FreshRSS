@@ -52,7 +52,9 @@ class FreshRSS_entry_Controller extends FreshRSS_ActionController {
 			$id_max = '0';
 		}
 		$is_read = Minz_Request::paramTernary('is_read') ?? true;
-		FreshRSS_Context::$search = new FreshRSS_BooleanSearch(Minz_Request::paramString('search', plaintext: true));
+		$searchParam = Minz_Request::paramString('search', plaintext: true);
+		$redirectSearch = new FreshRSS_BooleanSearch($searchParam);
+		FreshRSS_Context::$search = new FreshRSS_BooleanSearch($searchParam);
 		$maxPubDate = Minz_Request::paramInt('maxPubDate');
 		if ($maxPubDate > 0) {
 			$search = new FreshRSS_Search('');
@@ -93,9 +95,18 @@ class FreshRSS_entry_Controller extends FreshRSS_ActionController {
 						$entryDAO->markReadCat($get, $id_max,
 							priorityMin: min(FreshRSS_Feed::PRIORITY_CATEGORY, FreshRSS_Context::$search->needVisibility() ?? FreshRSS_Feed::PRIORITY_IMPORTANT),
 							filters: FreshRSS_Context::$search, state: FreshRSS_Context::$state, is_read: $is_read);
+						if ($is_read && $next_get !== 'c_' . $get
+							&& !empty($entryDAO->listIdsWhere('c', $get, FreshRSS_Context::$state | FreshRSS_Entry::STATE_NOT_READ, $redirectSearch,
+								limit: 1, priorityMax: FreshRSS_Feed::PRIORITY_IMPORTANT))) {
+							$next_get = 'c_' . $get;
+						}
 						break;
 					case 'f':	// Feed
 						$entryDAO->markReadFeed($get, $id_max, FreshRSS_Context::$search, FreshRSS_Context::$state, $is_read);
+						if ($is_read && $next_get !== 'f_' . $get
+							&& !empty($entryDAO->listIdsWhere('f', $get, FreshRSS_Context::$state | FreshRSS_Entry::STATE_NOT_READ, $redirectSearch, limit: 1))) {
+							$next_get = 'f_' . $get;
+						}
 						break;
 					case 's':	// Starred. Deprecated: use $state instead
 						$entryDAO->markReadEntries($id_max, onlyFavorites: true,
@@ -132,6 +143,10 @@ class FreshRSS_entry_Controller extends FreshRSS_ActionController {
 						// Marking all entries in a tag as read can result in other tags also having all entries marked as read,
 						// so the next unread tag calculation is deferred by passing next_get = 'a' instead of the current get ID.
 						if ($next_get === 'a' && $is_read) {
+							if (!empty($entryDAO->listIdsWhere('t', $get, FreshRSS_Context::$state | FreshRSS_Entry::STATE_NOT_READ, $redirectSearch, limit: 1))) {
+								$next_get = 't_' . $get;
+								break;
+							}
 							$tagDAO = FreshRSS_Factory::createTagDao();
 							$tagsList = $tagDAO->listTags();
 							$found_tag = false;
