@@ -92,7 +92,7 @@ final class FeverDAO extends Minz_ModelPdo
 		$contentField = $entryDAO::isCompressed() ? 'UNCOMPRESS(content_bin) AS content' : 'content';
 		$sql = <<<SQL
 			SELECT id, guid, title, author, {$contentField}, link, date, is_read, is_favorite, id_feed, attributes
-			FROM `_entry` WHERE id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.priority <= :hidden) AND
+			FROM `_entry` WHERE id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.cache_priority <= :hidden) AND
 			SQL;
 
 		if (!empty($entry_ids)) {

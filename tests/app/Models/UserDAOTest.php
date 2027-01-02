@@ -6,6 +6,25 @@ use PHPUnit\Framework\TestCase;
 
 class UserDAOTest extends TestCase {
 
+	public function testCreateUserFailsWithoutAnyErrorMessage(): void {
+		// A connection that fails before running any SQL, so the database gives no error message
+		$pdo = new class ('sqlite::memory:') extends Minz_PdoSqlite {
+			public bool $failing = false;
+			#[\Override]
+			public function exec(string $statement): int|false {
+				if ($this->failing) {
+					throw new Exception('Failure before any SQL');
+				}
+				return parent::exec($statement);
+			}
+		};
+		$pdo->failing = true;
+		$userDAO = new FreshRSS_UserDAO(currentPdo: $pdo);
+		// As in the app, the DAO knows its user (not set when the connection is given)
+		(new ReflectionProperty(Minz_ModelPdo::class, 'current_user'))->setValue($userDAO, Minz_User::INTERNAL_USER);
+		self::assertFalse($userDAO->createUser());
+	}
+
 	#[DataProvider('pathTraversalPayloadsProvider')]
 	public function testExistsRejectsPathTraversal(string $payload): void {
 		self::assertFalse(FreshRSS_UserDAO::exists($payload));
