@@ -159,6 +159,12 @@ As opposed to normal searches, special XML characters `<&">` are not escaped in 
 
 > ℹ️ Even with PostgreSQL, you are welcome to use `\b` for word boundary (and `\B` for the opposite), as there is an automatic translation to `\y` and `\Y`.
 
+## When a feed marks articles as read automatically
+
+To test a single mark-as-read filter, enter it on its own in the feed settings and select **Preview filters on existing articles (new window)**.
+The preview shows which stored articles match that filter. Saving the filter leaves their read status unchanged.
+FreshRSS checks the filter during a feed refresh when it imports a new article or detects that the publisher has updated an article.
+
 ## By sorting by date
 
 You can change the sort order by clicking the toggle button available in the header.
