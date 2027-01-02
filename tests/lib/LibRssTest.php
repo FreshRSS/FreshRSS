@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 final class LibRssTest extends \PHPUnit\Framework\TestCase {
 
@@ -168,6 +169,31 @@ final class LibRssTest extends \PHPUnit\Framework\TestCase {
 		self::assertSame('a＆b＜c＞d\'"^?', escapeToUnicodeAlternative('a&b<c>d\'"^?', false));
 		self::assertSame('a’b＂c＾d？e＼f／g，h；i', escapeToUnicodeAlternative('a\'b"c^d?e\\f/g,h;i', true));
 		self::assertSame('＆＜＞’＂＾？＼／，；', escapeToUnicodeAlternative('&<>\'"^?\\/,;', true));
+	}
+
+	/** @return Traversable<string,array{string,string}> */
+	public static function provideDateFormats(): Traversable {
+		yield 'numeric' => ['yyyy-MM-dd HH:mm', '2026-09-16 18:01'];
+		yield 'names in the language of the user' => ["EEEE d MMMM '<'", 'mercredi 16 septembre &lt;'];
+		yield 'invalid' => ['f', '16 septembre 2026 à 18:01'];
+		yield 'blank' => ['', '16 septembre 2026 à 18:01'];
+	}
+
+	#[RequiresPhpExtension('intl')]
+	#[DataProvider('provideDateFormats')]
+	public function test_timestamptodateUsesDateFormatOfUser(string $dateFormat, string $expected): void {
+		$previousUserConf = FreshRSS_Context::hasUserConf() ? FreshRSS_Context::userConf() : null;
+		$userConf = clone FreshRSS_UserConfiguration::default();
+		$userConf->language = 'fr';
+		$userConf->date_format = $dateFormat;
+		FreshRSS_Context::setUserConf($userConf);
+		Minz_Translate::init('fr');
+		try {
+			self::assertSame($expected, timestamptodate((int)mktime(18, 1, 0, 9, 16, 2026)));
+		} finally {
+			FreshRSS_Context::setUserConf($previousUserConf);
+			Minz_Translate::init();
+		}
 	}
 
 	public function test_xml_strip_invalid_chars(): void {

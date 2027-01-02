@@ -69,6 +69,10 @@ return array(
 			'help' => 'For compatible themes only',	// IGNORE
 			'no' => 'No',	// IGNORE
 		),
+		'date_format' => array(
+			'_' => 'Date format',	// IGNORE
+			'help' => 'An <a href="https://unicode-org.github.io/icu/userguide/format_parse/datetime/#date-field-symbol-table" target="_blank">ICU pattern</a> such as <kbd>yyyy-MM-dd HH:mm</kbd>, or leave blank for the default of the language. Requires the PHP <code>intl</code> extension.',	// IGNORE
+		),
 		'display_enclosures' => 'Show enclosures',	// IGNORE
 		'headline' => array(
 			'articles_header_footer' => 'Articles: header/footer',	// IGNORE

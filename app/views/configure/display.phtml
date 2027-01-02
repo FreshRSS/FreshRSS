@@ -41,6 +41,15 @@
 		</div>
 
 		<div class="form-group">
+			<label class="group-name" for="date_format"><?= _t('conf.display.date_format') ?></label>
+			<div class="group-controls">
+				<input type="text" id="date_format" name="date_format" value="<?=
+					htmlspecialchars(FreshRSS_Context::userConf()->date_format, ENT_COMPAT, 'UTF-8') ?>" />
+				<p class="help"><?= _i('help') ?> <?= _t('conf.display.date_format.help') ?></p>
+			</div>
+		</div>
+
+		<div class="form-group">
 			<label class="group-name" for="theme"><?= _t('conf.display.theme') ?></label>
 			<div class="group-controls">
 				<select id="theme" name="theme">

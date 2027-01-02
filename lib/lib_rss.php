@@ -259,6 +259,14 @@ function format_bytes(int $bytes, int $precision = 2, string $system = 'IEC'): s
 }
 
 function timestamptodate(int $t, bool $hour = true): string {
+	if ($hour && FreshRSS_Context::hasUserConf() && FreshRSS_Context::userConf()->date_format !== '' && class_exists(IntlDateFormatter::class)) {
+		$formatter = new IntlDateFormatter(FreshRSS_Context::userConf()->language, IntlDateFormatter::NONE, IntlDateFormatter::NONE,
+			pattern: FreshRSS_Context::userConf()->date_format);
+		$formatted = $formatter->format($t) ?: '';
+		if ($formatted !== '') {
+			return htmlspecialchars($formatted, ENT_COMPAT, 'UTF-8');
+		}
+	}
 	$month = _t('gen.date.' . date('M', $t));
 	if ($hour) {
 		$date = _t('gen.date.format_date_hour', $month);

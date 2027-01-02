@@ -35,6 +35,7 @@ declare(strict_types=1);
  * @property int|null $keep_history_default
  * @property string $language
  * @property string $timezone
+ * @property string $date_format
  * @property bool $lazyload
  * @property string $mail_login
  * @property bool $mark_updated_article_unread
