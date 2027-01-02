@@ -524,6 +524,16 @@ class Minz_Request {
 		return $notif;
 	}
 
+	/** Whether the response is an HTML page, according to its `Content-Type` (HTML by default) */
+	private static function outputIsHtml(): bool {
+		foreach (headers_list() as $header) {
+			if (stripos($header, 'Content-Type:') === 0) {
+				return stripos($header, 'text/html') !== false;
+			}
+		}
+		return true;
+	}
+
 	/**
 	 * Restart a request
 	 * @param array{c?:string,a?:string,params?:array<string,mixed>} $url an array presentation of the URL to route to
@@ -542,14 +552,19 @@ class Minz_Request {
 
 		if ($redirect) {
 			$location = Minz_Url::display($url, 'php', 'root'); // `/i/...`
-			if ($httpCode >= 400 && $httpCode <= 599) {
+			$html_location = htmlspecialchars($location, ENT_QUOTES, 'UTF-8');
+			if (headers_sent()) {
+				// The page has already started (e.g. its head is sent early): redirect from within it, if it is an HTML page
+				if (self::outputIsHtml()) {
+					echo '<meta http-equiv="refresh" content="0; url=' . $html_location . '" />';
+				}
+			} elseif ($httpCode >= 400 && $httpCode <= 599) {
 				$nonce = bin2hex(random_bytes(16));
 
 				http_response_code($httpCode);
 				header('Content-Type: text/html; charset=UTF-8');
 				header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; script-src 'nonce-$nonce'");
 				header('X-Content-Type-Options: nosniff');
-				$location = htmlspecialchars($location, ENT_QUOTES, 'UTF-8');
 
 				// JavaScript helps prevent the redirect page from flashing.
 				// See: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script#blocking
@@ -560,8 +575,8 @@ class Minz_Request {
 					<meta charset="UTF-8">
 					<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 					<meta name="color-scheme" content="light dark">
-					<meta http-equiv="refresh" content="0; url=$location">
-					<script nonce="$nonce" blocking="render" data-target="$location">
+					<meta http-equiv="refresh" content="0; url=$html_location">
+					<script nonce="$nonce" blocking="render" data-target="$html_location">
 						location.replace(document.currentScript.dataset.target);
 					</script>
 					<title>$httpCode</title>
