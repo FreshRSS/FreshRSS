@@ -52,7 +52,7 @@ class FreshRSS_search_Controller extends FreshRSS_ActionController {
 			if ($line === '') {
 				continue;
 			}
-			$quoted = str_contains($line, ' ') && !str_starts_with($line, '/') ? FreshRSS_Search::quote($line) : $line;
+			$quoted = preg_match('/[ \x{3000}]/u', $line) === 1 && !str_starts_with($line, '/') ? FreshRSS_Search::quote($line) : $line;
 			$terms[] = $prefix . $quoted;
 		}
 

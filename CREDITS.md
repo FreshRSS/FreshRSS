@@ -100,6 +100,7 @@ People are sorted by name so please keep this order.
 * [Cyb10101](https://github.com/Cyb10101): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Cyb10101)
 * [CyberNativeAI](https://github.com/CyberNativeAI): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:CyberNativeAI)
 * [cynber](https://github.com/cynber): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:cynber)
+* [DaeHyun Kim](https://github.com/KimDaeHyun00): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:KimDaeHyun00)
 * [Damien Leroy](https://github.com/ShiiFu): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:ShiiFu)
 * [Damstre](https://github.com/Damstre): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:Damstre)
 * [danc](https://github.com/danc): [contributions](https://github.com/FreshRSS/FreshRSS/pulls?q=is:pr+author:danc), [Web](http://tintouli.free.fr/)

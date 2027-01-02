@@ -158,9 +158,11 @@ class FreshRSS_BooleanSearch implements \Stringable {
 	}
 
 	/**
-	 * Temporarily escape parentheses and 'OR' used in regex expressions or inside "quoted strings".
+	 * Temporarily escape parentheses and 'OR' used in regex expressions or inside "quoted strings",
+	 * and replace full-width spaces (U+3000) by plain spaces elsewhere.
 	 */
 	public static function escapeLiterals(string $input): string {
+		$input = preg_replace('%(?<=[\\s(:#!-]|^)(?<![\\\\]|date:)([\'"/]).+?(?<!\\\\)\\1(*SKIP)(*FAIL)|\\x{3000}%u', ' ', $input) ?? $input;
 		return preg_replace_callback('%(?<=[\\s(:#!-]|^)(?<![\\\\]|date:)(?P<delim>[\'"/]).+?(?<!\\\\)(?P=delim)[im]*%',
 			function (array $matches): string {
 				$match = $matches[0];
