@@ -99,3 +99,18 @@ as many clients start by having a very inneficient synchronisation strategy.
 * [*Synchronisation recommendation* by Alkarex](https://github.com/FreshRSS/FreshRSS/issues/2566#issuecomment-541317776)
 * [*Additional synchronisation tips* by Alkarex](https://github.com/jocmp/capyreader/discussions/533#discussioncomment-11341808)
 * [*The Right Way to Sync* by BazQux](https://github.com/bazqux/bazqux-api#user-content-the-right-way-to-sync)
+
+### Article content
+
+The HTML content of the articles is sanitized by FreshRSS: among others, the `id` and `class` attributes of the feed are renamed `data-sanitized-id` and `data-sanitized-class`,
+and the relative links are made absolute, including those to a fragment of the article itself (`#section` becomes `https://example.net/article#section`).
+
+To allow navigating inside an article (e.g. table of contents, footnotes), the elements that the article links to with its own URL and a fragment get their `id` back in the API output
+(here and in the [Fever API](06_Fever_API.md)), with the same value as the fragment once percent-decoded.
+The links are not changed, so a client that does not handle them still opens the article at the right place in a browser:
+
+```html
+<a href="https://example.net/article#my%20section">My section</a>
+<h2 id="my section">My section</h2>
+<p data-sanitized-id="not-linked">…</p>
+```
